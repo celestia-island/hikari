@@ -1,0 +1,18 @@
+schema = 1
+id = "hikari-formula"
+version = "0.1.0"
+provider = "celestia-island"
+description = "HkDataTable formula engine wasm component (celestia:hikari-formula world `formula`)"
+form = "wasm.component"
+platforms = ["web"]
+capabilities = []
+requires-contract = ["celestia:hikari-formula/formula@0.1"]
+
+[[resources]]
+kind = "wasm.component"
+
+[resources.payload.File]
+path = "target/wasm32-wasip2/release/hikari_wasm_formula.wasm"
+# sha256 is stamped by the build step once the artifact exists (see
+# highlight/component.toml); left as a placeholder so the manifest parses.
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"

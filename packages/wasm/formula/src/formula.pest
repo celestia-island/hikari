@@ -1,0 +1,72 @@
+// formula.pest — the HkDataTable formula language.
+//
+// A small, side-effect-free expression language in the Feishu / Airtable
+// mould. Column references are written {{colKey}} so they can never collide
+// with a function name, and every function is whitelisted (FUNCTION_NAMES in
+// lib.rs) — the engine evaluates data, it never reaches the host.
+//
+// Precedence (loosest to tightest): OR, AND, comparison, additive,
+// multiplicative, unary, power, postfix, primary. Pinned by the Rust tests.
+
+// Implicit whitespace: skipped between tokens, never produced as a pair.
+// It must be declared BEFORE the first rule that uses it (pest requires it
+// at the top), and being `_{}` is what keeps `sum(1, 2)` from seeing the
+// space as a token between `,` and `2`.
+WHITESPACE = _{ (" " | "\t" | "\r")+ }
+
+// The TOP-level rule anchors the whole input; nested expressions (inside
+// parentheses or a function call) reuse `or_expr` directly, because SOI /
+// EOI would demand that a nested `expr` start at the very beginning of
+// the string (measured: `(1 + 2) * 3` failed at byte 1).
+expr = { SOI ~ or_expr ~ EOI }
+or_expr  = { and_expr ~ (or_kw ~ and_expr)* }
+and_expr = { cmp_expr ~ (and_kw ~ cmp_expr)* }
+cmp_expr = { add_expr ~ (cmp_op ~ add_expr)? }
+add_expr = { mul_expr ~ (add_op ~ mul_expr)* }
+// Ordered choice resolves the `%` ambiguity: a binary `mul_op` is tried
+// FIRST, and only when no operand follows it does the repetition stop and
+// the trailing `%` fall to the percent suffix inside `unary_expr`. PEG
+// backtracks the whole `(mul_op ~ unary_expr)` group on failure, so `50%`
+// never mis-reads as a modulo with a missing right operand.
+mul_expr = { unary_expr ~ (mul_op ~ unary_expr)* }
+
+unary_expr = { unary_op? ~ pow_expr }
+pow_expr   = { postfix_expr ~ ("^" ~ unary_expr)? }
+// One optional percent suffix, NAMED so the evaluator can see it: `50%`
+// is 0.5. (A repetition of an optional would loop forever, and `50%%` is
+// not a thing a spreadsheet author writes.) The suffix is claimed only
+// when it is NOT immediately followed by a digit/`{`/`(`/`"` — that is a
+// BINARY modulo (`5 % 0`, `7 % 3`), which mul_expr owns. A space after `%`
+// (`5 % 0`) is skipped before the lookahead, so `50 %` with a trailing
+// space still reads as percent. Pinned by the division/modulo tests.
+postfix_expr = { primary ~ percent? }
+percent = { "%" ~ !(ASCII_DIGIT | "{" | "(" | "\"") }
+
+primary = { column | func_call | literal | paren }
+paren = { "(" ~ or_expr ~ ")" }
+
+column   =  { "{{" ~ key ~ "}}" }
+key      = @{ (ASCII_ALPHANUMERIC | "_") ~ (ASCII_ALPHANUMERIC | "_" | "-" | ".")* }
+func_call = { ident ~ "(" ~ (or_expr ~ ("," ~ or_expr)*)? ~ ")" }
+ident    = @{ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_")* }
+
+literal = { boolean | number | string }
+boolean = @{ ("true" | "false") ~ !ident_char }
+string  = ${ "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
+number  = @{ num_body }
+num_body = { int_part ~ ("." ~ ASCII_DIGIT+)? ~ exp_part? }
+int_part = { "0" | (ASCII_NONZERO_DIGIT ~ ASCII_DIGIT*) }
+exp_part = { ("e" | "E") ~ ("+" | "-")? ~ ASCII_DIGIT+ }
+ident_char = _{ ASCII_ALPHANUMERIC | "_" }
+
+or_kw  =  @{ ("OR" | "or" | "Or") ~ !ident_char | "||" }
+and_kw =  @{ ("AND" | "and" | "And") ~ !ident_char | "&&" }
+// Operator tokens are ATOMIC (`@{}`): pest inserts the implicit WHITESPACE
+// skip between a non-atomic rule's `~`-joined terms, but NOT inside a
+// compound `{ a | b }` — so a non-atomic `mul_op` left `7 % 3` stranded
+// on the space after `%` (measured: failed at Pos(4)). Atomic tokens
+// keep `7 % 3`, `7%3` and `7 %3` all valid.
+cmp_op =  @{ "==" | "!=" | "<=" | ">=" | "<" | ">" }
+add_op =  @{ "+" | "-" | "&" }
+mul_op =  @{ "*" | "/" | "%" }
+unary_op =  @{ "-" | "+" | "!" }

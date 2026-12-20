@@ -14,14 +14,19 @@
 // minimap dock).
 
 @use "../styles/polyfill" as *;
+@use "../styles/surface-card" as *;
 
 .hk-board {
   position: relative;
   width: 100%;
   height: 100%;
   min-height: 0;
-  overflow: hidden;
   background: rgb(var(--color-surface));
+  // In-page card contract (styles/_surface-card.scss): the board rounds its
+  // own corners on the theme radius token and clips its layers to them —
+  // hosts stop hand-rolling rounded wrappers. Full-bleed hosts set
+  // `--hk-surface-radius: 0`.
+  @include surface-card;
   // gestures own the surface: no native scroll/selection interference
   touch-action: none;
   @include user-select(none);

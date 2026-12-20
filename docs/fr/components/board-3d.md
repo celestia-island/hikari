@@ -26,6 +26,8 @@ C'est un **composite**. Ses deux enfants ont chacun une page :
 - Un graphe de nœuds 2D est [Board](./board.md) ; une caméra au-dessus de DOM arbitraire est [NodeCanvas](./node-canvas.md) ; un canevas plein cadre nu pour un moteur de rendu que l'hôte possède est [BlankCanvas](./blank-canvas.md).
 - La crate Rust est une cible WASI : elle possède chaque morceau d'arithmétique et la surface — un slot de canevas, la couche de libellés, l'habillage contrôlé — mais aucun WebGL, aucune scène et aucune sélection. La seconde section, c'est cette séparation.
 
+Le tableau porte lui-même les coins arrondis de la carte intégrée à la page : la racine prend le rayon du jeton `--radius-lg` du thème et découpe ses propres calques, l'hôte n'a donc plus à l'envelopper dans un cadre arrondi. Un hôte en pleine largeur règle `--hk-surface-radius: 0` sur le tableau.
+
 ## Importation
 
 ```tsx

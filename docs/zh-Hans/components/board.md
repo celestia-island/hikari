@@ -17,6 +17,8 @@ component:
 - 卡片在列之间移动的泳道板是 [Kanban](./kanban.md)；给渲染器用的空白满幅底座是 [BlankCanvas](./blank-canvas.md)；在自由内容之上、没有节点模型的相机是 [NodeCanvas](./node-canvas.md)。这三者是刻意分开的——画板不是看板，也从来不是。
 - 节点的*布局*仍归页面：画板把「怎么连、怎么动」标准化，它从不强加某种排布。
 
+画板自带页面内卡片的圆角：根元素按主题的 `--radius-lg` 取圆角并裁切自己的图层，宿主不必再包一层圆角容器。需要全出血用法时在画板上设 `--hk-surface-radius: 0`。
+
 ## 导入
 
 Vue 形态导出为 `HkBoard`；barrel 里还有 `HBoard` 与 `HKanban` 风格的别名，所以既有页面无论 import 哪个拼写都照常工作。Rust 里镜像是普通函数 `Board(BoardProps { … })`。
@@ -44,7 +46,7 @@ import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const frame: CSSProperties = { position: "relative", height: "260px", borderRadius: "8px", overflow: "hidden" };
+const frame: CSSProperties = { position: "relative", height: "260px" };
 
 const nodes: BoardNodeInput[] = [
   { id: "ingest", x: 40, y: 40, w: 140, h: 56, label: "Ingest", kind: "source" },
@@ -74,7 +76,7 @@ let edges = vec![
     BoardEdge { dashed: true, ..BoardEdge::new("e2", "corner", "store") },
 ];
 rsx! {
-    div { style: "position:relative;height:260px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:260px",
         Board {
             nodes: nodes,
             edges: edges,
@@ -99,7 +101,7 @@ import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const frame: CSSProperties = { position: "relative", height: "280px", borderRadius: "8px", overflow: "hidden" };
+const frame: CSSProperties = { position: "relative", height: "280px" };
 
 const nodes: BoardNodeInput[] = [
   { id: "hub", x: 30, y: 100, w: 130, h: 60, label: "Hub", draggable: true },
@@ -133,7 +135,7 @@ let edges = vec![
     BoardEdge { anchor_from: BoardAnchorMode::Fan, style: BoardEdgeStyle::Straight, dashed: true, ..BoardEdge::new("hc", "hub", "c") },
 ];
 rsx! {
-    div { style: "position:relative;height:280px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:280px",
         Board {
             nodes: nodes,
             edges: edges,
@@ -159,7 +161,7 @@ Vue 在一个 composable 里掌管相机：一条 5% 的几何缩放阶梯并带
 
 ```hikari rust
 rsx! {
-    div { style: "position:relative;height:240px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:240px",
         Board {
             nodes: vec![
                 BoardNode::new("zoomed", 40.0, 40.0, 160.0, 64.0),
@@ -196,7 +198,7 @@ import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
 import { ref } from "vue";
 import type { CSSProperties } from "vue";
 
-const frame: CSSProperties = { position: "relative", height: "260px", borderRadius: "8px", overflow: "hidden" };
+const frame: CSSProperties = { position: "relative", height: "260px" };
 
 const layout: BoardNodeInput[] = [
   { id: "left", x: 40, y: 90, w: 140, h: 60, label: "Drag me", draggable: true },
@@ -234,7 +236,7 @@ Vue 样例是交互式的那个：拖动期间画板**原地**改写节点对象
 
 ```hikari rust
 rsx! {
-    div { style: "position:relative;height:260px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:260px",
         Board {
             nodes: vec![
                 BoardNode { draggable: true, label: "Drag me".to_string(), ..BoardNode::new("left", 40.0, 90.0, 140.0, 60.0) },

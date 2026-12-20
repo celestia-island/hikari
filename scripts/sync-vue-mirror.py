@@ -77,6 +77,7 @@ EXPLICIT_PAIRS: list[tuple[str, str]] = [
     ("tokens.scss", "tokens.scss"),
     ("scale.scss", "scale.scss"),
     ("styles/_polyfill.scss", "styles/polyfill.scss"),
+    ("styles/_surface-card.scss", "styles/surface-card.scss"),
     ("components/_scrim-fade.scss", "components/_scrim-fade.scss"),
     ("components/_menu-item.scss", "components/_menu-item.scss"),
     ("components/_hikari-vars.scss", "components/_hikari-vars.scss"),

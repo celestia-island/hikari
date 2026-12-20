@@ -17,6 +17,8 @@ component:
 - 카드가 열 사이를 옮겨 다니는 레인 보드는 [Kanban](./kanban.md)이고, 렌더러를 위한 빈 전체 bleed 마운트는 [BlankCanvas](./blank-canvas.md)이며, 노드 모델 없는 자유 형식 콘텐츠 위의 카메라는 [NodeCanvas](./node-canvas.md)입니다. 셋은 일부러 분리되어 있습니다. 보드는 칸반이 아니며 결코 아니었습니다.
 - 노드 *레이아웃*은 페이지의 일로 남습니다. 보드는 연결과 이동 방식을 표준화할 뿐, 배치를 강제하지 않습니다.
 
+보드는 페이지 내 카드의 둥근 모서리를 스스로 갖습니다. 루트가 테마의 `--radius-lg`에서 반지름을 가져와 자기 레이어를 잘라내므로, 호스트가 둥근 프레임으로 감쌀 필요가 없습니다. 풀 블리드로 쓸 때는 보드에 `--hk-surface-radius: 0`을 설정합니다.
+
 ## 임포트
 
 ```tsx
@@ -42,7 +44,7 @@ import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const frame: CSSProperties = { position: "relative", height: "260px", borderRadius: "8px", overflow: "hidden" };
+const frame: CSSProperties = { position: "relative", height: "260px" };
 
 const nodes: BoardNodeInput[] = [
   { id: "ingest", x: 40, y: 40, w: 140, h: 56, label: "Ingest", kind: "source" },
@@ -72,7 +74,7 @@ let edges = vec![
     BoardEdge { dashed: true, ..BoardEdge::new("e2", "corner", "store") },
 ];
 rsx! {
-    div { style: "position:relative;height:260px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:260px",
         Board {
             nodes: nodes,
             edges: edges,
@@ -97,7 +99,7 @@ import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const frame: CSSProperties = { position: "relative", height: "280px", borderRadius: "8px", overflow: "hidden" };
+const frame: CSSProperties = { position: "relative", height: "280px" };
 
 const nodes: BoardNodeInput[] = [
   { id: "hub", x: 30, y: 100, w: 130, h: 60, label: "Hub", draggable: true },
@@ -131,7 +133,7 @@ let edges = vec![
     BoardEdge { anchor_from: BoardAnchorMode::Fan, style: BoardEdgeStyle::Straight, dashed: true, ..BoardEdge::new("hc", "hub", "c") },
 ];
 rsx! {
-    div { style: "position:relative;height:280px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:280px",
         Board {
             nodes: nodes,
             edges: edges,
@@ -161,7 +163,7 @@ Vue는 컴포저블에서 카메라를 소유합니다. 애니메이션으로 �
 
 ```hikari rust
 rsx! {
-    div { style: "position:relative;height:240px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:240px",
         Board {
             nodes: vec![
                 BoardNode::new("zoomed", 40.0, 40.0, 160.0, 64.0),
@@ -196,7 +198,7 @@ import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
 import { ref } from "vue";
 import type { CSSProperties } from "vue";
 
-const frame: CSSProperties = { position: "relative", height: "260px", borderRadius: "8px", overflow: "hidden" };
+const frame: CSSProperties = { position: "relative", height: "260px" };
 
 const layout: BoardNodeInput[] = [
   { id: "left", x: 40, y: 90, w: 140, h: 60, label: "Drag me", draggable: true },
@@ -232,7 +234,7 @@ export default () => {
 
 ```hikari rust
 rsx! {
-    div { style: "position:relative;height:260px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:260px",
         Board {
             nodes: vec![
                 BoardNode { draggable: true, label: "Drag me".to_string(), ..BoardNode::new("left", 40.0, 90.0, 140.0, 60.0) },

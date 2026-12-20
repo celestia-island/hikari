@@ -17,6 +17,8 @@ component:
 - Un tablero de carriles cuyas tarjetas se mueven entre columnas es [Kanban](./kanban.md); un montaje en blanco a sangre para un renderizador es [BlankCanvas](./blank-canvas.md); una cámara sobre contenido de forma libre sin modelo de nodos es [NodeCanvas](./node-canvas.md). Los tres son deliberadamente distintos: el tablero no es un kanban y nunca lo fue.
 - La *disposición* de los nodos sigue siendo cosa de la página: el tablero estandariza cómo se conectan y se mueven las cosas, nunca impone una ordenación.
 
+El tablero lleva por sí mismo las esquinas redondeadas de la tarjeta en la página: la raíz toma el radio de `--radius-lg` del tema y recorta sus propias capas, así que el anfitrión ya no lo envuelve en un marco redondeado. Un anfitrión a sangre completa pone `--hk-surface-radius: 0` en el tablero.
+
 ## Importación
 
 ```tsx
@@ -42,7 +44,7 @@ import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const frame: CSSProperties = { position: "relative", height: "260px", borderRadius: "8px", overflow: "hidden" };
+const frame: CSSProperties = { position: "relative", height: "260px" };
 
 const nodes: BoardNodeInput[] = [
   { id: "ingest", x: 40, y: 40, w: 140, h: 56, label: "Ingest", kind: "source" },
@@ -72,7 +74,7 @@ let edges = vec![
     BoardEdge { dashed: true, ..BoardEdge::new("e2", "corner", "store") },
 ];
 rsx! {
-    div { style: "position:relative;height:260px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:260px",
         Board {
             nodes: nodes,
             edges: edges,
@@ -97,7 +99,7 @@ import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const frame: CSSProperties = { position: "relative", height: "280px", borderRadius: "8px", overflow: "hidden" };
+const frame: CSSProperties = { position: "relative", height: "280px" };
 
 const nodes: BoardNodeInput[] = [
   { id: "hub", x: 30, y: 100, w: 130, h: 60, label: "Hub", draggable: true },
@@ -131,7 +133,7 @@ let edges = vec![
     BoardEdge { anchor_from: BoardAnchorMode::Fan, style: BoardEdgeStyle::Straight, dashed: true, ..BoardEdge::new("hc", "hub", "c") },
 ];
 rsx! {
-    div { style: "position:relative;height:280px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:280px",
         Board {
             nodes: nodes,
             edges: edges,
@@ -161,7 +163,7 @@ Así que un host de Rust escribe la cámara que quiera en `camera` y vuelve a le
 
 ```hikari rust
 rsx! {
-    div { style: "position:relative;height:240px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:240px",
         Board {
             nodes: vec![
                 BoardNode::new("zoomed", 40.0, 40.0, 160.0, 64.0),
@@ -196,7 +198,7 @@ import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
 import { ref } from "vue";
 import type { CSSProperties } from "vue";
 
-const frame: CSSProperties = { position: "relative", height: "260px", borderRadius: "8px", overflow: "hidden" };
+const frame: CSSProperties = { position: "relative", height: "260px" };
 
 const layout: BoardNodeInput[] = [
   { id: "left", x: 40, y: 90, w: 140, h: 60, label: "Drag me", draggable: true },
@@ -232,7 +234,7 @@ export default () => {
 
 ```hikari rust
 rsx! {
-    div { style: "position:relative;height:260px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:260px",
         Board {
             nodes: vec![
                 BoardNode { draggable: true, label: "Drag me".to_string(), ..BoardNode::new("left", 40.0, 90.0, 140.0, 60.0) },

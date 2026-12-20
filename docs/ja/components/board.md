@@ -17,6 +17,8 @@ component:
 - カードが列の間を移動するレーンの板は [Kanban](./kanban.md)、レンダラー用の何もない全面のマウントは [BlankCanvas](./blank-canvas.md)、ノードのモデルを持たない自由な内容の上のカメラは [NodeCanvas](./node-canvas.md) です。3 つは意図的に別物で、板はカンバンでもこれまでそうだったこともありません。
 - ノードの *レイアウト* はページの仕事のままです。板はもののつながり方と動き方を標準化するだけで、並びを強制することはありません。
 
+ボードはページ内カードの角丸を自前で持ちます。ルートはテーマの `--radius-lg` から角丸を取り、自分のレイヤーを切り抜くので、ホストが角丸フレームで包む必要はありません。全幅（フルブリード）で使う場合はボードに `--hk-surface-radius: 0` を設定します。
+
 ## インポート
 
 ```tsx
@@ -42,7 +44,7 @@ import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const frame: CSSProperties = { position: "relative", height: "260px", borderRadius: "8px", overflow: "hidden" };
+const frame: CSSProperties = { position: "relative", height: "260px" };
 
 const nodes: BoardNodeInput[] = [
   { id: "ingest", x: 40, y: 40, w: 140, h: 56, label: "Ingest", kind: "source" },
@@ -72,7 +74,7 @@ let edges = vec![
     BoardEdge { dashed: true, ..BoardEdge::new("e2", "corner", "store") },
 ];
 rsx! {
-    div { style: "position:relative;height:260px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:260px",
         Board {
             nodes: nodes,
             edges: edges,
@@ -97,7 +99,7 @@ import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const frame: CSSProperties = { position: "relative", height: "280px", borderRadius: "8px", overflow: "hidden" };
+const frame: CSSProperties = { position: "relative", height: "280px" };
 
 const nodes: BoardNodeInput[] = [
   { id: "hub", x: 30, y: 100, w: 130, h: 60, label: "Hub", draggable: true },
@@ -131,7 +133,7 @@ let edges = vec![
     BoardEdge { anchor_from: BoardAnchorMode::Fan, style: BoardEdgeStyle::Straight, dashed: true, ..BoardEdge::new("hc", "hub", "c") },
 ];
 rsx! {
-    div { style: "position:relative;height:280px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:280px",
         Board {
             nodes: nodes,
             edges: edges,
@@ -161,7 +163,7 @@ Vue はカメラをコンポーザブルで所有します。アニメーショ�
 
 ```hikari rust
 rsx! {
-    div { style: "position:relative;height:240px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:240px",
         Board {
             nodes: vec![
                 BoardNode::new("zoomed", 40.0, 40.0, 160.0, 64.0),
@@ -196,7 +198,7 @@ import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
 import { ref } from "vue";
 import type { CSSProperties } from "vue";
 
-const frame: CSSProperties = { position: "relative", height: "260px", borderRadius: "8px", overflow: "hidden" };
+const frame: CSSProperties = { position: "relative", height: "260px" };
 
 const layout: BoardNodeInput[] = [
   { id: "left", x: 40, y: 90, w: 140, h: 60, label: "Drag me", draggable: true },
@@ -232,7 +234,7 @@ export default () => {
 
 ```hikari rust
 rsx! {
-    div { style: "position:relative;height:260px;border-radius:8px;overflow:hidden",
+    div { style: "position:relative;height:260px",
         Board {
             nodes: vec![
                 BoardNode { draggable: true, label: "Drag me".to_string(), ..BoardNode::new("left", 40.0, 90.0, 140.0, 60.0) },

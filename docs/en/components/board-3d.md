@@ -26,6 +26,8 @@ This is a **composite**. Its two children each have a page:
 - A 2D node graph is [Board](./board.md); a camera over arbitrary DOM is [NodeCanvas](./node-canvas.md); a plain full-bleed canvas for a renderer the host owns is [BlankCanvas](./blank-canvas.md).
 - The Rust crate is a WASI target: it owns every piece of arithmetic and the surface — a canvas slot, the label layer, the controlled chrome — but no WebGL, no scene and no picking. The second section is that split.
 
+The board carries the in-page card's rounded corners itself: the root takes its radius from the theme's `--radius-lg` and clips its own layers, so a host no longer wraps it in a rounded frame. A full-bleed host sets `--hk-surface-radius: 0` on the board.
+
 ## Import
 
 ```tsx

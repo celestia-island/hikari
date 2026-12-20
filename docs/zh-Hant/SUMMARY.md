@@ -178,6 +178,7 @@
 - [滑桿欄位](./components/slider-field.md)
 - [多語言輸入框](./components/localized-input.md)
 - [圖片預覽](./components/image-preview.md)
+- [附件列](./components/attachment-strip.md)
 
 ## 對話框與抽屜 {icon=panel-top-open}
 - [對話框](./components/modal.md)

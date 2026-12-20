@@ -11,12 +11,13 @@
 #[cfg(test)]
 mod tests {
     use hikari_components::display::{
-        CalendarProps, CarouselProps, CountdownDigitProps, CrossfadeProps, DragLayerProps,
-        EmptyStateProps, HoverRevealActionProps, ImageLightboxProps, ImagePreviewProps,
-        ImageViewerProps, InfiniteTailProps, JsonTreeProps, ListTransitionProps, LoadMoreProps,
-        LogWindowProps, MarkdownRendererProps, MediaControlBarProps, MediaPlayerProps,
-        MediaSliderProps, MediaVisualizerProps, QrCodeProps, SkeletonProps, TagProps,
-        TerminalProps, TimelineProps, TransitionContainerProps, UserGuideProps, ZoomControlsProps,
+        AttachmentStripProps, CalendarProps, CarouselProps, CountdownDigitProps, CrossfadeProps,
+        DragLayerProps, EmptyStateProps, HoverRevealActionProps, ImageLightboxProps,
+        ImagePreviewProps, ImageViewerProps, InfiniteTailProps, JsonTreeProps, ListTransitionProps,
+        LoadMoreProps, LogWindowProps, MarkdownRendererProps, MediaControlBarProps,
+        MediaPlayerProps, MediaSliderProps, MediaVisualizerProps, QrCodeProps, SkeletonProps,
+        TagProps, TerminalProps, TimelineProps, TransitionContainerProps, UserGuideProps,
+        ZoomControlsProps,
     };
 
     // ── Legacy display surfaces (unchanged) ──────────────────────────
@@ -76,6 +77,7 @@ mod tests {
         let _ = MediaVisualizerProps::default();
         let _ = ImageLightboxProps::default();
         let _ = ImagePreviewProps::default();
+        let _ = AttachmentStripProps::default();
         let _ = ImageViewerProps::default();
         let _ = TerminalProps::default();
         let _ = LogWindowProps::default();

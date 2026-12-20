@@ -517,5 +517,7 @@
   "hikari::dataTable.sortedDesc": "{name}، تنازلي",
   "hikari::dataTable.editCell": "تحرير {name}",
   "hikari::dataTable.yes": "نعم",
-  "hikari::dataTable.no": "لا"
+  "hikari::dataTable.no": "لا",
+  "hikari::attachmentStrip.preview": "معاينة",
+  "hikari::attachmentStrip.remove": "إزالة"
 }

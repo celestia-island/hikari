@@ -178,6 +178,7 @@
 - [Champ curseur](./components/slider-field.md)
 - [Champ localisé](./components/localized-input.md)
 - [Aperçu](./components/image-preview.md)
+- [Bande de pièces jointes](./components/attachment-strip.md)
 
 ## Dialogues et tiroirs {icon=panel-top-open}
 - [Dialogue](./components/modal.md)

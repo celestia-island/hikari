@@ -1,0 +1,146 @@
+// ------
+// HkAttachmentStrip
+// Composer attachment row: media / file tiles with an upload-progress
+// overlay and a centered scrim action row (preview / remove). The row is
+// inert at rest and reveals on hover, keyboard focus or the click pin.
+// ------
+
+@use "./hikari-vars" as vars;
+
+.hk-attachment-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8, 0.5rem);
+  padding: var(--space-2, 0.125rem);
+}
+
+.hk-attachment-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border: 1px solid var(--border-faint);
+  border-radius: var(--radius-md, 8px);
+  background: rgb(var(--color-surface) / 0.5);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-color var(--duration-fast, 0.15s) ease,
+    background var(--duration-fast, 0.15s) ease;
+
+  &[data-variant="media"] {
+    width: 72px;
+    height: 48px;
+  }
+
+  &:hover {
+    border-color: rgb(var(--color-primary) / 45%);
+    background: rgb(var(--color-surface) / 0.8);
+  }
+
+  &:active {
+    background: rgb(var(--color-surface) / 0.9);
+  }
+}
+
+.hk-attachment-tile-thumb {
+  position: relative;
+  width: 100%;
+  height: 100%;
+
+  video,
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.hk-attachment-tile-play,
+.hk-attachment-tile-progress {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hk-attachment-tile-play {
+  color: #fff;
+  background: rgb(0 0 0 / 25%);
+}
+
+.hk-attachment-tile-progress {
+  background: rgb(0 0 0 / 30%);
+}
+
+.hk-attachment-tile-chip {
+  display: flex;
+  align-items: center;
+  // The file variant seats the 16px icon rung; a 24px content box is
+  // exactly what its 2px focus ring + 2px offset needs, so the tile clip
+  // never eats the ring.
+  min-height: 24px;
+  gap: var(--space-6, 0.375rem);
+  padding: var(--space-4, 0.25rem) var(--space-8, 0.5rem);
+  font-size: var(--text-2xs, 0.625rem);
+}
+
+.hk-attachment-tile-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(var(--color-text));
+}
+
+.hk-attachment-tile-size {
+  color: rgb(var(--color-muted));
+  font-family: var(--font-mono, vars.$hikari-font-family-mono);
+}
+
+// Action row (preview / remove) — a centered icon-button pair over the
+// whole tile behind a dark scrim. Resting state is invisible and inert;
+// hover, focus-within and the click pin reveal it. `inset: 0` + the center
+// pair is the geometry contract, pinned by the styles test.
+.hk-attachment-strip-actions {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8, 0.5rem);
+  background: rgb(0 0 0 / 55%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast, 0.15s) ease;
+}
+
+.hk-attachment-tile:hover .hk-attachment-strip-actions,
+.hk-attachment-tile:focus-within .hk-attachment-strip-actions,
+.hk-attachment-tile.is-revealed .hk-attachment-strip-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+// The overlay is a dark scrim, so the buttons wear the on-dark ink instead
+// of the theme secondary text color (the ghost variant default). INK AND
+// WASH ONLY — the box and focus ring stay the icon button own: the rung
+// comes from the `size` prop, and a seat-invented size channel is what the
+// icon-controls contract forbids (it would resize the standard button and
+// can clip inside the short file chip). The compound selector outranks the
+// ghost variant regardless of stylesheet order.
+.hk-attachment-strip-action.hk-icon-button {
+  --hi-icon-button-icon-color: #fff;
+  --hi-icon-button-icon-color-active: #fff;
+  --hi-icon-button-bg-hover: rgb(255 255 255 / 26%);
+  --hi-icon-button-bg-active: rgb(255 255 255 / 34%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hk-attachment-strip-actions {
+    transition: none;
+  }
+}

@@ -281,17 +281,19 @@ impl StyleRegistry {
     #[cfg(feature = "display")]
     pub fn register_display_components(&mut self) {
         use crate::display::{
-            CarouselComponent, CountdownDigitComponent, CrossfadeComponent, DiffViewerComponent,
-            DragLayerComponent, EmptyStateComponent, HoverRevealActionComponent,
-            ImageLightboxComponent, ImagePreviewComponent, ImageViewerComponent,
-            InfiniteTailComponent, JsonTreeComponent, ListTransitionComponent, LoadMoreComponent,
-            LogWindowComponent, MarkdownRendererComponent, MediaControlBarComponent,
-            MediaPlayerComponent, MediaSliderComponent, MediaVisualizerComponent, QrCodeComponent,
-            SkeletonComponent, StepGuideComponent, TagComponent, TerminalComponent,
-            TimelineComponent, TransitionContainerComponent, ZoomControlsComponent,
+            AttachmentStripComponent, CarouselComponent, CountdownDigitComponent,
+            CrossfadeComponent, DiffViewerComponent, DragLayerComponent, EmptyStateComponent,
+            HoverRevealActionComponent, ImageLightboxComponent, ImagePreviewComponent,
+            ImageViewerComponent, InfiniteTailComponent, JsonTreeComponent,
+            ListTransitionComponent, LoadMoreComponent, LogWindowComponent,
+            MarkdownRendererComponent, MediaControlBarComponent, MediaPlayerComponent,
+            MediaSliderComponent, MediaVisualizerComponent, QrCodeComponent, SkeletonComponent,
+            StepGuideComponent, TagComponent, TerminalComponent, TimelineComponent,
+            TransitionContainerComponent, ZoomControlsComponent,
         };
         TagComponent::register(self);
         StepGuideComponent::register(self);
+        AttachmentStripComponent::register(self);
         SkeletonComponent::register(self);
         TimelineComponent::register(self);
         EmptyStateComponent::register(self);

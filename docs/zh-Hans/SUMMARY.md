@@ -179,6 +179,7 @@
 - [滑块字段](./components/slider-field.md)
 - [多语言输入框](./components/localized-input.md)
 - [图片预览](./components/image-preview.md)
+- [附件条](./components/attachment-strip.md)
 
 ## 对话框与抽屉 {icon=panel-top-open}
 - [对话框](./components/modal.md)

@@ -13,6 +13,7 @@
 //! - [`UserGuide`] - Step-by-step user onboarding
 //! - [`DragLayer`] - Drag and drop visualization layer
 //! - [`ZoomControls`] - Zoom in/out controls
+//! - [`AttachmentStrip`] - Composer attachment row (Vue mirror)
 
 //! ## Migrated in the display wave
 //!
@@ -33,6 +34,7 @@
 //!
 //! Each retired type's replacement header carries the full prop mapping.
 
+pub mod attachment_strip;
 pub mod calendar;
 pub mod carousel;
 pub mod countdown_digit;
@@ -64,6 +66,7 @@ pub mod transition_container;
 pub mod user_guide;
 pub mod zoom_controls;
 
+pub use attachment_strip::*;
 pub use calendar::*;
 pub use carousel::*;
 pub use countdown_digit::*;

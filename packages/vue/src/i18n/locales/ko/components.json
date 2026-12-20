@@ -517,5 +517,7 @@
   "hikari::dataTable.sortedDesc": "{name}, 내림차순",
   "hikari::dataTable.editCell": "{name} 편집",
   "hikari::dataTable.yes": "예",
-  "hikari::dataTable.no": "아니요"
+  "hikari::dataTable.no": "아니요",
+  "hikari::attachmentStrip.preview": "미리보기",
+  "hikari::attachmentStrip.remove": "삭제"
 }

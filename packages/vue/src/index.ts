@@ -3,6 +3,7 @@ export { default as HAdaptiveDialog } from "./components/HkAdaptiveDialog";
 export { default as HAdaptiveTabs } from "./components/HkAdaptiveTabs";
 export { default as HAlert } from "./components/HkAlert";
 export { default as HAmbientLayer } from "./components/HkAmbientLayer";
+export { default as HAttachmentStrip } from "./components/HkAttachmentStrip";
 export { default as HAvatar } from "./components/HkAvatar";
 export { default as HBadge } from "./components/HkBadge";
 export { default as HCornerBadge } from "./components/HkCornerBadge";
@@ -1323,6 +1324,7 @@ export { default as HkNumberInput } from "./components/HkNumberInput";
 export { default as HkPhoneInput } from "./components/HkPhoneInput";
 export { default as HkAffixPicker } from "./components/HkAffixPicker";
 export { default as HkAddTile } from "./components/HkAddTile";
+export { default as HkAttachmentStrip, type HkAttachmentStripItem } from "./components/HkAttachmentStrip";
 // The legacy guided-tour overlay (UserGuide), mirrored from the Rust
 // crate: same overlay + tooltip card, same controlled index.
 export { default as HkUserGuide } from "./components/HkUserGuide";

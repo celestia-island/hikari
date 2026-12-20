@@ -204,6 +204,7 @@ DISPLAY_SHEETS: list[str] = [
     "HkListTransition.scss",
     "HkTransitionContainer.scss",
     "HkHoverRevealAction.scss",
+    "HkAttachmentStrip.scss",
     "HkMediaPlayer.scss",
     "HkMediaSlider.scss",
     "HkMediaControlBar.scss",

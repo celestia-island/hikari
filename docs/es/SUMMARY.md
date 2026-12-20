@@ -178,6 +178,7 @@
 - [Campo deslizador](./components/slider-field.md)
 - [Campo localizado](./components/localized-input.md)
 - [Previsualización de imagen](./components/image-preview.md)
+- [Franja de adjuntos](./components/attachment-strip.md)
 
 ## Diálogos y cajones {icon=panel-top-open}
 - [Diálogo](./components/modal.md)

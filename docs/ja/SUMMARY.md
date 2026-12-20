@@ -178,6 +178,7 @@
 - [スライダーフィールド](./components/slider-field.md)
 - [ローカライズ入力](./components/localized-input.md)
 - [イメージプレビュー](./components/image-preview.md)
+- [添付ストリップ](./components/attachment-strip.md)
 
 ## ダイアログとドロワー {icon=panel-top-open}
 - [モーダル](./components/modal.md)

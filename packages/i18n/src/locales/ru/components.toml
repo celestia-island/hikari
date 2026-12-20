@@ -329,3 +329,5 @@ hk.userPicker.searchPlaceholder = "Псевдоним, имя пользоват
 hk.userPicker.searching = "Идёт поиск…"
 hk.userPicker.selectedCount = "{count} выбрано"
 hk.userPicker.title = "Выбрать пользователей"
+hk.attachmentStrip.preview = "Просмотр"
+hk.attachmentStrip.remove = "Удалить"

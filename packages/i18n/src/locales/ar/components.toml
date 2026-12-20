@@ -329,3 +329,5 @@ hk.userPicker.searchPlaceholder = "الاسم المستعار أو اسم ال�
 hk.userPicker.searching = "جارٍ البحث…"
 hk.userPicker.selectedCount = "تم تحديد {count}"
 hk.userPicker.title = "اختيار المستخدمين"
+hk.attachmentStrip.preview = "معاينة"
+hk.attachmentStrip.remove = "إزالة"

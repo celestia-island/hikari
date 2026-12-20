@@ -28,6 +28,7 @@ use tairitsu_macros::include_scss;
 include_scss!("src/styles/vue-mirror/components/HkAddTile.scss", enum_name: AddTileSheet);
 include_scss!("src/styles/vue-mirror/components/HkAffixPicker.scss", enum_name: AffixPickerSheet);
 include_scss!("src/styles/vue-mirror/components/HkAlert.scss", enum_name: AlertSheet);
+include_scss!("src/styles/vue-mirror/components/HkAttachmentStrip.scss", enum_name: AttachmentStripSheet);
 include_scss!("src/styles/vue-mirror/components/HkAvatar.scss", enum_name: AvatarSheet);
 include_scss!("src/styles/vue-mirror/components/HkBadge.scss", enum_name: BadgeSheet);
 include_scss!("src/styles/vue-mirror/components/HkBlockingToast.scss", enum_name: BlockingToastSheet);
@@ -144,6 +145,17 @@ fn batch2_entries() -> Vec<(
                 names
             },
             AlertSheet::COUNT,
+        ),
+        (
+            "HkAttachmentStrip",
+            {
+                let names: std::collections::BTreeSet<&str> = AttachmentStripSheet::ALL
+                    .iter()
+                    .map(|v| v.as_str())
+                    .collect();
+                names
+            },
+            AttachmentStripSheet::COUNT,
         ),
         (
             "HkAvatar",
@@ -935,7 +947,7 @@ fn rollout_batch2_scanned_atoms_are_compiled_subset() {
     // duplicate) reds the count and uniqueness pins (rvs4b2b M2b/M4b).
     // Coverage pin (batch-1 style): the driver is blind to table rows it
     // does not iterate, so the batch size itself is pinned.
-    assert_eq!(batch2_entries().len(), 85, "batch coverage shrank");
+    assert_eq!(batch2_entries().len(), 86, "batch coverage shrank");
     // The MEMBER SET from this side too (the pin is shared by #[path]): a row
     // swapped out of batch 2 is named here, not only in the batch-1 driver.
     // MUT: batch-member-dropped -- same anchor as the batch-1 call.

@@ -517,5 +517,7 @@
   "hikari::dataTable.sortedDesc": "{name}、降順",
   "hikari::dataTable.editCell": "{name} を編集",
   "hikari::dataTable.yes": "はい",
-  "hikari::dataTable.no": "いいえ"
+  "hikari::dataTable.no": "いいえ",
+  "hikari::attachmentStrip.preview": "プレビュー",
+  "hikari::attachmentStrip.remove": "削除"
 }

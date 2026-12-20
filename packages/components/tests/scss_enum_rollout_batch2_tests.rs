@@ -37,6 +37,7 @@ include_scss!("src/styles/vue-mirror/components/HkButton.scss", enum_name: Butto
 include_scss!("src/styles/vue-mirror/components/HkCard.scss", enum_name: CardSheet);
 include_scss!("src/styles/vue-mirror/components/HkCheckbox.scss", enum_name: CheckboxSheet);
 include_scss!("src/styles/vue-mirror/components/HkCodeHighlight.scss", enum_name: CodeHighlightSheet);
+include_scss!("src/styles/vue-mirror/components/HkCodeEditor.scss", enum_name: CodeEditorSheet);
 include_scss!("src/styles/vue-mirror/components/HkCollapse.scss", enum_name: CollapseSheet);
 include_scss!("src/styles/vue-mirror/components/HkColorPicker.scss", enum_name: ColorPickerSheet);
 include_scss!("src/styles/vue-mirror/components/HkConfirmDialog.scss", enum_name: ConfirmDialogSheet);
@@ -52,6 +53,7 @@ include_scss!("src/styles/vue-mirror/components/HkEmptyState.scss", enum_name: E
 include_scss!("src/styles/vue-mirror/components/HkErrorLanding.scss", enum_name: ErrorLandingSheet);
 include_scss!("src/styles/vue-mirror/components/HkFab.scss", enum_name: FabSheet);
 include_scss!("src/styles/vue-mirror/components/HkFileBrowserDialog.scss", enum_name: FileBrowserDialogSheet);
+include_scss!("src/styles/vue-mirror/components/HkFilePicker.scss", enum_name: FilePickerSheet);
 include_scss!("src/styles/vue-mirror/components/HkFilePickerField.scss", enum_name: FilePickerFieldSheet);
 include_scss!("src/styles/vue-mirror/components/HkFilterPanel.scss", enum_name: FilterPanelSheet);
 include_scss!("src/styles/vue-mirror/components/HkIconButton.scss", enum_name: IconButtonSheet);
@@ -59,6 +61,7 @@ include_scss!("src/styles/vue-mirror/components/HkImageLightbox.scss", enum_name
 include_scss!("src/styles/vue-mirror/components/HkImageViewer.scss", enum_name: ImageViewerSheet);
 include_scss!("src/styles/vue-mirror/components/HkInput.scss", enum_name: InputSheet);
 include_scss!("src/styles/vue-mirror/components/HkJsonTree.scss", enum_name: JsonTreeSheet);
+include_scss!("src/styles/vue-mirror/components/HkPagination.scss", enum_name: PaginationSheet);
 include_scss!("src/styles/vue-mirror/components/HkLoadingVeil.scss", enum_name: LoadingVeilSheet);
 include_scss!("src/styles/vue-mirror/components/HkLogo.scss", enum_name: LogoSheet);
 include_scss!("src/styles/vue-mirror/components/HkMarkdownRenderer.scss", enum_name: MarkdownRendererSheet);
@@ -215,6 +218,15 @@ fn batch2_entries() -> Vec<(
             CheckboxSheet::COUNT,
         ),
         (
+            "HkCodeEditor",
+            {
+                let names: std::collections::BTreeSet<&str> =
+                    CodeEditorSheet::ALL.iter().map(|v| v.as_str()).collect();
+                names
+            },
+            CodeEditorSheet::COUNT,
+        ),
+        (
             "HkCodeHighlight",
             {
                 let names: std::collections::BTreeSet<&str> =
@@ -361,6 +373,15 @@ fn batch2_entries() -> Vec<(
                 names
             },
             FileBrowserDialogSheet::COUNT,
+        ),
+        (
+            "HkFilePicker",
+            {
+                let names: std::collections::BTreeSet<&str> =
+                    FilePickerSheet::ALL.iter().map(|v| v.as_str()).collect();
+                names
+            },
+            FilePickerSheet::COUNT,
         ),
         (
             "HkFilePickerField",
@@ -591,6 +612,15 @@ fn batch2_entries() -> Vec<(
                 names
             },
             PlaceholderMarqueeSheet::COUNT,
+        ),
+        (
+            "HkPagination",
+            {
+                let names: std::collections::BTreeSet<&str> =
+                    PaginationSheet::ALL.iter().map(|v| v.as_str()).collect();
+                names
+            },
+            PaginationSheet::COUNT,
         ),
         (
             "HkPopover",
@@ -905,7 +935,7 @@ fn rollout_batch2_scanned_atoms_are_compiled_subset() {
     // duplicate) reds the count and uniqueness pins (rvs4b2b M2b/M4b).
     // Coverage pin (batch-1 style): the driver is blind to table rows it
     // does not iterate, so the batch size itself is pinned.
-    assert_eq!(batch2_entries().len(), 82, "batch coverage shrank");
+    assert_eq!(batch2_entries().len(), 85, "batch coverage shrank");
     // The MEMBER SET from this side too (the pin is shared by #[path]): a row
     // swapped out of batch 2 is named here, not only in the batch-1 driver.
     // MUT: batch-member-dropped -- same anchor as the batch-1 call.

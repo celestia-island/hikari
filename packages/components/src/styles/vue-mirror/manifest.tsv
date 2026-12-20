@@ -103,6 +103,7 @@ components/HkCrossfade.scss	components/HkCrossfade.scss
 components/HkListTransition.scss	components/HkListTransition.scss
 components/HkTransitionContainer.scss	components/HkTransitionContainer.scss
 components/HkHoverRevealAction.scss	components/HkHoverRevealAction.scss
+components/HkAttachmentStrip.scss	components/HkAttachmentStrip.scss
 components/HkMediaPlayer.scss	components/HkMediaPlayer.scss
 components/HkMediaSlider.scss	components/HkMediaSlider.scss
 components/HkMediaControlBar.scss	components/HkMediaControlBar.scss

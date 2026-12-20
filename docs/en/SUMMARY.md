@@ -180,6 +180,7 @@
 - [Slider Field](./components/slider-field.md)
 - [Localized Input](./components/localized-input.md)
 - [Image Preview](./components/image-preview.md)
+- [Attachment Strip](./components/attachment-strip.md)
 
 ## Dialogs & Drawers {icon=panel-top-open}
 - [Modal](./components/modal.md)

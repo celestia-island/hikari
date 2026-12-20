@@ -517,5 +517,7 @@
   "hikari::dataTable.sortedDesc": "{name}, sorted descending",
   "hikari::dataTable.editCell": "Edit {name}",
   "hikari::dataTable.yes": "Yes",
-  "hikari::dataTable.no": "No"
+  "hikari::dataTable.no": "No",
+  "hikari::attachmentStrip.preview": "Preview",
+  "hikari::attachmentStrip.remove": "Remove"
 }

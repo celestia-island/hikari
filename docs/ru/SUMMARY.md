@@ -178,6 +178,7 @@
 - [Поле ползунка](./components/slider-field.md)
 - [Локализованное поле](./components/localized-input.md)
 - [Превью изображения](./components/image-preview.md)
+- [Полоса вложений](./components/attachment-strip.md)
 
 ## Диалоги и панели {icon=panel-top-open}
 - [Модальное окно](./components/modal.md)

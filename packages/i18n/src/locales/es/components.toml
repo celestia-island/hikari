@@ -329,3 +329,5 @@ hk.userPicker.searchPlaceholder = "Apodo, nombre de usuario o correo electrónic
 hk.userPicker.searching = "Buscando…"
 hk.userPicker.selectedCount = "{count} seleccionados"
 hk.userPicker.title = "Seleccionar usuarios"
+hk.attachmentStrip.preview = "Vista previa"
+hk.attachmentStrip.remove = "Eliminar"

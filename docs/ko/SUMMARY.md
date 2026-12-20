@@ -178,6 +178,7 @@
 - [슬라이더 필드](./components/slider-field.md)
 - [다국어 입력 필드](./components/localized-input.md)
 - [이미지 미리 보기](./components/image-preview.md)
+- [첨부 스트립](./components/attachment-strip.md)
 
 ## 대화상자와 서랍 {icon=panel-top-open}
 - [모달](./components/modal.md)

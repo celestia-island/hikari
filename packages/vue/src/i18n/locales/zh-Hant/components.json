@@ -521,5 +521,7 @@
   "hikari::dataTable.sortedDesc": "{name}，降冪",
   "hikari::dataTable.editCell": "編輯 {name}",
   "hikari::dataTable.yes": "是",
-  "hikari::dataTable.no": "否"
+  "hikari::dataTable.no": "否",
+  "hikari::attachmentStrip.preview": "預覽",
+  "hikari::attachmentStrip.remove": "移除"
 }

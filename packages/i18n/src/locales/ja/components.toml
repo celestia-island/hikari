@@ -329,3 +329,5 @@ hk.userPicker.searchPlaceholder = "ニックネーム、ユーザー名、メー
 hk.userPicker.searching = "検索中…"
 hk.userPicker.selectedCount = "{count} 件選択中"
 hk.userPicker.title = "ユーザーを選択"
+hk.attachmentStrip.preview = "プレビュー"
+hk.attachmentStrip.remove = "削除"

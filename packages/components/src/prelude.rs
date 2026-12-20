@@ -111,10 +111,10 @@ pub use crate::data::{
 };
 // Display component Props
 pub use crate::display::{
-    CalendarProps, CarouselProps, CountdownDigitProps, CrossfadeProps, DiffViewerProps,
-    DragLayerProps, EmptyStateProps, HoverRevealActionProps, ImageLightboxProps, ImagePreviewProps,
-    ImageViewerProps, InfiniteTailProps, JsonTreeProps, ListTransitionProps, LoadMoreProps,
-    LogWindowProps, MarkdownRendererProps, MediaControlBarProps, MediaPlayerProps,
+    AttachmentStripProps, CalendarProps, CarouselProps, CountdownDigitProps, CrossfadeProps,
+    DiffViewerProps, DragLayerProps, EmptyStateProps, HoverRevealActionProps, ImageLightboxProps,
+    ImagePreviewProps, ImageViewerProps, InfiniteTailProps, JsonTreeProps, ListTransitionProps,
+    LoadMoreProps, LogWindowProps, MarkdownRendererProps, MediaControlBarProps, MediaPlayerProps,
     MediaSliderProps, MediaVisualizerProps, QrCodeProps, SkeletonProps, StepGuideProps, TagProps,
     TerminalProps, TimelineProps, TransitionContainerProps, UserGuideProps, ZoomControlsProps,
 };

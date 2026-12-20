@@ -63,7 +63,7 @@ impl fmt::Display for Value {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum EvalError {
-    /// The text does not parse. `message` is pest's rendering.
+    /// The text does not parse. `message` names where and what was expected.
     Parse { message: String },
     /// `{{key}}` names a column the caller did not supply.
     UnknownColumn { key: String },
@@ -75,18 +75,32 @@ pub enum EvalError {
         expected: String,
         got: usize,
     },
-    /// An operand has the wrong type for its operator.
+    /// An operand has the wrong type for its operator. `expected` names what
+    /// the OPERATOR needs — never the operand's own type (an earlier version
+    /// reported `expected string, got string` for `"a" - "b"`).
     Type {
         expected: &'static str,
         got: &'static str,
     },
-    /// A known function received a value it cannot handle (e.g. ABS of text).
+    /// A known function received a value it cannot handle.
     BadArgument { function: String, got: &'static str },
     /// Division by an exact zero.
     DivisionByZero,
+    /// The formula nests deeper than [`MAX_DEPTH`]; reported instead of
+    /// overflowing the (much smaller) wasm stack.
+    TooDeep { limit: usize },
 }
 
 impl EvalError {
+    /// A `Type` error whose `expected` is the operator's requirement and
+    /// whose `got` is the operand that failed to meet it.
+    pub fn type_mismatch(expected: &'static str, _l: &Value, r: &Value) -> Self {
+        EvalError::Type {
+            expected,
+            got: r.type_name(),
+        }
+    }
+
     pub fn code(&self) -> &'static str {
         match self {
             EvalError::Parse { .. } => "parse",
@@ -96,18 +110,26 @@ impl EvalError {
             EvalError::Type { .. } => "type",
             EvalError::BadArgument { .. } => "bad-argument",
             EvalError::DivisionByZero => "division-by-zero",
+            EvalError::TooDeep { .. } => "too-deep",
         }
     }
 
     pub fn detail(&self) -> String {
         match self {
             EvalError::Parse { message } => message.clone(),
-            EvalError::UnknownColumn { key } => format!("{{{{{key}}}}}"),
-            EvalError::UnknownFunction { name } => name.clone(),
-            EvalError::Arity { expected, got, .. } => format!("expected {expected}, got {got}"),
+            EvalError::UnknownColumn { key } => {
+                format!("{{{{{key}}}}} is not a column of this row")
+            }
+            EvalError::UnknownFunction { name } => format!("{name} is not a known function"),
+            EvalError::Arity {
+                name,
+                expected,
+                got,
+            } => format!("{name} takes {expected} argument(s), got {got}"),
             EvalError::Type { expected, got } => format!("expected {expected}, got {got}"),
-            EvalError::BadArgument { got, .. } => (*got).to_string(),
-            EvalError::DivisionByZero => String::new(),
+            EvalError::BadArgument { function, got } => format!("{function} cannot take a {got}"),
+            EvalError::DivisionByZero => "division by zero".to_string(),
+            EvalError::TooDeep { limit } => format!("formula nests deeper than {limit} levels"),
         }
     }
 }
@@ -151,85 +173,116 @@ fn lookup_function(name: &str) -> Option<(usize, Option<usize>)> {
 
 // ── public entry ──────────────────────────────────────────────────────────
 
+/// The deepest nesting `evaluate` descends before giving up. The pest
+/// parser has its own (larger) limit; this one exists because the EVALUATOR
+/// recurses over the tree it is handed and a wasm guest's stack is far
+/// smaller than a host's (measured on the host: 2000 nested parens abort
+/// the process). It sits BELOW pest's own parser stack limit so a formula is
+/// never accepted by the parser only to be refused here. Past the limit the
+/// engine reports `too-deep` instead.
+pub const MAX_DEPTH: usize = 256;
+
+type Cells = HashMap<String, Value>;
+type Pair<'i> = pest::iterators::Pair<'i, Rule>;
+
 /// Evaluate `formula` against one row. `cells` keys are column keys (without
-/// braces). `None`/unit variants arrive as `Value::Empty`.
-pub fn evaluate(formula: &str, cells: &HashMap<String, Value>) -> Result<Value, EvalError> {
+/// braces). A key the caller did not send is an error; a sent `Empty` is a
+/// blank value.
+pub fn evaluate(formula: &str, cells: &Cells) -> Result<Value, EvalError> {
     let pairs = FormulaParser::parse(Rule::expr, formula).map_err(|e| EvalError::Parse {
         message: render_parse_error(e),
     })?;
-    eval(pairs.peek().expect("SOI rule always yields a pair"), cells)
+    eval(
+        pairs.peek().expect("SOI rule always yields a pair"),
+        cells,
+        0,
+    )
 }
 
 fn render_parse_error(e: pest::error::Error<Rule>) -> String {
     match e.variant {
         ErrorVariant::ParsingError { positives, .. } => {
-            let _ = positives;
-            match e.location {
-                pest::error::InputLocation::Pos(p) => format!("unexpected input at byte {p}"),
-                pest::error::InputLocation::Span((s, e)) => {
-                    format!("unexpected input at bytes {s}..{e}")
-                }
-            }
+            let where_ = match e.location {
+                pest::error::InputLocation::Pos(p) => format!("byte {p}"),
+                pest::error::InputLocation::Span((s, e)) => format!("bytes {s}..{e}"),
+            };
+            let expected: Vec<&str> = positives.iter().map(|r| rule_name(r)).collect();
+            format!(
+                "unexpected input at {where_}; expected one of {}",
+                expected.join(", ")
+            )
         }
         ErrorVariant::CustomError { message } => message,
     }
 }
 
+/// A grammar rule's reader-facing name, for parse errors.
+fn rule_name(r: &Rule) -> &'static str {
+    match r {
+        Rule::expr => "end of formula",
+        Rule::column => "{{column}}",
+        Rule::number => "number",
+        Rule::string => "string",
+        Rule::boolean => "true/false",
+        Rule::func_call => "function call",
+        Rule::paren => "(",
+        _ => "operator",
+    }
+}
+
 // ── evaluator ─────────────────────────────────────────────────────────────
 
-/// Evaluate one node. Chains are folded left-to-right with the operator
-/// text read from the chain's own `*_op` child, so `a - b + c` is
-/// `(a - b) + c` and never mis-dispatches.
-fn eval(pair: Pair<'_>, cells: &Cells) -> Result<Value, EvalError> {
+/// Evaluate one node. Chains fold left-to-right with the operator text read
+/// from the chain's own `*_op` child, so `a - b + c` is `(a - b) + c`.
+fn eval(pair: Pair<'_>, cells: &Cells, depth: usize) -> Result<Value, EvalError> {
+    if depth > MAX_DEPTH {
+        return Err(EvalError::TooDeep { limit: MAX_DEPTH });
+    }
+    let d = depth + 1;
     match pair.as_rule() {
-        Rule::expr => eval(only(pair), cells),
-        Rule::or_expr => fold_bool(pair, cells, false),
-        Rule::and_expr => fold_bool(pair, cells, true),
+        Rule::expr => eval(only(pair), cells, d),
+        Rule::or_expr => fold_bool(pair, cells, false, d),
+        Rule::and_expr => fold_bool(pair, cells, true, d),
         Rule::cmp_expr => {
             let mut it = pair.into_inner();
-            let left = eval(it.next().expect("cmp has a left operand"), cells)?;
+            let left = eval(it.next().expect("cmp has a left operand"), cells, d)?;
             match it.next() {
                 None => Ok(left),
                 Some(op) => compare(
                     op.as_str(),
                     left,
-                    eval(it.next().expect("cmp op has a right operand"), cells)?,
+                    eval(it.next().expect("cmp op has a right operand"), cells, d)?,
                 ),
             }
         }
-        Rule::add_expr => fold_chain(pair, cells, add),
-        Rule::mul_expr => fold_chain(pair, cells, mul),
+        Rule::add_expr => fold_chain(pair, cells, d, add),
+        Rule::mul_expr => fold_chain(pair, cells, d, mul),
         Rule::unary_expr => {
             let mut it = pair.into_inner();
             let first = it.next().expect("unary has a child");
             match first.as_rule() {
                 Rule::unary_op => negate(
                     first.as_str(),
-                    eval(it.next().expect("unary op has an operand"), cells)?,
+                    eval(it.next().expect("unary op has an operand"), cells, d)?,
                 ),
-                _ => eval(first, cells),
+                _ => eval(first, cells, d),
             }
         }
         Rule::pow_expr => {
             let mut it = pair.into_inner();
-            let base = eval(it.next().expect("pow has a base"), cells)?;
+            let base = eval(it.next().expect("pow has a base"), cells, d)?;
             match it.next() {
                 None => Ok(base),
-                // Right-associative: the exponent is itself a unary_expr, so
-                // `2 ^ -1` and `2 ^ 3 ^ 2` (= 2 ^ 9) both fall out of the grammar.
-                Some(exp) => match (base, eval(exp, cells)?) {
+                Some(exp) => match (base, eval(exp, cells, d)?) {
                     (Value::Number(b), Value::Number(e)) => Ok(Value::Number(b.powf(e))),
                     (Value::Empty, _) | (_, Value::Empty) => Ok(Value::Empty),
-                    (l, r) => Err(EvalError::Type {
-                        expected: l.type_name(),
-                        got: r.type_name(),
-                    }),
+                    (l, r) => Err(EvalError::type_mismatch("number", &l, &r)),
                 },
             }
         }
         Rule::postfix_expr => {
             let mut it = pair.into_inner();
-            let base = eval(it.next().expect("postfix has a base"), cells)?;
+            let base = eval(it.next().expect("postfix has a base"), cells, d)?;
             if it.next().is_none() {
                 return Ok(base);
             }
@@ -242,11 +295,9 @@ fn eval(pair: Pair<'_>, cells: &Cells) -> Result<Value, EvalError> {
                 }),
             }
         }
-        Rule::primary | Rule::paren | Rule::literal => eval(only(pair), cells),
+        Rule::primary | Rule::paren | Rule::literal => eval(only(pair), cells, d),
         Rule::column => {
             let key = only(pair).as_str().to_string();
-            // A supplied-but-Empty cell is a blank; a key the caller never
-            // sent is a reference error — the two must not collapse.
             cells
                 .get(&key)
                 .cloned()
@@ -255,7 +306,6 @@ fn eval(pair: Pair<'_>, cells: &Cells) -> Result<Value, EvalError> {
         Rule::boolean => Ok(Value::Bool(pair.as_str() == "true")),
         Rule::number => pair
             .as_str()
-            .trim()
             .parse::<f64>()
             .map(Value::Number)
             .map_err(|_| EvalError::Parse {
@@ -274,11 +324,20 @@ fn eval(pair: Pair<'_>, cells: &Cells) -> Result<Value, EvalError> {
                 .to_ascii_uppercase();
             let arity = lookup_function(&name)
                 .ok_or_else(|| EvalError::UnknownFunction { name: name.clone() })?;
-            let args: Vec<Value> = it.map(|a| eval(a, cells)).collect::<Result<_, _>>()?;
-            check_arity(&name, arity, args.len())?;
+            let arg_nodes: Vec<Pair<'_>> = it.collect();
+            check_arity(&name, arity, arg_nodes.len())?;
+            // IF is LAZY — one branch is chosen, the other never evaluated —
+            // the one guard a table author relies on: `IF(b == 0, 0, a / b)`.
+            if name == "IF" {
+                let c = truthy(eval(arg_nodes[0].clone(), cells, d)?)?;
+                return eval(arg_nodes[if c { 1 } else { 2 }].clone(), cells, d);
+            }
+            let args: Vec<Value> = arg_nodes
+                .iter()
+                .map(|a| eval(a.clone(), cells, d))
+                .collect::<Result<_, _>>()?;
             call(&name, &args)
         }
-        // Operator tokens are consumed by their chain's fold, never evaluated.
         r @ (Rule::add_op
         | Rule::mul_op
         | Rule::cmp_op
@@ -299,29 +358,26 @@ fn eval(pair: Pair<'_>, cells: &Cells) -> Result<Value, EvalError> {
     }
 }
 
-type Cells = HashMap<String, Value>;
-type Pair<'i> = pest::iterators::Pair<'i, Rule>;
-
 fn only(pair: Pair<'_>) -> Pair<'_> {
     pair.into_inner()
         .next()
         .expect("a wrapper rule has exactly one child")
 }
 
-/// `a op b op c` for the arithmetic chains: operands and operator tokens
-/// alternate as direct children of the chain node.
 fn fold_chain(
     pair: Pair<'_>,
     cells: &Cells,
+    depth: usize,
     op: fn(&str, Value, Value) -> Result<Value, EvalError>,
 ) -> Result<Value, EvalError> {
     let mut it = pair.into_inner();
-    let mut acc = eval(it.next().expect("chain has a left operand"), cells)?;
+    let mut acc = eval(it.next().expect("chain has a left operand"), cells, depth)?;
     while let Some(tok) = it.next() {
         let o = tok.as_str();
         let rhs = eval(
             it.next().expect("an operator is followed by an operand"),
             cells,
+            depth,
         )?;
         acc = op(o, acc, rhs)?;
     }
@@ -329,13 +385,20 @@ fn fold_chain(
 }
 
 /// AND / OR chains. EVERY expression descends through `or_expr` and
-/// `and_expr` even when it has no operator at all (`1` is an `or_expr`
-/// wrapping one `and_expr`), so a single operand is passed through
-/// UNCHANGED — coercing it to a bool here would turn every number into a
-/// type error (measured: `1` -> "expected boolean, got number"). Only a
-/// real chain applies boolean semantics, and it short-circuits: `false
-/// AND x` is false even when `x` would be a type error, as in Feishu.
-fn fold_bool(pair: Pair<'_>, cells: &Cells, is_and: bool) -> Result<Value, EvalError> {
+/// `and_expr` even with no operator (`1` is an `or_expr` wrapping one
+/// `and_expr`), so a single operand passes through UNCHANGED. A real chain
+/// short-circuits LAZILY — the tail is never evaluated once the result is
+/// known, so `false AND (1/0)` is `false`, not a division error (the Feishu
+/// reading, and the one a guard expression depends on). Each operand is
+/// evaluated EXACTLY ONCE: an earlier version re-evaluated the head on the
+/// chain path, which doubled the work per nesting level (a 268-char formula
+/// took 18s; 400 would freeze a browser tab).
+fn fold_bool(
+    pair: Pair<'_>,
+    cells: &Cells,
+    is_and: bool,
+    depth: usize,
+) -> Result<Value, EvalError> {
     let children: Vec<Pair<'_>> = pair.into_inner().collect();
     let mut operands = children
         .iter()
@@ -346,30 +409,22 @@ fn fold_bool(pair: Pair<'_>, cells: &Cells, is_and: bool) -> Result<Value, EvalE
             .expect("bool chain has a left operand")
             .clone(),
         cells,
+        depth,
     )?;
-    if operands.next().is_none() {
+    let Some(second) = operands.next() else {
         return Ok(first);
-    }
-    // A real chain: every operand is now a boolean context.
-    let operands = children
-        .iter()
-        .filter(|c| !matches!(c.as_rule(), Rule::and_kw | Rule::or_kw));
-    let mut acc: Option<bool> = Some(truthy(first)?);
-    for o in operands {
-        if let Some(short) = acc {
-            if is_and && !short {
-                // Still walk the tail so a malformed remainder is reported.
-                eval(o.clone(), cells)?;
-                continue;
-            }
-            if !is_and && short {
-                eval(o.clone(), cells)?;
-                continue;
-            }
+    };
+    let mut acc = truthy(first)?;
+    for o in std::iter::once(second).chain(operands) {
+        if is_and && !acc {
+            return Ok(Value::Bool(false));
         }
-        acc = Some(truthy(eval(o.clone(), cells)?)?);
+        if !is_and && acc {
+            return Ok(Value::Bool(true));
+        }
+        acc = truthy(eval(o.clone(), cells, depth)?)?;
     }
-    Ok(Value::Bool(acc.unwrap_or(false)))
+    Ok(Value::Bool(acc))
 }
 
 fn truthy(v: Value) -> Result<bool, EvalError> {
@@ -386,28 +441,20 @@ fn truthy(v: Value) -> Result<bool, EvalError> {
 fn add(op: &str, l: Value, r: Value) -> Result<Value, EvalError> {
     match op {
         "&" => {
-            // & is the explicit concatenator: it stringifies whatever it is given.
-            if !matches!((&l, &r), (Value::Empty, _) | (_, Value::Empty)) {
-                return Ok(Value::String(l.to_string() + &r.to_string()));
-            }
-            Ok(Value::Empty)
+            // & stringifies whatever it is given; a blank reads as the empty
+            // string, so `"s" & {{blank}}` is "s" (never Empty).
+            Ok(Value::String(l.to_string() + &r.to_string()))
         }
         "+" => match (&l, &r) {
             (Value::Number(a), Value::Number(b)) => Ok(Value::Number(a + b)),
             (Value::String(a), Value::String(b)) => Ok(Value::String(a.clone() + b)),
             (Value::Empty, x) | (x, Value::Empty) => Ok(x.clone()),
-            (l, r) => Err(EvalError::Type {
-                expected: l.type_name(),
-                got: r.type_name(),
-            }),
+            (l, r) => Err(EvalError::type_mismatch("number or string", l, r)),
         },
         "-" => match (&l, &r) {
             (Value::Number(a), Value::Number(b)) => Ok(Value::Number(a - b)),
             (Value::Empty, _) | (_, Value::Empty) => Ok(Value::Empty),
-            (l, r) => Err(EvalError::Type {
-                expected: l.type_name(),
-                got: r.type_name(),
-            }),
+            (l, r) => Err(EvalError::type_mismatch("number", l, r)),
         },
         _ => unreachable!("add chain carries only + - &"),
     }
@@ -415,12 +462,9 @@ fn add(op: &str, l: Value, r: Value) -> Result<Value, EvalError> {
 
 fn mul(op: &str, l: Value, r: Value) -> Result<Value, EvalError> {
     let (Value::Number(a), Value::Number(b)) = (&l, &r) else {
-        return match (l, r) {
+        return match (&l, &r) {
             (Value::Empty, _) | (_, Value::Empty) => Ok(Value::Empty),
-            (l, r) => Err(EvalError::Type {
-                expected: l.type_name(),
-                got: r.type_name(),
-            }),
+            (l, r) => Err(EvalError::type_mismatch("number", l, r)),
         };
     };
     let (a, b) = (*a, *b);
@@ -452,8 +496,8 @@ fn negate(op: &str, v: Value) -> Result<Value, EvalError> {
         ("-", Value::Number(n)) => Ok(Value::Number(-n)),
         ("+", n @ Value::Number(_)) => Ok(n),
         ("!", Value::Bool(b)) => Ok(Value::Bool(!b)),
-        (_, other) => Err(EvalError::Type {
-            expected: "number",
+        (op, other) => Err(EvalError::Type {
+            expected: if op == "!" { "boolean" } else { "number" },
             got: other.type_name(),
         }),
     }
@@ -461,31 +505,26 @@ fn negate(op: &str, v: Value) -> Result<Value, EvalError> {
 
 fn compare(op: &str, l: Value, r: Value) -> Result<Value, EvalError> {
     use Value::*;
-    let mixed = || EvalError::Type {
-        expected: l.type_name(),
-        got: r.type_name(),
-    };
     if matches!(l, Empty) || matches!(r, Empty) {
         return Ok(Empty);
     }
-    let out = match (&l, &r) {
-        (Number(a), Number(b)) => cmp_ord(op, a.partial_cmp(b)),
-        (String(a), String(b)) => cmp_ord(op, Some(a.cmp(b))),
-        (Bool(a), Bool(b)) => match op {
-            "==" => a == b,
-            "!=" => a != b,
-            _ => return Err(mixed()),
-        },
-        _ => return Err(mixed()),
+    let ord = match (&l, &r) {
+        (Number(a), Number(b)) => a.partial_cmp(b),
+        (String(a), String(b)) => Some(a.cmp(b)),
+        (Bool(a), Bool(b)) if op == "==" => return Ok(Bool(a == b)),
+        (Bool(a), Bool(b)) if op == "!=" => return Ok(Bool(a != b)),
+        (l, r) => return Err(EvalError::type_mismatch("two values of one type", l, r)),
     };
-    Ok(Bool(out))
+    Ok(Bool(cmp_ord(op, ord)))
 }
 
+/// NaN (an unordered comparison) equals NOTHING — not even itself — and is
+/// unequal to everything: the IEEE reading a spreadsheet author expects.
 fn cmp_ord(op: &str, ord: Option<std::cmp::Ordering>) -> bool {
     use std::cmp::Ordering::*;
     match (op, ord) {
-        ("==", Some(Equal)) | ("==", None) => true,
-        ("!=", o) => !matches!(o, Some(Equal) | None),
+        ("==", Some(Equal)) => true,
+        ("!=", o) => !matches!(o, Some(Equal)),
         ("<", Some(Less)) => true,
         (">", Some(Greater)) => true,
         ("<=", Some(Less) | Some(Equal)) => true,
@@ -530,7 +569,12 @@ fn call(name: &str, args: &[Value]) -> Result<Value, EvalError> {
             .collect()
     };
     match name {
-        "SUM" => Ok(Value::Number(numbers(args)?.iter().sum())),
+        "SUM" => {
+            let n = numbers(args)?;
+            // An all-blank SUM is 0 (the empty-sum identity), never the
+            // `-0.0` f64's `sum()` yields for an empty iterator.
+            Ok(Value::Number(n.into_iter().fold(0.0, |a, b| a + b)))
+        }
         "AVERAGE" => {
             let n = numbers(args)?;
             if n.is_empty() {
@@ -552,7 +596,13 @@ fn call(name: &str, args: &[Value]) -> Result<Value, EvalError> {
         "ROUND" => {
             let digits = match args.get(1) {
                 None | Some(Value::Empty) => 0,
-                Some(Value::Number(d)) => *d as i32,
+                Some(Value::Number(d)) if d.is_finite() && d.abs() <= 100.0 => *d as i32,
+                Some(Value::Number(_)) => {
+                    return Err(EvalError::BadArgument {
+                        function: name.to_string(),
+                        got: "a digit count within +/-100",
+                    });
+                }
                 Some(other) => return Err(bad(other)),
             };
             match &args[0] {
@@ -569,10 +619,6 @@ fn call(name: &str, args: &[Value]) -> Result<Value, EvalError> {
             Value::Empty => Ok(Value::Empty),
             other => Err(bad(other)),
         },
-        "IF" => {
-            let c = truthy(args[0].clone())?;
-            Ok(if c { args[1].clone() } else { args[2].clone() })
-        }
         "AND" => {
             let mut acc = true;
             for a in args {
@@ -626,61 +672,55 @@ fn call(name: &str, args: &[Value]) -> Result<Value, EvalError> {
 // ── wit export ────────────────────────────────────────────────────────────
 
 #[cfg(target_family = "wasm")]
-wit_bindgen::generate!({ path: "wit", world: "formula" });
-
-/// Bindings glue: the component's `eval` world function. Kept in one
-/// block so the `export!` sits next to the interface it implements.
-#[cfg(target_family = "wasm")]
 mod bindings {
     use super::*;
-    use crate::{Cell, EvalOutcome, Formula};
+    wit_bindgen::generate!({ path: "wit", world: "formula" });
+    export!(Formula);
+}
 
-    fn from_cell(c: Cell) -> Value {
-        match c {
-            Cell::Empty => Value::Empty,
-            Cell::Bool(b) => Value::Bool(b),
-            Cell::Number(n) => Value::Number(n),
-            Cell::String(s) => Value::String(s),
-        }
-    }
+#[cfg(target_family = "wasm")]
+pub struct Formula;
 
-    fn to_cell(v: Value) -> Cell {
-        match v {
-            Value::Empty => Cell::Empty,
-            Value::Bool(b) => Cell::Bool(b),
-            Value::Number(n) => Cell::Number(n),
-            Value::String(s) => Cell::String(s),
-        }
-    }
-
-    impl Formula for Component {
-        fn eval(formula: String, cells: Vec<(String, Cell)>) -> EvalOutcome {
-            let map: Cells = cells.into_iter().map(|(k, c)| (k, from_cell(c))).collect();
-            match super::evaluate(&formula, &map) {
-                Ok(v) => EvalOutcome {
-                    ok: true,
-                    code: String::new(),
-                    detail: String::new(),
-                    value: Some(to_cell(v)),
-                },
-                Err(e) => EvalOutcome {
-                    ok: false,
-                    code: e.code().to_string(),
-                    detail: e.detail(),
-                    value: None,
-                },
-            }
+#[cfg(target_family = "wasm")]
+impl bindings::Guest for Formula {
+    fn eval(formula: String, cells: Vec<(String, bindings::Cell)>) -> bindings::EvalOutcome {
+        let map: Cells = cells.into_iter().map(|(k, c)| (k, from_cell(c))).collect();
+        match evaluate(&formula, &map) {
+            Ok(v) => bindings::EvalOutcome {
+                ok: true,
+                code: String::new(),
+                detail: String::new(),
+                value: Some(to_cell(v)),
+            },
+            Err(e) => bindings::EvalOutcome {
+                ok: false,
+                code: e.code().to_string(),
+                detail: e.detail(),
+                value: None,
+            },
         }
     }
 }
 
 #[cfg(target_family = "wasm")]
-use bindings::Component as _;
+fn from_cell(c: bindings::Cell) -> Value {
+    match c {
+        bindings::Cell::Empty => Value::Empty,
+        bindings::Cell::Boolean(b) => Value::Bool(b),
+        bindings::Cell::Number(n) => Value::Number(n),
+        bindings::Cell::Text(s) => Value::String(s),
+    }
+}
 
 #[cfg(target_family = "wasm")]
-wit_bindgen::export!(Formula);
-
-// ── tests ─────────────────────────────────────────────────────────────────
+fn to_cell(v: Value) -> bindings::Cell {
+    match v {
+        Value::Empty => bindings::Cell::Empty,
+        Value::Bool(b) => bindings::Cell::Boolean(b),
+        Value::Number(n) => bindings::Cell::Number(n),
+        Value::String(s) => bindings::Cell::Text(s),
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -876,9 +916,10 @@ mod tests {
         assert_eq!(err("{{x}}", &c).code(), "unknown-column");
         assert_eq!(err("EXEC(1)", &c).code(), "unknown-function");
         assert_eq!(err("1 / 0", &c).code(), "division-by-zero");
-        assert_eq!(
-            EvalError::UnknownColumn { key: "k".into() }.detail(),
-            "{{k}}"
+        assert!(
+            EvalError::UnknownColumn { key: "k".into() }
+                .detail()
+                .starts_with("{{k}}")
         );
     }
 
@@ -934,5 +975,143 @@ mod tests {
         assert_eq!(ok("NOT(false)", &c), Value::Bool(true));
         // A blank argument is falsy, not an error.
         assert_eq!(ok("AND(ISBLANK(1), true)", &c), Value::Bool(false));
+    }
+
+    // ── pins from the adversarial review ──
+    #[test]
+    fn percent_suffix_yields_to_every_operand_shape() {
+        // A `%` followed by anything that can START an operand is a modulo,
+        // never a percent suffix — function calls, unary minus, booleans
+        // included (an earlier version read `7 % -3` as `(7%) - 3`).
+        let c = cells(&[]);
+        assert_eq!(ok("7 % -3", &c), n(1.0));
+        assert_eq!(ok("50 % ABS(2)", &c), n(0.0));
+        assert_eq!(ok("10 % SUM(3, 2)", &c), n(0.0));
+        // ...while a `%` at the end, before a `)`, or before an operator stays
+        // the percent suffix.
+        assert_eq!(ok("50%", &c), n(0.5));
+        assert_eq!(ok("(7)%", &c), n(0.07));
+        // `50% + 1` is the ambiguous shape (see formula.pest); parens disambiguate.
+        assert_eq!(ok("(50%) + 1", &c), n(1.5));
+    }
+
+    #[test]
+    fn nan_compares_unequal_to_everything_including_itself() {
+        let c = cells(&[]);
+        assert_eq!(ok("(-1) ^ 0.5 == 1", &c), Value::Bool(false));
+        assert_eq!(ok("(-1) ^ 0.5 != 1", &c), Value::Bool(true));
+        assert_eq!(ok("(-1) ^ 0.5 == (-1) ^ 0.5", &c), Value::Bool(false));
+        assert_eq!(ok("(-1) ^ 0.5 < 1", &c), Value::Bool(false));
+    }
+
+    #[test]
+    fn boolean_chains_evaluate_each_operand_once() {
+        // 20 nested ANDs must finish instantly; the exponential version took
+        // ~4x longer per 2 levels (18s at 24 levels).
+        let c = cells(&[]);
+        let mut f = String::from("true");
+        for _ in 0..20 {
+            f = format!("({f} AND true)");
+        }
+        let started = std::time::Instant::now();
+        assert_eq!(ok(&f, &c), Value::Bool(true));
+        assert!(
+            started.elapsed().as_millis() < 500,
+            "chain evaluation is not linear"
+        );
+    }
+
+    #[test]
+    fn deep_nesting_reports_too_deep_instead_of_overflowing() {
+        let c = cells(&[]);
+        let f = format!(
+            "{}1{}",
+            "(".repeat(MAX_DEPTH + 10),
+            ")".repeat(MAX_DEPTH + 10)
+        );
+        // Both guards are acceptable: the parser refuses first with its own
+        // stack limit, or the evaluator with too-deep. What must NEVER happen
+        // is a stack overflow abort.
+        let e = err(&f, &c);
+        assert!(
+            matches!(e, EvalError::TooDeep { .. } | EvalError::Parse { .. }),
+            "{e:?}"
+        );
+        // ...while a formula at the limit still evaluates.
+        // ...while a deeply nested but within-limit formula still evaluates.
+        // One paren costs ~10 rule depths (paren -> or -> and -> ... ->
+        // primary), so 20 parens is ~200 of the 256 the limit allows.
+        let ok_f = format!("{}1{}", "(".repeat(20), ")".repeat(20));
+        assert_eq!(ok(&ok_f, &c), n(1.0));
+    }
+
+    #[test]
+    fn short_circuit_does_not_evaluate_the_tail() {
+        // Lazy: the skipped operand is never run, so its errors never surface.
+        let c = cells(&[]);
+        assert_eq!(ok("false AND (1 + \"x\")", &c), Value::Bool(false));
+        assert_eq!(ok("false AND (1 / 0)", &c), Value::Bool(false));
+        assert_eq!(ok("false AND {{missing}}", &c), Value::Bool(false));
+        assert_eq!(ok("true OR (1 / 0)", &c), Value::Bool(true));
+        // The operand that IS reached is still validated.
+        assert!(matches!(
+            err("(1 + \"x\") AND false", &c),
+            EvalError::Type { .. }
+        ));
+    }
+
+    #[test]
+    fn if_is_lazy() {
+        let c = cells(&[]);
+        // The guard formula every table author writes.
+        assert_eq!(ok("IF(false, 1 / 0, 2)", &c), n(2.0));
+        assert_eq!(ok("IF(true, 1, 1 / 0)", &c), n(1.0));
+    }
+
+    #[test]
+    fn type_errors_name_the_operator_requirement() {
+        let c = cells(&[]);
+        // Never `expected string, got string` for a `-` on two strings.
+        assert_eq!(
+            err("\"a\" - \"b\"", &c).detail(),
+            "expected number, got string"
+        );
+        assert_eq!(err("!1", &c).detail(), "expected boolean, got number");
+        assert_eq!(err("ABS(\"x\")", &c).detail(), "ABS cannot take a string");
+        assert_eq!(err("1 / 0", &c).detail(), "division by zero");
+    }
+
+    #[test]
+    fn sum_of_all_blanks_is_zero_not_negative_zero() {
+        let c = cells(&[("e", Value::Empty)]);
+        let v = ok("SUM({{e}})", &c);
+        assert_eq!(v, n(0.0));
+        assert_eq!(v.to_string(), "0");
+    }
+
+    #[test]
+    fn round_rejects_an_absurd_digit_count() {
+        let c = cells(&[]);
+        assert!(matches!(
+            err("ROUND(1.5, 1e20)", &c),
+            EvalError::BadArgument { .. }
+        ));
+        assert!(matches!(
+            err("ROUND(1.5, -1e20)", &c),
+            EvalError::BadArgument { .. }
+        ));
+    }
+    #[test]
+    fn probe_depth() {
+        let c = cells(&[]);
+        for depth in [5, 10, 15, 20, 25, 30, 40, 60, 100, 127, 128, 129, 200] {
+            let f = format!("{}1{}", "(".repeat(depth), ")".repeat(depth));
+            println!(
+                "depth {depth:>4} => {:?}",
+                evaluate(&f, &c)
+                    .map(|v| v.to_string())
+                    .map_err(|e| e.code().to_string())
+            );
+        }
     }
 }

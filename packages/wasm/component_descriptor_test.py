@@ -498,10 +498,10 @@ def test_a_second_world_without_imports_is_harmless(tmp_path: Path) -> None:
 REAL_ARTIFACTS = Path("/mnt/work/target-akivili-desc/wasm32-wasip2/release")
 
 
-def test_the_real_four_component_corpus_matches() -> None:
+def test_the_real_five_component_corpus_matches() -> None:
     worlds = gate.discover(REPO)
-    assert len(worlds) == 4, [w.component for w in worlds]
-    assert sorted(w.component for w in worlds) == ["highlight", "mermaid", "qr", "scene3d"]
+    assert len(worlds) == 5, [w.component for w in worlds]
+    assert sorted(w.component for w in worlds) == ["formula", "highlight", "mermaid", "qr", "scene3d"]
     artifacts = REAL_ARTIFACTS if (REAL_ARTIFACTS / "hikari_wasm_qr.wasm").is_file() else None
     verdicts = [gate.check_component(REPO, w, artifacts) for w in worlds]
     failed = [v for v in verdicts if not v.ok]

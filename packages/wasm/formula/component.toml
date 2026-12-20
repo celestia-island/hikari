@@ -13,6 +13,4 @@ kind = "wasm.component"
 
 [resources.payload.File]
 path = "target/wasm32-wasip2/release/hikari_wasm_formula.wasm"
-# sha256 is stamped by the build step once the artifact exists (see
-# highlight/component.toml); left as a placeholder so the manifest parses.
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "5fa77d98a536be3b3d3ed03b2b60940ff58402cfebd0e14b28e8521b7a6269c6"

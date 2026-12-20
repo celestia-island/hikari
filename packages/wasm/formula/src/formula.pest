@@ -23,24 +23,20 @@ or_expr  = { and_expr ~ (or_kw ~ and_expr)* }
 and_expr = { cmp_expr ~ (and_kw ~ cmp_expr)* }
 cmp_expr = { add_expr ~ (cmp_op ~ add_expr)? }
 add_expr = { mul_expr ~ (add_op ~ mul_expr)* }
-// Ordered choice resolves the `%` ambiguity: a binary `mul_op` is tried
-// FIRST, and only when no operand follows it does the repetition stop and
-// the trailing `%` fall to the percent suffix inside `unary_expr`. PEG
-// backtracks the whole `(mul_op ~ unary_expr)` group on failure, so `50%`
-// never mis-reads as a modulo with a missing right operand.
+// The `%` ambiguity is resolved HERE, in one place. `50%` (percent) and
+// `7 % 3` (modulo) share a token; the two cannot be told apart by the
+// characters after `%` alone (`50% + 1` and `7 % -3` have the same shape),
+// so the rule is: a `%` followed by anything that can START an operand is
+// the BINARY modulo. This matches the Feishu / Excel reading of `7 % -3`
+// (MOD(7, -3) = 1); the price is that `50% + 1` reads as `50 % (+1)` — a
+// percent followed by a signed operand needs parens: `(50%) + 1`. Pinned by
+// the percent_suffix_yields_to_every_operand_shape test.
 mul_expr = { unary_expr ~ (mul_op ~ unary_expr)* }
 
 unary_expr = { unary_op? ~ pow_expr }
 pow_expr   = { postfix_expr ~ ("^" ~ unary_expr)? }
-// One optional percent suffix, NAMED so the evaluator can see it: `50%`
-// is 0.5. (A repetition of an optional would loop forever, and `50%%` is
-// not a thing a spreadsheet author writes.) The suffix is claimed only
-// when it is NOT immediately followed by a digit/`{`/`(`/`"` — that is a
-// BINARY modulo (`5 % 0`, `7 % 3`), which mul_expr owns. A space after `%`
-// (`5 % 0`) is skipped before the lookahead, so `50 %` with a trailing
-// space still reads as percent. Pinned by the division/modulo tests.
 postfix_expr = { primary ~ percent? }
-percent = { "%" ~ !(ASCII_DIGIT | "{" | "(" | "\"") }
+percent = { "%" ~ !(ASCII_DIGIT | "{" | "(" | "\"" | ASCII_ALPHA | "-" | "+" | "!") }
 
 primary = { column | func_call | literal | paren }
 paren = { "(" ~ or_expr ~ ")" }

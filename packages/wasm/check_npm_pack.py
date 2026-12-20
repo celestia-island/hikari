@@ -25,7 +25,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-COMPONENTS = ("qr", "mermaid", "scene3d", "highlight")
+COMPONENTS = ("qr", "mermaid", "scene3d", "highlight", "formula")
 #: Every component's generated entry is JS plus its declaration; one of each per
 #: component is enough to prove the directory travelled, and the count pin then
 #: catches a partial copy (jco writes 17-19 files per component).

@@ -1,26 +1,28 @@
 package celestia:hikari-formula@0.1.0;
 
 // Contract version 0.1.0. Compatibility policy: additive changes bump the
-// MINOR component (a new field, a new function in the catalogue, a new
-// interface member); anything that removes or changes the meaning of an
-// existing item bumps MAJOR. The version is part of the package id, so a
-// consumer pins `celestia:hikari-formula/<world>@<major>.<minor>` and a
-// major bump is a new package rather than a silent break.
+// MINOR component (a new function in the catalogue, a new interface member);
+// anything that removes or changes the meaning of an existing item bumps
+// MAJOR. The version is part of the package id, so a consumer pins
+// `celestia:hikari-formula/<world>@<major>.<minor>` and a major bump is a
+// new package rather than a silent break.
 
 interface types {
     /// One cell as the engine sees it. `empty` is a blank cell — distinct
     /// from a key the caller did not send, which is an unknown-column error.
+    /// (`bool` is a WIT keyword, hence `boolean`; `float64` was renamed to
+    /// `f64` in WIT 0.2.)
     variant cell {
         empty,
-        bool(bool),
-        number(float64),
-        string(string),
+        boolean(bool),
+        number(f64),
+        text(string),
     }
 
     /// The engine's answer. On `ok` the `value` is present; otherwise `code`
-    /// is a stable machine-readable tag (`parse`, `unknown-column`,
-    /// `unknown-function`, `arity`, `type`, `bad-argument`,
-    /// `division-by-zero`) and `detail` is human-readable.
+    /// is a stable machine-readable tag and `detail` is human-readable.
+    /// Codes: `parse`, `unknown-column`, `unknown-function`, `arity`,
+    /// `type`, `bad-argument`, `division-by-zero`, `too-deep`.
     record eval-outcome {
         ok: bool,
         code: string,
@@ -32,5 +34,8 @@ interface types {
 world formula {
     use types.{cell, eval-outcome};
     /// Evaluate `formula` against one row's `cells` (column key -> value).
+    /// The engine is pure: no host imports, every function is whitelisted,
+    /// and a nesting depth past the limit is reported as `too-deep` rather
+    /// than overflowing the stack.
     export eval: func(formula: string, cells: list<tuple<string, cell>>) -> eval-outcome;
 }

@@ -223,10 +223,14 @@ describe("HkBrandMark", () => {
     // Server simulation first: without DOMParser the renderer emits the
     // same fallback the client's pre-mount pass emits.
     const original = globalThis.DOMParser;
-    // @ts-expect-error simulate a non-DOM server process
-    delete globalThis.DOMParser;
-    const html = await renderToString(h(HkBrandMark, { svg: MONO, name: "DeepSeek" }));
-    globalThis.DOMParser = original;
+    let html: string;
+    try {
+      // @ts-expect-error simulate a non-DOM server process
+      delete globalThis.DOMParser;
+      html = await renderToString(h(HkBrandMark, { svg: MONO, name: "DeepSeek" }));
+    } finally {
+      globalThis.DOMParser = original;
+    }
     const container = document.createElement("div");
     document.body.appendChild(container);
     container.innerHTML = html;
@@ -288,7 +292,6 @@ describe("HkBrandMark", () => {
     const barrel = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../index.ts"), "utf8");
     expect(barrel).toContain('export { default as HkBrandMark } from "./components/HkBrandMark"');
     expect(barrel).toContain('export { default as HBrandMark } from "./components/HkBrandMark"');
-    expect(barrel).toContain('from "./components/HkBrandMark"');
     expect(barrel).toContain('export { type BrandMarkSize, type BrandMarkSource }');
   });
 });

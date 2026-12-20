@@ -851,4 +851,15 @@ describe("HkDataTable", () => {
     expect(viewport.scrollTop).toBe(60);
     expect(tbodyText(root)[0]).toContain("n3");
   });
+
+  it("falls back to a plain table when the virtual row height is not positive", () => {
+    // MUT:datatable-virtual-rowheight-guard — without the `rowHeight > 0` guard
+    // the window math divides by zero and renders NO rows at all.
+    const records = Array.from({ length: 4 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } }));
+    const root = mount(() =>
+      h(HkDataTable, { fields: columnsTwo, records, virtual: { height: 100, rowHeight: 0 } }),
+    );
+    expect(root.querySelector(".hk-data-table__viewport")).toBeNull();
+    expect(tbodyText(root)).toHaveLength(4);
+  });
 });

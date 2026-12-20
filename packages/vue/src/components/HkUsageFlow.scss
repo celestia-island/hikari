@@ -64,6 +64,10 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px 18px;
+    /* The list sits under the chart inside an auto-width flex column
+       (the empty face); cap it at the frame so a long roster wraps to
+       the next line instead of clipping at the card edge. */
+    max-width: 100%;
     margin: 10px 0 0;
     padding: 0;
     list-style: none;
@@ -115,8 +119,10 @@
   }
 
   &--empty {
-    /* Auto height: the empty face may also carry the registered roster,
-       and a fixed 120px box would clip a long one. */
+    /* Floor only: the component sets min-height to the frame's `height`
+       prop inline (so an empty card keeps the chart's footprint), and a
+       long roster legend below it is allowed to grow past that floor.
+       This 120px stays for a bare mount without a height. */
     min-height: 120px;
     display: flex;
     flex-direction: column;
@@ -124,6 +130,12 @@
     justify-content: center;
     gap: 8px;
     padding: 12px 0;
+
+    /* The legend is a wrapped row list inside the centred column; each
+       wrapped line stays centred as a whole. */
+    .hk-usage-flow__legend {
+      justify-content: center;
+    }
   }
 
   &__empty {

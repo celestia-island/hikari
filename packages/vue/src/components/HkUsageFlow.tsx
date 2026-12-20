@@ -150,6 +150,11 @@ export default defineComponent({
             class="hk-usage-flow hk-usage-flow--empty"
             role="group"
             aria-label={props.ariaLabel ?? undefined}
+            // Reserve the same frame height the chart branch asks for:
+            // an empty flow card must not collapse to a headline strip
+            // (2026-12-21 user direction). CSS keeps a 120px floor for
+            // a host that mounts without the prop.
+            style={{ minHeight: `${props.height}px` }}
           >
             <div class="hk-usage-flow__empty">{props.emptyText}</div>
             {props.showLegend && model.legend.length > 0 ? (

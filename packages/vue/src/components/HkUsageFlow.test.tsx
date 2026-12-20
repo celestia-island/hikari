@@ -140,6 +140,17 @@ describe("HkUsageFlow", () => {
     ).toBe("模型用量分布");
   });
 
+  it("reserves the frame height on the empty face", () => {
+    // 2026-12-21 user direction: the empty card must not collapse to a
+    // headline strip — the empty face carries the same frame height the
+    // chart branch was given.
+    const el = mount(
+      <HkUsageFlow rows={[]} emptyText="No usage" models={[{ label: "m" }]} height={360} />,
+    );
+    const empty = el.querySelector(".hk-usage-flow--empty") as HTMLElement;
+    expect(empty.style.minHeight).toBe("360px");
+  });
+
   it("still lists the registered roster when nothing measured", () => {
     const el = mount(
       <HkUsageFlow
@@ -232,5 +243,15 @@ describe("HkUsageFlow sheet contracts", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const sheet = readFileSync(resolve(here, "HkUsageFlow.scss"), "utf8");
     expect(sheet).toMatch(/&__chart\s*\{[^}]*direction:\s*ltr;/s);
+  });
+
+  /** The legend under the empty face lives in an auto-width centred
+   *  column: without a frame cap and wrap the roster runs off the card
+   *  edge instead of taking a second line (2026-12-21 user direction). */
+  it("wraps the legend inside the frame", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const sheet = readFileSync(resolve(here, "HkUsageFlow.scss"), "utf8");
+    expect(sheet).toMatch(/&__legend\s*\{[^}]*flex-wrap:\s*wrap;/s);
+    expect(sheet).toMatch(/&__legend\s*\{[^}]*max-width:\s*100%;/s);
   });
 });

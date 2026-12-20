@@ -233,6 +233,7 @@ fn render_parse_error(e: pest::error::Error<Rule>) -> String {
 /// A grammar rule's reader-facing name, for parse errors.
 fn rule_name(r: &Rule) -> &'static str {
     match r {
+        Rule::EOI => "end of formula",
         Rule::expr
         | Rule::or_expr
         | Rule::and_expr

@@ -104,7 +104,7 @@ pub use crate::data::{
     BarChartProps, CalendarHeatmapProps, CardListProps, CollapseProps, ColumnProps,
     DonutChartProps, DragDropTreeProps, FilterBarProps, FilterChipProps, FilterOperatorIconProps,
     FilterPanelProps, FilterTriggerProps, GaugeRingProps, ListRowProps, PaginationProps,
-    RenderDragNodeProps, SelectionGridProps, SelectionWaterfallProps, StatCardProps, TableProps,
+    RenderDragNodeProps, SelectionGridProps, SelectionWaterfallProps, StatCardProps, TableProps, DataTableProps,
     TagDotRowProps, TreeNodeArrowProps, TreeNodeContentProps, TreeNodeLabelProps, TreeNodeProps,
     TreeProps, TreemapProps, TreemapStageProps, TrendChartProps, UserPickerProps, VirtualTreeProps,
     WaterfallProps,

@@ -6,13 +6,14 @@ component:
   group: tables-lists
   order: 35
   vue: HkDataTable
+  rust: DataTable
 ---
 
 # データテーブル
 
 `HkDataTable` は型付きフィールドのグリッド — いわゆる Feishu/Airtable の形 — を [HkTable](./table.md) の **上に合成した** ものです。列はフィールドモデル（`HkDataField`：テキスト、数値、単一選択、複数選択、日付、真偽、ステータス、数式、リレーション）に由来し、行は安定した id を持つレコード、セルはフィールドキーで参照します。グリッド（列ヘッダーのリズム、セクション帯、スクロール登録、アクセシビリティ）は HkTable に残し、このコンポーネントがフィールド列ヘッダー（`header-<key>` スロット）、型付きセル描画（`cell-<key>` スロット）、ソート、編集、数式・リレーションの接合部を加えます。
 
-**Vue 専用** です — Rust の双子はないため、このページに `hikari rust` フェンスはありません。データ層は `HkDataTable.ops.ts` の純関数群です。コンポーネントが接続しているのはソート・フィルタ・検索・型変換・数式投影の helper だけです。CSV・グループ・ページネーション・集計・仮想化の helper はそれを必要とするホストのためのもので、コンポーネント自身の UI からは触れません。
+Rust 側は Rust の `Table` の上に合成された **読み取り専用ミラー** です。型付きレコードを同じ型グリフの列ヘッダーで、ホストが渡した順に描画します。数式は決して評価せず（数式セルはホストが計算済みの値を表示します）、編集・ソート・検索・フィルタも持ちません — それらは Vue コンポーネントにあります。データ層は `HkDataTable.ops.ts` の純関数群です。Vue コンポーネントが接続しているのはソート・フィルタ・検索・型変換・数式投影の helper だけです。CSV・グループ・ページネーション・集計・仮想化の helper はそれを必要とするホストのためのもので、コンポーネント自身の UI からは触れません。
 
 ## 型付きフィールド
 
@@ -29,6 +30,40 @@ component:
 ## 数式
 
 `formula` フィールドは hikari-wasm-formula エンジンの式テキストを持ち、`useFormula` 経由で評価します。レコードは `evalFormulaBatch` でまとめて計算し、`toFormulaCells` でエンジンの値域に投影します（配列はカンマ結合、オブジェクトは空白）。エンジンエラーはセルを警告色にし、`code` / `detail` を title に載せます。
+
+## Rust ミラー
+
+読み取り専用の Rust `DataTable` は Rust の `Table` の上に合成されます。型付きレコード、同じ型グリフの列ヘッダー、渡された順に描画します。数式セルはホストが計算済みの値を表示し、リレーションセルは id を連結します。この側に編集・ソート・検索・フィルタはありません — レコードを渡す前に並べてください。
+
+```hikari rust
+let fields = vec![
+    DataTableField::new("name", DataTableFieldType::Text).label("Name"),
+    DataTableField::new("size", DataTableFieldType::Number).label("Size"),
+    DataTableField::new("rel", DataTableFieldType::Relation).label("Rel"),
+];
+let records = vec![
+    DataTableRecord::new("r1")
+        .cell("name", DataCellValue::Text("Ada".into()))
+        .cell("size", DataCellValue::Number(36.0)),
+    DataTableRecord::new("r2")
+        .cell("name", DataCellValue::Text("Grace".into()))
+        .cell("rel", DataCellValue::List(vec!["t1".into(), "t2".into()])),
+];
+rsx! {
+    DataTable {
+        fields: fields,
+        records: records,
+        caption: None,
+        size: TableSize::Medium,
+        bordered: false,
+        striped: false,
+        hover: false,
+        sticky_header: false,
+        empty_text: String::new(),
+        class: String::new(),
+    }
+}
+```
 
 ## リレーション
 
@@ -77,5 +112,22 @@ component:
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+
+### Rust
+
+**プロップ** — `DataTable`
+
+| プロップ | 型 | デフォルト | 説明 |
+| --- | --- | --- | --- |
+| `fields` | `Vec<DataTableField>` | `[]` | The typed field model; order is column order (Vue: required `fields`). |
+| `records` | `Vec<DataTableRecord>` | `[]` | The records, rendered in the order given (Vue: `records`; a Vue host searches / filters / sorts BEFORE handing them over, and so must a Rust one — this mirror has no sort of its own). |
+| `caption` | `Option<String>` | `None` | Accessible caption (Vue: `caption`). |
+| `size` | `crate::data::table::TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
+| `bordered` | `bool` | `false` | Draw cell borders (Vue: `bordered`). |
+| `striped` | `bool` | `false` | Alternate row backgrounds (Vue: `striped`). |
+| `hover` | `bool` | `false` | Highlight the row under the pointer (Vue: `hover`). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`). |
+| `empty_text` | `String` | `""` | Empty-state text; `""` falls back to the table's own "No data" (Vue: `emptyText`). |
+| `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->

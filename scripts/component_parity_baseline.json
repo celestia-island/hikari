@@ -344,5 +344,12 @@
   ],
   "windowed-item": [
     "as"
+  ],
+  "data-table": [
+    "copyCells",
+    "editable",
+    "filters",
+    "relationDisplay",
+    "search"
   ]
 }

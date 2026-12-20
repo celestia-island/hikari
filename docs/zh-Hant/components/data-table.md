@@ -6,13 +6,14 @@ component:
   group: tables-lists
   order: 35
   vue: HkDataTable
+  rust: DataTable
 ---
 
 # 資料表
 
 `HkDataTable` 是型別化欄位的表格——飛書/Airtable 那種形狀——**組合在** [HkTable](./table.md) 之上而非另起爐灶。欄來自欄位模型（`HkDataField`：文字、數字、單選、多選、日期、布林、狀態、公式、關聯），列是帶穩定 id 的記錄，儲存格按欄位鍵定址。網格（欄頭節奏、分組帶、捲動註冊、可及性）留在 HkTable；本元件補上欄位欄頭（`header-<key>` 插槽）、型別化儲存格渲染（`cell-<key>` 插槽）、排序、編輯，以及公式/關聯接縫。
 
-它是 **Vue 獨有**——沒有 Rust 鏡像，所以本頁沒有 `hikari rust` 圍欄。資料層是 `HkDataTable.ops.ts` 裡的一組純函式。元件接了排序、過濾、搜尋、coerce 與公式投影這幾組 helper；CSV、分組、分頁、彙總與虛擬化 helper 是給需要它們的宿主用的，元件自身的 UI 並不觸及它們。
+Rust 側是一個**唯讀鏡像**，組合在 Rust 的 `Table` 之上：它用同樣的型別字形欄頭渲染型別化記錄，順序由宿主給定。它從不求值公式（公式儲存格顯示宿主已算好的值），也不帶編輯、排序、搜尋或過濾——這些都在 Vue 元件裡。資料層是 `HkDataTable.ops.ts` 裡的一組純函式。Vue 元件接了排序、過濾、搜尋、coerce 與公式投影這幾組 helper；CSV、分組、分頁、彙總與虛擬化 helper 是給需要它們的宿主用的，元件自身的 UI 並不觸及它們。
 
 ## 型別化欄位
 
@@ -29,6 +30,40 @@ component:
 ## 公式
 
 `formula` 欄位攜帶運算式文字，由 hikari-wasm-formula 引擎經 `useFormula` 求值。記錄按批經 `evalFormulaBatch` 計算，由 `toFormulaCells` 投影到引擎的值域（陣列按逗號連接，物件讀作空白）。引擎錯誤把該格染成警示色，並把 `code` / `detail` 放在 title 裡。
+
+## Rust 鏡像
+
+唯讀的 Rust `DataTable` 組合在 Rust 的 `Table` 之上：型別化記錄、同樣的型別字形欄頭、按給定順序。公式儲存格顯示宿主已算好的值；關聯儲存格連接其 id。這一側沒有編輯、排序、搜尋或過濾——請在交出記錄之前排好。
+
+```hikari rust
+let fields = vec![
+    DataTableField::new("name", DataTableFieldType::Text).label("Name"),
+    DataTableField::new("size", DataTableFieldType::Number).label("Size"),
+    DataTableField::new("rel", DataTableFieldType::Relation).label("Rel"),
+];
+let records = vec![
+    DataTableRecord::new("r1")
+        .cell("name", DataCellValue::Text("Ada".into()))
+        .cell("size", DataCellValue::Number(36.0)),
+    DataTableRecord::new("r2")
+        .cell("name", DataCellValue::Text("Grace".into()))
+        .cell("rel", DataCellValue::List(vec!["t1".into(), "t2".into()])),
+];
+rsx! {
+    DataTable {
+        fields: fields,
+        records: records,
+        caption: None,
+        size: TableSize::Medium,
+        bordered: false,
+        striped: false,
+        hover: false,
+        sticky_header: false,
+        empty_text: String::new(),
+        class: String::new(),
+    }
+}
+```
 
 ## 關聯
 
@@ -77,5 +112,22 @@ component:
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+
+### Rust
+
+**屬性** — `DataTable`
+
+| 屬性 | 類型 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| `fields` | `Vec<DataTableField>` | `[]` | The typed field model; order is column order (Vue: required `fields`). |
+| `records` | `Vec<DataTableRecord>` | `[]` | The records, rendered in the order given (Vue: `records`; a Vue host searches / filters / sorts BEFORE handing them over, and so must a Rust one — this mirror has no sort of its own). |
+| `caption` | `Option<String>` | `None` | Accessible caption (Vue: `caption`). |
+| `size` | `crate::data::table::TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
+| `bordered` | `bool` | `false` | Draw cell borders (Vue: `bordered`). |
+| `striped` | `bool` | `false` | Alternate row backgrounds (Vue: `striped`). |
+| `hover` | `bool` | `false` | Highlight the row under the pointer (Vue: `hover`). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`). |
+| `empty_text` | `String` | `""` | Empty-state text; `""` falls back to the table's own "No data" (Vue: `emptyText`). |
+| `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->

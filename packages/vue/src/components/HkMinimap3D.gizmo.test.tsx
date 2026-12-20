@@ -1265,15 +1265,36 @@ describe("HkMinimap3D controller's lens and wheel", () => {
   it("the reset restores a mounted lens outside the arc's ladder verbatim", async () => {
     // A host may mount an fov outside the controller's 10°–120° ladder; the
     // ladder belongs to the arc, so the reset restores the host's exact
-    // lens (the host's applyCameraConfig owns its clamp).
-    const { engine, camera, applyCameraConfig } = makeEngine({ fov: 130 });
-    const c = await mountMap(engine);
+    // lens (the host's applyCameraConfig owns its clamp). Mounted in the
+    // controller so the arc — and the readback bookkeeping — is visible.
+    const { engine, camera, applyCameraConfig, fire } = makeEngine({ fov: 130 });
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    fire();
+    await nextTick();
+    // A page write re-arms the arc's baseline; the reset must not follow it.
     camera.fov = 60;
     camera.updateProjectionMatrix();
+    fire();
+    await nextTick();
     applyCameraConfig.mockClear();
     await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
     expect(camera.fov).toBe(130);
     expect(applyCameraConfig).toHaveBeenLastCalledWith({ fov: 130 });
+    // The readback lands the arc's read-out in step at once (the ladder
+    // display clamps 130° to 120°): without it the label would keep the
+    // page's 60° until the next frame.
+    expect(c.querySelector(".hk-mm3d-fov-value")!.textContent).toBe("120°");
+  });
+
+  it("a degenerate mounted lens falls back to the default on reset", async () => {
+    // Guard around the mount snapshot: a lens outside (0, 180) cannot be
+    // restored meaningfully, so the reset falls back to the default 45°.
+    const { engine, camera, applyCameraConfig } = makeEngine({ fov: 200 });
+    const c = await mountMap(engine);
+    applyCameraConfig.mockClear();
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    expect(camera.fov).toBe(45);
+    expect(applyCameraConfig).toHaveBeenLastCalledWith({ fov: 45 });
   });
 
   it("the reset reads the LIVE steerable flag in map mode, not a gizmo-frame snapshot", async () => {

@@ -316,9 +316,10 @@ export default defineComponent({
     const steerable = computed(() => gizmoView.value.steerable);
     /** The roll rail's thumb position, as a fraction of its −180…+180 span. */
     const rollFraction = computed(() => gizmoRollFraction(rollDeg.value));
-    /** The lens the controller resets to: the board's fov as first seen,
-     *  re-armed whenever the PAGE moves it (anything that is not our own
-     *  last write). */
+    /** The arc's clamp baseline: the board's fov as first seen, re-armed
+     *  whenever the PAGE moves it (anything that is not our own last
+     *  write). The reset does NOT read this — it restores the frozen
+     *  `mountedFov` below (user ruling 2026-12-20). */
     let defaultFov = 45;
     let fovWritten = Number.NaN;
     const mountFov = props.engine.camera.fov;
@@ -1020,8 +1021,9 @@ export default defineComponent({
         rollPending.value = 0;
         // Restore the MOUNTED lens even when it sits outside the arc's
         // 10°–120° ladder: the host's applyCameraConfig owns the final
-        // clamp (the ladder belongs to the arc), and the readback puts the
-        // arc's own baseline in step.
+        // clamp (the ladder belongs to the arc). The readback keeps
+        // `fovWritten`/`fovDeg` in step so the arc reads the restored lens
+        // at once; its DISPLAY still clamps to the ladder.
         if (camera.fov !== mountedFov) {
           props.engine.applyCameraConfig({ fov: mountedFov });
         }

@@ -562,8 +562,8 @@ pub fn minimap_3d_bar_item_glyph_mode(
     match (mode, item) {
         (Minimap3DMode::Map, _) => minimap_bar_item_glyph(item),
         // `Show minimap` — the map icon at the bar's own 12px. The
-        // controller's bar is mode (+collapse) only since the roll triple
-        // retired (user ruling 2026-12-20).
+        // controller's bar is the shared start seat (reset, mode, collapse)
+        // since the roll triple retired (user ruling 2026-12-20).
         (Minimap3DMode::Gizmo, MinimapBarItem::Mode) => Some(MinimapGlyph::MapBar),
         (Minimap3DMode::Gizmo, _) => minimap_bar_item_glyph(item),
     }
@@ -3370,7 +3370,8 @@ mod tests {
             html.contains(r#"<text class="hk-mm3d-fov-value" x="180" y="84">45°</text>"#),
             "{html}"
         );
-        // The bar is mode (+collapse) ONLY since the roll triple retired.
+        // The bar is the start seat (reset, mode, collapse) only since the
+        // roll triple retired.
         assert!(
             !html.contains("hk-mm-slot-placeholder"),
             "the roll triple's inert slot retired with it: {html}"

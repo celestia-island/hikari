@@ -318,9 +318,9 @@ impl MinimapGlyph {
             MinimapGlyph::Map => 16,
             MinimapGlyph::ZoomOut | MinimapGlyph::ZoomIn => 12,
             MinimapGlyph::RotateCcw | MinimapGlyph::Minimize2 => 11,
-            // The view controller's bar is mode (+collapse) only since the
-            // roll triple retired (user ruling 2026-12-20): 12px, like the
-            // map's zoom rungs.
+            // The view controller's bar is the shared start seat (reset,
+            // mode, collapse) since the roll triple retired (user ruling
+            // 2026-12-20): 12px, like the map's zoom rungs.
             MinimapGlyph::Axis3D | MinimapGlyph::MapBar => 12,
         }
     }

@@ -13,4 +13,4 @@ kind = "wasm.component"
 
 [resources.payload.File]
 path = "target/wasm32-wasip2/release/hikari_wasm_formula.wasm"
-sha256 = "3572a602a69bde35c8ca56f8aa8aef0f1bca06c8bb375aa00d941bc3969ce491"
+sha256 = "0d950e24075d34f8fc240b95b4836025e5f8e70a1e2d7cfe2e33846518b6db3d"

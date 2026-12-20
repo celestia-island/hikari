@@ -6,7 +6,8 @@
 //! reachable from a formula — every function is in `FUNCTIONS`.
 //!
 //! Semantics follow the Feishu / Airtable mould this component imitates:
-//!   - a missing or null cell is `Empty`, and `Empty` is CONTAGIOUS through
+//!   - a cell the caller sends as `Empty` is a blank (a key the caller never
+//!     sends is an error, never a blank), and `Empty` is CONTAGIOUS through
 //!     `-` `*` `/` `%` and every comparison (so a half-filled row never
 //!     reports a bogus `0`) — but NOT through `+`, which reads a blank as
 //!     the identity (`blank + 2` is 2), nor through `&` / `CONCATENATE`,
@@ -98,11 +99,18 @@ pub enum EvalError {
 impl EvalError {
     /// A `Type` error whose `expected` is the operator's requirement and
     /// whose `got` is the operand that failed to meet it.
-    pub fn type_mismatch(expected: &'static str, _l: &Value, r: &Value) -> Self {
-        EvalError::Type {
-            expected,
-            got: r.type_name(),
-        }
+    fn type_mismatch(expected: &'static str, l: &Value, r: &Value) -> Self {
+        // Name the operand that is NOT of the expected family; when both are
+        // (an operator the type does not support), the right one stands in.
+        let families: Vec<&str> = expected.split(" or ").collect();
+        let l_ok = families.contains(&l.type_name());
+        let r_ok = families.contains(&r.type_name());
+        let got = match (l_ok, r_ok) {
+            (false, _) => l.type_name(),
+            (true, false) => r.type_name(),
+            (true, true) => r.type_name(),
+        };
+        EvalError::Type { expected, got }
     }
 
     pub fn code(&self) -> &'static str {
@@ -210,7 +218,9 @@ fn render_parse_error(e: pest::error::Error<Rule>) -> String {
                 pest::error::InputLocation::Pos(p) => format!("byte {p}"),
                 pest::error::InputLocation::Span((s, e)) => format!("bytes {s}..{e}"),
             };
-            let expected: Vec<&str> = positives.iter().map(|r| rule_name(r)).collect();
+            let mut expected: Vec<&str> = positives.iter().map(|r| rule_name(r)).collect();
+            expected.sort_unstable();
+            expected.dedup();
             format!(
                 "unexpected input at {where_}; expected one of {}",
                 expected.join(", ")
@@ -230,6 +240,12 @@ fn rule_name(r: &Rule) -> &'static str {
         Rule::boolean => "true/false",
         Rule::func_call => "function call",
         Rule::paren => "(",
+        Rule::add_op => "+ - &",
+        Rule::mul_op => "* / %",
+        Rule::cmp_op => "== != < > <= >=",
+        Rule::or_kw => "OR",
+        Rule::and_kw => "AND",
+        Rule::unary_op => "- + !",
         _ => "operator",
     }
 }
@@ -356,7 +372,8 @@ fn eval(pair: Pair<'_>, cells: &Cells, depth: usize) -> Result<Value, EvalError>
         | Rule::int_part
         | Rule::exp_part
         | Rule::ident_char
-        | Rule::percent) => {
+        | Rule::percent
+        | Rule::operand_start) => {
             unreachable!("rule {r:?} is a token")
         }
     }
@@ -604,7 +621,7 @@ fn call(name: &str, args: &[Value]) -> Result<Value, EvalError> {
                 Some(Value::Number(_)) => {
                     return Err(EvalError::BadArgument {
                         function: name.to_string(),
-                        got: "a digit count within +/-100",
+                        got: "digit count beyond +/-100",
                     });
                 }
                 Some(other) => return Err(bad(other)),
@@ -1108,5 +1125,54 @@ mod tests {
             err("ROUND(1.5, -1e20)", &c),
             EvalError::BadArgument { .. }
         ));
+    }
+
+    #[test]
+    fn percent_before_a_keyword_stays_a_percent() {
+        // Regression pin (review round 2): excluding every letter from the
+        // percent suffix turned `{{score}} >= 60% AND {{flag}}` into a parse
+        // error. AND / OR are keywords, not operand starts.
+        let c = cells(&[("b", n(2.0))]);
+        assert_eq!(ok("{{b}} > 50% AND true", &c), Value::Bool(true));
+        assert_eq!(ok("{{b}} >= 50% OR false", &c), Value::Bool(true));
+        // (A bare `50% AND true` is a type error — `50%` is a number — which
+        // is the correct reading; the pin is that it PARSES.)
+        assert!(matches!(err("50% AND true", &c), EvalError::Type { .. }));
+        assert_eq!(ok("IF({{b}} > 50% AND true, 1, 2)", &c), n(1.0));
+        // The symbol spelling parses too (and is the same type error, for
+        // the same reason: `50%` is a number, not a boolean).
+        assert!(matches!(err("50% && true", &c), EvalError::Type { .. }));
+    }
+
+    #[test]
+    fn type_errors_name_the_offending_operand_either_side() {
+        // Review round 2: the left operand must be named when IT is the one
+        // out of family (`"a" - 1`), not `expected number, got number`.
+        let c = cells(&[]);
+        assert_eq!(err("\"a\" - 1", &c).detail(), "expected number, got string");
+        assert_eq!(err("1 - \"a\"", &c).detail(), "expected number, got string");
+        // `+` has two same-type branches; the operand that does not match
+        // the OTHER side's family is the one named.
+        assert_eq!(
+            err("\"a\" + 1", &c).detail(),
+            "expected number or string, got number"
+        );
+        assert_eq!(
+            err("true + 1", &c).detail(),
+            "expected number or string, got boolean"
+        );
+        assert_eq!(
+            err("1 + true", &c).detail(),
+            "expected number or string, got boolean"
+        );
+    }
+
+    #[test]
+    fn parse_errors_name_distinct_expectations() {
+        let c = cells(&[]);
+        let d = err("1 +", &c).detail();
+        // No `operator, operator, operator` repetition.
+        assert!(!d.contains("operator, operator"), "{d}");
+        assert!(d.contains("expected one of"), "{d}");
     }
 }

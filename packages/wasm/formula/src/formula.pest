@@ -27,16 +27,22 @@ add_expr = { mul_expr ~ (add_op ~ mul_expr)* }
 // `7 % 3` (modulo) share a token; the two cannot be told apart by the
 // characters after `%` alone (`50% + 1` and `7 % -3` have the same shape),
 // so the rule is: a `%` followed by anything that can START an operand is
-// the BINARY modulo. This matches the Feishu / Excel reading of `7 % -3`
-// (MOD(7, -3) = 1); the price is that `50% + 1` reads as `50 % (+1)` — a
-// percent followed by a signed operand needs parens: `(50%) + 1`. Pinned by
-// the percent_suffix_yields_to_every_operand_shape test.
+// the BINARY modulo (`%` is Rust's remainder, so `7 % -3` is 1 and `-7 % 3`
+// is -1 — unlike Excel's MOD, whose sign follows the divisor). The price is
+// that `50% + 1` reads as `50 % (+1)`; a percent followed by a signed
+// operand needs parens: `(50%) + 1`. Pinned by the percent tests.
 mul_expr = { unary_expr ~ (mul_op ~ unary_expr)* }
 
 unary_expr = { unary_op? ~ pow_expr }
 pow_expr   = { postfix_expr ~ ("^" ~ unary_expr)? }
 postfix_expr = { primary ~ percent? }
-percent = { "%" ~ !(ASCII_DIGIT | "{" | "(" | "\"" | ASCII_ALPHA | "-" | "+" | "!") }
+// The operand starts that follow a BINARY `%`: a digit, a column, a paren,
+// a string, a unary sign, a function call, or a boolean literal. Keywords
+// (AND / OR) are deliberately NOT here — `{{score}} >= 60% AND {{flag}}` is a
+// formula every table author writes, and an earlier version that excluded
+// every letter turned it into a parse error (measured, review round 2).
+percent = { "%" ~ !(operand_start) }
+operand_start = _{ ASCII_DIGIT | "{" | "(" | "\"" | "-" | "+" | "!" | (ident ~ "(") | ("true" ~ !ident_char) | ("false" ~ !ident_char) }
 
 primary = { column | func_call | literal | paren }
 paren = { "(" ~ or_expr ~ ")" }

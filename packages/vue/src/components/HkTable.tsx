@@ -134,7 +134,8 @@ export type HkRowManageGate =
   | ((row: Record<string, unknown>) => boolean | "disabled");
 
 /** Elements whose clicks mean their own action — the cell copy layer
- *  must never swallow them. Matches the HkCopyBadge interactive guard:
+ *  must never swallow them, and a header cell's slot content must not
+ *  bubble a press into a sort. Matches the HkCopyBadge interactive guard:
  *  real controls, button-role elements, popup owners, and the explicit
  *  `[data-no-copy]` escape hatch for slot content that wants its own
  *  click semantics without becoming a control. */
@@ -1418,7 +1419,12 @@ export default defineComponent({
                       // would both do its thing AND bubble a sort — a
                       // double-toggle no consumer could see coming.
                       const target = event.target as HTMLElement | null;
-                      if (target?.closest(INTERACTIVE_SELECTOR)) return;
+                      const hit = target?.closest(INTERACTIVE_SELECTOR);
+                      // Only a control INSIDE this <th> owns the press: an
+                      // interactive ANCESTOR (a `data-no-copy` wrapper, a
+                      // link around the whole table) must not silently
+                      // disable the header's own sort.
+                      if (hit && (event.currentTarget as HTMLElement | null)?.contains(hit)) return;
                       if (canSort) toggleSort(col.key);
                     }}
                   >

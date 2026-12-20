@@ -7,7 +7,7 @@
  *
  * Pins (each red on its mutation):
  *  - `MUT:header-slot-label` — with a `header-<key>` slot the default label
- *    span is GONE and the slot's node is in its place; without one the
+ *    span is NEVER rendered and the slot's node is in its place; without one the
  *    default label renders as before;
  *  - `MUT:header-slot-sort` — the payload carries the live sort state and a
  *    `toggleSort` that sorts the table, and the header keeps its own click
@@ -112,5 +112,61 @@ describe("HkTable header slot", () => {
     await nextTick();
     const firstCell = root.querySelector("tbody tr td")!;
     expect(firstCell.textContent?.trim()).toBe("a");
+  });
+
+  it("a slot control inside the header does not disable an ancestor-owned click path", async () => {
+    // Guard regression pin: the `closest` hit must be INSIDE the <th>. A
+    // `data-no-copy` wrapper around the whole table is an interactive
+    // ancestor, not a header control, and must never silence the sort.
+    const container = document.createElement("div");
+    container.setAttribute("data-no-copy", "");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () =>
+        h(HkTable, { columns: COLUMNS, rows: ROWS, rowKey: "name", sortable: true }),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    const nameTh = container.querySelector("thead th") as HTMLTableCellElement;
+    nameTh.click();
+    await nextTick();
+    expect(container.querySelector("tbody tr td")!.textContent?.trim()).toBe("a");
+  });
+
+  it("keeps the table's sort chevron and the th's aria-label in slot mode", async () => {
+    const root = mount(() =>
+      h(
+        HkTable,
+        {
+          columns: [{ key: "name", title: "Name", headerLabel: "Ship name" }, { key: "size", title: "Size" }],
+          rows: ROWS,
+          rowKey: "name",
+          sortable: true,
+        },
+        { "header-name": () => h("span", { class: "icon-only" }, "★") },
+      ),
+    );
+    const nameTh = root.querySelector("thead th") as HTMLTableCellElement;
+    expect(nameTh.getAttribute("aria-label")).toBe("Ship name");
+    expect(nameTh.querySelector(".icon-only")).not.toBeNull();
+    expect(nameTh.querySelector(".hk-table-header-label")).toBeNull();
+    expect(nameTh.querySelector(".hk-table-sort-icon")).toBeNull();
+    (root.querySelector("thead th") as HTMLTableCellElement).click();
+    await nextTick();
+    expect(nameTh.querySelector(".hk-table-sort-icon")).not.toBeNull();
+  });
+
+  it("a click on plain text inside the slot still bubbles into the sort", async () => {
+    const root = mount(() =>
+      h(
+        HkTable,
+        { columns: COLUMNS, rows: ROWS, rowKey: "name", sortable: true },
+        { "header-name": () => h("span", { class: "plain-label" }, "Name") },
+      ),
+    );
+    const text = root.querySelector(".plain-label") as HTMLElement;
+    text.click();
+    await nextTick();
+    expect(root.querySelector("tbody tr td")!.textContent?.trim()).toBe("a");
   });
 });

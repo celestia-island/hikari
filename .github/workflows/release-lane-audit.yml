@@ -35,7 +35,7 @@ permissions:
 jobs:
   npm-lane:
     name: npm lane (@celestia-island/hikari)
-    uses: celestia-island/celestia-devtools/.github/workflows/release-audit.yml@26011fe6efd9b8f76df7a0456c69b48868ef364c
+    uses: celestia-island/celestia-devtools/.github/workflows/release-audit.yml@5c742e93f12e7685bf36b8dfe7dbb19135e54b94
     with:
       devtools-ref: 26011fe6efd9b8f76df7a0456c69b48868ef364c
       npm-package: "@celestia-island/hikari"
@@ -45,7 +45,7 @@ jobs:
 
   crates-lane:
     name: crates lane (hikari-components)
-    uses: celestia-island/celestia-devtools/.github/workflows/release-audit.yml@26011fe6efd9b8f76df7a0456c69b48868ef364c
+    uses: celestia-island/celestia-devtools/.github/workflows/release-audit.yml@5c742e93f12e7685bf36b8dfe7dbb19135e54b94
     with:
       devtools-ref: 26011fe6efd9b8f76df7a0456c69b48868ef364c
       crates: hikari-components

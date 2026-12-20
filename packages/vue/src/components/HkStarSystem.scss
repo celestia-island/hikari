@@ -1,5 +1,15 @@
 @use "../styles/polyfill" as *;
 
+/* The system view IS the page: the scene fills the viewport, so the board's
+ * in-page card radius (styles/surface-card.scss) is opted out for BOTH
+ * forms — Vue falls the class through onto the board3d root, the Rust twin
+ * sets it in star_system_board_props. The selector matches the class on the
+ * root or on a wrapper, whichever form renders it. */
+.hk-star-system.hk-board3d,
+.hk-star-system .hk-board3d {
+  --hk-surface-radius: 0;
+}
+
 /* HkStarSystem's optional built-in CSS2D chip. Host products can replace
  * it through makeLabel without inheriting any product-specific styling. */
 .hk-star-system-chip {

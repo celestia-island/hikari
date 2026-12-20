@@ -72,9 +72,12 @@ describe("surface card stylesheet contract (compiled)", () => {
     const globe = compileSheet("HkTimeZoneGlobe.scss");
     expect(globe).toMatch(/\.hk-timezone-globe__stage \.hk-board3d\s*\{\s*--hk-surface-radius:\s*0;/);
 
-    // MUT:radius-optout-starsystem — the full-viewport scene is a TSX
-    // style override (its root is the board itself), pinned at source.
-    const star = readFileSync(resolve(componentDir, "HkStarSystem.tsx"), "utf8");
-    expect(star).toContain('"--hk-surface-radius": "0"');
+    // MUT:radius-optout-starsystem — the full-viewport scene opts out on
+    // the shared hk-star-system class, one sheet rule for both forms
+    // (Vue falls the class through; the Rust twin sets it in props).
+    const star = compileSheet("HkStarSystem.scss");
+    expect(star).toMatch(
+      /\.hk-star-system(\.hk-board3d| \.hk-board3d)\s*\{\s*--hk-surface-radius:\s*0;/,
+    );
   });
 });

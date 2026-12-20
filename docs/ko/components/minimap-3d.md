@@ -35,7 +35,7 @@ use hikari_components::prelude::*; // Minimap3DProps, rsx!, VNode, Element, Even
 
 `HkMinimap3D`는 필수 `engine` — [Board3D](./board-3d.md)가 `ready`에서 발생시키는 `Board3DEngine` — 을 받고 그 밖의 필수 항목은 없습니다. 이 요구는 실제입니다: setup이 `engine.camera`, `engine.controls`, `engine.objects()`를 즉시 읽으므로, 자리표시자 객체를 넘기면 마운트 시 예외가 발생합니다. 카드를 원하는 호스트는 보드를 마운트하고 발생된 engine을 넘겨 내려야 하며, Vue 컴포넌트에 엔진 없는 형태는 없습니다. Rust 미러는 엔진을 전혀 받지 않습니다: 렌더러, 씬 그래프, 컨트롤, GL 표면은 호스트 상태이므로 지도 카메라가 제어 prop으로 들어옵니다.
 
-`collapsible`은 줌 바의 최소화 버튼을 추가하고, `defaultCollapsed`는 접힌 지도 아이콘 상태로 바로 마운트하며, 이 경우 렌더러는 처음 펼칠 때 지연 초기화됩니다 — 마운트 시점에 접힌 지도는 GL 표면을 아예 만들지 않습니다. `defaultMode`는 시작 모드를 고릅니다. `zoomControls`(기본 `true`)는 바에 − / 퍼센트 / + 세 개와 리셋 버튼을 남긴다. 주 뷰가 원근 3D 카메라인 소비자는 이를 끈다——퍼센트는 맵 카메라 자체의 자동 맞춤 반경이며 주 카메라의 줌을 따라가지 않는다. 모드 전환과 접기 버튼은 두 모드 모두에서 남는다.
+`collapsible`은 줌 바의 최소화 버튼을 추가하고, `defaultCollapsed`는 접힌 지도 아이콘 상태로 바로 마운트하며, 이 경우 렌더러는 처음 펼칠 때 지연 초기화됩니다 — 마운트 시점에 접힌 지도는 GL 표면을 아예 만들지 않습니다. `defaultMode`는 시작 모드를 고릅니다. `zoomControls`(기본 `true`)는 바에 − / 퍼센트 / + 세 개를 남긴다. 주 뷰가 원근 3D 카메라인 소비자는 이를 끈다——퍼센트는 맵 카메라 자체의 자동 맞춤 반경이며 주 카메라의 줌을 따라가지 않는다. 리셋, 모드 전환, 접기 버튼은 두 모드 모두에서 남는다.
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
@@ -58,7 +58,9 @@ export default () => (
 
 ## 지도 모드: 줌 래더, 슬라이더, 초기화
 
-줌 래더는 50%에서 250%까지 15% 단계로 이어지며, 100%는 “전부 맞춤”, 더 높은 값은 더 가까이를 뜻합니다. `zoomPercent`는 그 범위로 클램프되고, 유한하지 않은 값은 100으로 읽힙니다. 바에는 축소 버튼, 퍼센트 레이블, 확대 버튼, 초기화 버튼, 모드 토글이 있습니다. 퍼센트 레이블을 누르면 슬라이더 팝이 열리며, 그 끝에는 래더 경계가 레이블로 붙고 슬라이더는 계열의 나머지가 쓰는 것과 같은 sm 슬라이더입니다. `zoomControls={false}`이면 축소·퍼센트·확대 버튼과 리셋이 바에서 빠진다. 모드 전환은 남는다.
+줌 래더는 50%에서 250%까지 15% 단계로 이어지며, 100%는 “전부 맞춤”, 더 높은 값은 더 가까이를 뜻합니다. `zoomPercent`는 그 범위로 클램프되고, 유한하지 않은 값은 100으로 읽힙니다. 바는 세 좌석으로 나뉩니다. 인라인 시작 쪽에 리셋과 모드 버튼(허용할 때는 접기 버튼도), 가운데에 퍼센트 레이블, 인라인 끝 쪽에 축소/확대 쌍만 놓입니다. 퍼센트 레이블을 누르면 슬라이더 팝이 열리며, 그 끝에는 래더 경계가 레이블로 붙고 슬라이더는 계열의 나머지가 쓰는 것과 같은 sm 슬라이더입니다. `zoomControls={false}`이면 퍼센트 레이블과 축소·확대 쌍이 바에서 빠진다. 리셋·모드 전환·접기 버튼은 남는다.
+
+리셋 버튼은 줌 3종 세트가 아니라 컨트롤입니다. 두 모드와 `zoomControls={false}`에서 바에 남아 있습니다. 지평선을 수평으로 되돌리고(롤 0°), 보드가 마운트 시점에 가진 렌즈를 복원하며(컨트롤러의 10°–120° 래더 밖이라도 클램프는 호스트의 `applyCameraConfig`가 담당합니다), 슬라이더 팝을 닫고 줌 래더를 100%로 되돌린 뒤 지도 시선을 다시 시드하고, 호스트의 `onReset`을 호출합니다. 읽기 전용 보드(`controls.enabled === false`)는 결코 쓰이지 않지만 호스트 콜백은 실행됩니다. SCADA 3D는 픽업 시 그곳에서 카메라 fit을 연결합니다.
 
 지도 카메라는 메인 카메라 주위의 구면에서 공전하며, 첫 프레임부터 쓸 만한 각도가 보이도록 시드됩니다. 드래그가 이를 훑고, 리핏은 300ms로 제한되므로 움직이는 장면이 매 프레임 다시 맞추는 일은 없습니다. 메인 카메라의 글리프와 뷰 평면 테두리는 헬퍼 레이어에 타므로, 마커는 장면을 기준으로 해석되면서 글리프는 위에서 읽힐 수 있게 유지됩니다.
 
@@ -162,6 +164,7 @@ rsx! {
 | `defaultCollapsed` | `Boolean` | `false` | — |
 | `defaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |
 | `zoomControls` | `Boolean` | `true` | — |
+| `onReset` | `Function as PropType<() => void>` | `undefined` | — |
 
 ### Rust
 
@@ -178,7 +181,7 @@ rsx! {
 | `phi` | `f64` | `MINIMAP_3D_DEFAULT_POLAR (1.1)` | The map eye's polar angle (Vue's local `phi`, seeded at `1.1`). |
 | `on_zoom_to` | `Option<EventHandler<f64>>` | `None` | Zoom request with an already clamped percent (Vue: the wheel / ± / slider writes into `zoomPercent`). |
 | `on_orbit` | `Option<EventHandler<(f64, f64)>>` | `None` | Orbit request with the running `(theta, phi)` (Vue: the drag mutation). |
-| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (Vue's `resetView`: `seeded = false`; the zoom and the pop arrive through their own channels, see the header). |
+| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (user ruling 2026-12-20: the button is a control in BOTH modes). |
 | `on_collapsed_change` | `Option<EventHandler<bool>>` | `None` | Collapse intent (Vue's `toggleCollapsed`). |
 | `on_slider_open_change` | `Option<EventHandler<bool>>` | `None` | Slider-pop open/close intent (Vue's local `sliderOpen` writes). |
 | `mode` | `Minimap3DMode` | `Minimap3DMode::Map` | Which form the card is in (Vue's local `mode` ref, seeded by `defaultMode`); controlled here — echo `on_mode_change` back. |
@@ -199,7 +202,7 @@ rsx! {
 
 ## 접근성
 
-- 모든 바 버튼은 접근 가능한 이름과 대응하는 `title`을 가지며, 모드 버튼은 클릭이 가져오는 것에 따라 “Show view controller” 또는 “Show minimap”으로 읽힙니다. 지도 전용 줌 컨트롤은 “Zoom out” / “Zoom in” / “Zoom level” / “Reset view”로 남고, 컨트롤러의 두 호는 각자의 슬라이더 이름(“Roll”, “Field of view”)을 가집니다.
+- 모든 바 버튼은 접근 가능한 이름과 대응하는 `title`을 가지며, 모드 버튼은 클릭이 가져오는 것에 따라 “Show view controller” 또는 “Show minimap”으로 읽힙니다. 리셋 버튼은 “Reset view”를 유지하고, 지도 전용 줌 컨트롤은 “Zoom out” / “Zoom in” / “Zoom level”로 남으며, 컨트롤러의 두 호는 각자의 슬라이더 이름(“Roll”, “Field of view”)을 가집니다.
 - 퍼센트 레이블은 `aria-haspopup="dialog"`와 슬라이더 팝을 추적하는 `aria-expanded`를 가진 버튼이므로, 팝이 갑자기 나타나는 것이 아니라 펼침 요소로 안내됩니다.
 - 슬라이더 팝 양 끝의 눈금 레이블은 `aria-hidden`입니다. 값과 범위는 슬라이더 자체가 담기 때문입니다. 이 레이블들은 시각적 맥락일 뿐입니다.
 - 접힌 상태는 “Show minimap”으로 명명된 단일 버튼입니다 — 그 상태에는 컨트롤이 정확히 하나뿐이며, 그것은 한 가지 일을 합니다.

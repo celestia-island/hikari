@@ -162,7 +162,7 @@ This pair is the drill state the first pair could not show. The Rust card is han
 
 Three pieces of the stage have no Rust counterpart, and each is a deliberate absence rather than an oversight:
 
-- **No minimap and no zoom bar.** `HkMinimap` is not mirrored in this wave, and the wheel gesture needs `drawnScale` / pointer geometry the crate does not own. `minimap_collapsed` therefore only drives the **back button's logical inset** (`12 + (30|160) + 8`), so a host that mounts its own control cluster in that corner gets Vue's exact placement; the rungs are exported as `TREEMAP_STAGE_MIN_ZOOM` / `TREEMAP_STAGE_MAX_ZOOM` / `TREEMAP_STAGE_STEP_ZOOM`.
+- **No minimap and no zoom bar.** `HkMinimap` is not mirrored in this wave, and the wheel gesture needs `drawnScale` / pointer geometry the crate does not own. `minimap_collapsed` therefore only drives the **back button's logical inset** (`12 + (30|200) + 8`), so a host that mounts its own control cluster in that corner gets Vue's exact placement; the rungs are exported as `TREEMAP_STAGE_MIN_ZOOM` / `TREEMAP_STAGE_MAX_ZOOM` / `TREEMAP_STAGE_STEP_ZOOM`.
 - **No measurement API.** Vue measures the canvas (`clientWidth` / `clientHeight`); the mirror takes the box as `width` / `height` props (320 each by default). Pass the real rendered width.
 - **No per-cell tooltip.** Vue wraps each cell in `HkTooltip`; the mirrored `Tooltip` cannot be the absolute cell frame, so the cell carries a native `title` beside its `aria-label` — same text, platform presentation.
 

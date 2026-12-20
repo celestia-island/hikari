@@ -428,7 +428,7 @@ describe("HkTreemapStage — the drill path", () => {
 
     (mounted.container.querySelector(".hk-minimap--collapsed") as HTMLElement).click();
     await nextTick();
-    expect(endOf()).toBe("180px"); // expanded map is 160px wide
+    expect(endOf()).toBe("220px"); // expanded map is 200px wide
   });
 
   it("renders an unknown child label in italics", async () => {

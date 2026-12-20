@@ -60,9 +60,11 @@
  *
  * The controller STEERS only while the board is interactive — an
  * externally driven camera is never fought (it still reads out its
- * orientation and lens). Its fourth toolbar slot is deliberately inert:
- * only the map keeps its reset, and every other slot stays put on a mode
- * switch.
+ * orientation and lens). The RESET button stays in the bar at every mode
+ * and with `zoomControls={false}` (user ruling 2026-12-20): it levels
+ * the horizon, restores the lens the board mounted with, reseeds the map
+ * eye and then hands over to the host's `onReset` (SCADA 3D fits its
+ * camera). A read-out board is left to the host alone.
  */
 
 import { Axis3D, Map as MapIcon, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-vue-next";
@@ -241,15 +243,21 @@ export default defineComponent({
       default: "map",
       validator: (value: unknown): boolean => value === "map" || value === "gizmo",
     },
-    /** Show the − / value / + triple in the bar (and the reset button).
-     *  Default `true` — the historical bar. A consumer whose main view is
-     *  a perspective 3D camera turns it off: the percentage is the MAP
-     *  camera's own auto-fit radius, not the main view's zoom, so on a 3D
-     *  scene it reads as a number that never moves however much the user
-     *  dollies (user ruling 2026-12-18, SCADA 3D). The wheel is untouched —
-     *  it already dollies the MAIN camera and has nothing to do with the
-     *  percentage. The mode toggle and the collapse button stay. */
+    /** Show the − / value / + triple in the bar. Default `true` — the
+     *  historical bar. A consumer whose main view is a perspective 3D
+     *  camera turns it off: the percentage is the MAP camera's own
+     *  auto-fit radius, not the main view's zoom, so on a 3D scene it
+     *  reads as a number that never moves however much the user dollies
+     *  (user ruling 2026-12-18, SCADA 3D). The wheel is untouched — it
+     *  already dollies the MAIN camera and has nothing to do with the
+     *  percentage. The reset, mode toggle and collapse button stay. */
     zoomControls: { type: Boolean, default: true },
+    /** Host reset intent (user ruling 2026-12-20). Fired after the card has
+     *  levelled the horizon and restored the lens the board mounted with
+     *  (only while the board is steering), so a host that owns its own view
+     *  — SCADA 3D re-fits the scene — can land the camera as well. Without
+     *  it the reset restores only the card's own state. */
+    onReset: { type: Function as PropType<() => void>, default: undefined },
   },
   setup(props) {
     const { t } = useI18n();
@@ -308,12 +316,20 @@ export default defineComponent({
     const steerable = computed(() => gizmoView.value.steerable);
     /** The roll rail's thumb position, as a fraction of its −180…+180 span. */
     const rollFraction = computed(() => gizmoRollFraction(rollDeg.value));
-    /** The lens the controller resets to: the board's fov as first seen,
-     *  re-armed whenever the PAGE moves it (anything that is not our own
-     *  last write). */
+    /** The arc's clamp baseline: the board's fov as first seen, re-armed
+     *  whenever the PAGE moves it (anything that is not our own last
+     *  write). The reset does NOT read this — it restores the frozen
+     *  `mountedFov` below (user ruling 2026-12-20). */
     let defaultFov = 45;
     let fovWritten = Number.NaN;
     const mountFov = props.engine.camera.fov;
+    /** The lens the RESET restores: the one the board mounted with, frozen
+     *  for the life of the mount (user ruling 2026-12-20). Unlike
+     *  `defaultFov` — the arc's clamp baseline, which follows a lens the
+     *  page moves — this never drifts with a later page write or with the
+     *  card's mode. */
+    const mountedFov =
+      Number.isFinite(mountFov) && mountFov > 0 && mountFov < 180 ? mountFov : 45;
     if (Number.isFinite(mountFov)) {
       defaultFov = mountFov;
       fovWritten = mountFov;
@@ -992,6 +1008,30 @@ export default defineComponent({
       sliderOpen.value = false;
       seeded = false;
       zoomPercent.value = 100;
+      // The view controller's own state (user ruling 2026-12-20): a level
+      // horizon and the lens the board mounted with. `steerable` is the
+      // controller's per-frame read of `controls.enabled`; in map mode no
+      // frame samples it, so the reset asks the LIVE controls instead of a
+      // snapshot that can be stale by a mode. A read-out board is never
+      // fought — only the host's own reset runs there.
+      if (props.engine.controls.enabled !== false) {
+        const { camera, controls } = props.engine;
+        camera.up.set(0, 1, 0);
+        rollShown = 0;
+        rollPending.value = 0;
+        // Restore the MOUNTED lens even when it sits outside the arc's
+        // 10°–120° ladder: the host's applyCameraConfig owns the final
+        // clamp (the ladder belongs to the arc). The readback keeps
+        // `fovWritten`/`fovDeg` in step so the arc reads the restored lens
+        // at once; its DISPLAY still clamps to the ladder.
+        if (camera.fov !== mountedFov) {
+          props.engine.applyCameraConfig({ fov: mountedFov });
+        }
+        fovWritten = camera.fov;
+        fovDeg.value = clampGizmoFov(camera.fov, defaultFov);
+        controls.update();
+      }
+      props.onReset?.();
     }
     function toggleCollapsed(next: boolean): void {
       endFovDrag();
@@ -1338,16 +1378,69 @@ export default defineComponent({
           ) : (
             <canvas ref={canvasRef} class="hk-minimap3d-canvas" width={MAP_W} height={MAP_H} />
           )}
-          {/* Both modes carry the SAME bar shape: the map's
-              − / value / + / reset quadruple when zoomControls is on, then
-              the mode toggle and (when collapsible) the fold button. The
-              controller's roll triple retired with the roll arc (2026-12-20,
-              user ruling) — the controller now reads its roll off the arc
-              alone, so the two bars are identical and the card height can
-              match across modes. */}
+          {/* Both modes carry the SAME three-seat bar (user ruling
+              2026-12-20): the control / toggle buttons (reset, mode,
+              collapse) at the inline-start edge, the map's percent label
+              centred (with zoomControls), and the ± zoom pair alone at
+              the inline-end edge (with zoomControls). The controller's
+              roll triple retired with the roll arc (2026-12-20), so the
+              two bars are identical and the card height matches. */}
           <div class="hk-mm-zoom-bar">
+            <div class="hk-mm-bar-controls">
+              <button
+                class="hk-mm-zoom-btn hk-mm-zoom-reset-btn"
+                type="button"
+                onClick={resetView}
+                aria-label={t("hikari::board3d.resetView", "Reset view")}
+                title={t("hikari::board3d.resetView", "Reset view")}
+              >
+                <RotateCcw size={11} />
+              </button>
+              <button
+                class="hk-mm-zoom-btn hk-mm-mode-btn"
+                type="button"
+                onClick={toggleMode}
+                aria-label={
+                  gizmo
+                    ? t("hikari::zoomToolbar.expandMap", "Show minimap")
+                    : t("hikari::minimap3d.showController", "Show view controller")
+                }
+                title={
+                  gizmo
+                    ? t("hikari::zoomToolbar.expandMap", "Show minimap")
+                    : t("hikari::minimap3d.showController", "Show view controller")
+                }
+              >
+                {gizmo ? <MapIcon size={12} /> : <Axis3D size={12} />}
+              </button>
+              {props.collapsible && (
+                <button
+                  class="hk-mm-zoom-btn hk-mm-collapse-btn"
+                  type="button"
+                  onClick={() => toggleCollapsed(true)}
+                  aria-label={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
+                  title={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
+                >
+                  <Minimize2 size={11} />
+                </button>
+              )}
+            </div>
             {!gizmo && props.zoomControls && (
-              <>
+              <button
+                class="hk-mm-zoom-label"
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={sliderOpen.value ? "true" : "false"}
+                onClick={() => {
+                  sliderOpen.value = !sliderOpen.value;
+                }}
+                title={t("hikari::zoomToolbar.zoomSlider", "Zoom level")}
+              >
+                {`${zoomPercent.value}%`}
+              </button>
+            )}
+            {!gizmo && props.zoomControls && (
+              <div class="hk-mm-bar-zoom">
                 <button
                   class="hk-mm-zoom-btn"
                   type="button"
@@ -1359,18 +1452,6 @@ export default defineComponent({
                   <ZoomOut size={12} />
                 </button>
                 <button
-                  class="hk-mm-zoom-label"
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-expanded={sliderOpen.value ? "true" : "false"}
-                  onClick={() => {
-                    sliderOpen.value = !sliderOpen.value;
-                  }}
-                  title={t("hikari::zoomToolbar.zoomSlider", "Zoom level")}
-                >
-                  {`${zoomPercent.value}%`}
-                </button>
-                <button
                   class="hk-mm-zoom-btn"
                   type="button"
                   onClick={() => stepZoom(1)}
@@ -1380,44 +1461,7 @@ export default defineComponent({
                 >
                   <ZoomIn size={12} />
                 </button>
-                <button
-                  class="hk-mm-zoom-btn hk-mm-zoom-reset-btn"
-                  type="button"
-                  onClick={resetView}
-                  aria-label={t("hikari::board3d.resetView", "Reset view")}
-                  title={t("hikari::board3d.resetView", "Reset view")}
-                >
-                  <RotateCcw size={11} />
-                </button>
-              </>
-            )}
-            <button
-              class="hk-mm-zoom-btn hk-mm-mode-btn"
-              type="button"
-              onClick={toggleMode}
-              aria-label={
-                gizmo
-                  ? t("hikari::zoomToolbar.expandMap", "Show minimap")
-                  : t("hikari::minimap3d.showController", "Show view controller")
-              }
-              title={
-                gizmo
-                  ? t("hikari::zoomToolbar.expandMap", "Show minimap")
-                  : t("hikari::minimap3d.showController", "Show view controller")
-              }
-            >
-              {gizmo ? <MapIcon size={12} /> : <Axis3D size={12} />}
-            </button>
-            {props.collapsible && (
-              <button
-                class="hk-mm-zoom-btn hk-mm-collapse-btn"
-                type="button"
-                onClick={() => toggleCollapsed(true)}
-                aria-label={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
-                title={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
-              >
-                <Minimize2 size={11} />
-              </button>
+              </div>
             )}
           </div>
           {sliderOpen.value && !gizmo && (

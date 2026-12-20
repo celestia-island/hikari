@@ -276,20 +276,21 @@ describe("HkMinimap3D mode toggle", () => {
     expect(H.FakeWebGLRenderer.instances).toHaveLength(1);
     expect(mapRenderer.contextLost).toBe(true);
     expect(helpersOnLayer(scene), "the map's helpers left the scene").toBe(0);
-    // The controller's read-outs live on its two arcs now: the bar itself
-    // carries the SAME two buttons as the maps' zoomControls={false} bar.
+    // The controller's read-outs live on its two arcs now: the bar keeps
+    // the SAME start seat as the map's zoomControls={false} bar — reset,
+    // mode, collapse (user ruling 2026-12-20) — and nothing else.
     expect(c.querySelector(".hk-minimap")!.getAttribute("data-minimap-mode")).toBe("gizmo");
     expect(c.querySelector(".hk-mm3d-roll"), "the roll arc is drawn").toBeTruthy();
     expect(rollValue(c)).toBe("0°");
     expect(c.querySelector(".hk-mm3d-roll")!.getAttribute("aria-label")).toBe("Roll");
-    // The roll triple retired with the arc (user ruling 2026-12-20): the
-    // bar is mode + collapse, identical to the map bar's shape.
-    const slots = Array.from(c.querySelector(".hk-mm-zoom-bar")!.children);
-    expect(slots).toHaveLength(2);
-    const [mode, collapse] = slots;
-    expect(mode!.getAttribute("aria-label")).toBe("Show minimap");
-    expect(mode!.querySelector(".lucide-map")).toBeTruthy();
-    expect(collapse!.classList.contains("hk-mm-collapse-btn")).toBe(true);
+    const bar = c.querySelector(".hk-mm-zoom-bar")!;
+    expect(Array.from(bar.children).map((el) => el.className)).toEqual(["hk-mm-bar-controls"]);
+    const [resetBtn, modeBtn, collapseBtn] = Array.from(bar.querySelectorAll("button"));
+    expect(resetBtn!.classList.contains("hk-mm-zoom-reset-btn")).toBe(true);
+    expect(resetBtn!.getAttribute("aria-label")).toBe("Reset view");
+    expect(modeBtn!.getAttribute("aria-label")).toBe("Show minimap");
+    expect(modeBtn!.querySelector(".lucide-map")).toBeTruthy();
+    expect(collapseBtn!.classList.contains("hk-mm-collapse-btn")).toBe(true);
     // The fold affordance survives the switch.
     expect(c.querySelector(".hk-mm-collapse-btn")).toBeTruthy();
     // Frames keep ticking (nothing throws) with the map's renderer gone —
@@ -319,14 +320,21 @@ describe("HkMinimap3D mode toggle", () => {
     fire();
     expect(latest.renders).toBe(1);
     expect(label(c)).toBe("100%");
-    const slots = Array.from(c.querySelector(".hk-mm-zoom-bar")!.children);
-    expect(slots.map((el) => el.className)).toEqual([
-      "hk-mm-zoom-btn",
+    const bar = c.querySelector(".hk-mm-zoom-bar")!;
+    // The three seats (user ruling 2026-12-20): controls at the start, the
+    // percent label centred, the ± zoom pair alone at the end.
+    expect(Array.from(bar.children).map((el) => el.className)).toEqual([
+      "hk-mm-bar-controls",
       "hk-mm-zoom-label",
-      "hk-mm-zoom-btn",
-      "hk-mm-zoom-btn hk-mm-zoom-reset-btn",
-      "hk-mm-zoom-btn hk-mm-mode-btn",
+      "hk-mm-bar-zoom",
     ]);
+    expect(
+      Array.from(bar.querySelectorAll(".hk-mm-bar-controls button")).map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Reset view", "Show view controller"]);
+    expect(
+      Array.from(bar.querySelectorAll(".hk-mm-bar-zoom button")).map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Zoom out", "Zoom in"]);
+    expect(c.querySelector(".hk-mm-zoom-label")!.textContent).toBe("100%");
   });
 
   it("mounts straight into the controller without ever building a GL surface", async () => {
@@ -355,12 +363,15 @@ describe("HkMinimap3D mode toggle", () => {
   });
   it("pins the controller's two-mode card: 200px wide, 200:110 surface", () => {
     const here = dirname(fileURLToPath(import.meta.url));
+    const shared = readFileSync(join(here, "HkMinimap.scss"), "utf-8");
     const scss = readFileSync(join(here, "HkMinimap3D.scss"), "utf-8");
-    // MUT:minimap3d-card-width — the ball (100, 55) needs 200px so the two
-    // arcs mirror across it with a caption column either side; the folded
-    // 30×30 button must NOT inherit the width.
-    const card = scss.match(/\.hk-minimap3d\[data-minimap-mode\]\s*{[^}]*}/s)?.[0] ?? "";
+    // MUT:minimap-card-width — both corner cards are the same 200px wide
+    // (user ruling 2026-12-20), so the width lives in the shared card rule
+    // and the 3D sheet carries no override; the folded 30×30 button keeps
+    // its own width from the same shared sheet.
+    const card = shared.match(/\.hk-minimap\s*{[^}]*}/s)?.[0] ?? "";
     expect(card).toContain("width: 200px");
+    expect(scss).not.toContain(".hk-minimap3d[data-minimap-mode]");
     const gizmo = scss.match(/\.hk-mm3d-gizmo\s*{[^}]*}/s)?.[0] ?? "";
     expect(gizmo).toContain("aspect-ratio: 200 / 110");
     // The scrollbars' placeholder rule retired with the roll triple.
@@ -1182,13 +1193,129 @@ describe("HkMinimap3D controller's lens and wheel", () => {
     expect(rollValue(c)).toBe("0°");
   });
 
-  it("the map's reset reseeds only the map eye — never the main camera", async () => {
-    const { engine, flyTo, frameAll } = makeEngine();
-    const c = await mountMap(engine);
+  it("the reset restores the card state and hands the camera to the host, never flying itself", async () => {
+    const { engine, flyTo, frameAll, camera } = makeEngine();
+    const onReset = vi.fn();
+    const c = await mountMap(engine, { onReset });
     await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
     expect(flyTo).not.toHaveBeenCalled();
     expect(frameAll).not.toHaveBeenCalled();
     expect(label(c)).toBe("100%");
+    expect(onReset).toHaveBeenCalledTimes(1);
+    expect(camera.up.toArray()).toEqual([0, 1, 0]);
+  });
+
+  it("the reset levels the horizon, restores the mounted lens and fires onReset", async () => {
+    const { engine, camera, controls, flyTo, frameAll, applyCameraConfig } = makeEngine();
+    const onReset = vi.fn();
+    const c = await mountMap(engine, { defaultMode: "gizmo", onReset });
+    pinBall(c);
+    const roll = pinRoll(c);
+    const fov = pinFov(c);
+    // Roll the horizon and widen the lens through the card's OWN rails —
+    // the board's mount lens (45°) stays the reset target.
+    rollEvent(roll, "pointerdown", 300, 1);
+    rollEvent(window, "pointerup", 300, 0);
+    await nextTick();
+    fovEvent(fov, "pointerdown", 57, 1);
+    fovEvent(window, "pointerup", 57, 0);
+    await nextTick();
+    expect(rollValue(c)).toBe("90°");
+    expect(camera.fov).toBe(95);
+    expect(Math.abs(camera.up.y - Math.cos(Math.PI / 2))).toBeLessThan(1e-6);
+
+    // Every press cancels an in-flight flight through flyTo(…, 0) — that is
+    // the press idiom, not the reset's. Clear it so the assertion below is
+    // about the reset alone.
+    flyTo.mockClear();
+    const update = vi.spyOn(controls, "update");
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    // The horizon write only reaches the projection through the controls'
+    // update (the demand-rendered-host seam) — a reset that skips it leaves
+    // the old tilt on screen.
+    expect(update, "the reset applies the camera write through controls.update").toHaveBeenCalled();
+    expect(camera.up.toArray()).toEqual([0, 1, 0]);
+    expect(rollValue(c)).toBe("0°");
+    expect(camera.fov).toBe(45);
+    expect(applyCameraConfig).toHaveBeenLastCalledWith({ fov: 45 });
+    expect(onReset).toHaveBeenCalledTimes(1);
+    // The card never issues its own fit flight: the host owns that half.
+    expect(flyTo).not.toHaveBeenCalled();
+    expect(frameAll).not.toHaveBeenCalled();
+  });
+
+  it("the reset restores the MOUNTED lens, not a lens the page moved to afterwards", async () => {
+    // The controller's arc baseline (`defaultFov`) follows a lens the PAGE
+    // writes; the reset must not. A reset target that drifts with the page
+    // (or with the card's mode) restored two different FOVs for the same
+    // click (adv review 2026-12-20, S2-1).
+    const { engine, camera, applyCameraConfig, fire } = makeEngine({ fov: 45 });
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    camera.fov = 60;
+    camera.updateProjectionMatrix();
+    engine.controls.update();
+    fire();
+    await nextTick();
+    applyCameraConfig.mockClear();
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    expect(camera.fov, "the mounted lens wins over the page's later one").toBe(45);
+    expect(applyCameraConfig).toHaveBeenLastCalledWith({ fov: 45 });
+  });
+
+  it("the reset restores a mounted lens outside the arc's ladder verbatim", async () => {
+    // A host may mount an fov outside the controller's 10°–120° ladder; the
+    // ladder belongs to the arc, so the reset restores the host's exact
+    // lens (the host's applyCameraConfig owns its clamp). Mounted in the
+    // controller so the arc — and the readback bookkeeping — is visible.
+    const { engine, camera, applyCameraConfig, fire } = makeEngine({ fov: 130 });
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    fire();
+    await nextTick();
+    // A page write re-arms the arc's baseline; the reset must not follow it.
+    camera.fov = 60;
+    camera.updateProjectionMatrix();
+    fire();
+    await nextTick();
+    applyCameraConfig.mockClear();
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    expect(camera.fov).toBe(130);
+    expect(applyCameraConfig).toHaveBeenLastCalledWith({ fov: 130 });
+    // The readback lands the arc's read-out in step at once (the ladder
+    // display clamps 130° to 120°): without it the label would keep the
+    // page's 60° until the next frame.
+    expect(c.querySelector(".hk-mm3d-fov-value")!.textContent).toBe("120°");
+  });
+
+  it("a degenerate mounted lens falls back to the default on reset", async () => {
+    // Guard around the mount snapshot: a lens outside (0, 180) cannot be
+    // restored meaningfully, so the reset falls back to the default 45°.
+    const { engine, camera, applyCameraConfig } = makeEngine({ fov: 200 });
+    const c = await mountMap(engine);
+    applyCameraConfig.mockClear();
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    expect(camera.fov).toBe(45);
+    expect(applyCameraConfig).toHaveBeenLastCalledWith({ fov: 45 });
+  });
+
+  it("the reset reads the LIVE steerable flag in map mode, not a gizmo-frame snapshot", async () => {
+    // `steerable` is sampled per gizmo frame; map mode never runs one. A
+    // reset must not write a board whose controls the host just disabled
+    // (and must write one it just enabled) — adv review 2026-12-20, S2-2.
+    const { engine, camera, controls } = makeEngine();
+    const c = await mountMap(engine);
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    controls.enabled = false;
+    camera.up.set(0, 0.6, 0.8);
+    camera.fov = 95;
+    camera.updateProjectionMatrix();
+    const posedUp = camera.up.toArray();
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    expect(camera.up.toArray(), "a disabled board is not levelled").toEqual(posedUp);
+    expect(camera.fov, "a disabled board's lens is not restored").toBe(95);
+    controls.enabled = true;
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    expect(camera.up.toArray(), "an enabled board is levelled").toEqual([0, 1, 0]);
+    expect(camera.fov, "an enabled board's mounted lens is restored").toBe(45);
   });
 });
 
@@ -1207,10 +1334,11 @@ describe("HkMinimap3D controller on a non-interactive board", () => {
     expect(c.querySelector(".hk-mm3d-gizmo-ring-hit"), "no roll grab zone").toBeNull();
     expect(handle(c, "x", "is-positive").getAttribute("aria-disabled")).toBe("true");
     expect(handle(c, "x", "is-positive").getAttribute("tabindex")).toBe("-1");
-    // The controller's bar is the mode toggle alone on a host without
-    // collapse: there is no roll triple any more (the arc is the roll).
-    expect(c.querySelector(".hk-mm-zoom-bar button")!.hasAttribute("disabled")).toBe(false);
-    expect(c.querySelector(".hk-mm-zoom-reset-btn"), "no reset in the controller").toBeNull();
+    // The controller's bar carries reset + mode on a host without collapse
+    // (the roll lives on its arc); the reset never steers a read-out board.
+    const reset = c.querySelector<HTMLButtonElement>(".hk-mm-zoom-reset-btn")!;
+    expect(reset, "the reset button stays").toBeTruthy();
+    expect(reset.hasAttribute("disabled")).toBe(false);
     const fov = c.querySelector<HTMLElement>(".hk-mm3d-fov")!;
     expect(fov.getAttribute("aria-disabled")).toBe("true");
     expect(fov.getAttribute("tabindex")).toBe("-1");
@@ -1245,6 +1373,17 @@ describe("HkMinimap3D controller on a non-interactive board", () => {
     expect(camera.up.toArray()).toEqual([0, 1, 0]);
     expect(flyTo).not.toHaveBeenCalled();
     expect(rollValue(c)).toBe("0°");
+    // The read-out guard: give the externally driven camera a rolled horizon
+    // and a wider lens (as its own host might), then press reset. A read-out
+    // board is never steered, so neither is written back.
+    camera.up.set(0, 0.6, 0.8);
+    camera.fov = 95;
+    camera.updateProjectionMatrix();
+    const posedUp = camera.up.toArray();
+    await click(reset);
+    expect(camera.position.toArray()).toEqual(eye.toArray());
+    expect(camera.up.toArray(), "the horizon is not levelled").toEqual(posedUp);
+    expect(camera.fov, "the lens is not restored").toBe(95);
     // The mode toggle is not steering: it still works.
     await click(toggle(c));
     expect(c.querySelector(".hk-minimap3d-canvas")).toBeTruthy();

@@ -11,12 +11,9 @@
 // The 3D card is one 200×110 surface so the ball sits at (100, 55) with a
 // 20px caption column either side: the roll arc mirrored against the FOV
 // arc. Both modes draw the SAME 200×110 surface and carry the SAME bar, so
-// the card's height matches across modes (user ruling 2026-12-20). Scoped
-// on the expanded card's own attribute — the folded 30×30 button carries
-// no data-minimap-mode and must keep the 2D minimap's collapsed size.
-.hk-minimap3d[data-minimap-mode] {
-  width: 200px;
-}
+// the card's height matches across modes (user ruling 2026-12-20). The
+// 200px width itself is the shared `.hk-minimap` card's (the 2D and 3D
+// cards are the same size in every consumer, user ruling 2026-12-20).
 
 .hk-minimap3d-canvas {
   display: block;

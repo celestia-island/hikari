@@ -162,7 +162,7 @@ rsx! {
 
 舞台有三塊沒有 Rust 對應物，而每一塊都是刻意的缺席而不是疏漏：
 
-- **沒有小地圖也沒有縮放條。** `HkMinimap` 這一波沒有鏡像，而滾輪手勢需要 crate 不擁有的 `drawnScale` / 指標幾何。所以 `minimap_collapsed` 只驅動**返回按鈕的邏輯內縮**（`12 + (30|160) + 8`），宿主在那個角落掛自己的控制簇時得到 Vue 的精確放置；級以 `TREEMAP_STAGE_MIN_ZOOM` / `TREEMAP_STAGE_MAX_ZOOM` / `TREEMAP_STAGE_STEP_ZOOM` 匯出。
+- **沒有小地圖也沒有縮放條。** `HkMinimap` 這一波沒有鏡像，而滾輪手勢需要 crate 不擁有的 `drawnScale` / 指標幾何。所以 `minimap_collapsed` 只驅動**返回按鈕的邏輯內縮**（`12 + (30|200) + 8`），宿主在那個角落掛自己的控制簇時得到 Vue 的精確放置；級以 `TREEMAP_STAGE_MIN_ZOOM` / `TREEMAP_STAGE_MAX_ZOOM` / `TREEMAP_STAGE_STEP_ZOOM` 匯出。
 - **沒有量測 API。** Vue 量畫布（`clientWidth` / `clientHeight`）；鏡像把盒子當 `width` / `height` props 接收（預設各 320）。請傳真實渲染寬度。
 - **沒有逐格提示。** Vue 把每個格子包進 `HkTooltip`；鏡像 `Tooltip` 無法當絕對格子框架，所以格子在 `aria-label` 旁帶原生 `title`——同樣文字，平台呈現。
 

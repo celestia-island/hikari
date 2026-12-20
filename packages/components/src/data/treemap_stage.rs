@@ -62,7 +62,7 @@
 //   * NO `HkMinimap` / NO ZOOM BAR — that component is not mirrored in this
 //     wave, and the wheel gesture needs `drawnScale`/pointer geometry the
 //     crate does not own. `minimap_collapsed` therefore only drives the back
-//     button's logical inset (`12 + (30|160) + 8`), so a host that mounts its
+//     button's logical inset (`12 + (30|200) + 8`), so a host that mounts its
 //     own control cluster in that corner gets Vue's exact placement; the zoom
 //     rungs are exported as [`TREEMAP_STAGE_MIN_ZOOM`] /
 //     [`TREEMAP_STAGE_MAX_ZOOM`] / [`TREEMAP_STAGE_STEP_ZOOM`].
@@ -106,9 +106,9 @@ pub const TREEMAP_STAGE_STEP_ZOOM: f64 = 10.0;
 pub const TREEMAP_STAGE_DEFAULT_ZOOM: f64 = 100.0;
 
 /// The floating control cluster's own width: collapsed / expanded
-/// (Vue: `minimapWidth = collapsed ? 30 : 160`).
+/// (Vue: `minimapWidth = collapsed ? 30 : 200`).
 pub const TREEMAP_STAGE_MINIMAP_COLLAPSED_PX: f64 = 30.0;
-pub const TREEMAP_STAGE_MINIMAP_EXPANDED_PX: f64 = 160.0;
+pub const TREEMAP_STAGE_MINIMAP_EXPANDED_PX: f64 = 200.0;
 
 /// The corner: `12` from the edge, the cluster, then `8` of breathing room
 /// (Vue: `12 + minimapWidth + 8`).
@@ -186,7 +186,7 @@ pub fn treemap_stage_transform(pan_x: f64, pan_y: f64, zoom_percent: f64) -> Str
 }
 
 /// The back button's logical inset from the inline end, so it parks beside a
-/// minimap whether that cluster is folded (30px) or expanded (160px).
+/// minimap whether that cluster is folded (30px) or expanded (200px).
 pub fn treemap_stage_back_inset_end(minimap_collapsed: bool) -> String {
     let cluster = if minimap_collapsed {
         TREEMAP_STAGE_MINIMAP_COLLAPSED_PX
@@ -856,9 +856,9 @@ mod tests {
             treemap_stage_transform(-12.5, 40.0, 150.0),
             "translate(-12.5px, 40px) scale(1.5)"
         );
-        // The cluster is folded (30px) or expanded (160px): 12 + width + 8.
+        // The cluster is folded (30px) or expanded (200px): 12 + width + 8.
         assert_eq!(treemap_stage_back_inset_end(true), "50px");
-        assert_eq!(treemap_stage_back_inset_end(false), "180px");
+        assert_eq!(treemap_stage_back_inset_end(false), "220px");
     }
 
     #[test]

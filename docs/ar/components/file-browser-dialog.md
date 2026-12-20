@@ -24,12 +24,12 @@ import { HkFileBrowserDialog, type RemoteFsAdapter, type RemoteFileEntry } from 
 ```
 
 ```rust
-use hikari_components::*;          // FileBrowserDialog, FileBrowserLayout, FileQuickLink,
+use hikari_components::*;          // FileBrowserDialog, FileBrowserLayout, FileBrowserGridSize, FileQuickLink,
                                    // RemoteFileEntry, RemoteEntryKind, PickedFile
 use hikari_components::prelude::*; // rsx!, VNode, EventHandler
 ```
 
-الصيغة في Rust دالة عادية، `FileBrowserDialog(FileBrowserDialogProps { … })`. ويجوز حذف كل خاصية داخل `rsx!`؛ والافتراضي المغلق لا يصيّر شيئاً البتة. `[D]` وأكبر اختلاف في العائلة هنا: **المهايئ زال** والمضيف يوفّر السرد. فأخذ Vue هو `RemoteFsAdapter` وينتظر `adapter.list(path)` في حالته الخاصة؛ وtairitsu لا يستطيع انتظار وعد مضيف، فيصل السرد `entries` مع حالة الجلب (`loading` و`load_error`)، وكل قطعة من حالة Vue الداخلية (`currentPath` و`selected` و`layout` و`filterExt`) تصير خاصية مُتحكَّم بها يُبلَّغ عنها عبر `on_navigate` و`on_selection_change` و`on_layout_change` و`on_filter_change`. فإعادة ضبط الجلسة عند مراقبة الفتح في Vue تصير أيضاً من مهمة المضيف: فالنظير لا يعيد ضبط أي خاصية أبداً.
+الصيغة في Rust دالة عادية، `FileBrowserDialog(FileBrowserDialogProps { … })`. ويجوز حذف كل خاصية داخل `rsx!`؛ والافتراضي المغلق لا يصيّر شيئاً البتة. `[D]` وأكبر اختلاف في العائلة هنا: **المهايئ زال** والمضيف يوفّر السرد. فأخذ Vue هو `RemoteFsAdapter` وينتظر `adapter.list(path)` في حالته الخاصة؛ وtairitsu لا يستطيع انتظار وعد مضيف، فيصل السرد `entries` مع حالة الجلب (`loading` و`load_error`)، وكل قطعة من حالة Vue الداخلية (`currentPath` و`selected` و`viewMode` و`filterExt`) تصير خاصية مُتحكَّم بها يُبلَّغ عنها عبر `on_navigate` و`on_selection_change` و`on_view_mode_change` و`on_filter_change`. فإعادة ضبط الجلسة عند مراقبة الفتح في Vue تصير أيضاً من مهمة المضيف: فالنظير لا يعيد ضبط أي خاصية أبداً.
 
 ## التصفّح: شريط المسار والروابط السريعة والتخطيط والانتقاء نفسه
 
@@ -197,7 +197,10 @@ export default () => (
 | `multiple` | `bool` | `false` | Allow multi-selection (a file click toggles instead of replacing). |
 | `accept` | `Option<String>` | `None` | Native accept string driving the type filter (`.csv,.json`). |
 | `filter_ext` | `String` | `""` | Active type filter: `""` = All, otherwise an extension (`.csv`). |
-| `layout` | `FileBrowserLayout` | `FileBrowserLayout::List` | Entries layout (Vue: internal `layout`). |
+| `view_mode` | `FileBrowserLayout` | `FileBrowserLayout::List` | Entries layout (Vue: `viewMode` — the controlled list/grid switch). |
+| `default_view_mode` | `FileBrowserLayout` | `FileBrowserLayout::List` | &#91;carrier&#93; Vue's uncontrolled starting layout (Vue: `defaultViewMode`, default `list`). |
+| `grid_size` | `Option<FileBrowserGridSize>` | `None` | &#91;carrier&#93; Vue's controlled grid-size ladder stop (Vue: `gridSize`, default `undefined`). |
+| `default_grid_size` | `FileBrowserGridSize` | `FileBrowserGridSize::Medium` | &#91;carrier&#93; Vue's uncontrolled starting grid-size stop (Vue: `defaultGridSize`, default `medium`). |
 | `quick_links` | `Vec<FileQuickLink>` | `[]` | Bookmark chips above the toolbar. |
 | `pick_directory` | `bool` | `false` | Directory-picking mode: confirm chooses the folder currently listed (entries only navigate) instead of selecting files. |
 | `confirm_label` | `Option<String>` | `None` | — |
@@ -207,7 +210,7 @@ export default () => (
 | `on_navigate` | `Option<EventHandler<String>>` | `None` | Fired with the requested directory (breadcrumb, chip, or a directory row click). |
 | `on_selection_change` | `Option<EventHandler<Vec<String>>>` | `None` | Fired with the whole next selection (a file click). |
 | `on_filter_change` | `Option<EventHandler<String>>` | `None` | Fired with the chosen extension filter (or `""` for All). |
-| `on_layout_change` | `Option<EventHandler<FileBrowserLayout>>` | `None` | Fired with the requested layout. |
+| `on_view_mode_change` | `Option<EventHandler<FileBrowserLayout>>` | `None` | Fired with the requested layout. |
 | `on_refresh` | `Option<EventHandler<()>>` | `None` | Fired on a Refresh press: the host re-lists the current path. |
 | `on_copy_path` | `Option<EventHandler<String>>` | `None` | Fired with the path to copy (the mirror writes no clipboard). |
 | `on_confirm` | `Option<EventHandler<Vec<PickedFile>>>` | `None` | Fired with the confirmed files (Vue: the `confirm` emit). |

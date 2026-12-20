@@ -24,12 +24,12 @@ import { HkFileBrowserDialog, type RemoteFsAdapter, type RemoteFileEntry } from 
 ```
 
 ```rust
-use hikari_components::*;          // FileBrowserDialog, FileBrowserLayout, FileQuickLink,
+use hikari_components::*;          // FileBrowserDialog, FileBrowserLayout, FileBrowserGridSize, FileQuickLink,
                                    // RemoteFileEntry, RemoteEntryKind, PickedFile
 use hikari_components::prelude::*; // rsx!, VNode, EventHandler
 ```
 
-Rust 형태는 평범한 함수 `FileBrowserDialog(FileBrowserDialogProps { … })`입니다. `rsx!` 안에서 모든 prop은 생략할 수 있으며, 닫힌 기본값은 아무것도 렌더링하지 않습니다. `[D]` 패밀리에서 가장 큰 차이가 여기에 있습니다. **어댑터가 사라지고** 호스트가 목록을 공급합니다. Vue는 `RemoteFsAdapter`를 받아 자신의 상태에서 `adapter.list(path)`를 await하는데, tairitsu는 호스트의 promise를 await할 수 없으므로 목록은 가져오기 상태(`loading`, `load_error`)와 함께 `entries`로 들어옵니다. 그리고 Vue의 내부 상태 전부(`currentPath`, `selected`, `layout`, `filterExt`)가 각각 제어 prop이 되어 `on_navigate`, `on_selection_change`, `on_layout_change`, `on_filter_change`로 되돌아 보고됩니다. 따라서 Vue의 open 감시자가 하던 세션 초기화도 호스트의 일이 됩니다. 미러는 어떤 prop도 초기화하지 않습니다.
+Rust 형태는 평범한 함수 `FileBrowserDialog(FileBrowserDialogProps { … })`입니다. `rsx!` 안에서 모든 prop은 생략할 수 있으며, 닫힌 기본값은 아무것도 렌더링하지 않습니다. `[D]` 패밀리에서 가장 큰 차이가 여기에 있습니다. **어댑터가 사라지고** 호스트가 목록을 공급합니다. Vue는 `RemoteFsAdapter`를 받아 자신의 상태에서 `adapter.list(path)`를 await하는데, tairitsu는 호스트의 promise를 await할 수 없으므로 목록은 가져오기 상태(`loading`, `load_error`)와 함께 `entries`로 들어옵니다. 그리고 Vue의 내부 상태 전부(`currentPath`, `selected`, `viewMode`, `filterExt`)가 각각 제어 prop이 되어 `on_navigate`, `on_selection_change`, `on_view_mode_change`, `on_filter_change`로 되돌아 보고됩니다. 따라서 Vue의 open 감시자가 하던 세션 초기화도 호스트의 일이 됩니다. 미러는 어떤 prop도 초기화하지 않습니다.
 
 ## 탐색: 경로 막대, 빠른 링크, 레이아웃 그리고 선택 자체
 
@@ -218,7 +218,10 @@ export default () => (
 | `multiple` | `bool` | `false` | Allow multi-selection (a file click toggles instead of replacing). |
 | `accept` | `Option<String>` | `None` | Native accept string driving the type filter (`.csv,.json`). |
 | `filter_ext` | `String` | `""` | Active type filter: `""` = All, otherwise an extension (`.csv`). |
-| `layout` | `FileBrowserLayout` | `FileBrowserLayout::List` | Entries layout (Vue: internal `layout`). |
+| `view_mode` | `FileBrowserLayout` | `FileBrowserLayout::List` | Entries layout (Vue: `viewMode` — the controlled list/grid switch). |
+| `default_view_mode` | `FileBrowserLayout` | `FileBrowserLayout::List` | &#91;carrier&#93; Vue's uncontrolled starting layout (Vue: `defaultViewMode`, default `list`). |
+| `grid_size` | `Option<FileBrowserGridSize>` | `None` | &#91;carrier&#93; Vue's controlled grid-size ladder stop (Vue: `gridSize`, default `undefined`). |
+| `default_grid_size` | `FileBrowserGridSize` | `FileBrowserGridSize::Medium` | &#91;carrier&#93; Vue's uncontrolled starting grid-size stop (Vue: `defaultGridSize`, default `medium`). |
 | `quick_links` | `Vec<FileQuickLink>` | `[]` | Bookmark chips above the toolbar. |
 | `pick_directory` | `bool` | `false` | Directory-picking mode: confirm chooses the folder currently listed (entries only navigate) instead of selecting files. |
 | `confirm_label` | `Option<String>` | `None` | — |
@@ -228,7 +231,7 @@ export default () => (
 | `on_navigate` | `Option<EventHandler<String>>` | `None` | Fired with the requested directory (breadcrumb, chip, or a directory row click). |
 | `on_selection_change` | `Option<EventHandler<Vec<String>>>` | `None` | Fired with the whole next selection (a file click). |
 | `on_filter_change` | `Option<EventHandler<String>>` | `None` | Fired with the chosen extension filter (or `""` for All). |
-| `on_layout_change` | `Option<EventHandler<FileBrowserLayout>>` | `None` | Fired with the requested layout. |
+| `on_view_mode_change` | `Option<EventHandler<FileBrowserLayout>>` | `None` | Fired with the requested layout. |
 | `on_refresh` | `Option<EventHandler<()>>` | `None` | Fired on a Refresh press: the host re-lists the current path. |
 | `on_copy_path` | `Option<EventHandler<String>>` | `None` | Fired with the path to copy (the mirror writes no clipboard). |
 | `on_confirm` | `Option<EventHandler<Vec<PickedFile>>>` | `None` | Fired with the confirmed files (Vue: the `confirm` emit). |

@@ -24,12 +24,12 @@ import { HkFileBrowserDialog, type RemoteFsAdapter, type RemoteFileEntry } from 
 ```
 
 ```rust
-use hikari_components::*;          // FileBrowserDialog, FileBrowserLayout, FileQuickLink,
+use hikari_components::*;          // FileBrowserDialog, FileBrowserLayout, FileBrowserGridSize, FileQuickLink,
                                    // RemoteFileEntry, RemoteEntryKind, PickedFile
 use hikari_components::prelude::*; // rsx!, VNode, EventHandler
 ```
 
-Rust の形式は通常の関数 `FileBrowserDialog(FileBrowserDialogProps { … })` です。`rsx!` の中ではどのプロップも省略でき、閉じた状態のデフォルトでは何も描画しません。`[D]` ファミリーで最大の差分がここにあります。**アダプターはなくなり**、ホストが一覧を供給します。Vue は `RemoteFsAdapter` を取り、自身の状態で `adapter.list(path)` を await します。tairitsu はホストの promise を await できないので、一覧は取得の状態（`loading`、`load_error`）とともに `entries` として届き、Vue の内部状態（`currentPath`、`selected`、`layout`、`filterExt`）はそれぞれ制御されたプロップになり、`on_navigate`、`on_selection_change`、`on_layout_change`、`on_filter_change` を通じて報告されます。したがって Vue の open ウォッチャーによるセッションのリセットもホストの仕事になります。ミラーがプロップをリセットすることはありません。
+Rust の形式は通常の関数 `FileBrowserDialog(FileBrowserDialogProps { … })` です。`rsx!` の中ではどのプロップも省略でき、閉じた状態のデフォルトでは何も描画しません。`[D]` ファミリーで最大の差分がここにあります。**アダプターはなくなり**、ホストが一覧を供給します。Vue は `RemoteFsAdapter` を取り、自身の状態で `adapter.list(path)` を await します。tairitsu はホストの promise を await できないので、一覧は取得の状態（`loading`、`load_error`）とともに `entries` として届き、Vue の内部状態（`currentPath`、`selected`、`viewMode`、`filterExt`）はそれぞれ制御されたプロップになり、`on_navigate`、`on_selection_change`、`on_view_mode_change`、`on_filter_change` を通じて報告されます。したがって Vue の open ウォッチャーによるセッションのリセットもホストの仕事になります。ミラーがプロップをリセットすることはありません。
 
 閲覧: パスバー、クイックリンク、レイアウト、そしてピック自体
 
@@ -218,7 +218,10 @@ export default () => (
 | `multiple` | `bool` | `false` | Allow multi-selection (a file click toggles instead of replacing). |
 | `accept` | `Option<String>` | `None` | Native accept string driving the type filter (`.csv,.json`). |
 | `filter_ext` | `String` | `""` | Active type filter: `""` = All, otherwise an extension (`.csv`). |
-| `layout` | `FileBrowserLayout` | `FileBrowserLayout::List` | Entries layout (Vue: internal `layout`). |
+| `view_mode` | `FileBrowserLayout` | `FileBrowserLayout::List` | Entries layout (Vue: `viewMode` — the controlled list/grid switch). |
+| `default_view_mode` | `FileBrowserLayout` | `FileBrowserLayout::List` | &#91;carrier&#93; Vue's uncontrolled starting layout (Vue: `defaultViewMode`, default `list`). |
+| `grid_size` | `Option<FileBrowserGridSize>` | `None` | &#91;carrier&#93; Vue's controlled grid-size ladder stop (Vue: `gridSize`, default `undefined`). |
+| `default_grid_size` | `FileBrowserGridSize` | `FileBrowserGridSize::Medium` | &#91;carrier&#93; Vue's uncontrolled starting grid-size stop (Vue: `defaultGridSize`, default `medium`). |
 | `quick_links` | `Vec<FileQuickLink>` | `[]` | Bookmark chips above the toolbar. |
 | `pick_directory` | `bool` | `false` | Directory-picking mode: confirm chooses the folder currently listed (entries only navigate) instead of selecting files. |
 | `confirm_label` | `Option<String>` | `None` | — |
@@ -228,7 +231,7 @@ export default () => (
 | `on_navigate` | `Option<EventHandler<String>>` | `None` | Fired with the requested directory (breadcrumb, chip, or a directory row click). |
 | `on_selection_change` | `Option<EventHandler<Vec<String>>>` | `None` | Fired with the whole next selection (a file click). |
 | `on_filter_change` | `Option<EventHandler<String>>` | `None` | Fired with the chosen extension filter (or `""` for All). |
-| `on_layout_change` | `Option<EventHandler<FileBrowserLayout>>` | `None` | Fired with the requested layout. |
+| `on_view_mode_change` | `Option<EventHandler<FileBrowserLayout>>` | `None` | Fired with the requested layout. |
 | `on_refresh` | `Option<EventHandler<()>>` | `None` | Fired on a Refresh press: the host re-lists the current path. |
 | `on_copy_path` | `Option<EventHandler<String>>` | `None` | Fired with the path to copy (the mirror writes no clipboard). |
 | `on_confirm` | `Option<EventHandler<Vec<PickedFile>>>` | `None` | Fired with the confirmed files (Vue: the `confirm` emit). |

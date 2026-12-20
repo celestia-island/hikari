@@ -286,9 +286,7 @@ function parseCsv(text: string): string[][] {
 
 /** Group records by a field key, in first-seen order. A null key returns the
  *  whole list under one empty group — sharing the input array's identity,
- *  since grouping by nothing copies nothing.
- *
- *  whole list under one empty group (the ungrouped rendering). */
+ *  since grouping by nothing copies nothing. */
 export function groupRecords(
   records: HkDataRecord[],
   fieldKey: string | null,

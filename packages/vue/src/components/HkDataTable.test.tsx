@@ -891,6 +891,8 @@ describe("HkDataTable", () => {
     // and re-filtered
     filters.value.name = "9";
     await nextTick();
+    // back to the top: the scroll reset fired on the filter content change
+    expect(viewport.scrollTop).toBe(0);
     expect(tbodyText(root)[0]).toContain("n9");
     expect(tbodyText(root)).toHaveLength(1);
   });

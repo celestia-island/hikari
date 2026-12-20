@@ -15,7 +15,7 @@
  *    foreground warning ink (not the fill, not the plain text colour, not
  *    transparent).
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolve } from "node:path";
 import * as sass from "sass";
 import { createApp, h, nextTick, type App } from "vue";
@@ -86,19 +86,15 @@ describe("HkDataTable sheet behaviour", () => {
     // error class lands, re-querying the DOM each round
     let inked: HTMLElement | null = null;
     let plain: HTMLElement | null = null;
-    for (let i = 0; i < 200; i++) {
-      // a REAL 25ms delay per round: the engine's wasm instantiation is
-      // genuinely async and a tight setTimeout(0) loop finished before it
-      await new Promise((resolve) => setTimeout(resolve, 25));
+    await vi.waitFor(async () => {
+     // a REAL 25ms delay per round: the engine's wasm instantiation is
+     // genuinely async and a tight setTimeout(0) loop finished before it
+     await new Promise((resolve) => setTimeout(resolve, 25));
       await nextTick();
       inked = root.querySelector<HTMLElement>("tbody td .hk-data-table__cell-error");
-      if (inked) {
-        plain = root.querySelector<HTMLElement>("tbody td:not(.hk-data-table__cell-error)");
-        break;
-      }
-    }
-    // eslint-disable-next-line no-console
-    console.log("PROBE-TDS", JSON.stringify([...root.querySelectorAll("tbody td")].map((td) => td.textContent?.trim())));
+      plain = root.querySelector<HTMLElement>("tbody td:not(.hk-data-table__cell-error)");
+      expect(inked, "the error cell rendered").toBeTruthy();
+    }, { timeout: 5000, interval: 25 });
 
     // MUT:datatable-sheet-ink — swapping the ink to the warning FILL token,
     // dropping the rule, or an ancestor-prefixed copy reddens this (computed,

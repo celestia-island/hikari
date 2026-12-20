@@ -35,7 +35,7 @@ use hikari_components::prelude::*; // Minimap3DProps, rsx!, VNode, Element, Even
 
 `HkMinimap3D` 取必填的 `engine`——[Board3D](./board-3d.md) 從 `ready` 發出的 `Board3DEngine`——別的都不是必填。那個要求是真的：setup 立刻讀 `engine.camera`、`engine.controls` 與 `engine.objects()`，所以佔位物件會在掛載時拋出。想要這張卡片的宿主掛一個畫板，並把發出的 engine 傳下去；Vue 元件沒有無引擎的形態。Rust 鏡像完全不取 engine：渲染器、場景圖、控制器與 GL 表面都是宿主狀態，所以地圖攝影機改以受控 props 到達。
 
-`collapsible` 在縮放條裡長出最小化按鈕；`defaultCollapsed` 直接掛進折好的地圖圖示狀態，那種情況下渲染器在第一次展開時惰性初始化——掛載時就折疊的地圖完全不建 GL 表面。`defaultMode` 選起始模式。 `zoomControls`（預設 `true`）讓條上留著 − / 百分比 / + 三件與重設按鈕；主視圖是透視 3D 相機的消費者會把它關掉——百分比是小地圖相機自己的自動適配半徑，從不隨主相機的縮放而變。模式開關與折疊按鈕在兩種模式下都留下。
+`collapsible` 在縮放條裡長出最小化按鈕；`defaultCollapsed` 直接掛進折好的地圖圖示狀態，那種情況下渲染器在第一次展開時惰性初始化——掛載時就折疊的地圖完全不建 GL 表面。`defaultMode` 選起始模式。 `zoomControls`（預設 `true`）讓條上留著 − / 百分比 / + 三件；主視圖是透視 3D 相機的消費者會把它關掉——百分比是小地圖相機自己的自動適配半徑，從不隨主相機的縮放而變。重設、模式開關與折疊按鈕在兩種模式下都留下。
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
@@ -58,7 +58,7 @@ export default () => (
 
 ## 地圖模式：縮放階梯、滑桿與重設
 
-縮放階梯從 50% 到 250%、每階 15%，100% 表示「全部放得下」、愈高愈近；`zoomPercent` 夾限進那個範圍，而非有限值讀作 100。條上有退一階按鈕、百分比標籤、進一階按鈕、重設按鈕與模式切換器。按百分比標籤開啟滑桿彈出，其兩端以階梯邊界標示，而它的滑桿是家族其餘部分所用的同一個 sm 滑桿。 設了 `zoomControls={false}` 後，縮小、百分比、放大三個按鈕與重設按鈕離開條上；模式開關留下。
+縮放階梯從 50% 到 250%、每階 15%，100% 表示「全部放得下」、愈高愈近；`zoomPercent` 夾限進那個範圍，而非有限值讀作 100。條上分三個席位：重設與模式按鈕（加上可折疊時的折疊按鈕）在最左端，百分比標籤置中，退一階/進一階對單獨在最右端。按百分比標籤開啟滑桿彈出，其兩端以階梯邊界標示，而它的滑桿是家族其餘部分所用的同一個 sm 滑桿。 設了 `zoomControls={false}` 後，百分比標籤與縮小/放大對離開條上；重設、模式與折疊按鈕留下。
 
 地圖攝影機在主攝影機周圍的球面上環繞，種子選得好讓第一幀就已顯示有用的角度；拖曳掃過它，而重新貼合節流到 300 ms，所以移動中的場景不會每幀重新貼合。主攝影機的字形與視平面框搭在輔助層上，所以標記對著場景解析而字形在上方保持可讀。
 
@@ -162,6 +162,7 @@ rsx! {
 | `defaultCollapsed` | `Boolean` | `false` | — |
 | `defaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |
 | `zoomControls` | `Boolean` | `true` | — |
+| `onReset` | `Function as PropType<() => void>` | `undefined` | — |
 
 ### Rust
 
@@ -178,7 +179,7 @@ rsx! {
 | `phi` | `f64` | `MINIMAP_3D_DEFAULT_POLAR (1.1)` | The map eye's polar angle (Vue's local `phi`, seeded at `1.1`). |
 | `on_zoom_to` | `Option<EventHandler<f64>>` | `None` | Zoom request with an already clamped percent (Vue: the wheel / ± / slider writes into `zoomPercent`). |
 | `on_orbit` | `Option<EventHandler<(f64, f64)>>` | `None` | Orbit request with the running `(theta, phi)` (Vue: the drag mutation). |
-| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (Vue's `resetView`: `seeded = false`; the zoom and the pop arrive through their own channels, see the header). |
+| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (user ruling 2026-12-20: the button is a control in BOTH modes). |
 | `on_collapsed_change` | `Option<EventHandler<bool>>` | `None` | Collapse intent (Vue's `toggleCollapsed`). |
 | `on_slider_open_change` | `Option<EventHandler<bool>>` | `None` | Slider-pop open/close intent (Vue's local `sliderOpen` writes). |
 | `mode` | `Minimap3DMode` | `Minimap3DMode::Map` | Which form the card is in (Vue's local `mode` ref, seeded by `defaultMode`); controlled here — echo `on_mode_change` back. |
@@ -199,7 +200,7 @@ rsx! {
 
 ## 無障礙
 
-- 每顆條按鈕都帶無障礙名稱與相符的 `title`，模式按鈕按點擊所帶來之物讀作「Show view controller」或「Show minimap」；僅地圖可見的縮放控制保留「Zoom out」/「Zoom in」/「Zoom level」/「Reset view」，控制器的兩條弧各有自己的 slider 名稱（「Roll」、「Field of view」）。
+- 每顆條按鈕都帶無障礙名稱與相符的 `title`，模式按鈕按點擊所帶來之物讀作「Show view controller」或「Show minimap」；重設按鈕保留「Reset view」，僅地圖可見的縮放控制保留「Zoom out」/「Zoom in」/「Zoom level」，控制器的兩條弧各有自己的 slider 名稱（「Roll」、「Field of view」）。
 - 百分比標籤是帶 `aria-haspopup="dialog"` 與追蹤滑桿彈出的 `aria-expanded` 的按鈕，所以彈出被宣告為展開控制而不是憑空出現。
 - 滑桿彈出兩端的尺度標籤是 `aria-hidden`，因為滑桿本身承載值與範圍；它們只是視覺 context。
 - 凍結狀態是一顆名為「Show minimap」的按鈕——那個狀態裡正好一個控制項，而它只做一件事。

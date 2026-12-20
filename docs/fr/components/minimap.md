@@ -31,7 +31,7 @@ La forme Rust est une fonction ordinaire, `Minimap(MinimapProps { … })`. En Vu
 
 ## La carte, les boîtes et le rectangle de fenêtre
 
-La carte dessinée est un viewBox fixe de 160×110. Le rectangle de monde qu'elle montre est le contenu gonflé d'un débordement de `max(content * 0.5, viewport * 0.3)` sur chaque axe, ajusté avec `min(sx, sy)` et centré sur l'axe le plus court — c'est ce débordement qui permet au rectangle de fenêtre de voyager au-delà du bord du contenu sans quitter la carte. Chaque boîte est un rectangle arrondi dans sa propre couleur à 28 % d'opacité ; le hub est un petit cercle plein avec une ombre portée ; la fenêtre est un rectangle en tirets, non rempli, à 85 % d'opacité, dérivé de la caméra (`left = -panX / zoom`, puis projeté).
+La carte dessinée est un viewBox fixe de 200×110. Le rectangle de monde qu'elle montre est le contenu gonflé d'un débordement de `max(content * 0.5, viewport * 0.3)` sur chaque axe, ajusté avec `min(sx, sy)` et centré sur l'axe le plus court — c'est ce débordement qui permet au rectangle de fenêtre de voyager au-delà du bord du contenu sans quitter la carte. Chaque boîte est un rectangle arrondi dans sa propre couleur à 28 % d'opacité ; le hub est un petit cercle plein avec une ombre portée ; la fenêtre est un rectangle en tirets, non rempli, à 85 % d'opacité, dérivé de la caméra (`left = -panX / zoom`, puis projeté).
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";
@@ -138,7 +138,7 @@ La gouvernance ci-dessus est une caméra de 30 % à 800 %, ce dont a besoin une 
 
 ## La barre de zoom et son curseur
 
-La barre tient des boutons ± autour d'un libellé de pourcentage, puis la réinitialisation et le bouton de repli quand leurs props le permettent. `zoomStepPercent` fait avancer les boutons, bornés dans `[minZoomPercent, maxZoomPercent]` ; un bouton se désactive à son bout de plage via `canZoomIn` / `canZoomOut`, que l'hôte calcule quand le plancher de sa caméra est dynamique.
+La barre est répartie en trois places : le bouton de réinitialisation et celui de repli (quand leurs props le permettent) au début en ligne, le libellé de pourcentage au centre, et la paire ± de zoom seule à la fin en ligne. `zoomStepPercent` fait avancer les boutons, bornés dans `[minZoomPercent, maxZoomPercent]` ; un bouton se désactive à son bout de plage via `canZoomIn` / `canZoomOut`, que l'hôte calcule quand le plancher de sa caméra est dynamique.
 
 Le libellé est un bouton qui ouvre un pop de curseur vers le haut depuis la barre. `zoomTo` porte une `source` : `"step"` pour les boutons ±, une demande **relative** d'un barreau que le consommateur peut appliquer directionnellement, et `"slider"` pour le pop, une cible **absolue** que le consommateur doit atteindre et ne jamais dépasser. Le curseur lui-même n'est borné que par min / max — les extrémités qui barrent les boutons ne le barrent délibérément pas, donc un hôte à plancher dynamique borne dans son propre gestionnaire `zoomTo`.
 

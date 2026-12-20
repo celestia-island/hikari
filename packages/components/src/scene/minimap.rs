@@ -13,12 +13,14 @@
 //     span[style="display:contents"] > the map <svg>   (omitted with toolbarOnly)
 //                                       (see `minimap_map_markup`)
 //     div.hk-mm-zoom-bar
-//       button.hk-mm-zoom-btn[disabled] aria-label="Zoom out" title=…
+//       div.hk-mm-bar-controls                         (start seat)
+//         button.hk-mm-zoom-btn.hk-mm-zoom-reset-btn[aria-label="Reset zoom"]  (showReset)
+//         button.hk-mm-zoom-btn.hk-mm-collapse-btn[aria-label="Hide minimap"]  (collapsible)
 //       button.hk-mm-zoom-label[aria-haspopup=dialog][aria-expanded][title]
-//              "{zoomPercent}%"
-//       button.hk-mm-zoom-btn[disabled] aria-label="Zoom in" title=…
-//       button.hk-mm-zoom-btn.hk-mm-zoom-reset-btn[aria-label="Reset zoom"]  (showReset)
-//       button.hk-mm-zoom-btn.hk-mm-collapse-btn[aria-label="Hide minimap"]  (collapsible)
+//              "{zoomPercent}%"                        (centre seat)
+//       div.hk-mm-bar-zoom                             (end seat)
+//         button.hk-mm-zoom-btn[disabled] aria-label="Zoom out" title=…
+//         button.hk-mm-zoom-btn[disabled] aria-label="Zoom in" title=…
 //     div.hk-mm-zoom-pop                              (sliderOpen only)
 //       div.hk-slider…                                (the MIRRORED `Slider`, size sm)
 //       div.hk-mm-zoom-pop-scale[aria-hidden="true"]
@@ -67,7 +69,7 @@
 //     can only measure an element it holds a handle for — the drag surface's
 //     own `currentTarget` — so [`minimap_pan_delta`] is fed the ROOT card's
 //     measured width instead of the inner `<svg>`'s. The card is the svg plus
-//     its 1px borders, so the conversion differs by ~1.25% on a 160px card
+//     its 1px borders, so the conversion differs by ~1% on a 200px card
 //     (and by exactly zero for a host that renders the map borderless); a
 //     host that needs Vue's number recomputes it from the same helper.
 //   * [D] NO POINTER CAPTURE (also true in Vue's absence under the mouse
@@ -142,8 +144,9 @@ pub struct MinimapComponent;
 
 // ── geometry constants (Vue: `svgW` / `svgH`) ───────────────────────────
 
-/// The map's viewBox width: `const svgW = 160`.
-pub const MINIMAP_SVG_W: f64 = 160.0;
+/// The map's viewBox width: `const svgW = 200` (the same 200×110 surface as
+/// the 3D card — user ruling 2026-12-20).
+pub const MINIMAP_SVG_W: f64 = 200.0;
 
 /// The map's viewBox height: `const svgH = 110`.
 pub const MINIMAP_SVG_H: f64 = 110.0;
@@ -540,19 +543,36 @@ pub fn minimap_format_percent(percent: f64) -> String {
     format!("{}%", minimap_number(percent))
 }
 
-/// The zoom bar's children in Vue's DOM order (the gates only ever append).
-pub fn minimap_bar_items(show_reset: bool, collapsible: bool) -> Vec<MinimapBarItem> {
-    let mut items = vec![
-        MinimapBarItem::StepOut,
-        MinimapBarItem::Label,
-        MinimapBarItem::StepIn,
-    ];
+/// The bar's START seat, in Vue's DOM order inside `.hk-mm-bar-controls`:
+/// every control / toggle button — the reset (when wired) then the collapse
+/// (when collapsible). The 3D card extends the same seat with its mode
+/// toggle (see `minimap_3d_bar_controls`).
+pub fn minimap_bar_controls(show_reset: bool, collapsible: bool) -> Vec<MinimapBarItem> {
+    let mut items = Vec::new();
     if show_reset {
         items.push(MinimapBarItem::Reset);
     }
     if collapsible {
         items.push(MinimapBarItem::Collapse);
     }
+    items
+}
+
+/// The bar's END seat, in Vue's DOM order inside `.hk-mm-bar-zoom`: the ±
+/// zoom pair alone (user ruling 2026-12-20).
+pub fn minimap_bar_zoom() -> Vec<MinimapBarItem> {
+    vec![MinimapBarItem::StepOut, MinimapBarItem::StepIn]
+}
+
+/// The bar's children flattened across its three seats in Vue's DOM order:
+/// start controls → the percent label → the ± zoom pair (user ruling
+/// 2026-12-20: controls at the inline-start edge, the percent centred, the
+/// zoom pair alone at the inline-end edge). The component nests them in
+/// the two seat wrappers.
+pub fn minimap_bar_items(show_reset: bool, collapsible: bool) -> Vec<MinimapBarItem> {
+    let mut items = minimap_bar_controls(show_reset, collapsible);
+    items.push(MinimapBarItem::Label);
+    items.extend(minimap_bar_zoom());
     items
 }
 
@@ -1164,8 +1184,12 @@ pub fn Minimap(props: MinimapProps) -> Element {
         }
     };
 
-    let mut bar_nodes: Vec<VNode> = Vec::with_capacity(5);
-    for item in minimap_bar_items(props.show_reset, props.collapsible) {
+    // The bar's three seats (user ruling 2026-12-20): controls at the
+    // inline-start edge, the percent label centred, the ± zoom pair alone
+    // at the inline-end edge. Each seat is one grid cell in the shared
+    // sheet, so a missing side never shifts the label off centre.
+    let mut control_nodes: Vec<VNode> = Vec::with_capacity(2);
+    for item in minimap_bar_controls(props.show_reset, props.collapsible) {
         let disabled = minimap_bar_item_disabled(
             item,
             can_zoom_in,
@@ -1175,24 +1199,39 @@ pub fn Minimap(props: MinimapProps) -> Element {
             max_zoom,
         );
         let node = match item {
-            MinimapBarItem::Label => label_node.clone(),
-            MinimapBarItem::StepOut => {
-                minimap_bar_button(item, disabled, EventHandler::new(step_out_handler.clone()))
-            }
-            MinimapBarItem::StepIn => {
-                minimap_bar_button(item, disabled, EventHandler::new(step_in_handler.clone()))
-            }
             MinimapBarItem::Reset => {
                 minimap_bar_button(item, disabled, EventHandler::new(reset_handler.clone()))
             }
             MinimapBarItem::Collapse => {
                 minimap_bar_button(item, disabled, EventHandler::new(collapse_handler.clone()))
             }
-            // `minimap_bar_items` never yields the 3D card's controller
-            // toggle: this card has no controller mode.
+            // `minimap_bar_controls` only yields the two control buttons
+            // (this card has no controller mode).
             MinimapBarItem::Mode => continue,
+            MinimapBarItem::Label | MinimapBarItem::StepOut | MinimapBarItem::StepIn => continue,
         };
-        bar_nodes.push(node);
+        control_nodes.push(node);
+    }
+    let mut zoom_nodes: Vec<VNode> = Vec::with_capacity(2);
+    for item in minimap_bar_zoom() {
+        let disabled = minimap_bar_item_disabled(
+            item,
+            can_zoom_in,
+            can_zoom_out,
+            zoom_percent,
+            min_zoom,
+            max_zoom,
+        );
+        let node = match item {
+            MinimapBarItem::StepOut => {
+                minimap_bar_button(item, disabled, EventHandler::new(step_out_handler.clone()))
+            }
+            MinimapBarItem::StepIn => {
+                minimap_bar_button(item, disabled, EventHandler::new(step_in_handler.clone()))
+            }
+            _ => continue,
+        };
+        zoom_nodes.push(node);
     }
     let bar_node = rsx! {
         div {
@@ -1200,7 +1239,15 @@ pub fn Minimap(props: MinimapProps) -> Element {
             // Vue: the zoom chrome never starts a map drag (the mark is read
             // by the card's own pointerdown, which runs after this one).
             onpointerdown: move |_event: PointerEvent| minimap_mark_chrome_press(),
-            {VNode::Fragment(bar_nodes)}
+            div {
+                class: "hk-mm-bar-controls",
+                {VNode::Fragment(control_nodes)}
+            }
+            {label_node}
+            div {
+                class: "hk-mm-bar-zoom",
+                {VNode::Fragment(zoom_nodes)}
+            }
         }
     };
 
@@ -1389,8 +1436,9 @@ mod tests {
         assert!(props.on_pan_delta.is_none());
         assert!(props.on_collapsed_change.is_none());
         assert!(props.on_slider_open_change.is_none());
-        // The exported viewBox is Vue's `const svgW/svgH`.
-        assert_eq!(MINIMAP_SVG_W, 160.0);
+        // The exported viewBox is Vue's `const svgW/svgH` (200×110: the
+        // same surface as the 3D card, user ruling 2026-12-20).
+        assert_eq!(MINIMAP_SVG_W, 200.0);
         assert_eq!(MINIMAP_SVG_H, 110.0);
     }
 
@@ -1428,22 +1476,33 @@ mod tests {
 
     #[test]
     fn minimap_bar_items_follow_the_vue_render_order_and_gates() {
+        // Three seats, flattened in DOM order (user ruling 2026-12-20):
+        // start controls → the percent label → the ± zoom pair.
+        assert_eq!(minimap_bar_controls(false, false), Vec::new());
+        assert_eq!(
+            minimap_bar_controls(true, true),
+            vec![MinimapBarItem::Reset, MinimapBarItem::Collapse]
+        );
+        assert_eq!(
+            minimap_bar_zoom(),
+            vec![MinimapBarItem::StepOut, MinimapBarItem::StepIn]
+        );
         assert_eq!(
             minimap_bar_items(false, false),
             vec![
-                MinimapBarItem::StepOut,
                 MinimapBarItem::Label,
+                MinimapBarItem::StepOut,
                 MinimapBarItem::StepIn
             ]
         );
         assert_eq!(
             minimap_bar_items(true, true),
             vec![
-                MinimapBarItem::StepOut,
-                MinimapBarItem::Label,
-                MinimapBarItem::StepIn,
                 MinimapBarItem::Reset,
-                MinimapBarItem::Collapse
+                MinimapBarItem::Collapse,
+                MinimapBarItem::Label,
+                MinimapBarItem::StepOut,
+                MinimapBarItem::StepIn
             ]
         );
         // Labels are the i18n fallbacks Vue hard-codes.
@@ -1471,8 +1530,8 @@ mod tests {
         // content 1200x800, viewport 800x600:
         //   overpan = max(600, 240) x max(400, 180) = 600 x 400
         //   mapRect = (-600, -400) 2400x1600
-        //   scale   = min(160/2400, 110/1600) = 1/15
-        //   offset  = (0, (110 - 1600/15)/2)
+        //   scale   = min(200/2400, 110/1600) = 11/160
+        //   offset  = ((200 - 2400*11/160)/2, (110 - 1600*11/160)/2)
         let projection = minimap_projection(MINIMAP_DEFAULT_CONTENT_BOUNDS, 800.0, 600.0);
         assert_eq!(
             projection.map,
@@ -1483,14 +1542,14 @@ mod tests {
                 h: 1600.0,
             }
         );
-        approx(projection.scale, 1.0 / 15.0);
-        approx(projection.offset_x, 0.0);
-        approx(projection.offset_y, (110.0 - 1600.0 / 15.0) / 2.0);
+        approx(projection.scale, 11.0 / 160.0);
+        approx(projection.offset_x, (200.0 - 2400.0 * 11.0 / 160.0) / 2.0);
+        approx(projection.offset_y, (110.0 - 1600.0 * 11.0 / 160.0) / 2.0);
 
         // `toMap(0, 0)` is the content's top-left corner on the map.
         let (x, y) = minimap_project(&projection, 0.0, 0.0);
-        approx(x, 40.0);
-        approx(y, 400.0 / 15.0 + projection.offset_y);
+        approx(x, 600.0 * 11.0 / 160.0 + projection.offset_x);
+        approx(y, 400.0 * 11.0 / 160.0 + projection.offset_y);
         // An overpan helper is `max(content * 0.5, viewport * 0.3)`.
         assert_eq!(minimap_overpan(1200.0, 800.0), 600.0);
         assert_eq!(minimap_overpan(100.0, 800.0), 240.0);
@@ -1511,21 +1570,23 @@ mod tests {
         let projection = minimap_projection(MINIMAP_DEFAULT_CONTENT_BOUNDS, 800.0, 600.0);
         // zoom 1, pan 0: the window is the viewport itself.
         let viewport = minimap_viewport_rect(&projection, 1.0, 0.0, 0.0, 800.0, 600.0);
-        approx(viewport.x, 40.0);
-        approx(viewport.y, 400.0 / 15.0 + projection.offset_y);
-        approx(viewport.w, 800.0 / 15.0);
-        approx(viewport.h, 600.0 / 15.0);
+        approx(viewport.x, 600.0 * 11.0 / 160.0 + projection.offset_x);
+        approx(viewport.y, 400.0 * 11.0 / 160.0 + projection.offset_y);
+        approx(viewport.w, 800.0 * 11.0 / 160.0);
+        approx(viewport.h, 600.0 * 11.0 / 160.0);
 
         // Zooming in halves the window; panning right shifts it left.
         let zoomed = minimap_viewport_rect(&projection, 2.0, 0.0, 0.0, 800.0, 600.0);
-        approx(zoomed.w, 400.0 / 15.0);
-        // panX = 600 puts the window's top-left exactly on the content origin.
+        approx(zoomed.w, 400.0 * 11.0 / 160.0);
+        // panX = 600 puts the window's top-left on the content origin — which
+        // sits at the map's own letterbox offset, not at 0 (the 200-wide
+        // surface centres the 165-wide fitted content).
         let panned = minimap_viewport_rect(&projection, 1.0, 600.0, 0.0, 800.0, 600.0);
-        approx(panned.x, 0.0);
+        approx(panned.x, projection.offset_x);
 
         // A degenerate camera scale is read as 1 (Vue would divide by zero).
         let degenerate = minimap_viewport_rect(&projection, 0.0, 0.0, 0.0, 800.0, 600.0);
-        approx(degenerate.w, 800.0 / 15.0);
+        approx(degenerate.w, 800.0 * 11.0 / 160.0);
 
         // The rect is floored at one unit so a tiny window still paints.
         let tiny = minimap_viewport_rect(&projection, 1000.0, 0.0, 0.0, 1.0, 1.0);
@@ -1675,13 +1736,13 @@ mod tests {
         // The viewBox and the class Vue puts on the map svg.
         assert!(
             markup.starts_with(
-                r#"<svg viewBox="0 0 160 110" width="160" height="110" class="hk-minimap-svg">"#
+                r#"<svg viewBox="0 0 200 110" width="200" height="110" class="hk-minimap-svg">"#
             ),
             "{markup}"
         );
         // Paint order: image → box → hub → viewport rect.
         let image = markup.find("<image ").expect("image");
-        let box_rect = markup.find(r#"<rect x="40"#).expect("box rect");
+        let box_rect = markup.find(r#"<rect x="58.75"#).expect("box rect");
         let hub = markup.find("<circle ").expect("hub circle");
         let window = markup.find("stroke-dasharray").expect("viewport rect");
         assert!(
@@ -1689,9 +1750,9 @@ mod tests {
             "{markup}"
         );
         assert!(markup.ends_with("</svg>"), "{markup}");
-        // The box rect: 100x80 world units at 1/15 scale, dashed corners.
+        // The box rect: 100x80 world units at 11/160 scale.
         assert!(
-            markup.contains(r##"width="6.67" height="5.33" rx="2" fill="#e0533d""##),
+            markup.contains(r##"width="6.88" height="5.5" rx="2" fill="#e0533d""##),
             "{markup}"
         );
         assert!(
@@ -1803,16 +1864,28 @@ mod tests {
         assert!(html.contains(r#"style="display:contents""#), "{html}");
         assert!(html.contains(r#"class="hk-minimap-svg""#), "{html}");
 
-        // The zoom bar, in Vue's order, with the percent label as a BUTTON.
+        // The bar's three seats, in Vue's DOM order (user ruling
+        // 2026-12-20): controls at the start, the percent label as a
+        // BUTTON in the middle, the ± pair alone at the end.
         let bar = html.find(r#"class="hk-mm-zoom-bar""#).expect("zoom bar");
+        let controls = html
+            .find(r#"class="hk-mm-bar-controls""#)
+            .expect("controls seat");
         let out = html.find(r#"aria-label="Zoom out""#).expect("zoom out");
         let label = html.find(r#"class="hk-mm-zoom-label""#).expect("label");
         let into = html.find(r#"aria-label="Zoom in""#).expect("zoom in");
         let reset = html.find(r#"aria-label="Reset zoom""#).expect("reset");
         let collapse = html.find(r#"aria-label="Hide minimap""#).expect("collapse");
+        let zoom = html.find(r#"class="hk-mm-bar-zoom""#).expect("zoom seat");
         assert!(
-            bar < out && out < label && label < into && into < reset && reset < collapse,
-            "Vue's bar order is bar → out → label → in → reset → collapse: {html}"
+            bar < controls
+                && controls < reset
+                && reset < collapse
+                && collapse < label
+                && label < zoom
+                && zoom < out
+                && out < into,
+            "Vue's bar order is bar → controls (reset, collapse) → label → zoom (out, in): {html}"
         );
         assert!(
             html.contains(">125%<"),
@@ -1898,11 +1971,12 @@ mod tests {
             ".hk-minimap",
             ".hk-minimap-svg",
             ".hk-mm-zoom-bar",
+            ".hk-mm-bar-controls",
+            ".hk-mm-bar-zoom",
             ".hk-mm-zoom-btn",
             ".hk-mm-zoom-label",
             ".hk-mm-zoom-pop",
             ".hk-mm-zoom-pop-scale",
-            ".hk-mm-collapse-btn",
             ".hk-minimap--collapsed",
             "[data-dragging]",
             "[data-toolbar-only]",

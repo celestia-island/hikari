@@ -35,7 +35,7 @@ use hikari_components::prelude::*; // Minimap3DProps, rsx!, VNode, Element, Even
 
 `HkMinimap3D` は必須の `engine`（[Board3D](./board-3d.md) が `ready` から emit する `Board3DEngine`）を取り、他に必須のものはありません。その要件は本物です。セットアップは `engine.camera`、`engine.controls`、`engine.objects()` をすぐに読むので、プレースホルダーのオブジェクトはマウント時に例外を投げます。カードを求めるホストはボードをマウントし、emit されたエンジンを下へ渡します。Vue のコンポーネントにエンジンを持たない形はありません。Rust のミラーはエンジンをまったく取りません。レンダラー、シーングラフ、コントロール、GL のサーフェスはホストの状態なので、マップのカメラは代わりに制御されたプロップとして届きます。
 
-`collapsible` はズームバーに最小化ボタンを加えます。`defaultCollapsed` は折りたたまれたマップアイコンの状態で直接マウントし、その場合レンダラーは最初の展開時に遅延して初期化されるので、マウント時に折りたたまれたマップは GL のサーフェスをまったく作りません。`defaultMode` は開始のモードを選びます。 `zoomControls`（既定 `true`）はバーに − / パーセント / + の三つとリセットボタンを残す。主ビューが透視 3D カメラである利用者はこれを切る——パーセントはマップカメラ自身の自動フィット半径であり、主カメラのズームには決して連動しない。モード切替と折りたたみボタンは両モードで残る。
+`collapsible` はズームバーに最小化ボタンを加えます。`defaultCollapsed` は折りたたまれたマップアイコンの状態で直接マウントし、その場合レンダラーは最初の展開時に遅延して初期化されるので、マウント時に折りたたまれたマップは GL のサーフェスをまったく作りません。`defaultMode` は開始のモードを選びます。 `zoomControls`（既定 `true`）はバーに − / パーセント / + の三つを残す。主ビューが透視 3D カメラである利用者はこれを切る——パーセントはマップカメラ自身の自動フィット半径であり、主カメラのズームには決して連動しない。リセット、モード切替、折りたたみボタンは両モードで残る。
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
@@ -58,7 +58,7 @@ export default () => (
 
 ## マップモード：ズームのラダー、スライダー、リセット
 
-ズームのラダーは 50% から 250% まで 15% 刻みで、100% が「すべてが収まる」を意味し、大きいほど近づきます。`zoomPercent` はその範囲にクランプされ、非有限の値は 100 として読まれます。バーは縮小のボタン、パーセントのラベル、拡大のボタン、リセットのボタン、モードのトグルを持ちます。パーセントのラベルを押すとスライダーのポップが開き、その両端はラダーの境界でラベル付けされ、スライダーはファミリーの残りが使うのと同じ sm のスライダーです。 `zoomControls={false}` にすると、縮小・パーセント・拡大の各ボタンとリセットがバーから離れる。モード切替は残る。
+ズームのラダーは 50% から 250% まで 15% 刻みで、100% が「すべてが収まる」を意味し、大きいほど近づきます。`zoomPercent` はその範囲にクランプされ、非有限の値は 100 として読まれます。バーは三つの席に分かれます。インライン先頭にリセットとモードのボタン（許すときは折りたたみのボタンも）、中央にパーセントのラベル、インライン末尾に縮小/拡大の対だけが並びます。パーセントのラベルを押すとスライダーのポップが開き、その両端はラダーの境界でラベル付けされ、スライダーはファミリーの残りが使うのと同じ sm のスライダーです。 `zoomControls={false}` にすると、パーセントのラベルと縮小・拡大の対がバーから離れる。リセット・モード切替・折りたたみのボタンは残る。
 
 マップのカメラはメインカメラの周りの球の上をオービットし、最初のフレームですでに有用な角度を見せるよう初期化されます。ドラッグがそれを掃引し、再フィットは 300 ms にスロットルされるので、動くシーンが毎フレーム再フィットすることはありません。メインカメラのグリフとビュープレーンの枠はヘルパーのレイヤーに乗るので、マーカーはシーンに対して解決されつつ、グリフは上で読みやすく保たれます。
 
@@ -162,6 +162,7 @@ rsx! {
 | `defaultCollapsed` | `Boolean` | `false` | — |
 | `defaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |
 | `zoomControls` | `Boolean` | `true` | — |
+| `onReset` | `Function as PropType<() => void>` | `undefined` | — |
 
 ### Rust
 
@@ -178,7 +179,7 @@ rsx! {
 | `phi` | `f64` | `MINIMAP_3D_DEFAULT_POLAR (1.1)` | The map eye's polar angle (Vue's local `phi`, seeded at `1.1`). |
 | `on_zoom_to` | `Option<EventHandler<f64>>` | `None` | Zoom request with an already clamped percent (Vue: the wheel / ± / slider writes into `zoomPercent`). |
 | `on_orbit` | `Option<EventHandler<(f64, f64)>>` | `None` | Orbit request with the running `(theta, phi)` (Vue: the drag mutation). |
-| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (Vue's `resetView`: `seeded = false`; the zoom and the pop arrive through their own channels, see the header). |
+| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (user ruling 2026-12-20: the button is a control in BOTH modes). |
 | `on_collapsed_change` | `Option<EventHandler<bool>>` | `None` | Collapse intent (Vue's `toggleCollapsed`). |
 | `on_slider_open_change` | `Option<EventHandler<bool>>` | `None` | Slider-pop open/close intent (Vue's local `sliderOpen` writes). |
 | `mode` | `Minimap3DMode` | `Minimap3DMode::Map` | Which form the card is in (Vue's local `mode` ref, seeded by `defaultMode`); controlled here — echo `on_mode_change` back. |
@@ -199,7 +200,7 @@ rsx! {
 
 ## アクセシビリティ
 
-- バーのすべてのボタンはアクセシブル名と対応する `title` を運び、モードのボタンはクリックがもたらすものに応じて「Show view controller」または「Show minimap」と読みます。マップ専用のズームコントロールは「Zoom out」/「Zoom in」/「Zoom level」/「Reset view」のまま残り、コントローラーの 2 本の弧はそれぞれのスライダー名（「Roll」「Field of view」）を持ちます。
+- バーのすべてのボタンはアクセシブル名と対応する `title` を運び、モードのボタンはクリックがもたらすものに応じて「Show view controller」または「Show minimap」と読みます。リセットボタンは「Reset view」のまま、マップ専用のズームコントロールは「Zoom out」/「Zoom in」/「Zoom level」のまま残り、コントローラーの 2 本の弧はそれぞれのスライダー名（「Roll」「Field of view」）を持ちます。
 - パーセントのラベルは `aria-haspopup="dialog"` とスライダーのポップを追跡する `aria-expanded` を持つボタンなので、ポップはどこからともなく現れるのではなく開示として通知されます。
 - スライダーのポップの両端の目盛のラベルは `aria-hidden` です。スライダー自身が値と範囲を運ぶからです。それらは視覚的な文脈にすぎません。
 - 折りたたまれた状態は「Show minimap」と名付けられた単一のボタンです。その状態にはちょうど 1 つのコントロールがあり、それが 1 つのことをします。

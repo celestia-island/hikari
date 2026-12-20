@@ -1,5 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, ref } from "vue";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import HkMinimap, { type MinimapBox } from "./HkMinimap";
 
@@ -131,10 +134,58 @@ describe("HkMinimap zoom bar", () => {
         onZoomTo: (v: number, source: "slider" | "step" | undefined) => seen.push([v, source]),
       }),
     );
-    const buttons = [...c.querySelectorAll(".hk-mm-zoom-btn")] as HTMLButtonElement[];
+    const buttons = [
+      ...c.querySelectorAll<HTMLButtonElement>(".hk-mm-bar-zoom .hk-mm-zoom-btn"),
+    ];
     (buttons[0] as HTMLButtonElement).click(); // zoom out
     await nextTick();
     expect(seen).toEqual([[95, "step"]]);
+  });
+
+  it("seats controls | percent | ± on the shared 200×110 card (user ruling 2026-12-20)", async () => {
+    const reset = vi.fn();
+    const c = mount(() =>
+      h(HkMinimap, { boxes: [box], showReset: true, collapsible: true, onReset: reset }),
+    );
+    const bar = c.querySelector(".hk-mm-zoom-bar") as HTMLElement;
+    // Three seats: every control / toggle button at the start, the percent
+    // centred, the ± zoom pair alone at the end.
+    expect(Array.from(bar.children).map((el) => el.className)).toEqual([
+      "hk-mm-bar-controls",
+      "hk-mm-zoom-label",
+      "hk-mm-bar-zoom",
+    ]);
+    expect(
+      Array.from(bar.querySelectorAll(".hk-mm-bar-controls button")).map((b) =>
+        b.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Reset zoom", "Hide minimap"]);
+    expect(
+      Array.from(bar.querySelectorAll(".hk-mm-bar-zoom button")).map((b) =>
+        b.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Zoom out", "Zoom in"]);
+    // The reset sits in the start seat and still emits.
+    (c.querySelector(".hk-mm-zoom-reset-btn") as HTMLButtonElement).click();
+    await nextTick();
+    expect(reset).toHaveBeenCalledTimes(1);
+
+    // The drawing surface is the 3D card's 200×110 one (user ruling
+    // 2026-12-20: both corner cards are the same size).
+    const svg = c.querySelector(".hk-minimap-svg")!;
+    expect(svg.getAttribute("viewBox")).toBe("0 0 200 110");
+    expect(svg.getAttribute("width")).toBe("200");
+    expect(svg.getAttribute("height")).toBe("110");
+
+    // The card width and the three grid seats live in the canonical sheet.
+    const here = dirname(fileURLToPath(import.meta.url));
+    const scss = readFileSync(join(here, "HkMinimap.scss"), "utf-8");
+    const card = scss.match(/\.hk-minimap\s*{[^}]*}/s)?.[0] ?? "";
+    expect(card).toContain("width: 200px");
+    expect(scss).toMatch(/grid-template-columns:\s*1fr auto 1fr/);
+    expect(scss).toMatch(/\.hk-mm-bar-controls\s*{[^}]*grid-column:\s*1/s);
+    expect(scss).toMatch(/\.hk-mm-zoom-label\s*{[^}]*grid-column:\s*2/s);
+    expect(scss).toMatch(/\.hk-mm-bar-zoom\s*{[^}]*grid-column:\s*3/s);
   });
 
   it("closes the pop when a real map drag starts", async () => {

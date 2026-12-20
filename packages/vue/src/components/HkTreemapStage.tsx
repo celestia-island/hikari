@@ -289,7 +289,7 @@ export default defineComponent({
      *  (30px) or expanded (160px), so the control stays in the same corner
      *  cluster instead of jumping to the top header. */
     const backInsetEnd = computed(() => {
-      const minimapWidth = minimapIsCollapsed.value ? 30 : 160;
+      const minimapWidth = minimapIsCollapsed.value ? 30 : 200;
       return `${12 + minimapWidth + 8}px`;
     });
 

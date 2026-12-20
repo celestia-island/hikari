@@ -35,7 +35,7 @@ use hikari_components::prelude::*; // Minimap3DProps, rsx!, VNode, Element, Even
 
 `HkMinimap3D` takes a required `engine` — the `Board3DEngine` that [Board3D](./board-3d.md) emits from `ready` — and nothing else mandatory. That requirement is real: the setup reads `engine.camera`, `engine.controls` and `engine.objects()` immediately, so a placeholder object throws at mount. A host that wants the card mounts a board and hands the emitted engine down; there is no engine-free form of the Vue component. The Rust mirror takes no engine at all: the renderer, the scene graph, the controls and the GL surface are host state, so the map camera arrives as controlled props instead.
 
-`collapsible` grows the minimize button in the zoom bar; `defaultCollapsed` mounts straight into the folded map-icon state, in which case the renderer initializes lazily on first expand — a folded-at-mount map never builds a GL surface at all. `defaultMode` picks the starting mode. `zoomControls` (default `true`) keeps the − / percent / + triple and the reset button in the bar; a consumer whose main view is a perspective 3D camera turns it off, because the percentage is the map camera's own auto-fit radius and never moves with the main camera's zoom. The mode toggle and the collapse button stay in both modes.
+`collapsible` grows the minimize button in the zoom bar; `defaultCollapsed` mounts straight into the folded map-icon state, in which case the renderer initializes lazily on first expand — a folded-at-mount map never builds a GL surface at all. `defaultMode` picks the starting mode. `zoomControls` (default `true`) keeps the − / percent / + triple in the bar; a consumer whose main view is a perspective 3D camera turns it off, because the percentage is the map camera's own auto-fit radius and never moves with the main camera's zoom. The reset button, the mode toggle and the collapse button stay in both modes.
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
@@ -58,7 +58,7 @@ export default () => (
 
 ## The map mode: zoom ladder, slider and reset
 
-The zoom ladder runs from 50% to 250% in 15% steps, with 100% meaning "everything fits" and higher meaning closer; `zoomPercent` is clamped into that range, and a non-finite value reads as 100. The bar has a step-out button, the percent label, a step-in button, a reset button and the mode toggle. Pressing the percent label opens the slider pop, whose ends are labelled with the ladder bounds and whose slider is the same sm slider the rest of the family uses. With `zoomControls={false}` the step-out, percent and step-in buttons and the reset leave the bar; the mode toggle stays.
+The zoom ladder runs from 50% to 250% in 15% steps, with 100% meaning "everything fits" and higher meaning closer; `zoomPercent` is clamped into that range, and a non-finite value reads as 100. The bar is laid out in three seats: the reset and mode buttons (plus the collapse button when allowed) at the inline start, the percent label centred, and the step-out/step-in pair alone at the inline end. Pressing the percent label opens the slider pop, whose ends are labelled with the ladder bounds and whose slider is the same sm slider the rest of the family uses. With `zoomControls={false}` the percent label and the step-out/step-in pair leave the bar; the reset, mode and collapse buttons stay.
 
 The map camera orbits on a sphere around the main camera, seeded so the first frame already shows a useful angle; a drag sweeps it, and a refit is throttled to 300 ms so a moving scene does not re-fit on every frame. The main camera's glyph and the view-plane frame ride a helper layer, so markers resolve against the scene while the glyphs stay legible on top.
 
@@ -162,6 +162,7 @@ rsx! {
 | `defaultCollapsed` | `Boolean` | `false` | — |
 | `defaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |
 | `zoomControls` | `Boolean` | `true` | — |
+| `onReset` | `Function as PropType<() => void>` | `undefined` | — |
 
 ### Rust
 
@@ -178,7 +179,7 @@ rsx! {
 | `phi` | `f64` | `MINIMAP_3D_DEFAULT_POLAR (1.1)` | The map eye's polar angle (Vue's local `phi`, seeded at `1.1`). |
 | `on_zoom_to` | `Option<EventHandler<f64>>` | `None` | Zoom request with an already clamped percent (Vue: the wheel / ± / slider writes into `zoomPercent`). |
 | `on_orbit` | `Option<EventHandler<(f64, f64)>>` | `None` | Orbit request with the running `(theta, phi)` (Vue: the drag mutation). |
-| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (Vue's `resetView`: `seeded = false`; the zoom and the pop arrive through their own channels, see the header). |
+| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (user ruling 2026-12-20: the button is a control in BOTH modes). |
 | `on_collapsed_change` | `Option<EventHandler<bool>>` | `None` | Collapse intent (Vue's `toggleCollapsed`). |
 | `on_slider_open_change` | `Option<EventHandler<bool>>` | `None` | Slider-pop open/close intent (Vue's local `sliderOpen` writes). |
 | `mode` | `Minimap3DMode` | `Minimap3DMode::Map` | Which form the card is in (Vue's local `mode` ref, seeded by `defaultMode`); controlled here — echo `on_mode_change` back. |
@@ -199,7 +200,7 @@ rsx! {
 
 ## Accessibility
 
-- Every bar button carries an accessible name and a matching `title`, and the mode button reads "Show view controller" or "Show minimap" according to what a click brings; the map-only zoom controls keep "Zoom out" / "Zoom in" / "Zoom level" / "Reset view", and the controller's two arcs carry their own slider names ("Roll", "Field of view").
+- Every bar button carries an accessible name and a matching `title`, and the mode button reads "Show view controller" or "Show minimap" according to what a click brings; the reset button keeps "Reset view", the map-only zoom controls keep "Zoom out" / "Zoom in" / "Zoom level", and the controller's two arcs carry their own slider names ("Roll", "Field of view").
 - The map mode's percent label is a button with `aria-haspopup="dialog"` and `aria-expanded` tracking the slider pop, so the pop is announced as a disclosure rather than appearing out of nowhere. In the controller, the two arcs are the sliders: each is a `role="slider"` with `aria-orientation`, `aria-valuemin` / `aria-valuemax` / `aria-valuenow`, `aria-valuetext` and `aria-disabled`, and both accept arrow / PageUp / PageDown / Home / End keys.
 - The slider pop's scale labels at both ends are `aria-hidden`, because the slider itself carries the value and the range; they are visual context only.
 - The frozen state is a single button named "Show minimap" — there is exactly one control in that state, and it does one thing.

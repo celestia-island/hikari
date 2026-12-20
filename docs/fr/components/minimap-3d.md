@@ -35,7 +35,7 @@ use hikari_components::prelude::*; // Minimap3DProps, rsx!, VNode, Element, Even
 
 `HkMinimap3D` prend un `engine` obligatoire — le `Board3DEngine` que [Board3D](./board-3d.md) émet depuis `ready` — et rien d'autre d'obligatoire. Cette exigence est réelle : la mise en place lit immédiatement `engine.camera`, `engine.controls` et `engine.objects()`, donc un objet factice lève au montage. Un hôte qui veut la carte monte un plateau et descend le moteur émis ; il n'y a aucune forme du composant Vue sans moteur. Le miroir Rust ne prend aucun moteur : le moteur de rendu, le graphe de scène, les contrôles et la surface GL sont de l'état d'hôte, donc la caméra de carte arrive comme props contrôlés à la place.
 
-`collapsible` agrandit le bouton de réduction dans la barre de zoom ; `defaultCollapsed` monte droit dans l'état replié en icône de carte, auquel cas le moteur de rendu s'initialise paresseusement à la première ouverture — une carte repliée au montage ne bâtit aucune surface GL du tout. `defaultMode` choisit le mode de départ. `zoomControls` (par défaut `true`) garde dans la barre le trio − / pourcentage / + et le bouton de réinitialisation ; un consommateur dont la vue principale est une caméra 3D en perspective le désactive, car le pourcentage est le rayon d'ajustement automatique de la caméra de la carte elle-même et ne suit jamais le zoom de la caméra principale. Le sélecteur de mode et le bouton de repliement restent dans les deux modes.
+`collapsible` agrandit le bouton de réduction dans la barre de zoom ; `defaultCollapsed` monte droit dans l'état replié en icône de carte, auquel cas le moteur de rendu s'initialise paresseusement à la première ouverture — une carte repliée au montage ne bâtit aucune surface GL du tout. `defaultMode` choisit le mode de départ. `zoomControls` (par défaut `true`) garde dans la barre le trio − / pourcentage / + ; un consommateur dont la vue principale est une caméra 3D en perspective le désactive, car le pourcentage est le rayon d'ajustement automatique de la caméra de la carte elle-même et ne suit jamais le zoom de la caméra principale. Le bouton de réinitialisation, le sélecteur de mode et le bouton de repliement restent dans les deux modes.
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
@@ -58,7 +58,7 @@ export default () => (
 
 ## Le mode carte : échelle de zoom, curseur et réinitialisation
 
-L'échelle de zoom va de 50 % à 250 % par pas de 15 %, 100 % signifiant « tout tient » et plus haut signifiant plus près ; `zoomPercent` est borné dans cet intervalle, et une valeur non finie se lit comme 100. La barre a un bouton de pas arrière, le libellé de pourcentage, un bouton de pas avant, un bouton de réinitialisation et la bascule de mode. Presser le libellé de pourcentage ouvre le pop de curseur, dont les extrémités sont libellées avec les bornes de l'échelle et dont le curseur est le même curseur sm que le reste de la famille. Avec `zoomControls={false}`, les boutons dézoomer, pourcentage et zoomer ainsi que la réinitialisation quittent la barre ; le sélecteur de mode reste.
+L'échelle de zoom va de 50 % à 250 % par pas de 15 %, 100 % signifiant « tout tient » et plus haut signifiant plus près ; `zoomPercent` est borné dans cet intervalle, et une valeur non finie se lit comme 100. La barre est répartie en trois places : le bouton de réinitialisation et celui de mode (plus le bouton de repli quand il est permis) au début en ligne, le libellé de pourcentage au centre, et la paire de pas arrière/avant seule à la fin en ligne. Presser le libellé de pourcentage ouvre le pop de curseur, dont les extrémités sont libellées avec les bornes de l'échelle et dont le curseur est le même curseur sm que le reste de la famille. Avec `zoomControls={false}`, le libellé de pourcentage et la paire de pas dézoomer/zoomer quittent la barre ; les boutons de réinitialisation, de mode et de repli restent.
 
 La caméra de carte orbite sur une sphère autour de la caméra principale, amorcée pour que la première image montre déjà un angle utile ; un glisser la balaie, et un recadrage est limité à 300 ms pour qu'une scène en mouvement ne se recadre pas à chaque image. Le glyphe de la caméra principale et le cadre du plan de vue voyagent sur une couche d'aide, pour que les marqueurs se résolvent contre la scène pendant que les glyphes restent lisibles par-dessus.
 
@@ -162,6 +162,7 @@ rsx! {
 | `defaultCollapsed` | `Boolean` | `false` | — |
 | `defaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |
 | `zoomControls` | `Boolean` | `true` | — |
+| `onReset` | `Function as PropType<() => void>` | `undefined` | — |
 
 ### Rust
 
@@ -178,7 +179,7 @@ rsx! {
 | `phi` | `f64` | `MINIMAP_3D_DEFAULT_POLAR (1.1)` | The map eye's polar angle (Vue's local `phi`, seeded at `1.1`). |
 | `on_zoom_to` | `Option<EventHandler<f64>>` | `None` | Zoom request with an already clamped percent (Vue: the wheel / ± / slider writes into `zoomPercent`). |
 | `on_orbit` | `Option<EventHandler<(f64, f64)>>` | `None` | Orbit request with the running `(theta, phi)` (Vue: the drag mutation). |
-| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (Vue's `resetView`: `seeded = false`; the zoom and the pop arrive through their own channels, see the header). |
+| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (user ruling 2026-12-20: the button is a control in BOTH modes). |
 | `on_collapsed_change` | `Option<EventHandler<bool>>` | `None` | Collapse intent (Vue's `toggleCollapsed`). |
 | `on_slider_open_change` | `Option<EventHandler<bool>>` | `None` | Slider-pop open/close intent (Vue's local `sliderOpen` writes). |
 | `mode` | `Minimap3DMode` | `Minimap3DMode::Map` | Which form the card is in (Vue's local `mode` ref, seeded by `defaultMode`); controlled here — echo `on_mode_change` back. |
@@ -199,7 +200,7 @@ rsx! {
 
 ## Accessibilité
 
-- Chaque bouton de barre porte un nom accessible et un `title` correspondant, et le bouton de mode se lit « Show view controller » ou « Show minimap » selon ce qu'apporte un clic ; les contrôles de zoom propres à la carte gardent « Zoom out » / « Zoom in » / « Zoom level » / « Reset view », et les deux arcs du contrôleur portent leurs propres noms de curseur (« Roll », « Field of view »).
+- Chaque bouton de barre porte un nom accessible et un `title` correspondant, et le bouton de mode se lit « Show view controller » ou « Show minimap » selon ce qu'apporte un clic ; le bouton de réinitialisation garde « Reset view », les contrôles de zoom propres à la carte gardent « Zoom out » / « Zoom in » / « Zoom level », et les deux arcs du contrôleur portent leurs propres noms de curseur (« Roll », « Field of view »).
 - Le libellé de pourcentage est un bouton avec `aria-haspopup="dialog"` et un `aria-expanded` qui suit le pop de curseur, si bien que le pop s'annonce comme un révélateur au lieu de surgir de nulle part.
 - Les libellés d'échelle du pop de curseur aux deux extrémités sont en `aria-hidden`, parce que c'est le curseur lui-même qui porte la valeur et l'intervalle ; ils ne sont qu'un contexte visuel.
 - L'état replié est un seul bouton nommé « Show minimap » — il y a exactement un contrôle dans cet état, et il fait une chose.

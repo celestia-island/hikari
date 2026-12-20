@@ -38,8 +38,8 @@ const MERMAID_DEFAULT_MAX_HEIGHT = "40vh";
 const MERMAID_DEFAULT_MIN_ZOOM_PERCENT = 50;
 const MERMAID_DEFAULT_MAX_ZOOM_PERCENT = 200;
 const MERMAID_DEFAULT_ZOOM_STEP_PERCENT = 5;
-// HkMinimap is 160px wide plus its corner inset; 180 leaves a visible gap.
-const MERMAID_DEFAULT_MINIMAP_FIT_RESERVE = 180;
+// HkMinimap is 200px wide plus its corner inset; 220 leaves a visible gap.
+const MERMAID_DEFAULT_MINIMAP_FIT_RESERVE = 220;
 
 const VISIBILITY_SIGN: Record<ClassVisibility, string> = {
   public: "+",

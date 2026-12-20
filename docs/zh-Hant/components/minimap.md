@@ -31,7 +31,7 @@ Rust 形態是普通函式 `Minimap(MinimapProps { … })`。在 Vue 裡框的�
 
 ## 地圖、框與視窗區矩形
 
-畫出的地圖是固定 160×110 的 viewBox。它顯示的世界矩形是內容在每個軸上被 `max(content * 0.5, viewport * 0.3)` 的過平移撐開後、以 `min(sx, sy)` 貼合並在較短的軸上置中——那個過平移就是讓視窗區矩形能走到內容邊緣之外而不離開地圖的東西。每個框是它自己顏色、28% 不透明度的圓角矩形；中心點是帶陰影的小實心圓；視窗區是 85% 不透明度的虛線、不填充矩形，由攝影機推導（`left = -panX / zoom`，然後投影）。
+畫出的地圖是固定 200×110 的 viewBox。它顯示的世界矩形是內容在每個軸上被 `max(content * 0.5, viewport * 0.3)` 的過平移撐開後、以 `min(sx, sy)` 貼合並在較短的軸上置中——那個過平移就是讓視窗區矩形能走到內容邊緣之外而不離開地圖的東西。每個框是它自己顏色、28% 不透明度的圓角矩形；中心點是帶陰影的小實心圓；視窗區是 85% 不透明度的虛線、不填充矩形，由攝影機推導（`left = -panX / zoom`，然後投影）。
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";
@@ -138,7 +138,7 @@ rsx! {
 
 ## 縮放條與它的滑桿
 
-條上放著圍繞百分比標籤的 ± 按鈕，然後是重設與（props 允許時）折疊按鈕。`zoomStepPercent` 步進按鈕，夾限進 `[minZoomPercent, maxZoomPercent]`；按鈕在範圍端經由 `canZoomIn` / `canZoomOut` 停用自己，那是宿主在攝影機地板是動態時所算的。
+條上分三個席位：重設與折疊按鈕（各 props 允許時）在最左端，百分比標籤置中，± 縮放對單獨在最右端。`zoomStepPercent` 步進按鈕，夾限進 `[minZoomPercent, maxZoomPercent]`；按鈕在範圍端經由 `canZoomIn` / `canZoomOut` 停用自己，那是宿主在攝影機地板是動態時所算的。
 
 標籤是從條往上開啟滑桿彈出的按鈕。`zoomTo` 帶 `source`：`"step"` 給 ± 按鈕，一個**相對**的一階請求，消費者可以方向性地套用；`"slider"` 給彈出，一個**絕對**目標，消費者必須落上、永不推過。滑桿本身只由 min/max 界定——閘控按鈕的端點刻意不閘控它，所以地板是動態的宿主在自己 `zoomTo` 處理器裡夾限。
 

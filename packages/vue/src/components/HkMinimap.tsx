@@ -41,7 +41,10 @@ export interface MinimapRect {
  * Dragging the slider emits `zoomTo` continuously so consumers animate
  * their camera toward each target. The panel dismisses on Escape, on a
  * pointerdown outside the minimap, and when a real map drag starts; the
- * zoom bar itself sits right-aligned in the card.
+ * bar is split into three seats (user ruling 2026-12-20): the control /
+ * toggle buttons (reset, collapse) at the inline-start edge, the percent
+ * label centred in the card, and the ± zoom pair alone at the
+ * inline-end edge.
  *
  * `zoomTo` carries a `source`: `"step"` (the ± buttons — a RELATIVE
  * one-rung request; consumers may apply directional rung logic) and
@@ -116,7 +119,9 @@ export default defineComponent({
   },
   setup(props, { emit }) {
     const { t } = useI18n();
-    const svgW = 160;
+    // The same 200×110 drawing surface as the 3D card (user ruling
+    // 2026-12-20: both corner cards are 200px wide and the same height).
+    const svgW = 200;
     const svgH = 110;
     const rootRef = ref<HTMLElement | null>(null);
     const internalCollapsed = ref(false);
@@ -367,16 +372,30 @@ export default defineComponent({
             </svg>
           )}
           <div class="hk-mm-zoom-bar">
-            <button
-              class="hk-mm-zoom-btn"
-              type="button"
-              onClick={() => stepZoom(-1)}
-              disabled={!canStepOut.value}
-              aria-label={t("hikari::zoomToolbar.zoomOut", "Zoom out")}
-              title={t("hikari::zoomToolbar.zoomOut", "Zoom out")}
-            >
-              <ZoomOut size={12} />
-            </button>
+            <div class="hk-mm-bar-controls">
+              {props.showReset && (
+                <button
+                  class="hk-mm-zoom-btn hk-mm-zoom-reset-btn"
+                  type="button"
+                  onClick={() => emit("reset")}
+                  aria-label={t("hikari::zoomToolbar.reset", "Reset zoom")}
+                  title={t("hikari::zoomToolbar.reset", "Reset zoom")}
+                >
+                  <RotateCcw size={11} />
+                </button>
+              )}
+              {props.collapsible && (
+                <button
+                  class="hk-mm-zoom-btn hk-mm-collapse-btn"
+                  type="button"
+                  onClick={() => toggleCollapsed(true)}
+                  aria-label={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
+                  title={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
+                >
+                  <Minimize2 size={11} />
+                </button>
+              )}
+            </div>
             <button
               class="hk-mm-zoom-label"
               type="button"
@@ -389,38 +408,28 @@ export default defineComponent({
             >
               {props.zoomPercent}%
             </button>
-            <button
-              class="hk-mm-zoom-btn"
-              type="button"
-              onClick={() => stepZoom(1)}
-              disabled={!canStepIn.value}
-              aria-label={t("hikari::zoomToolbar.zoomIn", "Zoom in")}
-              title={t("hikari::zoomToolbar.zoomIn", "Zoom in")}
-            >
-              <ZoomIn size={12} />
-            </button>
-            {props.showReset && (
+            <div class="hk-mm-bar-zoom">
               <button
-                class="hk-mm-zoom-btn hk-mm-zoom-reset-btn"
+                class="hk-mm-zoom-btn"
                 type="button"
-                onClick={() => emit("reset")}
-                aria-label={t("hikari::zoomToolbar.reset", "Reset zoom")}
-                title={t("hikari::zoomToolbar.reset", "Reset zoom")}
+                onClick={() => stepZoom(-1)}
+                disabled={!canStepOut.value}
+                aria-label={t("hikari::zoomToolbar.zoomOut", "Zoom out")}
+                title={t("hikari::zoomToolbar.zoomOut", "Zoom out")}
               >
-                <RotateCcw size={11} />
+                <ZoomOut size={12} />
               </button>
-            )}
-            {props.collapsible && (
               <button
-                class="hk-mm-zoom-btn hk-mm-collapse-btn"
+                class="hk-mm-zoom-btn"
                 type="button"
-                onClick={() => toggleCollapsed(true)}
-                aria-label={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
-                title={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
+                onClick={() => stepZoom(1)}
+                disabled={!canStepIn.value}
+                aria-label={t("hikari::zoomToolbar.zoomIn", "Zoom in")}
+                title={t("hikari::zoomToolbar.zoomIn", "Zoom in")}
               >
-                <Minimize2 size={11} />
+                <ZoomIn size={12} />
               </button>
-            )}
+            </div>
           </div>
           {sliderOpen.value && (
             <div class="hk-mm-zoom-pop">

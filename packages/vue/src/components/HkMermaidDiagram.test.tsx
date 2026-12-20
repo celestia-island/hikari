@@ -156,7 +156,7 @@ describe("HkMermaidDiagram", () => {
       zoomLadder: "percent",
       zoomStepPercent: 5,
       fitCap: 1,
-      fitEndReserve: 180,
+      fitEndReserve: 220,
     });
 
     const custom = mount({

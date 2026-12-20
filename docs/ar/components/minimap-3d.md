@@ -35,7 +35,7 @@ use hikari_components::prelude::*; // Minimap3DProps, rsx!, VNode, Element, Even
 
 `HkMinimap3D` يأخذ `engine` مطلوباً — وهو `Board3DEngine` الذي يُطلقه [Board3D](./board-3d.md) من `ready` — ولا شيء آخر إلزامياً. وذلك الشرط حقيقي: فالإعداد يقرأ `engine.camera` و`engine.controls` و`engine.objects()` فوراً، فجسم بديل يرمي استثناءً عند التركيب. والمضيف الذي يريد البطاقة يركّب لوحاً ويسلّم المحرّك المُطلَق نزولاً؛ ولا صيغة خالية من المحرّك لمكوّن Vue. ونظير Rust لا يأخذ محرّكاً إطلاقاً: فالعارض ورسم المشهد وعناصر التحكّم وسطح GL حالةُ مضيف، فكاميرا الخريطة تصل خصائصَ محكومة بدلاً منه.
 
-`collapsible` ينمّي زر التصغير في شريط التكبير؛ و`defaultCollapsed` يركّب مباشرة في حالة أيقونة الخريطة المطويّة، وعندها يتهيّأ العارض على كسَل عند أول بسط — فخريطة مطويّة عند التركيب لا تبني سطح GL إطلاقاً. و`defaultMode` يختار الوضع الابتدائي. `zoomControls` (الافتراضي `true`) يُبقي في الشريط ثالوث − / النسبة المئوية / + وزر إعادة الضبط؛ والمستهلك الذي تكون مشاهدته الرئيسية كاميرا ثلاثية الأبعاد منظورية يطفئه، لأن النسبة المئوية هي نصف قطر الملاءمة التلقائية لكاميرا الخريطة نفسها ولا تتبع أبدًا تقريب الكاميرا الرئيسية. ويبقى مبدّل الوضع وزر الطي في الوضعين.
+`collapsible` ينمّي زر التصغير في شريط التكبير؛ و`defaultCollapsed` يركّب مباشرة في حالة أيقونة الخريطة المطويّة، وعندها يتهيّأ العارض على كسَل عند أول بسط — فخريطة مطويّة عند التركيب لا تبني سطح GL إطلاقاً. و`defaultMode` يختار الوضع الابتدائي. `zoomControls` (الافتراضي `true`) يُبقي في الشريط ثالوث − / النسبة المئوية / +؛ والمستهلك الذي تكون مشاهدته الرئيسية كاميرا ثلاثية الأبعاد منظورية يطفئه، لأن النسبة المئوية هي نصف قطر الملاءمة التلقائية لكاميرا الخريطة نفسها ولا تتبع أبدًا تقريب الكاميرا الرئيسية. وتبقى زر إعادة الضبط ومبدّل الوضع وزر الطي في الوضعين.
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
@@ -58,7 +58,7 @@ export default () => (
 
 ## وضع الخريطة: سلّم التكبير والمنزلق وإعادة الضبط
 
-سلّم التكبير يمتد من 50% إلى 250% بخطوات 15%، حيث يعني 100% أن "كل شيء يتّسع" والأعلى يعني أقرب؛ و`zoomPercent` يُقيّد في ذلك النطاق، والقيمة غير المنتهية تُقرأ 100. والشريط يحتوي زر تصغير، وتسمية النسبة، وزر تكبير، وزر إعادة ضبط، وزر تبديل الوضع. والضغط على تسمية النسبة يفتح منبثقة المنزلق، طرفاها مسمّيان بحدّي السلّم، ومنزلقها هو منزلق sm نفسه الذي تستعمله بقية العائلة. مع `zoomControls={false}` تغادر أزرار التصغير والنسبة المئوية والتكبير وزر إعادة الضبط الشريط؛ ويبقى مبدّل الوضع.
+سلّم التكبير يمتد من 50% إلى 250% بخطوات 15%، حيث يعني 100% أن "كل شيء يتّسع" والأعلى يعني أقرب؛ و`zoomPercent` يُقيّد في ذلك النطاق، والقيمة غير المنتهية تُقرأ 100. والشريط موزّع على ثلاث خانات: زر إعادة الضبط وزر الوضع (وزر الطيّ متى سُمح) في بداية السطر، وتسمية النسبة المئوية في الوسط، وزوج التصغير/التكبير وحده في نهاية السطر. والضغط على تسمية النسبة يفتح منبثقة المنزلق، طرفاها مسمّيان بحدّي السلّم، ومنزلقها هو منزلق sm نفسه الذي تستعمله بقية العائلة. مع `zoomControls={false}` تغادر تسمية النسبة المئوية وزوج التصغير/التكبير الشريط؛ وتبقى أزرار إعادة الضبط والوضع والطيّ.
 
 وكاميرا الخريطة تدور على كرة حول الكاميرا الرئيسة، مبذورةً بحيث تُظهر أول لقطة زاويةً مفيدة؛ والسحب يمسحها، وإعادة الملاءمة تُخنَّق إلى 300 ms فالمشهد المتحرّك لا يعيد الملاءمة في كل لقطة. ورمز الكاميرا الرئيسة وإطار مستوى المشاهدة يركبان طبقة مساعِدة، فتتحقّق العلامات مقابل المشهد بينما تبقى الرموز مقروءة في المقدمة.
 
@@ -161,6 +161,7 @@ rsx! {
 | `defaultCollapsed` | `Boolean` | `false` | — |
 | `defaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |
 | `zoomControls` | `Boolean` | `true` | — |
+| `onReset` | `Function as PropType<() => void>` | `undefined` | — |
 
 ### Rust
 
@@ -177,7 +178,7 @@ rsx! {
 | `phi` | `f64` | `MINIMAP_3D_DEFAULT_POLAR (1.1)` | The map eye's polar angle (Vue's local `phi`, seeded at `1.1`). |
 | `on_zoom_to` | `Option<EventHandler<f64>>` | `None` | Zoom request with an already clamped percent (Vue: the wheel / ± / slider writes into `zoomPercent`). |
 | `on_orbit` | `Option<EventHandler<(f64, f64)>>` | `None` | Orbit request with the running `(theta, phi)` (Vue: the drag mutation). |
-| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (Vue's `resetView`: `seeded = false`; the zoom and the pop arrive through their own channels, see the header). |
+| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (user ruling 2026-12-20: the button is a control in BOTH modes). |
 | `on_collapsed_change` | `Option<EventHandler<bool>>` | `None` | Collapse intent (Vue's `toggleCollapsed`). |
 | `on_slider_open_change` | `Option<EventHandler<bool>>` | `None` | Slider-pop open/close intent (Vue's local `sliderOpen` writes). |
 | `mode` | `Minimap3DMode` | `Minimap3DMode::Map` | Which form the card is in (Vue's local `mode` ref, seeded by `defaultMode`); controlled here — echo `on_mode_change` back. |
@@ -198,7 +199,7 @@ rsx! {
 
 ## إمكانية الوصول
 
-- كل زر في الشريط يحمل اسماً ميسَّراً و`title` مطابقاً؛ وزر الوضع يُقرأ "Show view controller" أو "Show minimap" بحسب ما يجلبه النقر؛ وتحتفظ أدوات تكبير الخريطة وحدها بـ "Zoom out" / "Zoom in" / "Zoom level" / "Reset view"، وقوسا المتحكّم يحملان اسمي المنزلق الخاصين بهما ("Roll"، "Field of view").
+- كل زر في الشريط يحمل اسماً ميسَّراً و`title` مطابقاً؛ وزر الوضع يُقرأ "Show view controller" أو "Show minimap" بحسب ما يجلبه النقر؛ ويحتفظ زر إعادة الضبط بـ "Reset view"، وتحتفظ أدوات تكبير الخريطة وحدها بـ "Zoom out" / "Zoom in" / "Zoom level"، وقوسا المتحكّم يحملان اسمي المنزلق الخاصين بهما ("Roll"، "Field of view").
 - وتسمية النسبة المئوية زر بـ `aria-haspopup="dialog"` و`aria-expanded` يتبع منبثقة المنزلق، فتُعلَن المنبثقة ككشف لا أن تظهر من العدم.
 - وتسميتا المقياس في طرفَي منبثقة المنزلق `aria-hidden`، لأن المنزلق نفسه يحمل القيمة والنطاق؛ فهما سياق بصري وحدهما.
 - والحالة المطويّة زر واحد باسم "Show minimap" — فثمّة عنصر تحكّم واحد بالضبط في تلك الحالة، وهو يفعل شيئاً واحداً.

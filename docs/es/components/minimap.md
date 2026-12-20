@@ -31,7 +31,7 @@ La forma en Rust es una función simple, `Minimap(MinimapProps { … })`. En Vue
 
 ## El mapa, las cajas y el rectángulo de la ventana
 
-El mapa dibujado es un viewBox fijo de 160×110. El rectángulo del mundo que muestra es el contenido inflado por un sobrepaneo de `max(content * 0.5, viewport * 0.3)` en cada eje, ajustado con `min(sx, sy)` y centrado en el eje más corto: ese sobrepaneo es lo que permite al rectángulo de la ventana viajar más allá del borde del contenido sin salirse del mapa. Cada caja es un rectángulo redondeado en su propio color al 28% de opacidad; el punto focal es un pequeño círculo relleno con sombra; la ventana es un rectángulo discontinuo, sin relleno, al 85% de opacidad, derivado de la cámara (`left = -panX / zoom`, y después proyectado).
+El mapa dibujado es un viewBox fijo de 200×110. El rectángulo del mundo que muestra es el contenido inflado por un sobrepaneo de `max(content * 0.5, viewport * 0.3)` en cada eje, ajustado con `min(sx, sy)` y centrado en el eje más corto: ese sobrepaneo es lo que permite al rectángulo de la ventana viajar más allá del borde del contenido sin salirse del mapa. Cada caja es un rectángulo redondeado en su propio color al 28% de opacidad; el punto focal es un pequeño círculo relleno con sombra; la ventana es un rectángulo discontinuo, sin relleno, al 85% de opacidad, derivado de la cámara (`left = -panX / zoom`, y después proyectado).
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";
@@ -138,7 +138,7 @@ La gobernanza de arriba es una cámara de 30%–800%, que es lo que necesita un 
 
 ## La barra de zoom y su deslizador
 
-La barra lleva botones ± alrededor de una etiqueta de porcentaje, y después el de restablecer y el de plegar cuando sus props lo permiten. `zoomStepPercent` da el paso a los botones, fijado en `[minZoomPercent, maxZoomPercent]`; un botón se deshabilita en su extremo del rango mediante `canZoomIn` / `canZoomOut`, que el host calcula cuando su suelo de cámara es dinámico.
+La barra se reparte en tres asientos: el botón de restablecer y el de plegar (cuando sus props lo permiten) al inicio en línea, la etiqueta de porcentaje al centro y el par ± de zoom solo al final en línea. `zoomStepPercent` da el paso a los botones, fijado en `[minZoomPercent, maxZoomPercent]`; un botón se deshabilita en su extremo del rango mediante `canZoomIn` / `canZoomOut`, que el host calcula cuando su suelo de cámara es dinámico.
 
 La etiqueta es un botón que abre un deslizador emergente desde la barra. `zoomTo` lleva un `source`: `"step"` para los botones ±, una petición **relativa** de un peldaño que el consumidor puede aplicar direccionalmente, y `"slider"` para el emergente, un objetivo **absoluto** al que el consumidor debe aterrizar sin pasarse nunca. El deslizador mismo está acotado solo por mín/máx: los extremos que condicionan los botones deliberadamente no lo condicionan, así que un host con un suelo dinámico fija dentro de su propio manejador `zoomTo`.
 

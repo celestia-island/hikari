@@ -35,7 +35,7 @@ use hikari_components::prelude::*; // Minimap3DProps, rsx!, VNode, Element, Even
 
 `HkMinimap3D` toma un `engine` obligatorio —el `Board3DEngine` que [Board3D](./board-3d.md) emite desde `ready`— y nada más obligatorio. Ese requisito es real: el setup lee `engine.camera`, `engine.controls` y `engine.objects()` de inmediato, así que un objeto de relleno lanza al montar. Un host que quiera la tarjeta monta un tablero y baja el motor emitido; no hay forma sin motor del componente de Vue. El espejo de Rust no toma ningún motor: el renderizador, el grafo de escena, los controles y la superficie GL son estado del host, así que la cámara del mapa llega como props controladas en su lugar.
 
-`collapsible` hace crecer el botón de minimizar en la barra de zoom; `defaultCollapsed` monta directamente en el estado de mapa plegado, en cuyo caso el renderizador se inicializa de forma perezosa en la primera expansión: un mapa plegado al montar nunca construye una superficie GL. `defaultMode` elige el modo inicial. `zoomControls` (por defecto `true`) mantiene en la barra el trío − / porcentaje / + y el botón de reinicio; un consumidor cuya vista principal sea una cámara 3D en perspectiva lo apaga, porque el porcentaje es el radio de auto-ajuste de la propia cámara del mapa y nunca sigue el zoom de la cámara principal. El conmutador de modo y el botón de plegado se quedan en ambos modos.
+`collapsible` hace crecer el botón de minimizar en la barra de zoom; `defaultCollapsed` monta directamente en el estado de mapa plegado, en cuyo caso el renderizador se inicializa de forma perezosa en la primera expansión: un mapa plegado al montar nunca construye una superficie GL. `defaultMode` elige el modo inicial. `zoomControls` (por defecto `true`) mantiene en la barra el trío − / porcentaje / +; un consumidor cuya vista principal sea una cámara 3D en perspectiva lo apaga, porque el porcentaje es el radio de auto-ajuste de la propia cámara del mapa y nunca sigue el zoom de la cámara principal. El botón de restablecer, el conmutador de modo y el botón de plegado se quedan en ambos modos.
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
@@ -58,7 +58,7 @@ export default () => (
 
 ## El modo mapa: escalera de zoom, deslizador y restablecer
 
-La escalera de zoom va del 50% al 250% en pasos del 15%, con el 100% significando «todo cabe» y más alto significando más cerca; `zoomPercent` se fija en ese rango, y un valor no finito se lee como 100. La barra tiene un botón de alejar, la etiqueta de porcentaje, un botón de acercar, un botón de restablecer y el conmutador de modo. Pulsar la etiqueta de porcentaje abre el emergente del deslizador, cuyos extremos se etiquetan con los límites de la escalera y cuyo deslizador es el mismo deslizador `sm` que usa el resto de la familia. Con `zoomControls={false}` los botones de alejar, porcentaje y acercar y el de reinicio salen de la barra; el conmutador de modo se queda.
+La escalera de zoom va del 50% al 250% en pasos del 15%, con el 100% significando «todo cabe» y más alto significando más cerca; `zoomPercent` se fija en ese rango, y un valor no finito se lee como 100. La barra se reparte en tres asientos: el botón de restablecer y el de modo (más el de plegar cuando se permite) al inicio en línea, la etiqueta de porcentaje al centro y el par alejar/acercar solo al final en línea. Pulsar la etiqueta de porcentaje abre el emergente del deslizador, cuyos extremos se etiquetan con los límites de la escalera y cuyo deslizador es el mismo deslizador `sm` que usa el resto de la familia. Con `zoomControls={false}` la etiqueta de porcentaje y el par alejar/acercar salen de la barra; los botones de restablecer, modo y plegar se quedan.
 
 La cámara del mapa orbita en una esfera alrededor de la cámara principal, sembrada para que el primer fotograma ya muestre un ángulo útil; un arrastre la barre, y un reajuste está limitado a 300 ms para que una escena en movimiento no se reajuste en cada fotograma. El glifo de la cámara principal y el marco del plano de vista cabalgan una capa auxiliar, así que los marcadores resuelven contra la escena mientras los glifos se mantienen legibles por encima.
 
@@ -162,6 +162,7 @@ rsx! {
 | `defaultCollapsed` | `Boolean` | `false` | — |
 | `defaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |
 | `zoomControls` | `Boolean` | `true` | — |
+| `onReset` | `Function as PropType<() => void>` | `undefined` | — |
 
 ### Rust
 
@@ -178,7 +179,7 @@ rsx! {
 | `phi` | `f64` | `MINIMAP_3D_DEFAULT_POLAR (1.1)` | The map eye's polar angle (Vue's local `phi`, seeded at `1.1`). |
 | `on_zoom_to` | `Option<EventHandler<f64>>` | `None` | Zoom request with an already clamped percent (Vue: the wheel / ± / slider writes into `zoomPercent`). |
 | `on_orbit` | `Option<EventHandler<(f64, f64)>>` | `None` | Orbit request with the running `(theta, phi)` (Vue: the drag mutation). |
-| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (Vue's `resetView`: `seeded = false`; the zoom and the pop arrive through their own channels, see the header). |
+| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (user ruling 2026-12-20: the button is a control in BOTH modes). |
 | `on_collapsed_change` | `Option<EventHandler<bool>>` | `None` | Collapse intent (Vue's `toggleCollapsed`). |
 | `on_slider_open_change` | `Option<EventHandler<bool>>` | `None` | Slider-pop open/close intent (Vue's local `sliderOpen` writes). |
 | `mode` | `Minimap3DMode` | `Minimap3DMode::Map` | Which form the card is in (Vue's local `mode` ref, seeded by `defaultMode`); controlled here — echo `on_mode_change` back. |
@@ -199,7 +200,7 @@ rsx! {
 
 ## Accesibilidad
 
-- Cada botón de la barra lleva un nombre accesible y un `title` que coincide, y el botón de modo lee «Show view controller» o «Show minimap» según lo que traiga una pulsación; los controles de zoom solo del mapa conservan «Zoom out» / «Zoom in» / «Zoom level» / «Reset view», y los dos arcos del controlador llevan sus propios nombres de deslizador («Roll», «Field of view»).
+- Cada botón de la barra lleva un nombre accesible y un `title` que coincide, y el botón de modo lee «Show view controller» o «Show minimap» según lo que traiga una pulsación; el botón de restablecer conserva «Reset view», los controles de zoom solo del mapa conservan «Zoom out» / «Zoom in» / «Zoom level», y los dos arcos del controlador llevan sus propios nombres de deslizador («Roll», «Field of view»).
 - La etiqueta de porcentaje es un botón con `aria-haspopup="dialog"` y `aria-expanded` que sigue al emergente del deslizador, así que el emergente se anuncia como un desplegable en lugar de aparecer de la nada.
 - Las etiquetas de escala del emergente del deslizador en ambos extremos son `aria-hidden`, porque el deslizador mismo lleva el valor y el rango; son solo contexto visual.
 - El estado congelado es un único botón llamado «Show minimap»: hay exactamente un control en ese estado, y hace una sola cosa.

@@ -63,7 +63,9 @@ function fakeEngine(opts: FakeEngineOpts = {}): {
   const engine = {
     scene,
     camera,
-    controls: fakeAs<Board3DEngine["controls"]>({ target }),
+    // `update()` is part of the Minimap3DControls contract the reset
+    // leans on (it applies the write and paints a demand-rendered host).
+    controls: fakeAs<Board3DEngine["controls"]>({ target, update: () => {} }),
     renderer: {} as Board3DEngine["renderer"],
     addTick: () => () => {},
     addPostRender: (fn: () => void) => {
@@ -222,7 +224,9 @@ describe("HkMinimap3D", () => {
     await nextTick();
 
     const label = () => container.querySelector(".hk-mm-zoom-label")!.textContent;
-    const btns = container.querySelectorAll<HTMLButtonElement>(".hk-mm-zoom-btn");
+    // The ± pair lives alone in the end seat; the start seat holds the
+    // controls (reset, mode, collapse) — user ruling 2026-12-20.
+    const btns = container.querySelectorAll<HTMLButtonElement>(".hk-mm-bar-zoom .hk-mm-zoom-btn");
     const [minus, plus] = [btns[0], btns[1]];
     const reset = container.querySelector<HTMLButtonElement>(".hk-mm-zoom-reset-btn")!;
 
@@ -265,7 +269,7 @@ describe("HkMinimap3D", () => {
     const mapCam = H.FakeWebGLRenderer.instances[0].renders[0].camera;
     const d100 = mapCam.position.distanceTo(camera.position);
 
-    const btns = container.querySelectorAll<HTMLButtonElement>(".hk-mm-zoom-btn");
+    const btns = container.querySelectorAll<HTMLButtonElement>(".hk-mm-bar-zoom .hk-mm-zoom-btn");
     btns[1].click(); // 115%
     await nextTick();
     firePostRender();
@@ -368,46 +372,71 @@ describe("HkMinimap3D zoomControls (2026-12-18: a 3D consumer hides the bar)", (
   // The percentage is the MAP camera's auto-fit radius, not the main view's
   // zoom, so on a perspective 3D scene it never moves however much the user
   // dollies the main camera (user ruling: hide it). The wheel is NOT part of
-  // this — it already dollies the main camera and is untouched.
+  // this — it already dollies the main camera and is untouched. The reset
+  // button is NOT part of the hidden triple either (user ruling 2026-12-20):
+  // it is a control, lives in the start seat and stays with mode + collapse.
   const barButtons = (container: HTMLElement) =>
     [...container.querySelectorAll<HTMLElement>(".hk-mm-zoom-bar button")];
   /** The name a button answers to: its aria-label, else its title (the
    *  percent / roll-angle label carries only a title). */
   const nameOf = (b: HTMLElement): string | null => b.getAttribute("aria-label") ?? b.title;
 
-  it("MUT:zoom-controls-default — the bar shows − / value / + and the reset by default", async () => {
+  it("MUT:zoom-controls-default — the bar seats controls | percent | ± by default", async () => {
     const { engine } = fakeEngine();
     const { container } = mountMap(engine);
     await nextTick();
+    const bar = container.querySelector(".hk-mm-zoom-bar")!;
+    // Three seats in DOM order (user ruling 2026-12-20): controls at the
+    // start, the percent label in the middle, the ± zoom pair alone at the
+    // end. The CSS pins each to its grid column in HkMinimap.scss.
+    expect(Array.from(bar.children).map((el) => el.className)).toEqual([
+      "hk-mm-bar-controls",
+      "hk-mm-zoom-label",
+      "hk-mm-bar-zoom",
+    ]);
+    expect(Array.from(container.querySelector(".hk-mm-bar-controls")!.children).map(nameOf)).toEqual([
+      "Reset view",
+      "Show view controller",
+    ]);
+    expect(Array.from(container.querySelector(".hk-mm-bar-zoom")!.children).map(nameOf)).toEqual([
+      "Zoom out",
+      "Zoom in",
+    ]);
     expect(container.querySelector(".hk-mm-zoom-label"), "the percentage label").toBeTruthy();
     expect(container.querySelector(".hk-mm-zoom-reset-btn"), "the reset button").toBeTruthy();
     expect(barButtons(container).length).toBeGreaterThanOrEqual(4);
   });
 
-  it("MUT:zoom-controls-off — zoomControls=false hides the − / value / + triple and the reset, keeps mode + collapse", async () => {
+  it("MUT:zoom-controls-off — zoomControls=false hides the − / value / + triple, keeps reset + mode + collapse", async () => {
     const { engine } = fakeEngine();
     const { container } = mountMap(engine, { zoomControls: false, collapsible: true });
     await nextTick();
     expect(container.querySelector(".hk-mm-zoom-label"), "no percentage label").toBeNull();
-    expect(container.querySelector(".hk-mm-zoom-reset-btn"), "no reset button").toBeNull();
+    expect(container.querySelector(".hk-mm-bar-zoom"), "no zoom seat").toBeNull();
+    expect(container.querySelector(".hk-mm-zoom-reset-btn"), "the reset button stays").toBeTruthy();
     // No ZoomOut / ZoomIn icon buttons either: the only buttons left in the
-    // bar are the mode toggle and the collapse button.
+    // bar are the reset, the mode toggle and the collapse button.
     const classes = barButtons(container).map((b) => b.className);
+    expect(classes.some((c) => c.includes("hk-mm-zoom-reset-btn")), "reset button stays").toBe(true);
     expect(classes.some((c) => c.includes("hk-mm-mode-btn")), "mode toggle stays").toBe(true);
     expect(classes.some((c) => c.includes("hk-mm-collapse-btn")), "collapse button stays").toBe(true);
-    expect(classes.length, "only mode + collapse remain").toBe(2);
+    expect(classes.length, "only reset + mode + collapse remain").toBe(3);
   });
 
-  it("MUT:zoom-controls-gizmo — the controller's bar is mode + collapse, the roll lives on its arc", async () => {
+  it("MUT:zoom-controls-gizmo — the controller's bar is reset + mode + collapse, the roll lives on its arc", async () => {
     const { engine } = fakeEngine();
     const { container } = mountMap(engine, { zoomControls: false, defaultMode: "gizmo", collapsible: true });
     await nextTick();
     // The roll triple retired with the roll arc (user ruling 2026-12-20):
     // the controller's bar is now the SAME shape as the map's with
-    // zoomControls=false — mode toggle then collapse — so the two modes'
-    // bars (and card heights) match. The roll read-out is the arc.
+    // zoomControls=false — reset, mode toggle then collapse — so the two
+    // modes' bars (and card heights) match. The roll read-out is the arc.
     const labels = barButtons(container).map(nameOf);
-    expect(labels, "mode + collapse, each by name").toEqual(["Show minimap", "Hide minimap"]);
+    expect(labels, "reset + mode + collapse, each by name").toEqual([
+      "Reset view",
+      "Show minimap",
+      "Hide minimap",
+    ]);
     const roll = container.querySelector<HTMLElement>(".hk-mm3d-roll")!;
     expect(roll.getAttribute("role")).toBe("slider");
     expect(roll.getAttribute("aria-label")).toBe("Roll");

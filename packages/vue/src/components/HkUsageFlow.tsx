@@ -25,7 +25,10 @@
 //           span.hk-usage-flow__legend-label
 //           span.hk-usage-flow__legend-value
 //           span.hk-usage-flow__legend-pct
-//     div.hk-usage-flow__empty                      (no positive rows)
+//     div.hk-usage-flow__empty-stage                (no positive rows; the
+//                                                    chart's aspect-ratio
+//                                                    footprint)
+//       div.hk-usage-flow__empty                      (no positive rows)
 //
 // Hover hints ride the consumer's own tooltip channel (`data-hint`), the
 // HkBarChart/HkDonutChart convention — no native title bubble, no chart
@@ -150,14 +153,21 @@ export default defineComponent({
             class="hk-usage-flow hk-usage-flow--empty"
             role="group"
             aria-label={props.ariaLabel ?? undefined}
-            // Reserve the same frame height the chart branch asks for:
-            // an empty flow card must not collapse to a headline strip
-            // (2026-12-21 user direction). This inline min-height always
-            // wins over the sheet's 120px floor — that floor only guards
-            // direct reuse of the modifier class without this component.
-            style={{ minHeight: `${props.height}px` }}
           >
-            <div class="hk-usage-flow__empty">{props.emptyText}</div>
+            {/* The chart's footprint, reserved (2026-12-21 user direction:
+                an empty card must not collapse to a headline strip). The
+                chart SVG scales by its aspect ratio (width:100%,
+                height:auto), so the stage reserves the SAME ratio — it
+                tracks the chart's rendered height at every container
+                width, where a fixed px min-height would only match at one
+                width. The legend flows below the stage and may grow past
+                it. */}
+            <div
+              class="hk-usage-flow__empty-stage"
+              style={{ aspectRatio: `${props.width} / ${props.height}` }}
+            >
+              <div class="hk-usage-flow__empty">{props.emptyText}</div>
+            </div>
             {props.showLegend && model.legend.length > 0 ? (
               <ul class="hk-usage-flow__legend">
                 {model.legend.map((row) => (

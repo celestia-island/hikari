@@ -119,10 +119,10 @@
   }
 
   &--empty {
-    /* Floor only: the component sets min-height to the frame's `height`
-       prop inline (so an empty card keeps the chart's footprint), and a
-       long roster legend below it is allowed to grow past that floor.
-       This 120px stays for a bare mount without a height. */
+    /* Floor for direct reuse of the modifier class without the component:
+       the Vue component reserves the chart's aspect-ratio footprint via
+       __empty-stage, so this floor is unreachable through it. A roster
+       legend below the stage grows past either. */
     min-height: 120px;
     display: flex;
     flex-direction: column;
@@ -136,6 +136,17 @@
     .hk-usage-flow__legend {
       justify-content: center;
     }
+  }
+
+  &__empty-stage {
+    /* The chart's footprint: the host sets aspect-ratio inline from the
+       width/height props (the chart SVG is width:100% + height:auto, so
+       its rendered height is container width × height / width — the
+       stage tracks it at every container width). */
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   &__empty {

@@ -9,7 +9,9 @@
 //
 // Pins (each red on its mutation):
 //  - MUT:data-table-sort — the header control cycles ascending -> descending
-//    -> off, and the table NEVER keeps the previous order after a click;
+//    -> off: each click emits the next state and the DESC step reorders the
+//    rows (the ascending step starts from the fixture's own order, so only
+//    the descending assertion bites); the off step is pinned by its event;
 //  - MUT:data-table-edit-coerce — an edit emits the COERCED value (a number
 //    for a number field), never the raw editor string, and the editor closes.
 //
@@ -27,7 +29,7 @@ type BatchOut = { ok: boolean; value: unknown; code: string; detail: string };
 type BatchFn = (items: BatchItem[]) => Promise<BatchOut[]>;
 
 const formula = vi.hoisted(() => ({
-  evalFormulaBatch: vi.fn<BatchFn>(async () => [{ ok: true, value: 42, code: "", detail: "" }]),
+  evalFormulaBatch: vi.fn<BatchFn>(async (items) => items.map(() => ({ ok: true, value: 42, code: "", detail: "" }))),
 }));
 
 vi.mock("../composables/useFormula", () => ({
@@ -43,7 +45,7 @@ afterEach(() => {
     container.remove();
   }
   formula.evalFormulaBatch.mockClear();
-  formula.evalFormulaBatch.mockImplementation(async () => [{ ok: true, value: 42, code: "", detail: "" }]);
+  formula.evalFormulaBatch.mockImplementation(async (items) => items.map(() => ({ ok: true, value: 42, code: "", detail: "" })));
 });
 
 async function flush(): Promise<void> {
@@ -107,8 +109,8 @@ describe("HkDataTable", () => {
     const button = sizeHeader.querySelector(".hk-data-table__sort") as HTMLElement;
     button.click();
     await nextTick();
-    // 10 sorts before 2 numerically (a string sort would put "10" first too —
-    // the discriminator is 'b' vs 'a' below, which only the row order shows)
+    // the fixture is already in ascending size order, so this step only pins
+    // the emitted state; the descending step below is the one that reorders
     expect(events.at(-1)).toEqual({ field: "size", direction: "asc" });
     expect(tbodyText(root)[0]).toContain("2");
     button.click();
@@ -198,8 +200,10 @@ describe("HkDataTable", () => {
     // the projection ran: the record's cells are passed as formula cells
     expect(call[0]!.cells).toEqual({ name: "b", size: 2, ok: true });
     // and the mocked result (42) renders in the formula column
-    const row = root.querySelectorAll("tbody tr")[0]!;
-    expect((row.querySelectorAll("td")[3] as HTMLElement).textContent?.trim()).toBe("42");
+    const rows = root.querySelectorAll("tbody tr");
+    for (const row of rows) {
+      expect((row.querySelectorAll("td")[3] as HTMLElement).textContent?.trim()).toBe("42");
+    }
   });
 
   it("relation cells use the display hook, falling back to ids", () => {
@@ -265,7 +269,7 @@ describe("HkDataTable", () => {
   });
 
   it("a failed formula result renders the warning glyph with the code as title", async () => {
-    formula.evalFormulaBatch.mockImplementationOnce(async () => [{ ok: false, value: null, code: "type-mismatch", detail: "" }]);
+    formula.evalFormulaBatch.mockImplementationOnce(async (items) => items.map(() => ({ ok: false, value: null, code: "type-mismatch", detail: "" })));
     const fields: HkDataField[] = [
       { key: "name", label: "Name", type: "text" },
       { key: "total", label: "Total", type: "formula", formula: "{{name}}" },
@@ -428,6 +432,30 @@ describe("HkDataTable", () => {
     button.click();
     await nextTick();
     expect(tbodyText(root)[0]).toContain("b");
+  });
+
+  it("orders numeric formula results numerically (negatives and decimals)", async () => {
+    // b -> -1, a -> -2: a string collation puts "-1" before "-2".
+    formula.evalFormulaBatch.mockImplementation(async (items) =>
+      items.map((item, i) => ({ ok: true, value: i === 0 ? -1 : -2, code: "", detail: "" })),
+    );
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "delta", label: "Delta", type: "formula", formula: "{{name}}" },
+    ];
+    const root = mount(() => h(HkDataTable, { fields, records: RECORDS }));
+    await flush();
+    ([...root.querySelectorAll("thead th")][1]!.querySelector(".hk-data-table__sort") as HTMLElement).click();
+    await nextTick();
+    expect(tbodyText(root)[0]).toContain("a");
+    formula.evalFormulaBatch.mockImplementation(async (items) =>
+      items.map((_, i) => ({ ok: true, value: i === 0 ? 1.5 : 1.25, code: "", detail: "" })),
+    );
+    const decimals = mount(() => h(HkDataTable, { fields, records: RECORDS }));
+    await flush();
+    ([...decimals.querySelectorAll("thead th")][1]!.querySelector(".hk-data-table__sort") as HTMLElement).click();
+    await nextTick();
+    expect(tbodyText(decimals)[0]).toContain("a");
   });
 
   it("clears the sort when its column disappears", async () => {

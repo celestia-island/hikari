@@ -59,7 +59,7 @@
 }
 
 .hk-data-table__cell-error {
-  color: var(--hi-color-warning);
+  color: var(--hi-color-warning-fg, #894800);
 }
 
 .hk-data-table__check {

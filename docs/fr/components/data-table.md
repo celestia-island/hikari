@@ -36,7 +36,7 @@ Une cellule de relation ne stocke que le(s) id(s) de l'enregistrement cible. Le 
 
 ### Édition
 
-Entièrement **contrôlé** : double-cliquez une cellule (ou focalisez-la et pressez Entrée / F2), Entrée ou blur valide, Échap annule. L'éditeur prend le focus dès qu'il s'ouvre. Entrée et Échap sont consommés par l'éditeur — un formulaire hôte autour du tableau ne se soumet pas et une boîte de dialogue englobante ne se ferme pas. Le composant émet `update:records` (un nouveau tableau) et `cell-change` et ne modifie jamais le tableau de l'hôte. Les copies sont superficielles : l'enregistrement modifié et ses `cells` sont de nouveaux objets, les autres gardent leur référence, les tableaux imbriqués sont partagés.
+Entièrement **contrôlé** : double-cliquez une cellule (ou focalisez-la et pressez Entrée / F2), Entrée ou blur valide, Échap annule. L'éditeur prend le focus dès qu'il s'ouvre. Entrée et Échap sont consommés par l'éditeur — un formulaire hôte autour du tableau ne se soumet pas et une boîte de dialogue englobante ne se ferme pas. Le composant émet `update:records` (un nouveau tableau) et `cell-change` et ne modifie jamais le tableau de l'hôte — un hôte qui ignore `update:records` garde l'ancienne valeur. Les copies sont superficielles : l'enregistrement modifié et ses `cells` sont de nouveaux objets, les autres gardent leur référence, les tableaux imbriqués sont partagés.
 
 ### Slots et charge utile
 

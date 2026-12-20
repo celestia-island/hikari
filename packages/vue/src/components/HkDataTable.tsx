@@ -154,13 +154,30 @@ export default defineComponent({
       const searched = new Set(searchRecords(views, props.search).map((view) => view.id));
       const filtered = new Set(filterRecords(views, props.filters, props.fields).map((view) => view.id));
       const kept = shown.filter((pair) => searched.has(pair.view.id) && filtered.has(pair.view.id)).map((pair) => pair.record);
-      const field = fieldFor(sortField.value);
       const decorated = kept.map((record) => ({ record, view: displayRecord(record) }));
       if (!sortField.value) return decorated.map((pair) => pair.record);
-      const order = sortRecords(decorated.map((pair) => pair.view), sortField.value, sortDirection.value, field).map((view) => view.id);
+      // A formula or relation column is compared by what its DISPLAYED value
+      // is (a numeric result numerically, a boolean as 0/1), not by the
+      // field's declared type — `formula` would otherwise fall to a string
+      // collation and put -1 before -2.
+      const field = fieldFor(sortField.value);
+      const sortAs = displayedSortType(field, decorated.map((pair) => pair.view.cells[sortField.value!]));
+      const order = sortRecords(decorated.map((pair) => pair.view), sortField.value, sortDirection.value, sortAs).map((view) => view.id);
       const byId = new Map(decorated.map((pair) => [pair.view.id, pair.record]));
       return order.map((id) => byId.get(id)!).filter((r): r is HkDataRecord => r !== undefined);
     });
+
+    /** The descriptor the sort compares under: the field itself, except that
+     *  a formula column takes the runtime type of its values when they agree
+     *  (all numbers -> number, all booleans -> boolean); anything mixed or
+     *  textual compares as text. */
+    function displayedSortType(field: HkDataField | undefined, values: unknown[]): HkDataField | undefined {
+      if (!field || field.type !== "formula") return field;
+      const present = values.filter((v) => v !== null && v !== undefined);
+      if (present.length > 0 && present.every((v) => typeof v === "number")) return { key: field.key, type: "number" };
+      if (present.length > 0 && present.every((v) => typeof v === "boolean")) return { key: field.key, type: "boolean" };
+      return { key: field.key, type: "text" };
+    }
 
     function toggleSort(key: string): void {
       if (sortField.value !== key) {
@@ -303,7 +320,7 @@ export default defineComponent({
     function cellTitle(record: HkDataRecord, field: HkDataField): string | undefined {
       if (field.type !== "formula") return undefined;
       const result = formulaResults.value[formulaKey(record.id, field.key)];
-      return result && !result.ok ? `${result.code}: ${result.detail}` : undefined;
+      return result && !result.ok ? (result.detail ? `${result.code}: ${result.detail}` : result.code) : undefined;
     }
     const { t } = useI18n();
 

@@ -489,7 +489,7 @@ El slot sustituye la envoltura en línea de la etiqueta: una raíz de nivel bloq
 
 Tres cosas que las tablas generadas de arriba no pueden mostrar, porque no son declaraciones de props:
 
-- **Slots.** `cell-<key>`, `header-<key>` (carga útil `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row` (carga `{ row, index }`), `section` (carga `{ section, index }`) y `empty` son los slots de Vue de este componente: pásalos como el objeto de hijos (`{{ "cell-state": … , empty: () => … }}`), nunca como props; ninguno aparece en la tabla de props.
+- **Slots.** `cell-<key>`, `header-<key>` (carga útil `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row` (carga `{ row, index }`), `section` (carga `{ section, index }`) y `empty` son los slots de Vue de este componente: pásalos como el objeto de hijos (`{{ "cell-state": … , empty: () => … }}`), nunca como props; ninguno aparece en la tabla de props. Un slot `footer-<key>` renderiza la celda de pie de esa columna (carga útil `{ col, colIndex }`): con cualquier slot de pie presente, la tabla renderiza una fila `<tfoot>` (las demás celdas vacías).
 - **Campos de columna.** La interfaz `Column` (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`) es el tipo de elemento de `columns`; la tabla lista la prop, no la forma de su elemento: esa forma es la sección «Columnas y filas» de arriba.
 - **Ninguna prop `selectedRows`.** El componente solo declara `update:selectedRows` en `emits`, así que el enlace soportado es `v-model:selectedRows`; un par literal `selectedRows` / `onUpdate:selectedRows` falla la comprobación de tipos con `TS2322` (probado contra el ejemplo propio de esta página).
 

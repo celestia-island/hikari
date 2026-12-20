@@ -489,7 +489,7 @@ rsx! {
 
 上面生成的表展示不了的三件事，因為它們不是 prop 宣告：
 
-- **插槽。** `cell-<key>`、`header-<key>`（載荷 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`）, `span-row`（負載 `{ row, index }`）、`section`（負載 `{ section, index }`）與 `empty` 是這個元件的 Vue 插槽：以 children 物件傳它們（`{{ "cell-state": … , empty: () => … }}`），永不以 props——它們沒有一個出現在 props 表裡。
+- **插槽。** `cell-<key>`、`header-<key>`（載荷 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`）, `span-row`（負載 `{ row, index }`）、`section`（負載 `{ section, index }`）與 `empty` 是這個元件的 Vue 插槽：以 children 物件傳它們（`{{ "cell-state": … , empty: () => … }}`），永不以 props——它們沒有一個出現在 props 表裡。 `footer-<key>` 插槽渲染該欄的頁尾儲存格（載荷 `{ col, colIndex }`）：只要有一個頁尾插槽，表格就渲染一列 `<tfoot>`（其餘欄留空）。
 - **欄欄位。** `Column` 介面（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`）是 `columns` 的元素型別；表格列的是 prop，不是它的元素形狀——形狀是上面的 `Columns and rows` 一節。
 - **沒有 `selectedRows` prop。** 元件在 `emits` 只宣告 `update:selectedRows`，所以支援的綁定是 `v-model:selectedRows`；字面的 `selectedRows` / `onUpdate:selectedRows` 對在型別檢查以 `TS2322` 失敗（對本頁自己的範例探測過）。
 

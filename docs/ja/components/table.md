@@ -489,7 +489,7 @@ rsx! {
 
 上の生成された表では示せないことが 3 つあります。プロップの宣言ではないからです。
 
-- **スロット。** `cell-<key>`、`header-<key>`（ペイロード `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`）, `span-row`（ペイロード `{ row, index }`）、`section`（ペイロード `{ section, index }`）、`empty` がこのコンポーネントの Vue スロットです。子のオブジェクト（`{{ "cell-state": … , empty: () => … }}`）として渡し、決してプロップとして渡さないでください。どれも props の表には現れません。
+- **スロット。** `cell-<key>`、`header-<key>`（ペイロード `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`）, `span-row`（ペイロード `{ row, index }`）、`section`（ペイロード `{ section, index }`）、`empty` がこのコンポーネントの Vue スロットです。子のオブジェクト（`{{ "cell-state": … , empty: () => … }}`）として渡し、決してプロップとして渡さないでください。どれも props の表には現れません。 `footer-<key>` スロットはその列のフッターセルを描画します（ペイロード `{ col, colIndex }`）。フッタースロットが 1 つでもあれば、テーブルは `<tfoot>` 行を描画します（他のセルは空）。
 - **列のフィールド。** `Column` インターフェース（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`）は `columns` の要素の型です。表に並ぶのはプロップであって、その要素の形ではありません。その形は上の「`Columns and rows`」の節にあります。
 - **`selectedRows` プロップはない。** コンポーネントが `emits` に宣言しているのは `update:selectedRows` だけなので、サポートされるバインディングは `v-model:selectedRows` です。素の `selectedRows` / `onUpdate:selectedRows` の組は `TS2322` で型チェックに失敗します（このページ自身の例で検証済み）。
 

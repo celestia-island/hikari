@@ -13,7 +13,7 @@ component:
 
 `HkDataTable` is the typed-field grid — the Feishu/Airtable shape — **composed on** [HkTable](./table.md) rather than forking it. Columns come from a field model (`HkDataField`: text, number, select, multi-select, date, boolean, status, formula, relation), rows are records with a stable id, and cells are addressed by field key. The grid (header rhythm, sections, scroll registration, accessibility) stays in HkTable; this component adds the field header (`header-<key>` slot), the typed cell renderer (`cell-<key>` slot), sorting, editing and the formula/relation seams.
 
-The Rust side is a **read-only mirror** composed on the Rust `Table`: it renders typed records with the same type-glyph headers, in the order the host hands them over. It never evaluates formulas (a formula cell shows the value the host already computed), and it carries no editing, sorting, search or filters — those live in the Vue component. The data layer is a set of pure functions in `HkDataTable.ops.ts`. The Vue component wires the sorting, filtering, search, coercion and formula-projection helpers; the CSV, grouping, pagination, summary and virtualization helpers are there for a host that needs them and are not reachable through the component's own UI.
+The Rust side is a **read-only mirror** composed on the Rust `Table`: it renders typed records with the same type-glyph headers, in the order the host hands them over. It never evaluates formulas (a formula cell shows the value the host already computed), and it carries no editing, sorting, search or filters — those live in the Vue component. The data layer is a set of pure functions in `HkDataTable.ops.ts`. The Vue component wires the sorting, filtering, search, coercion and formula-projection helpers, plus grouping (`groupBy`), pagination (`pageSize` / `page`), column summaries (`summaries`) and a fixed-row-height virtual window (`virtual`). Only the CSV helpers stay host-side — there is no import/export toolbar.
 
 ## Getting started
 A table needs a field model and a record list. Editing is controlled: the host owns `records` and applies `update:records` (or ignores it, in which case the cell keeps its old value).
@@ -61,6 +61,44 @@ The three sections below describe the **Vue** component. The Rust mirror renders
 ## Sorting, search and filters
 
 Every header cell carries a sort control that cycles ascending → descending → off and emits `sort-change`. `search` is a cross-cell substring match; `filters` maps field keys to expected values (exact for select / status / boolean, case-insensitive substring otherwise). Both are props — the component does not own a toolbar.
+
+## Grouping, pages and large tables
+
+`groupBy` puts the rows under band rows keyed by that field (the band's label is the cell value, in order of first appearance). `pageSize` with `page` (`v-model:page`) renders a pager under the grid; the host owns the page and receives `update:page`. `virtual` takes `{ height, rowHeight, overscan }`: the table becomes its own scrollport and renders only the visible slice, with spacers keeping the scroll height — grouping turns the window off so every row of the page renders. `summaries` maps number fields to a mode and renders a footer row over every row the search and filters let through (all pages); a `footer-<key>` slot overrides one cell.
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "team", label: "Team", type: "text" },
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { team: "A", name: "Ada", size: 2 } },
+  { id: "r2", cells: { team: "B", name: "Grace", size: 5 } },
+  { id: "r3", cells: { team: "A", name: "Linus", size: 3 } },
+]);
+const page = ref(1);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        pageSize={20}
+        page={page.value}
+        onUpdate:page={(next: number) => (page.value = next)}
+        virtual={{ height: 320, rowHeight: 36 }}
+        summaries={{ size: "sum" }}
+      />
+    );
+  },
+};
+```
 
 ## Formulas
 
@@ -111,7 +149,7 @@ Fully **controlled**: double-click a cell (or focus it and press Enter / F2), En
 
 ## Slots and payloads
 
-A consumer `header-<key>` slot replaces the default sort control and receives `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — THIS table's live sort state (HkTable's own sort is never on here). `colIndex` is the index in `fields`. A consumer `cell-<key>` slot receives HkTable's `{ row, value, index }`, where `row` is the record's cells plus an internal `__id` key (the row identity); a field literally named `__id` is therefore reserved and gets overwritten. Record ids must be unique and non-empty — they are the row keys.
+A consumer `header-<key>` slot replaces the default sort control and receives `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — THIS table's live sort state (HkTable's own sort is never on here). `colIndex` is the index in `fields`. A consumer `cell-<key>` slot receives HkTable's `{ row, value, index }`, where `row` is the record's cells plus an internal `__id` key (the row identity); a field literally named `__id` is therefore reserved and gets overwritten. Record ids must be unique and non-empty — they are the row keys. A `footer-<key>` slot overrides one summary cell; without `summaries` no footer row renders at all.
 
 ## Accessibility
 
@@ -140,6 +178,11 @@ The sort control's name is localized and carries its state (sorted ascending / d
 | `relationDisplay` | `Function as PropType<(field: HkDataField, value: unknown) => string>` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `copyCells` | `Boolean` | `false` | — |
+| `groupBy` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
+| `pageSize` | `Number` | `0` | — |
+| `page` | `Number` | `1` | — |
+| `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
+| `summaries` | `Object as PropType<Record<string, HkDataSummaryMode>>` | `undefined` | — |
 
 **Emits**
 
@@ -148,6 +191,7 @@ The sort control's name is localized and carries its state (sorted ascending / d
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `update:page` | `number` |
 
 ### Rust
 

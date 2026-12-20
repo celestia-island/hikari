@@ -13,7 +13,7 @@ component:
 
 `HkDataTable` 是类型化字段的表格——飞书/Airtable 那种形状——**组合在** [HkTable](./table.md) 之上而非另起炉灶。列来自字段模型（`HkDataField`：文本、数字、单选、多选、日期、布尔、状态、公式、关联），行是带稳定 id 的记录，单元格按字段键寻址。网格（表头节奏、分组带、滚动注册、可访问性）留在 HkTable；本组件补上字段表头（`header-<key>` 插槽）、类型化单元格渲染（`cell-<key>` 插槽）、排序、编辑，以及公式/关联接缝。
 
-Rust 侧是一个**只读镜像**，组合在 Rust 的 `Table` 之上：它用同样的类型字形表头渲染类型化记录，顺序由宿主给定。它从不求值公式（公式单元格显示宿主已算好的值），也不带编辑、排序、搜索或过滤——这些都在 Vue 组件里。数据层是 `HkDataTable.ops.ts` 里的一组纯函数。Vue 组件接了排序、过滤、搜索、coerce 与公式投影这几组 helper；CSV、分组、分页、汇总与虚拟化 helper 是给需要它们的宿主用的，组件自身的 UI 并不触及它们。
+Rust 侧是一个**只读镜像**，组合在 Rust 的 `Table` 之上：它用同样的类型字形表头渲染类型化记录，顺序由宿主给定。它从不求值公式（公式单元格显示宿主已算好的值），也不带编辑、排序、搜索或过滤——这些都在 Vue 组件里。数据层是 `HkDataTable.ops.ts` 里的一组纯函数。Vue 组件接了排序、过滤、搜索、coerce 与公式投影这几组 helper，外加分组（`groupBy`）、分页（`pageSize` / `page`）、列汇总（`summaries`）与固定行高的虚拟化窗口（`virtual`）。只有 CSV 的 helper 留在宿主侧——没有导入/导出工具栏。
 
 ## 快速开始
 一张表需要字段模型与记录列表。编辑是受控的：`records` 归宿主所有，宿主应用 `update:records`（忽略它就保持旧值）。
@@ -61,6 +61,44 @@ export default {
 ## 排序、搜索与过滤
 
 每个表头格都带排序控件，依次循环 升序 → 降序 → 关闭，并发出 `sort-change`。`search` 是跨格子串匹配；`filters` 把字段键映射到期望值（select / status / boolean 精确，其余大小写不敏感子串）。两者都是 prop——组件不拥有工具栏。
+
+## 分组、分页与大表
+
+`groupBy` 把行放在以该字段为键的分组带下（带的标签就是单元格值，按首次出现顺序）。`pageSize` 配 `page`（`v-model:page`）在表格下方渲染分页器；页码归宿主所有，宿主收到 `update:page`。`virtual` 接受 `{ height, rowHeight, overscan }`：表格成为自己的滚动容器，只渲染可见切片，上下占位保持滚动高度——分组会关闭该窗口，让本页所有行都渲染。`summaries` 把数字字段映射到汇总模式，并在搜索与过滤放行的所有行（全部页）上渲染一行页脚；`footer-<key>` 插槽可覆盖单个单元格。
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "team", label: "Team", type: "text" },
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { team: "A", name: "Ada", size: 2 } },
+  { id: "r2", cells: { team: "B", name: "Grace", size: 5 } },
+  { id: "r3", cells: { team: "A", name: "Linus", size: 3 } },
+]);
+const page = ref(1);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        pageSize={20}
+        page={page.value}
+        onUpdate:page={(next: number) => (page.value = next)}
+        virtual={{ height: 320, rowHeight: 36 }}
+        summaries={{ size: "sum" }}
+      />
+    );
+  },
+};
+```
 
 ## 公式
 
@@ -111,7 +149,7 @@ rsx! {
 
 ## 插槽与载荷
 
-消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。`colIndex` 是它在 `fields` 中的下标。
+消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。`colIndex` 是它在 `fields` 中的下标。 消费方的 `footer-<key>` 插槽可覆盖单个汇总单元格；不传 `summaries` 时根本不渲染页脚行。
 
 ## 无障碍
 
@@ -140,6 +178,11 @@ rsx! {
 | `relationDisplay` | `Function as PropType<(field: HkDataField, value: unknown) => string>` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `copyCells` | `Boolean` | `false` | — |
+| `groupBy` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
+| `pageSize` | `Number` | `0` | — |
+| `page` | `Number` | `1` | — |
+| `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
+| `summaries` | `Object as PropType<Record<string, HkDataSummaryMode>>` | `undefined` | — |
 
 **事件**
 
@@ -148,6 +191,7 @@ rsx! {
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `update:page` | `number` |
 
 ### Rust
 

@@ -44,9 +44,9 @@
  *    board's own OrbitControls, rolls the horizon and sets the lens);
  *    minimapDefaultMode mounts either way;
  *    zoomControls={false} drops the bar's − / percentage / + triple
- *    and its reset button (the percentage is the MAP camera's own
- *    auto-fit radius, so on a perspective 3D scene it never moves) —
- *    the mode toggle and the collapse button stay;
+ *    (the percentage is the MAP camera's own auto-fit radius, so on a
+ *    perspective 3D scene it never moves) — the reset, mode toggle and
+ *    collapse button stay (user ruling 2026-12-20);
  *  - THEME: scene background follows --color-background, re-read on
  *    data-mode / data-theme / style mutations; `engine.onTheme` lets the
  *    page re-tone its materials on the same signal. With the

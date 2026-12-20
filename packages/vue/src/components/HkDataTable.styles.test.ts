@@ -10,7 +10,9 @@ import { describe, expect, it } from "vitest";
  *
  * The assertions read the block's DECLARATIONS (never "the string appears
  * somewhere"), because a substring check passes for `max-width` where
- * `width` was meant and for a later override of the same property.
+ * `width` was meant and for a later override of the same property. The rule
+ * lookup is anchored to a line start, so nesting the selector under some
+ * ancestor does not satisfy it.
  *
  * MUT:datatable-scss-pins — deleting an arm of the sr-only recipe, giving the
  * error cell a background instead of an ink, or reverting it to the dead
@@ -18,12 +20,13 @@ import { describe, expect, it } from "vitest";
  */
 const scss = readFileSync(join(__dirname, "HkDataTable.scss"), "utf-8")
   .replace(/\/\*[\s\S]*?\*\//g, "")
-  .replace(/^[ \t]*\/\/.*$/gm, "");
+  .replace(/\/\/.*$/gm, "");
 
-/** The declarations of the FIRST block whose selector is exactly `selector`. */
+/** The declarations of the block whose selector starts a line and is exactly
+ *  `selector` (an `.ancestor .target {` prefix does not match). */
 function declarations(selector: string): Map<string, string> | null {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const hit = scss.match(new RegExp(escaped + "\\s*\\{([^}]*)\\}"));
+  const hit = scss.match(new RegExp("^" + escaped + "[ \\t]*\\{([^}]*)\\}", "m"));
   if (!hit) return null;
   const out = new Map<string, string>();
   for (const part of hit[1]!.split(";")) {
@@ -56,8 +59,9 @@ describe("HkDataTable scss contract", () => {
 
   it("each pinned rule is declared exactly once (a later copy cannot shadow it)", () => {
     for (const selector of [".hk-data-table__sr-only", ".hk-data-table__cell-error"]) {
-      const hits = scss.split(selector + " {").length - 1;
-      expect(hits, selector + " declared once").toBe(1);
+      const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const hits = scss.match(new RegExp("^" + escaped + "[ \\t]*\\{", "gm"));
+      expect(hits, selector + " declared once").toHaveLength(1);
     }
   });
 
@@ -70,7 +74,7 @@ describe("HkDataTable scss contract", () => {
     expect(block!.get("background")).toBeUndefined();
   });
 
-  it("no colour token belongs to a family this repository does not define", () => {
+  it("carries no dead --hk-color-* token", () => {
     // `--hk-color-*` is a chest prefix defined nowhere here: the lookup misses
     // and silently falls back to a literal (white-on-white in dark mode).
     const dead = scss.match(/--hk-color-[a-z0-9_-]+/gi);

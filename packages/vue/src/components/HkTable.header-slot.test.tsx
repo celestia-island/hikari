@@ -222,6 +222,9 @@ describe("HkTable header slot", () => {
     // The sticky column keeps its data-sticky marker with a slot in place.
     const stickyTh = root.querySelectorAll("thead th")[2] as HTMLElement;
     expect(stickyTh.getAttribute("data-sticky")).toBe("start");
+    // The pinned CLASS is what the stylesheet actually matches; losing it
+    // under a slot would unpin the column silently.
+    expect(stickyTh.classList.contains("hk-table-cell-pinned")).toBe(true);
     expect(stickyTh.querySelector(".slot-sticky")).not.toBeNull();
     // Sorting by the SECOND column (not column 0), then a second press -> desc.
     (root.querySelector(".sort-size") as HTMLElement).click();

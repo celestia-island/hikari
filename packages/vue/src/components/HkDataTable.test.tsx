@@ -78,6 +78,18 @@ const RECORDS: HkDataRecord[] = [
   { id: "r2", cells: { name: "a", size: 10, ok: false } },
 ];
 
+
+/** The numbered page buttons of a mounted table's pager (prev / next are
+ *  excluded — they carry the same item class). */
+function numberedPageButtons(root: HTMLElement): string[] {
+  return [...root.querySelectorAll(".hk-pagination-item")]
+    .filter((el) => !el.classList.contains("hk-pagination-prev") && !el.classList.contains("hk-pagination-next"))
+    .map((el) => el.textContent?.trim() ?? "");
+}
+
+function numberedPageButtonCount(root: HTMLElement): number {
+  return numberedPageButtons(root).length;
+}
 function tbodyText(root: HTMLElement): string[] {
   return [...root.querySelectorAll("tbody tr")].map((tr) => (tr as HTMLElement).textContent?.trim() ?? "");
 }
@@ -740,13 +752,18 @@ describe("HkDataTable", () => {
       { key: "ok", label: "OK", type: "boolean" },
     ];
     const root = mount(() => h(HkDataTable, { fields, records, pageSize: 2 }));
-    // the pager lists 3 pages
-    expect(root.querySelectorAll(".hk-pagination-item").length).toBeGreaterThanOrEqual(3);
+    // MUT:datatable-page-count-ceil — the pager lists EXACTLY three numbered
+    // pages (a floor would list two and strand the fifth row).
+    expect(numberedPageButtons(root)).toEqual(["1", "2", "3"]);
     // the total read-out counts the FILTERED rows, not the rendered slice
     const total = root.querySelector(".hk-pagination-total")!.textContent ?? "";
     expect(total).toContain("5");
     const filtered = mount(() => h(HkDataTable, { fields, records, pageSize: 2, filters: { ok: "true" } }));
     expect(filtered.querySelector(".hk-pagination-total")!.textContent).toContain("3");
+    // MUT:datatable-page-count-filtered — 3 matching rows / 2 per page = 2
+    // pages: the pager follows the FILTERED count, not the raw record count
+    // (which would still list three).
+    expect(numberedPageButtonCount(filtered)).toBe(2);
   });
 
   it("sums across pages and lets a consumer footer override a summary", () => {

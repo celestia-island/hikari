@@ -226,6 +226,7 @@ export {
 export { default as HDraggableList } from "./components/HkDraggableList";
 export { default as HDraggableGrid } from "./components/HkDraggableGrid";
 export { default as HSelectionGrid } from "./components/HkSelectionGrid";
+export { default as HBrandMark } from "./components/HkBrandMark";
 export { default as HSelectionWaterfall } from "./components/HkSelectionWaterfall";
 export { default as HMasonry } from "./components/HkMasonry";
 
@@ -233,6 +234,8 @@ export { default as HLogo } from "./components/HkLogo";
 
 // Component types
 export { type BadgeVariant } from "./components/HkBadge";
+export { type BrandMarkSize, type BrandMarkSource } from "./components/HkBrandMark";
+export { type SelectionGridAction, type SelectionGridItem } from "./components/HkSelectionGrid";
 export { type CornerBadgePlacement, type CornerBadgeVariant } from "./components/HkCornerBadge";
 export { type BoardNodeInput, type BoardEdgeInput } from "./components/HkBoard";
 export { isSafeHref, safeHref } from "./utils/safeHref";
@@ -1464,6 +1467,7 @@ export { default as HkDeleteFact } from "./components/HkDeleteFact";
 export { default as HkDeleteGateWindow } from "./components/HkDeleteGateWindow";
 export { default as HkDraggableGrid } from "./components/HkDraggableGrid";
 export { default as HkSelectionGrid } from "./components/HkSelectionGrid";
+export { default as HkBrandMark } from "./components/HkBrandMark";
 export { default as HkSelectionWaterfall } from "./components/HkSelectionWaterfall";
 export { default as HkMasonry } from "./components/HkMasonry";
 export { default as HkLogo } from "./components/HkLogo";

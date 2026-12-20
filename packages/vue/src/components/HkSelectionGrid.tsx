@@ -1,4 +1,5 @@
 import HkIconButton from "./HkIconButton";
+import HkBrandMark, { type BrandMarkSource } from "./HkBrandMark";
 
 import { Check } from "lucide-vue-next";
 import { defineComponent, type PropType } from "vue";
@@ -27,6 +28,10 @@ export interface SelectionGridItem {
   badge?: string;
   badgeVariant?: string;
   icon?: ReturnType<typeof defineComponent>;
+  /** Official brand mark for provider / platform tiles. The title already
+   *  names the item, so the mark renders decorative (aria-hidden) — a
+   *  screen reader reads the title once, not a duplicate vendor name. */
+  logo?: BrandMarkSource;
   /** Trailing icon buttons (right edge), rendered before the check cell. */
   actions?: SelectionGridAction[];
 }
@@ -110,6 +115,7 @@ export default defineComponent({
                 ? props.selectedIds.includes(item.id)
                 : props.selectedId === item.id;
               const ItemIcon = item.icon;
+              const hasLogo = Boolean(item.logo?.svg || item.logo?.src);
 
               return (
                 <div
@@ -132,12 +138,19 @@ export default defineComponent({
                   </div>
                   <div class="hk-selection-grid-content">
                     <div class="hk-selection-grid-header">
-                      {ItemIcon && (
+                      {hasLogo ? (
+                        <HkBrandMark
+                          {...(item.logo ?? {})}
+                          size="sm"
+                          decorative
+                          class="hk-selection-grid-logo"
+                        />
+                      ) : ItemIcon ? (
                         <ItemIcon
                           size={16}
                           class="hk-selection-grid-icon"
                         />
-                      )}
+                      ) : null}
                       <span class="hk-selection-grid-name">
                         {item.title}
                       </span>

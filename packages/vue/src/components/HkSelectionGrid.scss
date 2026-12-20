@@ -100,7 +100,8 @@
       transform: scale(1);
     }
 
-    .hk-selection-grid-icon {
+    .hk-selection-grid-icon,
+    .hk-selection-grid-logo {
       color: var(--hi-color-primary, #7aa2f7);
     }
 
@@ -184,7 +185,8 @@
   flex-wrap: wrap;
 }
 
-.hk-selection-grid-icon {
+.hk-selection-grid-icon,
+.hk-selection-grid-logo {
   flex-shrink: 0;
   color: var(--hi-color-text-tertiary, #8b949e);
   transition: color 200ms ease;

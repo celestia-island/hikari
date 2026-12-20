@@ -1,0 +1,52 @@
+@use "../styles/polyfill" as *;
+
+/* HkBrandMark — one box for every third-party mark. The box is fixed so a
+ * 14px tile and a 32px header mark line up with text without per-site
+ * tweaking; the SVG itself letterboxes inside the square (no stretching).
+ * The mark rides the surrounding text ink by default (`currentColor` is
+ * what provider-registry mono assets paint with); brand-coloured artwork
+ * keeps its own fills because the SVG attributes override the inherited
+ * color. */
+.hk-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--hi-color-text-secondary, #8b949e);
+  line-height: 0;
+  @include user-select(none);
+}
+
+/* Fill mode: the host owns the box (an em-scaled chip, a lockup word band).
+ * The mark fills it without publishing a pixel size of its own. */
+.hk-brand-mark-fill {
+  width: 100%;
+  height: 100%;
+}
+
+.hk-brand-mark-svg,
+.hk-brand-mark-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hk-brand-mark-img {
+  object-fit: contain;
+}
+
+/* A mark with no usable artwork keeps the box: the initial is the
+ * per-row fallback the provider registry documents, never a blank gap. */
+.hk-brand-mark-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-sm, 4px);
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  color: inherit;
+  font-size: 55%;
+  font-weight: 700;
+  line-height: 1;
+}

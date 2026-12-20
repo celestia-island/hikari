@@ -18,9 +18,9 @@ concurrency:
 jobs:
   verify-versions:
     name: Verify version consistency
-    uses: celestia-island/celestia-devtools/.github/workflows/verify-versions.yml@c45f1881e00cb55d0a2a1fcf57b28734ece119bb
+    uses: celestia-island/celestia-devtools/.github/workflows/verify-versions.yml@fc744693af14f9959ee821d93336defb98bf981c
     with:
-      devtools-ref: c45f1881e00cb55d0a2a1fcf57b28734ece119bb
+      devtools-ref: fc744693af14f9959ee821d93336defb98bf981c
 
 
   type-escapes:
@@ -29,17 +29,17 @@ jobs:
     # 2026-11-21): the ratchet needs a reusable-workflow door, not just the
     # CLI flag — the previous pin predated it, which is why this job had been
     # switched off rather than wired.
-    uses: celestia-island/celestia-devtools/.github/workflows/type-escapes.yml@49da70dbd86edac909fce786a4e080b02a56d0c1
+    uses: celestia-island/celestia-devtools/.github/workflows/type-escapes.yml@fc744693af14f9959ee821d93336defb98bf981c
     with:
-      devtools-ref: 49da70dbd86edac909fce786a4e080b02a56d0c1
+      devtools-ref: fc744693af14f9959ee821d93336defb98bf981c
       # The ratchet: existing debt may not grow, new files may not introduce
       # any. The baseline is the one #1443 committed (paid down to 2134).
       baseline: .type-escapes-baseline.json
   family-versions:
     name: Family dependency identity
-    uses: celestia-island/celestia-devtools/.github/workflows/family-versions.yml@c45f1881e00cb55d0a2a1fcf57b28734ece119bb
+    uses: celestia-island/celestia-devtools/.github/workflows/family-versions.yml@fc744693af14f9959ee821d93336defb98bf981c
     with:
-      devtools-ref: c45f1881e00cb55d0a2a1fcf57b28734ece119bb
+      devtools-ref: fc744693af14f9959ee821d93336defb98bf981c
 
   rustfmt:
     # Fork pull requests pay for their own CI: this job is heavy (it compiles,

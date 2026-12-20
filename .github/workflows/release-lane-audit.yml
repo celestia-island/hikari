@@ -35,9 +35,9 @@ permissions:
 jobs:
   npm-lane:
     name: npm lane (@celestia-island/hikari)
-    uses: celestia-island/celestia-devtools/.github/workflows/release-audit.yml@5c742e93f12e7685bf36b8dfe7dbb19135e54b94
+    uses: celestia-island/celestia-devtools/.github/workflows/release-audit.yml@fc744693af14f9959ee821d93336defb98bf981c
     with:
-      devtools-ref: 5c742e93f12e7685bf36b8dfe7dbb19135e54b94
+      devtools-ref: fc744693af14f9959ee821d93336defb98bf981c
       npm-package: "@celestia-island/hikari"
       # Pre-publish history below the line's real start: the v0.1-v0.4 tags
       # predate the npm line, which went live at 0.30.0.
@@ -45,9 +45,9 @@ jobs:
 
   crates-lane:
     name: crates lane (hikari-components)
-    uses: celestia-island/celestia-devtools/.github/workflows/release-audit.yml@5c742e93f12e7685bf36b8dfe7dbb19135e54b94
+    uses: celestia-island/celestia-devtools/.github/workflows/release-audit.yml@fc744693af14f9959ee821d93336defb98bf981c
     with:
-      devtools-ref: 5c742e93f12e7685bf36b8dfe7dbb19135e54b94
+      devtools-ref: fc744693af14f9959ee821d93336defb98bf981c
       crates: hikari-components
       # Crate tags start at cargo-v0.4.0; below that is pre-history.
       ignore-below: "0.4.0"

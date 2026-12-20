@@ -134,16 +134,29 @@ export function searchRecords(records: HkDataRecord[], query: string): HkDataRec
  *  A number that does not parse stays the raw string (visible, not silently
  *  0); a boolean accepts the usual spellings. */
 export function coerceCellValue(field: HkDataField, raw: string): unknown {
+  const text = raw.trim();
   switch (field.type) {
     case "number": {
-      const n = parseFloat(raw);
+      // An empty editor stays empty (never a silent 0).
+      if (text === "") return raw;
+      const n = Number(text);
       return Number.isFinite(n) ? n : raw;
     }
-    case "boolean":
-      return raw === "true" || raw === "1" || raw.toLowerCase() === "yes";
+    case "boolean": {
+      if (text === "") return raw;
+      const s = text.toLowerCase();
+      return s === "true" || s === "1" || s === "yes";
+    }
     case "select":
     case "status":
-      return raw;
+      return text;
+    case "multi-select":
+      return text === "" ? [] : text.split(",").map((v) => v.trim()).filter((v) => v !== "");
+    case "relation":
+      if (text === "") return field.relation?.multiple ? [] : "";
+      return field.relation?.multiple ? text.split(",").map((v) => v.trim()).filter((v) => v !== "") : text;
+    case "date":
+      return text;
     default:
       return raw;
   }
@@ -153,7 +166,7 @@ export function coerceCellValue(field: HkDataField, raw: string): unknown {
 
 function csvEscape(value: unknown): string {
   const s = String(value ?? "");
-  if (s.includes(",") || s.includes('"') || s.includes("\n")) {
+  if (s.includes(",") || s.includes('"') || s.includes("\n") || s.includes("\r")) {
     return '"' + s.replace(/"/g, '""') + '"';
   }
   return s;
@@ -198,18 +211,23 @@ function parseCsvLine(line: string): string[] {
   return out;
 }
 
-/** Parse CSV into records, mapping header labels back to field keys and
- *  coercing each cell by its field's type. Returns null when the text has no
- *  data row (a lone header is not a table). */
+/**
+ * Parse CSV into records, mapping header labels back to field keys and
+ * coercing each cell by its field's type. Returns null when the text has no
+ * data row (a lone header is not a table).
+ *
+ * Quotes are honoured ACROSS newlines: a quoted field may contain commas,
+ * quotes (doubled) and line breaks, which is what makes the export side's
+ * escapes round-trip. A UTF-8 BOM is stripped and header labels are trimmed.
+ */
 export function csvToRecords(csv: string, fields: HkDataField[]): HkDataRecord[] | null {
-  const lines = csv.replace(/\r/g, "").split("\n").filter((l) => l.trim());
-  if (lines.length < 2) return null;
-  const header = parseCsvLine(lines[0]!);
+  const rows = parseCsv(csv.replace(/^\uFEFF/, ""));
+  if (rows.length < 2) return null;
+  const header = rows[0]!.map((label) => label.trim());
   const byLabel = new Map(fields.map((f) => [f.label ?? f.key, f.key]));
   const keyFor = (label: string) => byLabel.get(label) ?? label;
 
-  return lines.slice(1).map((line, i) => {
-    const cells = parseCsvLine(line);
+  return rows.slice(1).map((cells, i) => {
     const record: Record<string, unknown> = {};
     header.forEach((label, ci) => {
       const key = keyFor(label);
@@ -218,6 +236,52 @@ export function csvToRecords(csv: string, fields: HkDataField[]): HkDataRecord[]
     });
     return { id: `import-${i + 1}`, cells: record };
   });
+}
+
+/** Split CSV text into records; a newline inside a quoted field is data. */
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (inQuotes) {
+      // Inside quotes only a doubled quote is special; `\r` / `\n` are data
+      // and survive the round-trip verbatim.
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      // A line break outside quotes ends the record (`\r\n` counts once).
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell !== "" || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows.filter((r) => r.some((v) => v.trim() !== ""));
 }
 
 // ── grouping & pagination ────────────────────────────────────────────────
@@ -245,6 +309,10 @@ export function paginateRecords(
   page: number,
   pageSize: number,
 ): HkDataRecord[] {
+  // A page is 1-based; a zero/negative/fractional page or size is out of
+  // range rather than "the first page" (an off-by-one a caller would not see).
+  if (!Number.isInteger(page) || page < 1) return [];
+  if (!Number.isInteger(pageSize) || pageSize < 1) return [];
   const start = (page - 1) * pageSize;
   return records.slice(start, start + pageSize);
 }

@@ -285,3 +285,135 @@ describe("record-level visibility", () => {
     expect(filterVisibleRecords(rows, [])).toBe(rows);
   });
 });
+
+describe("the review round's precision pins", () => {
+  it("numeric sort actually uses the number branch (not the numeric string compare)", () => {
+    // `1.5` vs `1.1`: a string compare puts '1.1' before '1.5'? No — both orders agree
+    // for these two; the discriminating pair is '1.10' vs '1.5' where numeric
+    // (1.5 > 1.1) disagrees with a lexicographic compare of the raw strings.
+    const rows = [rec("a", { n: 1.5 }), rec("b", { n: 1.10 })];
+    const asc = sortRecords(rows, "n", "asc", { key: "n", type: "number" });
+    expect(asc.map((r) => r.id)).toEqual(["b", "a"]);
+    const strs = [rec("a", { n: "1.10" }), rec("b", { n: "1.5" })];
+    expect(sortRecords(strs, "n", "asc", { key: "n", type: "number" }).map((r) => r.id)).toEqual(["a", "b"]);
+  });
+
+  it("sorting an unsorted fixture ascending does not mutate the input", () => {
+    const rows = [rec("b", { n: 2 }), rec("a", { n: 1 }), rec("c", { n: 3 })];
+    const asc = sortRecords(rows, "n", "asc", { key: "n", type: "number" });
+    expect(asc.map((r) => r.id)).toEqual(["a", "b", "c"]);
+    expect(rows.map((r) => r.id)).toEqual(["b", "a", "c"]);
+  });
+
+  it("an exact-match filter rejects a superset and a substring of the value", () => {
+    const fields: HkDataField[] = [{ key: "st", type: "status" }];
+    const rows = [rec("r1", { st: "OK" }), rec("r2", { st: "OKX" }), rec("r3", { st: "Alarm" })];
+    expect(filterRecords(rows, { st: "OK" }, fields).map((r) => r.id)).toEqual(["r1"]);
+    expect(filterRecords(rows, { st: "Al" }, fields)).toEqual([]);
+  });
+
+  it("filters exact-match the select and boolean branches too", () => {
+    const fields: HkDataField[] = [
+      { key: "sel", type: "select" },
+      { key: "ok", type: "boolean" },
+    ];
+    const rows = [rec("r1", { sel: "A", ok: true }), rec("r2", { sel: "B", ok: false })];
+    expect(filterRecords(rows, { sel: "A" }, fields).map((r) => r.id)).toEqual(["r1"]);
+    expect(filterRecords(rows, { ok: "true" }, fields).map((r) => r.id)).toEqual(["r1"]);
+    expect(filterRecords(rows, { ok: "false" }, fields).map((r) => r.id)).toEqual(["r2"]);
+  });
+
+  it("boolean coercion is case-insensitive and leaves a blank blank", () => {
+    const f: HkDataField = { key: "b", type: "boolean" };
+    expect(coerceCellValue(f, "TRUE")).toBe(true);
+    expect(coerceCellValue(f, "True")).toBe(true);
+    expect(coerceCellValue(f, " yes ")).toBe(true);
+    expect(coerceCellValue(f, "")).toBe("");
+    expect(coerceCellValue(f, "   ")).toBe("   ");
+  });
+
+  it("number coercion keeps a partially numeric string raw", () => {
+    const f: HkDataField = { key: "n", type: "number" };
+    expect(coerceCellValue(f, "12")).toBe(12);
+    expect(coerceCellValue(f, " 1.5 ")).toBe(1.5);
+    expect(coerceCellValue(f, "12abc")).toBe("12abc");
+    expect(coerceCellValue(f, " ")).toBe(" ");
+  });
+
+  it("multi-select and relation cells coerce to arrays only when the field is multiple", () => {
+    const multi: HkDataField = { key: "m", type: "multi-select" };
+    expect(coerceCellValue(multi, "a, b")).toEqual(["a", "b"]);
+    expect(coerceCellValue(multi, "")).toEqual([]);
+    const relSingle: HkDataField = { key: "r", type: "relation" };
+    expect(coerceCellValue(relSingle, "t1")).toBe("t1");
+    const relMulti: HkDataField = { key: "r", type: "relation", relation: { multiple: true } };
+    expect(coerceCellValue(relMulti, "t1,t2")).toEqual(["t1", "t2"]);
+  });
+
+  it("a CSV cell containing a newline round-trips through the quoted field", () => {
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "n", label: "Count", type: "number" },
+    ];
+    const rows = [rec("r1", { name: "line1\nline2", n: 4 })];
+    const csv = tableToCsv(fields, rows);
+    expect(csv.split("\n").length).toBeGreaterThan(2);
+    const back = csvToRecords(csv, fields)!;
+    expect(back).toHaveLength(1);
+    expect(back[0]!.cells).toEqual({ name: "line1\nline2", n: 4 });
+  });
+
+  it("a CSV cell containing a carriage return is quoted and survives", () => {
+    const fields: HkDataField[] = [{ key: "t", label: "T", type: "text" }];
+    const csv = tableToCsv(fields, [rec("r1", { t: "a\rb" })]);
+    expect(csv.split("\n")[1]).toContain('"');
+    expect(csvToRecords(csv, fields)![0]!.cells.t).toBe("a\rb");
+  });
+
+  it("a BOM and padded header labels still map to their fields", () => {
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "n", label: "Count", type: "number" },
+    ];
+    const back = csvToRecords("\uFEFFName, Count\nx,5", fields)!;
+    expect(back[0]!.cells).toEqual({ name: "x", n: 5 });
+  });
+
+  it("multi-select and relation cells round-trip as arrays, not joined strings", () => {
+    const fields: HkDataField[] = [
+      { key: "m", label: "M", type: "multi-select" },
+      { key: "r", label: "R", type: "relation", relation: { multiple: true } },
+    ];
+    const rows = [rec("r1", { m: ["a", "b"], r: ["t1", "t2"] })];
+    const back = csvToRecords(tableToCsv(fields, rows), fields)!;
+    expect(back[0]!.cells).toEqual({ m: ["a", "b"], r: ["t1", "t2"] });
+  });
+
+  it("a blank boolean cell stays blank through a CSV round-trip", () => {
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "ok", label: "OK", type: "boolean" },
+    ];
+    const back = csvToRecords(tableToCsv(fields, [rec("r1", { name: "x", ok: "" })]), fields)!;
+    expect(back[0]!.cells.ok).toBe("");
+  });
+
+  it("out-of-range page / page size read as empty, never as the first page", () => {
+    const rows = [rec("r1", {}), rec("r2", {}), rec("r3", {})];
+    expect(paginateRecords(rows, 0, 2)).toEqual([]);
+    expect(paginateRecords(rows, -1, 2)).toEqual([]);
+    expect(paginateRecords(rows, 1.5, 2)).toEqual([]);
+    expect(paginateRecords(rows, 1, 0)).toEqual([]);
+    expect(paginateRecords(rows, 1, -2)).toEqual([]);
+  });
+
+  it("a relation target with an empty label displays a dash in text and the picker", () => {
+    const targets = [rec("t1", { name: "" }), rec("t2", { name: "Beta" })];
+    expect(relationDisplayText("t1", targets, "name")).toBe("—");
+    expect(relationPickerOptions(targets, "name")).toEqual([
+      { id: "t1", label: "—" },
+      { id: "t2", label: "Beta" },
+    ]);
+  });
+});
+

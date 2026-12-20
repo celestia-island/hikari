@@ -92,7 +92,7 @@ describe("HkMetricCard", () => {
     await nextTick();
     expect(card.classList.contains("hk-metric-card--open")).toBe(true);
     // A tap inside does not close it (the toggle is the card's own handler;
-    // the outside closer ignores events within the card).
+    // the outside closer ignores events within the card). MUT:outside-closer
     card.dispatchEvent(pointer("pointerdown", "touch"));
     await nextTick();
     expect(card.classList.contains("hk-metric-card--open")).toBe(false);
@@ -116,7 +116,7 @@ describe("HkMetricCard", () => {
     const el = mount(h(HkMetricCard, { label: "CPU", value: "23%", pct: 23, pens: PENS, now: 5000, timeWindowMs: 5000 }));
     const card = el.querySelector(".hk-metric-card") as HTMLElement;
     // Open, then close from INSIDE the card (the path that never hit the
-    // document closer): the listener must still be released.
+    // document closer): the listener must still be released. MUT:outside-closer
     card.dispatchEvent(pointer("pointerdown", "touch"));
     await nextTick();
     card.dispatchEvent(pointer("pointerdown", "touch"));

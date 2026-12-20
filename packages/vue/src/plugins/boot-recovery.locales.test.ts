@@ -28,7 +28,7 @@ import { bootRecoveryScript } from "./boot-recovery.js";
  */
 
 const GOLDEN_DEFAULT_SHA256 =
-  "94db1ce758ed9ede1fcc2046331ce19a764328e8f58e73c011039e71afb2e998";
+  "d8f5055f66d79462cc8595392e8983572b0eae1a77a58e6b400e905d5db42a59";
 const GOLDEN_HEAL_ONLY_SHA256 =
   "bee06d4652e55708d8b130fec11ff8ede54d4eafb944ef0d18f7be5a76b3dca6";
 

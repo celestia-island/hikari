@@ -130,8 +130,10 @@ impl DataCellValue {
     /// paints an icon plus that hidden text), a list comma-joined.
     pub fn display(&self) -> String {
         match self {
-            DataCellValue::Boolean(true) => t("hk.dataTable.yes", "Yes").to_string(),
-            DataCellValue::Boolean(false) => t("hk.dataTable.no", "No").to_string(),
+            // The catalogue hangs its keys under `[components]`; every one
+            // of the crate's existing call sites spells the key that way.
+            DataCellValue::Boolean(true) => t("components.hk.dataTable.yes", "Yes").to_string(),
+            DataCellValue::Boolean(false) => t("components.hk.dataTable.no", "No").to_string(),
             DataCellValue::Number(n) => format_number(*n),
             DataCellValue::Text(s) => s.clone(),
             DataCellValue::List(items) => items.join(", "),
@@ -195,7 +197,9 @@ pub const DATA_TABLE_EMPTY_RELATION: &str = "\u{2014}";
 ///
 /// A RELATION field with no members (or no cell at all) reads as the em
 /// dash, exactly Vue's fallback when the host supplies no hook; every
-/// other missing key renders empty (Vue reads `undefined`). A record that
+/// other missing key renders empty (Vue reads `undefined`). The three
+/// "no members" spellings — no cell, `List([])`, `Empty` — agree; a
+/// relation cell holding `Text("")` is a VALUE and stays empty. A record that
 /// names the same key twice keeps the LAST value, as a JavaScript object
 /// literal would.
 pub fn data_table_cell_text(record: &DataTableRecord, field: &DataTableField) -> String {
@@ -206,7 +210,9 @@ pub fn data_table_cell_text(record: &DataTableRecord, field: &DataTableField) ->
         .find(|(key, _)| key == &field.key)
         .map(|(_, value)| value);
     match found {
-        Some(DataCellValue::List(items)) if items.is_empty() => {
+        // Every "no members" spelling (an empty list, an explicit Empty)
+        // reads the same on a relation; other fields render blank as empty.
+        Some(value) if value.is_blank() => {
             if field.field_type == DataTableFieldType::Relation {
                 DATA_TABLE_EMPTY_RELATION.to_string()
             } else {
@@ -405,6 +411,12 @@ mod tests {
         // an explicitly empty list
         let empty = DataTableRecord::new("r1").cell("rel", DataCellValue::List(vec![]));
         assert_eq!(data_table_cell_text(&empty, &rel), "\u{2014}");
+        // the third spelling: an explicit Empty cell
+        let blank = DataTableRecord::new("r1").cell("rel", DataCellValue::Empty);
+        assert_eq!(data_table_cell_text(&blank, &rel), "\u{2014}");
+        // a relation cell holding an empty TEXT is a value, not a blank
+        let text = DataTableRecord::new("r1").cell("rel", DataCellValue::Text(String::new()));
+        assert_eq!(data_table_cell_text(&text, &rel), "");
         // a non-relation list field with no members reads empty, not a dash
         let tags = DataTableField::new("tags", DataTableFieldType::MultiSelect);
         let no_tags = DataTableRecord::new("r1").cell("tags", DataCellValue::List(vec![]));
@@ -415,7 +427,7 @@ mod tests {
     fn cell_text_follows_the_vue_display_rules() {
         assert_eq!(DataCellValue::Number(10.0).display(), "10");
         assert_eq!(DataCellValue::Number(1.5).display(), "1.5");
-        // the words come from the i18n catalogue (English fallback here)
+        // the words come from the i18n catalogue
         assert_eq!(DataCellValue::Boolean(true).display(), "Yes");
         assert_eq!(DataCellValue::Boolean(false).display(), "No");
         // the relation / multi-select fallback joins with ", "
@@ -424,6 +436,28 @@ mod tests {
             "t1, t2"
         );
         assert_eq!(DataCellValue::Empty.display(), "");
+    }
+
+    #[test]
+    fn the_boolean_words_resolve_from_the_catalogue_not_the_fallback() {
+        // The catalogue hangs its keys under [components]; a lookup that
+        // drops that prefix silently falls back to English in EVERY locale,
+        // which is the shape of a localization that never happened (the
+        // English test above cannot tell the two apart). Install a real
+        // context (the thread-local starts empty) and read the words through
+        // the catalogue in two languages.
+        hikari_i18n::provide_i18n(hikari_i18n::Language::English, hikari_i18n::I18nKeys::new());
+        assert_eq!(DataCellValue::Boolean(true).display(), "Yes");
+        assert_eq!(DataCellValue::Boolean(false).display(), "No");
+        hikari_i18n::provide_i18n(
+            hikari_i18n::Language::ChineseSimplified,
+            hikari_i18n::I18nKeys::new(),
+        );
+        // the translated word, not the English fallback
+        assert_eq!(DataCellValue::Boolean(true).display(), "\u{662F}");
+        assert_eq!(DataCellValue::Boolean(false).display(), "\u{5426}");
+        // the bare (unprefixed) spelling does not resolve: the prefix is load-bearing
+        assert_eq!(hikari_i18n::t("hk.dataTable.yes", "fallback"), "fallback");
     }
 
     #[test]

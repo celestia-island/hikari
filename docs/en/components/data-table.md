@@ -35,7 +35,7 @@ A `formula` field carries the expression text evaluated by the hikari-wasm-formu
 
 ## The Rust mirror
 
-A read-only Rust `DataTable` composes the Rust `Table`: typed records, the same type-glyph headers, in the order given. A formula cell shows the value the host already computed; a relation cell joins its ids. There is no editing, sorting, search or filter on this side — arrange the records before handing them over.
+A read-only Rust `DataTable` composes the Rust `Table`: typed records, the same type-glyph headers, in the order given. A formula cell shows the value the host already computed; a relation cell joins its ids (or an em dash when it has no members); a boolean says the localized word.. There is no editing, sorting, search or filter on this side — arrange the records before handing them over.
 
 ```hikari rust
 let fields = vec![

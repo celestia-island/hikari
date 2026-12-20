@@ -35,7 +35,7 @@ Un champ `formula` porte l'expression évaluée par le moteur hikari-wasm-formul
 
 ## Le miroir Rust
 
-Un `DataTable` Rust en lecture seule compose le `Table` Rust : enregistrements typés, mêmes en-têtes à glyphe de type, dans l'ordre donné. Une cellule de formule montre la valeur que l'hôte a déjà calculée ; une cellule de relation joint ses ids. Pas d'édition, de tri, de recherche ni de filtre de ce côté — arrangez les enregistrements avant de les fournir.
+Un `DataTable` Rust en lecture seule compose le `Table` Rust : enregistrements typés, mêmes en-têtes à glyphe de type, dans l'ordre donné. Une cellule de formule montre la valeur que l'hôte a déjà calculée ; une cellule de relation joint ses ids (ou un tiret cadratin quand elle n'a aucun membre) ; un booléen dit le mot localisé.. Pas d'édition, de tri, de recherche ni de filtre de ce côté — arrangez les enregistrements avant de les fournir.
 
 ```hikari rust
 let fields = vec![

@@ -35,7 +35,7 @@ Un campo `formula` lleva el texto de la expresión evaluada por el motor hikari-
 
 ## El espejo Rust
 
-Un `DataTable` Rust de solo lectura compone el `Table` Rust: registros tipados, los mismos encabezados de glifo de tipo, en el orden dado. Una celda de fórmula muestra el valor que el anfitrión ya calculó; una celda de relación une sus ids. No hay edición, orden, búsqueda ni filtro en este lado — ordena los registros antes de entregarlos.
+Un `DataTable` Rust de solo lectura compone el `Table` Rust: registros tipados, los mismos encabezados de glifo de tipo, en el orden dado. Una celda de fórmula muestra el valor que el anfitrión ya calculó; una celda de relación une sus ids (o una raya cuando no tiene miembros); un booleano dice la palabra localizada.. No hay edición, orden, búsqueda ni filtro en este lado — ordena los registros antes de entregarlos.
 
 ```hikari rust
 let fields = vec![

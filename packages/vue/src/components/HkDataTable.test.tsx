@@ -807,4 +807,31 @@ describe("HkDataTable", () => {
     expect(tbodyText(root)).toHaveLength(17);
     expect(tbodyText(root)[0]).toContain("n0");
   });
+
+  it("keeps the virtual scroll offset when only the records are replaced", async () => {
+    // MUT:datatable-scroll-reset-scope — widening the reset to `pagedRecords`
+    // (any records replacement) makes this reddens: an edit commit or a
+    // background refresh must not throw the user back to the top.
+    const records = ref(
+      Array.from({ length: 10 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } })),
+    );
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields: columnsTwo,
+        records: records.value,
+        virtual: { height: 40, rowHeight: 20, overscan: 0 },
+      }),
+    );
+    const viewport = root.querySelector(".hk-data-table__viewport") as HTMLElement;
+    viewport.scrollTop = 60;
+    viewport.dispatchEvent(new Event("scroll"));
+    await nextTick();
+    expect(tbodyText(root)[0]).toContain("n3");
+    // the host replaces the array (an edit committed, a refresh landed)
+    records.value = records.value.map((r) => ({ ...r }));
+    await nextTick();
+    // the window stays where the user scrolled to
+    expect(viewport.scrollTop).toBe(60);
+    expect(tbodyText(root)[0]).toContain("n3");
+  });
 });

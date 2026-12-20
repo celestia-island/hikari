@@ -279,7 +279,12 @@ export default defineComponent({
 
     // A new page / filter set / grouping starts at the TOP: a kept scroll
     // offset would slice the next page from its tail (measured).
-    watch(pagedRecords, () => {
+    //
+    // Deliberately NOT `pagedRecords`: that changes on every records
+    // replacement too (an edit commit, a background refresh), and a table
+    // that jumped back to the top after each cell edit would be unusable.
+    // Only the NAVIGATION inputs reset the scroll.
+    watch([() => props.page, () => props.pageSize, () => props.groupBy, () => props.search, () => props.filters], () => {
       scrollTop.value = 0;
       const el = viewportRef.value;
       if (el) el.scrollTop = 0;
@@ -311,17 +316,17 @@ export default defineComponent({
 
     const rows = computed<HkTableRow[]>(() => shownRecords.value.map(rowOf));
 
-    /** The footer text per field (empty for a field with no summary). */
     /** A summary value the way a person reads it: integers in full, a
-     *  fraction rounded to 6 decimals (0.1 + 0.2 prints 0.3, not
-     *  0.30000000000000004). A host that wants another form supplies a
-     *  footer-<key> slot. */
+    *  fraction rounded to 6 decimals (0.1 + 0.2 prints 0.3, not
+    *  0.30000000000000004). A host that wants another form supplies a
+    *  footer-<key> slot. */
     function summaryNumberText(value: number): string {
       if (!Number.isFinite(value)) return String(value);
       if (Number.isInteger(value)) return String(value);
       return String(Number(value.toFixed(6)));
     }
 
+    /** The footer text per field (empty for a field with no summary). */
     const summaryText = computed<Record<string, string>>(() => {
       if (!props.summaries) return {};
       const out: Record<string, string> = {};

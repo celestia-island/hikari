@@ -511,5 +511,11 @@
   "hikari::zoomControls.reset": "إعادة الضبط إلى 100%",
   "hikari::codeEditor.format": "تنسيق الكود",
   "hikari::codeEditor.formatInvalid": "تعذّر تحليل JSON",
-  "hikari::codeEditor.minimap": "خريطة مصغرة للمحتوى"
+  "hikari::codeEditor.minimap": "خريطة مصغرة للمحتوى",
+  "hikari::dataTable.sortBy": "فرز حسب {name}",
+  "hikari::dataTable.sortedAsc": "{name}، تصاعدي",
+  "hikari::dataTable.sortedDesc": "{name}، تنازلي",
+  "hikari::dataTable.editCell": "تحرير {name}",
+  "hikari::dataTable.yes": "نعم",
+  "hikari::dataTable.no": "لا"
 }

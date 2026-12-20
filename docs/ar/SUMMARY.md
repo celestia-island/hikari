@@ -146,6 +146,7 @@
 - [جدول](./components/table.md)
 - [جدول قابل للتحرير](./components/editable-table.md)
 - [قائمة بطاقات](./components/card-list.md)
+- [جدول البيانات](./components/data-table.md)
 - [صف قائمة](./components/list-row.md)
 - [إجراءات الصف](./components/row-actions.md)
 - [تحميل المزيد](./components/load-more.md)

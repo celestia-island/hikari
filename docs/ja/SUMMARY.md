@@ -146,6 +146,7 @@
 - [テーブル](./components/table.md)
 - [編集可能テーブル](./components/editable-table.md)
 - [カードリスト](./components/card-list.md)
+- [データテーブル](./components/data-table.md)
 - [リスト行](./components/list-row.md)
 - [行アクション](./components/row-actions.md)
 - [もっと読み込む](./components/load-more.md)

@@ -148,6 +148,7 @@
 - [Table](./components/table.md)
 - [Editable Table](./components/editable-table.md)
 - [Card List](./components/card-list.md)
+- [Data Table](./components/data-table.md)
 - [ListRow](./components/list-row.md)
 - [RowActions](./components/row-actions.md)
 - [LoadMore](./components/load-more.md)

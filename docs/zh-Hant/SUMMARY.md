@@ -146,6 +146,7 @@
 - [表格](./components/table.md)
 - [可編輯表格](./components/editable-table.md)
 - [卡片列表](./components/card-list.md)
+- [資料表](./components/data-table.md)
 - [列表行](./components/list-row.md)
 - [行操作](./components/row-actions.md)
 - [載入更多](./components/load-more.md)

@@ -146,6 +146,7 @@
 - [테이블](./components/table.md)
 - [편집 가능 테이블](./components/editable-table.md)
 - [카드 리스트](./components/card-list.md)
+- [데이터 테이블](./components/data-table.md)
 - [리스트 행](./components/list-row.md)
 - [행 동작](./components/row-actions.md)
 - [더 보기](./components/load-more.md)

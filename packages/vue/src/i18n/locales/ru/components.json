@@ -511,5 +511,11 @@
   "hikari::zoomControls.reset": "Сбросить до 100%",
   "hikari::codeEditor.format": "Форматировать код",
   "hikari::codeEditor.formatInvalid": "Не удалось разобрать JSON",
-  "hikari::codeEditor.minimap": "Мини-карта содержимого"
+  "hikari::codeEditor.minimap": "Мини-карта содержимого",
+  "hikari::dataTable.sortBy": "Сортировать по {name}",
+  "hikari::dataTable.sortedAsc": "{name}, по возрастанию",
+  "hikari::dataTable.sortedDesc": "{name}, по убыванию",
+  "hikari::dataTable.editCell": "Изменить {name}",
+  "hikari::dataTable.yes": "Да",
+  "hikari::dataTable.no": "Нет"
 }

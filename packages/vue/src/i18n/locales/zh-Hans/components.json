@@ -515,5 +515,11 @@
   "hikari::zoomControls.reset": "重置为 100%",
   "hikari::codeEditor.format": "格式化代码",
   "hikari::codeEditor.formatInvalid": "无法解析 JSON",
-  "hikari::codeEditor.minimap": "内容小地图"
+  "hikari::codeEditor.minimap": "内容小地图",
+  "hikari::dataTable.sortBy": "按 {name} 排序",
+  "hikari::dataTable.sortedAsc": "{name}，升序",
+  "hikari::dataTable.sortedDesc": "{name}，降序",
+  "hikari::dataTable.editCell": "编辑 {name}",
+  "hikari::dataTable.yes": "是",
+  "hikari::dataTable.no": "否"
 }

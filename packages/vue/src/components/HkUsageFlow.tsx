@@ -152,8 +152,9 @@ export default defineComponent({
             aria-label={props.ariaLabel ?? undefined}
             // Reserve the same frame height the chart branch asks for:
             // an empty flow card must not collapse to a headline strip
-            // (2026-12-21 user direction). CSS keeps a 120px floor for
-            // a host that mounts without the prop.
+            // (2026-12-21 user direction). This inline min-height always
+            // wins over the sheet's 120px floor — that floor only guards
+            // direct reuse of the modifier class without this component.
             style={{ minHeight: `${props.height}px` }}
           >
             <div class="hk-usage-flow__empty">{props.emptyText}</div>

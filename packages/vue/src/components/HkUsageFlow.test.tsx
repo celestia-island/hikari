@@ -253,5 +253,10 @@ describe("HkUsageFlow sheet contracts", () => {
     const sheet = readFileSync(resolve(here, "HkUsageFlow.scss"), "utf8");
     expect(sheet).toMatch(/&__legend\s*\{[^}]*flex-wrap:\s*wrap;/s);
     expect(sheet).toMatch(/&__legend\s*\{[^}]*max-width:\s*100%;/s);
+    // MUT:usage-legend-centring — drop the empty face's legend centring
+    // rule and this read reds (review S2-1: the centring had no pin).
+    expect(sheet).toMatch(
+      /&--empty\s*\{[\s\S]*?\.hk-usage-flow__legend\s*\{[^}]*justify-content:\s*center;/s,
+    );
   });
 });

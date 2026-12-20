@@ -251,6 +251,7 @@ Las entradas `guides` de arriba están escritas en línea y no mediante una anot
 | `yAxisClearancePx` | `Number` | `0` | — |
 | `xTickCount` | `Number` | `undefined` | — |
 | `xTickFormat` | `Function as PropType<(timeMs: number) => string>` | `undefined` | — |
+| `grid` | `Boolean` | `false` | — |
 | `yDomain` | `Object as PropType<TrendYDomain>` | `undefined` | — |
 | `preserveAspectRatio` | <code>String as PropType&lt;"none" &#124; "xMidYMid meet"&gt;</code> | `"none"` | — |
 
@@ -266,6 +267,7 @@ Las entradas `guides` de arriba están escritas en línea y no mediante una anot
 | `time_window_ms` | `f64` | `TREND_CHART_TIME_WINDOW_MS (300_000.0)` | Rolling window length in ms (Vue default 300_000 — five minutes). |
 | `now` | `Option<f64>` | `None` | The window's "now" in epoch ms. |
 | `width` | `f64` | `TREND_CHART_WIDTH (640.0)` | The viewBox width (the mirror's frame; Vue let ECharts measure the container instead). |
+| `grid` | `bool` | `false` | Faint background grid lines riding the axis tick positions (Vue: `grid`, default false). |
 
 <!-- api:end -->
 

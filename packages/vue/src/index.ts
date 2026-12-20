@@ -1327,6 +1327,7 @@ export { type HkUserGuidePlacement, type HkUserGuideStep } from "./components/Hk
 export { default as HkUserPicker, type HkUserOption } from "./components/HkUserPicker";
 export { default as HkPhaseTransition } from "./components/HkPhaseTransition";
 export { default as HkGaugeRing } from "./components/HkGaugeRing";
+export { default as HkMetricCard, type MetricTone as HkMetricTone } from "./components/HkMetricCard";
 export { default as HkProgressRing } from "./components/HkProgressRing";
 export { default as HkQrCode } from "./components/HkQrCode";
 export { default as HkQuote } from "./components/HkQuote";
@@ -1454,6 +1455,7 @@ export type {
 } from "./scene3d/holographicFleetSpec";
 export { default as HkMinimap3D } from "./components/HkMinimap3D";
 export { default as HkTrendChart } from "./components/HkTrendChart";
+export { default as HMetricCard, type MetricTone as HMetricTone } from "./components/HkMetricCard";
 export { default as HkTreemap } from "./components/HkTreemap";
 export { default as HkTreemapStage } from "./components/HkTreemapStage";
 export { default as HkErrorBoundary } from "./components/HkErrorBoundary";

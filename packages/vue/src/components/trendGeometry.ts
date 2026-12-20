@@ -214,6 +214,15 @@ export interface TrendXTick {
   text: string;
 }
 
+/** One faint background grid line (the `grid` extra): horizontal lines ride
+ *  the y gridline ys, vertical lines the x tick xs. Pure ink — no text. */
+export interface TrendGridLine {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
 /** Everything the render layer needs. */
 export interface TrendGeometry {
   frame: TrendFrame;
@@ -225,6 +234,8 @@ export interface TrendGeometry {
   yTicks: TrendYTick[];
   /** Baseline ticks (empty without `xTickCount` + `xTickFormat`). */
   xTicks: TrendXTick[];
+  /** Background grid lines (empty without the `grid` extra). */
+  gridLines: TrendGridLine[];
 }
 
 /** The wowsp-migration extensions, passed to `trendGeometry` after the
@@ -237,6 +248,9 @@ export interface TrendGeometryExtras {
   yAxisClearancePx?: number;
   xTickCount?: number;
   xTickFormat?: (timeMs: number) => string;
+  /** Faint background grid lines riding the tick positions; the lines
+   *  exist only where the ticks exist (the axis extras define them). */
+  grid?: boolean;
 }
 
 /**
@@ -504,6 +518,7 @@ export function trendGeometry(
   }
 
   const yTicks: TrendYTick[] = [];
+  const gridYs: number[] = [];
   if (extras.yAxisFormat !== undefined) {
     // Gridline numbers: floor / mid / ceiling of the shown domain. A
     // mid/ceiling number whose gridline sits within `yAxisClearancePx` of a
@@ -558,6 +573,23 @@ export function trendGeometry(
     }
   }
 
+  // The grid extra rides the tick positions: horizontal lines at the y
+  // gridline ys (floor/mid/ceiling — a text drop for guide clearance does
+  // not drop the line), vertical lines at the x tick xs.
+  const gridLines: TrendGridLine[] = [];
+  if (extras.grid === true) {
+    if (extras.yAxisFormat !== undefined) {
+      for (const value of [valueMin, valueMin + valueSpan / 2, valueMax]) {
+        gridLines.push({ x1: plotLeft, y1: yOf(value), x2: plotRight, y2: yOf(value) });
+      }
+    }
+    if (extras.xTickFormat !== undefined && extras.xTickCount !== undefined) {
+      for (const tick of xTicks) {
+        gridLines.push({ x1: tick.x, y1: plotTop, x2: tick.x, y2: plotBottom });
+      }
+    }
+  }
+
   return {
     frame: {
       width,
@@ -576,6 +608,7 @@ export function trendGeometry(
     guides,
     yTicks,
     xTicks,
+    gridLines,
   };
 }
 
@@ -589,6 +622,9 @@ export function trendGeometry(
 function trendChartSvg(geometry: TrendGeometry, preserveAspectRatio: string): string {
   const frame = geometry.frame;
   let svg = `<svg class="hk-trend-chart__svg" viewBox="0 0 ${frame.width} ${frame.height}" preserveAspectRatio="${preserveAspectRatio}" style="display:block;width:100%;height:100%">`;
+  for (const line of geometry.gridLines) {
+    svg += `<line class="hk-trend-chart__grid" x1="${line.x1}" y1="${line.y1}" x2="${line.x2}" y2="${line.y2}" stroke="currentColor" stroke-opacity="0.08" stroke-width="1"/>`;
+  }
   for (const guide of geometry.guides) {
     svg += `<line class="hk-trend-chart__guide" x1="${frame.plotLeft}" y1="${guide.y}" x2="${frame.plotRight}" y2="${guide.y}" stroke="${escapeSvgText(guide.color)}"${guide.opacity !== undefined ? ` stroke-opacity="${guide.opacity}"` : ""} stroke-width="1" stroke-dasharray="${escapeSvgText(guide.dash)}"${guide.hint !== undefined ? ` data-hint="${escapeSvgText(guide.hint)}"` : ""}/>`;
   }
@@ -647,6 +683,9 @@ export interface RenderTrendChartOptions {
   xTickCount?: number;
   /** Formats each tick's epoch ms; needs `xTickCount`. */
   xTickFormat?: (timeMs: number) => string;
+  /** Faint background grid lines riding the tick positions; the lines exist
+   *  only where the axis extras define ticks. Default false. */
+  grid?: boolean;
   /** The stepped y extent rule; absent → the raw extent flat-pad. */
   yDomain?: TrendYDomain;
   /** The SVG fit; default "none" (the mirror's stretch-to-box). */
@@ -684,6 +723,7 @@ export function renderTrendChartSvg(
       yAxisClearancePx: options.yAxisClearancePx,
       xTickCount: options.xTickCount,
       xTickFormat: options.xTickFormat,
+      grid: options.grid,
     },
   );
   return trendChartSvg(geometry, options.preserveAspectRatio ?? "none");

@@ -20,12 +20,14 @@ import { beforeAll, describe, expect, it } from "vitest";
  *
  * This guard compiles every `.scss` under `src/` with the same sass a
  * consumer uses (~250 sheets, ~3s warm). The compiles are synchronous,
- * so the sweep is done ONCE per run in `beforeAll` (the default 10s
- * hook budget) and memoized per sheet: measured on a 32-core box, the
+ * so the sweep is done ONCE per run in `beforeAll` (an explicit 60s
+ * hook budget since L14623) and memoized per sheet: measured on a 32-core box, the
  * sweep alone already takes 3.4-4.1s idle-adjacent and 5.7s under a
  * concurrent build, which is past the 5s per-test budget this file used
  * to time out against whenever anything else compiled on the machine.
  * MUT:sheet-compile-load-timeout
+ * comment-gate-ok: the hook budget is a load-dependent timeout, not a
+ * mutation-testable branch; the suite's own pass/fail is the enforcement.
  * The tests below only read memoized results. A failure names the file
  * and sass's own message.
  */
@@ -75,12 +77,25 @@ function compileCached(file: string): string | null {
 describe("every shipped stylesheet compiles", () => {
   const sheets = sheetsIn(srcDir);
 
-  // Compile everything once, governed by the default 10s hook budget
-  // instead of any single test's 5s budget; the tests below read the
-  // memoized results in O(1).
-  beforeAll(() => {
-    for (const sheet of sheets) compileCached(sheet);
-  });
+  // Compile everything once, governed by an EXPLICIT hook budget instead of
+  // any single test's 5s budget; the tests below read the memoized results
+  // in O(1).
+  //
+  // L14623: the default 10s hook budget is NOT enough under a loaded farm —
+  // the sweep was observed timing out at 5s, 15s and 30s on the same tree
+  // (isolated runs green). 60s sits above the worst observed 30s timeout
+  // while keeping the guard meaningful: a broken sheet fails the compile
+  // (sass message), not the clock, so this budget hides no compile
+  // regression.
+  // comment-gate-ok: a timeout budget is not mutation-testable — the failure
+  // is load-dependent; the bite is the suite passing or failing on the sass
+  // compile itself, which the instrument self-test below already pins.
+  beforeAll(
+    () => {
+      for (const sheet of sheets) compileCached(sheet);
+    },
+    60_000,
+  );
 
   it("walks the whole source tree (positive control)", () => {
     // A mis-rooted walk would make the sweep below pass vacuously.

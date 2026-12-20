@@ -46,6 +46,36 @@ const TRIPLE = {
 };
 
 describe("HkTrendChart", () => {
+  it("draws the grid extra riding the tick positions, and nothing without it", () => {
+    // Grid on: 3 horizontal (floor/mid/ceiling) + one vertical per x tick.
+    const gridded = mount({
+      pens: [TRIPLE],
+      now: 5000,
+      timeWindowMs: 5000,
+      grid: true,
+      yAxisFormat: (value: number) => String(value),
+      xTickCount: 3,
+      xTickFormat: (timeMs: number) => String(timeMs),
+    });
+    expect(gridded.querySelectorAll("line.hk-trend-chart__grid")).toHaveLength(6);
+    expect(gridded.querySelectorAll("text.hk-trend-chart__y-tick")).toHaveLength(3);
+    expect(gridded.querySelectorAll("text.hk-trend-chart__x-tick")).toHaveLength(3);
+    // Grid off (the default): zero grid ink, ticks still render — the
+    // mirror-contract default frame stays byte-identical.
+    const bare = mount({
+      pens: [TRIPLE],
+      now: 5000,
+      timeWindowMs: 5000,
+      yAxisFormat: (value: number) => String(value),
+      xTickCount: 3,
+      xTickFormat: (timeMs: number) => String(timeMs),
+    });
+    expect(bare.querySelectorAll("line.hk-trend-chart__grid")).toHaveLength(0);
+    // Grid without ticks draws nothing (the axis extras define positions).
+    const tickless = mount({ pens: [TRIPLE], now: 5000, timeWindowMs: 5000, grid: true });
+    expect(tickless.querySelectorAll("line.hk-trend-chart__grid")).toHaveLength(0);
+  });
+
   it("renders the mirror's DOM contract on its own contents host", () => {
     const el = mount({ pens: [CPU], now: 5000, timeWindowMs: 5000 });
     // The root div: class hook + the old echarts wrapper's inline box.

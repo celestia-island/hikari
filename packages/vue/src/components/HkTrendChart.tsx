@@ -100,6 +100,9 @@ export default defineComponent({
     xTickCount: { type: Number, default: undefined },
     /** Formats each tick's epoch ms; needs `xTickCount`. */
     xTickFormat: { type: Function as PropType<(timeMs: number) => string>, default: undefined },
+    /** Faint background grid lines riding the tick positions (the lines
+     *  exist only where the axis extras define ticks). Default false. */
+    grid: { type: Boolean, default: false },
     /** The stepped y extent rule; absent → the raw extent (flat-pad ±1). */
     yDomain: { type: Object as PropType<TrendYDomain>, default: undefined },
     /** The SVG fit (default "none" — stretch to the box, the mirror's
@@ -122,6 +125,7 @@ export default defineComponent({
         yAxisClearancePx: props.yAxisClearancePx,
         xTickCount: props.xTickCount,
         xTickFormat: props.xTickFormat,
+        grid: props.grid,
         yDomain: props.yDomain,
         preserveAspectRatio: props.preserveAspectRatio,
       }),

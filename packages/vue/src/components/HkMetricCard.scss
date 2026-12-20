@@ -1,0 +1,126 @@
+/* HkMetricCard — ring read-out over a hidden trend chart. The geometry:
+ * the ring column is the left ~36%; the chart covers the whole card but in
+ * rest state it sits right-shifted (the left edge starts at the ring's
+ * column) under a surface-colored fade, so only its right two-thirds read.
+ * Open (hover/tap) slides the chart full-width, dissolves the fade, and
+ * fades/slides the ring out to the left; the same transition runs backwards
+ * on the way back.
+ *
+ * Tone rides the ring ink only (statToneColor), exactly like HkStatCard's
+ * dot/chip rules — the value text never carries the tone. */
+.hk-metric-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-10, 0.625rem) var(--space-12, 0.75rem);
+  border: 1px solid var(--border-faint, rgb(var(--color-border) / 10%));
+  border-radius: var(--radius-lg, 12px);
+  background: rgb(var(--color-surface));
+  min-width: 0;
+}
+
+/* The chart layer: full-bleed under the face. Rest keeps it right of the
+ * ring column and slightly receded; open slides it to the full card. */
+.hk-metric-card__chart {
+  position: absolute;
+  top: var(--space-8, 0.5rem);
+  bottom: var(--space-8, 0.5rem);
+  left: 36%;
+  right: var(--space-10, 0.625rem);
+  opacity: 0.8;
+  transition:
+    left var(--duration-normal, 0.3s) ease,
+    opacity var(--duration-normal, 0.3s) ease;
+}
+
+.hk-metric-card--open .hk-metric-card__chart {
+  left: var(--space-10, 0.625rem);
+  opacity: 1;
+}
+
+/* The surface-colored fade off the chart's reading edge (rest only). A
+ * child of the chart layer so it never tints the ring column. */
+.hk-metric-card__fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    rgb(var(--color-surface)) 0%,
+    rgb(var(--color-surface) / 0) 38%
+  );
+  opacity: 1;
+  transition: opacity var(--duration-normal, 0.3s) ease;
+  pointer-events: none;
+}
+
+.hk-metric-card--open .hk-metric-card__fade {
+  opacity: 0;
+}
+
+/* The face: label top, ring middle, hint bottom — pinned to the left
+ * column so the ring reads as the left third. */
+.hk-metric-card__face {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hk-metric-card__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4, 0.25rem);
+  font-size: var(--text-xs, 0.75rem);
+  color: rgb(var(--color-muted));
+  max-width: 36%;
+}
+
+.hk-metric-card__label-icon {
+  display: inline-flex;
+  color: rgb(var(--color-muted));
+}
+
+.hk-metric-card__label-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hk-metric-card__ring {
+  align-self: flex-start;
+  margin-block: var(--space-6, 0.375rem);
+  /* Fade + slide LEFT on open: the ring exits toward the card's reading
+   * edge while the chart slides in from the right. */
+  opacity: 1;
+  transition:
+    opacity var(--duration-normal, 0.3s) ease,
+    transform var(--duration-normal, 0.3s) ease;
+}
+
+.hk-metric-card--open .hk-metric-card__ring {
+  opacity: 0;
+  transform: translateX(-18px);
+  pointer-events: none;
+}
+
+.hk-metric-card__hint {
+  font-size: var(--text-2xs, 0.625rem);
+  color: rgb(var(--color-muted) / 70%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 36%;
+}
+
+/* Touch targets: the open card's ring is pointer-events:none (above), so
+ * taps land on the card root and toggle through the component handler. */
+
+@media (prefers-reduced-motion: reduce) {
+  .hk-metric-card__chart,
+  .hk-metric-card__fade,
+  .hk-metric-card__ring {
+    transition-duration: 0.01ms;
+  }
+}

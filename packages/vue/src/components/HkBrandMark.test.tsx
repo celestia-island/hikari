@@ -45,6 +45,7 @@ describe("HkBrandMark", () => {
     expect(svg).toBeTruthy();
     expect(svg.getAttribute("viewBox")).toBe("0 0 24 24");
     expect(svg.getAttribute("fill")).toBe("currentColor");
+    expect(svg.getAttribute("aria-hidden")).toBe("true");
     expect(svg.querySelector("path")?.getAttribute("d")).toBe("M2 2h20v20H2z");
   });
 

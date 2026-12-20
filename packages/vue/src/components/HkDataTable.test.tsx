@@ -358,6 +358,8 @@ describe("HkDataTable", () => {
     // jsdom already reports the end position after focus() alone, so the only
     // honest pin for select() is the call itself (on the prototype, since the
     // input does not exist until the editor opens).
+    // MUT:data-table-editor-select — dropping the select() call reddens the
+    // spy below (focus alone already moves the caret to the end in jsdom).
     const select = vi.spyOn(HTMLInputElement.prototype, "select");
     (root.querySelectorAll("tbody tr")[0]!.querySelector(".hk-data-table__cell") as HTMLElement).dispatchEvent(
       new MouseEvent("dblclick", { bubbles: true }),

@@ -103,8 +103,9 @@
 // callback:
 //
 //   map mode   `on_zoom_to(percent)` (wheel / ± / slider), `on_orbit(theta, phi)`
-//              (drag), `on_reset`;
-//   both       `on_collapsed_change`, `on_slider_open_change`, `on_mode_change`;
+//              (drag);
+//   both       `on_reset` (the whole camera intent — see below),
+//              `on_collapsed_change`, `on_slider_open_change`, `on_mode_change`;
 //   gizmo mode `on_steer(dx, dy)` (ball drag, px), `on_roll(delta_deg)` (ring
 //              drag or a roll-arc move, already wrapped),
 //              `on_roll_to(target_deg)` (the roll arc's absolute pick, already
@@ -186,9 +187,11 @@
 //     tairitsu-vdom 0.6.x), so a drag that leaves the card stops until the
 //     pointer returns; `pointerup` on the card and the `buttons == 0` guard
 //     still end it.
-//   * [D] the MAP reset button reports THREE facts of Vue's `resetView`
-//     (`seeded = false`, `zoomPercent = 100`, `sliderOpen = false`) as
-//     `on_reset` + `on_zoom_to(100)` + `on_slider_open_change(false)`.
+//   * [D] the reset button (a control in BOTH modes) reports THREE facts of
+//     Vue's `resetView` (`seeded = false`, `zoomPercent = 100`,
+//     `sliderOpen = false`) as `on_reset` + `on_zoom_to(100)` +
+//     `on_slider_open_change(false)`; the ladder and the pop messages are
+//     harmless in the controller, which owns neither.
 //   * [D] the zoom chrome never arms an orbit: Vue tests
 //     `target.closest(".hk-mm-zoom-bar") || target.closest(".hk-mm-zoom-pop")`.
 //     The bar and the pop mark the gesture in `scene::minimap`'s registry from
@@ -2009,10 +2012,11 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         let on_slider_open_change = props.on_slider_open_change.clone();
         move |event: MouseEvent| {
             // Vue's `resetView` (user ruling 2026-12-20 — the reset is in
-            // BOTH modes): reseed the map eye, land on 100%, dismiss the
-            // pop, then hand the camera reset to the host. Vue also levels
-            // the horizon and restores the mounted lens in place; the
-            // mirror is controlled, so `on_reset` is that whole intent.
+            // BOTH modes): land the ladder on 100%, dismiss the pop, then
+            // hand the camera reset to the host (the call order below). Vue
+            // also levels the horizon and restores the mounted lens in
+            // place; the mirror is controlled, so `on_reset` is that whole
+            // intent.
             if let Some(handler) = on_zoom_to.as_ref() {
                 handler.call(MINIMAP_3D_DEFAULT_ZOOM_PERCENT);
             }

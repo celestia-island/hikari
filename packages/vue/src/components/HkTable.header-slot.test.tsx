@@ -172,14 +172,17 @@ describe("HkTable header slot", () => {
     expect(root.querySelector("tbody tr td")!.textContent?.trim()).toBe("a");
   });
 
-  it("slot controls are inert: a role=button menu and its nested icon never sort", async () => {
+  it("a slot's popup-owner menu and its nested icon never sort", async () => {
     const root = mount(() =>
       h(
         HkTable,
         { columns: COLUMNS, rows: ROWS, rowKey: "name", sortable: true },
         {
           "header-name": () =>
-            h("button", { class: "hdr-menu", "aria-haspopup": "menu" }, [
+            // Deliberately NOT a <button>: the only token matching this
+            // control is [aria-haspopup], so removing that token from
+            // INTERACTIVE_SELECTOR reddens this case.
+            h("div", { class: "hdr-menu", "aria-haspopup": "menu" }, [
               h("span", { class: "hdr-ico" }, "⋮"),
             ]),
         },

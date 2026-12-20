@@ -1,9 +1,9 @@
 // End-to-end pins for the formula composable against the REAL wasm engine.
 //
-// The other two suites stub the wrapper: `hostSurface` pins the load seam and
-// `coldPath` the lifecycle. Neither would notice a wrong `eval` export name,
-// a `Cell` shape drift or a broken preview2-shim import — those only fail
-// against the actual artifact. `useFormula.ts` reaches it through the
+// The other suites stub the wrapper: `hostSurface` pins the load seam and
+// `coldPath` the lifecycle, and neither EXECUTES the real wrapper. A wrong
+// artifact-side export record or a broken preview2-shim import only fails
+// against the actual wasm. `useFormula.ts` reaches it through the
 // `loaders.importModule` relative specifier, which vitest CAN resolve
 // (the bindings must exist: `pnpm test` builds them in its `pretest`).
 //

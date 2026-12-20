@@ -58,11 +58,12 @@ describe("HkDataTable scss contract", () => {
   });
 
   it("each pinned rule sets its property in exactly ONE block, however it is written", () => {
-    // Walk EVERY block in the sheet — whatever its indentation, and whether it
-    // sits at top level, inside @media, or in a comma-separated selector list —
-    // and count the blocks that both target the rule AND declare the property.
-    // A single later copy in any of those shapes makes two, and reddens: the
-    // earlier `^selector {` form only caught a top-level one.
+    // MUT:datatable-shadowed-rule — walk EVERY block in the sheet (whatever its
+    // indentation, and whether it sits at top level, inside @media, or in a
+    // comma-separated selector list) and count the blocks that both target the
+    // rule AND declare the property. One later copy in ANY of those shapes
+    // makes two and reddens; the older `^selector {` form only saw a top-level
+    // copy, so an `@media` or comma-list shadow slipped past it.
     const blocks = [...scss.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
     for (const [selector, property] of [
       [".hk-data-table__sr-only", "clip"],

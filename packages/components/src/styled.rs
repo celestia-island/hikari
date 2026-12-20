@@ -155,14 +155,16 @@ impl StyleRegistry {
     pub fn register_data_components(&mut self) {
         use crate::data::{
             BarChartComponent, CalendarHeatmapComponent, CardListComponent, CollapseComponent,
-            DonutChartComponent, DragComponent, FilterBarComponent, FilterChipComponent,
-            FilterOperatorIconComponent, FilterPanelComponent, FilterTriggerComponent,
-            GaugeRingComponent, PaginationComponent, SelectionGridComponent,
-            SelectionWaterfallComponent, StatCardComponent, TableComponent, TagDotRowComponent,
-            TreeComponent, TreeNodeComponent, TreemapComponent, TreemapStageComponent,
-            TrendChartComponent, UserPickerComponent, VirtualScrollComponent, WaterfallComponent,
+            DataTableComponent, DonutChartComponent, DragComponent, FilterBarComponent,
+            FilterChipComponent, FilterOperatorIconComponent, FilterPanelComponent,
+            FilterTriggerComponent, GaugeRingComponent, PaginationComponent,
+            SelectionGridComponent, SelectionWaterfallComponent, StatCardComponent, TableComponent,
+            TagDotRowComponent, TreeComponent, TreeNodeComponent, TreemapComponent,
+            TreemapStageComponent, TrendChartComponent, UserPickerComponent,
+            VirtualScrollComponent, WaterfallComponent,
         };
         TableComponent::register(self);
+        DataTableComponent::register(self);
         TagDotRowComponent::register(self);
         UserPickerComponent::register(self);
         TreeComponent::register(self);

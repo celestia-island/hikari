@@ -6,15 +6,18 @@ component:
   group: tables-lists
   order: 35
   vue: HkDataTable
+  rust: DataTable
 ---
 
 # Таблица данных
 
 `HkDataTable` — это сетка с типизированными полями (формат Feishu/Airtable), **собранная на** [HkTable](./table.md), а не форк. Столбцы берутся из модели полей (`HkDataField`: текст, число, выбор, мультивыбор, дата, булево, статус, формула, связь), строки — записи со стабильным id, а ячейки адресуются ключом поля. Сетка (ритм заголовка, полосы секций, регистрация прокрутки, доступность) остаётся в HkTable; этот компонент добавляет заголовок поля (слот `header-<key>`), типизированный рендер ячеек (слот `cell-<key>`), сортировку, редактирование и стыки формул/связей.
 
-Он **только Vue** — Rust-двойника нет, поэтому на этой странице нет блоков `hikari rust`. Слой данных — набор чистых функций в `HkDataTable.ops.ts`. Компонент подключает помощники сортировки, фильтра, поиска, приведения типов и проекции формул; помощники CSV, группировки, пагинации, сводок и виртуализации предназначены хосту, которому они нужны, и недостижимы через собственный UI компонента.
+Rust-сторона — это **зеркало только для чтения**, собранное на Rust `Table`: оно отображает типизированные записи с теми же заголовками со значком типа, в том порядке, в котором их передал хост. Оно никогда не вычисляет формулы (ячейка формулы показывает значение, которое хост уже вычислил) и не несёт редактирования, сортировки, поиска и фильтров — они живут в Vue-компоненте. Слой данных — набор чистых функций в `HkDataTable.ops.ts`. Vue-компонент подключает помощники сортировки, фильтра, поиска, приведения типов и проекции формул; помощники CSV, группировки, пагинации, сводок и виртуализации предназначены хосту, которому они нужны, и недостижимы через собственный UI компонента.
 
 ## Типизированные поля
+
+Три раздела ниже описывают **Vue**-компонент. Rust-зеркало отображает те же ячейки, но не несёт поведения редактирования, сортировки, поиска и фильтров — его граница описана в разделе «Rust-зеркало» ниже.
 
 - `text` / `date` / `select` / `status` / `multi-select` выводятся текстом; редактор — текстовое поле (мультивыбор делится по запятым, select/status обрезаются).
 - `number` выводит число и редактируется числовым полем; нечитаемый ввод остаётся исходной строкой, а не молча становится 0.
@@ -29,6 +32,41 @@ component:
 ## Формулы
 
 Поле `formula` несёт текст выражения, вычисляемый движком hikari-wasm-formula через `useFormula`. Записи обрабатываются пакетом через `evalFormulaBatch` и проецируются в домен значений движка через `toFormulaCells` (массивы склеиваются запятой, объекты читаются как пусто). Ошибка движка красит ячейку предупреждающим цветом и кладёт `code` / `detail` в title.
+
+## Rust-зеркало
+
+`DataTable` на Rust только для чтения собирается на Rust `Table`: типизированные записи, те же заголовки со значком типа, в заданном порядке. Ячейка формулы показывает значение, которое хост уже вычислил; ячейка связи соединяет свои id (или длинное тире, когда у неё нет членов); булево значение выводит локализованное слово. На этой стороне нет редактирования, сортировки, поиска и фильтров — упорядочьте записи до передачи.
+
+```hikari rust
+let fields = vec![
+    DataTableField::new("name", DataTableFieldType::Text).label("Name"),
+    DataTableField::new("size", DataTableFieldType::Number).label("Size"),
+    DataTableField::new("rel", DataTableFieldType::Relation).label("Rel"),
+];
+let records = vec![
+    DataTableRecord::new("r1")
+        .cell("name", DataCellValue::Text("Ada".into()))
+        .cell("size", DataCellValue::Number(36.0)),
+    DataTableRecord::new("r2")
+        .cell("name", DataCellValue::Text("Grace".into()))
+        .cell("rel", DataCellValue::List(vec!["t1".into(), "t2".into()])),
+];
+rsx! {
+    DataTable {
+        fields: fields,
+        records: records,
+        caption: None,
+        size: TableSize::Medium,
+        bordered: false,
+        striped: false,
+        hover: false,
+        sticky_header: false,
+        empty_text: String::new(),
+        copy_cells: false,
+        class: String::new(),
+    }
+}
+```
 
 ## Связи
 
@@ -77,5 +115,23 @@ component:
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+
+### Rust
+
+**Свойства** — `DataTable`
+
+| Свойство | Тип | По умолчанию | Описание |
+| --- | --- | --- | --- |
+| `fields` | `Vec<DataTableField>` | `[]` | The typed field model; order is column order (Vue: required `fields`). |
+| `records` | `Vec<DataTableRecord>` | `[]` | The records, rendered in the order given (Vue: `records`; a Vue host searches / filters / sorts BEFORE handing them over, and so must a Rust one — this mirror has no sort of its own). |
+| `caption` | `Option<String>` | `None` | Accessible caption (Vue: `caption`). |
+| `size` | `TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
+| `bordered` | `bool` | `false` | Draw cell borders (Vue: `bordered`). |
+| `striped` | `bool` | `false` | Alternate row backgrounds (Vue: `striped`). |
+| `hover` | `bool` | `false` | Highlight the row under the pointer (Vue: `hover`). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`). |
+| `copy_cells` | `bool` | `false` | Vue's copy layer switch (Vue: `copyCells`, default `false` here and in Vue). |
+| `empty_text` | `String` | `""` | Empty-state text; `""` falls back to the table's own "No data" (Vue: `emptyText`). |
+| `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->

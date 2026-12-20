@@ -101,7 +101,7 @@ pub use crate::basic::{
 };
 // Data component Props
 pub use crate::data::{
-    BarChartProps, CalendarHeatmapProps, CardListProps, CollapseProps, ColumnProps,
+    BarChartProps, CalendarHeatmapProps, CardListProps, CollapseProps, ColumnProps, DataTableProps,
     DonutChartProps, DragDropTreeProps, FilterBarProps, FilterChipProps, FilterOperatorIconProps,
     FilterPanelProps, FilterTriggerProps, GaugeRingProps, ListRowProps, PaginationProps,
     RenderDragNodeProps, SelectionGridProps, SelectionWaterfallProps, StatCardProps, TableProps,

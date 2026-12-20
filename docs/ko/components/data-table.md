@@ -6,15 +6,18 @@ component:
   group: tables-lists
   order: 35
   vue: HkDataTable
+  rust: DataTable
 ---
 
 # 데이터 테이블
 
 `HkDataTable`는 타입 있는 필드 그리드 — Feishu/Airtable 형태 — 를 [HkTable](./table.md) 위에 **조합한** 것입니다. 열은 필드 모델(`HkDataField`: 텍스트, 숫자, 단일 선택, 다중 선택, 날짜, 불리언, 상태, 수식, 관계)에서 나오고, 행은 안정적인 id를 가진 레코드이며, 셀은 필드 키로 주소화합니다. 그리드(헤더 리듬, 섹션 밴드, 스크롤 등록, 접근성)는 HkTable에 남기고, 이 컴포넌트가 필드 헤더(`header-<key>` 슬롯), 타입 있는 셀 렌더링(`cell-<key>` 슬롯), 정렬, 편집, 수식/관계 접점을 더합니다.
 
-**Vue 전용**입니다 — Rust 쌍둥이가 없어 이 페이지에는 `hikari rust` 펜스가 없습니다. 데이터 계층은 `HkDataTable.ops.ts`의 순수 함수들입니다. 컴포넌트는 정렬·필터·검색·변환·수식 투영 helper만 연결합니다. CSV·그룹·페이지네이션·요약·가상화 helper는 그것이 필요한 호스트를 위한 것으로 컴포넌트 자체 UI에서는 닿지 않습니다.
+Rust 쪽은 Rust `Table` 위에 조합된 **읽기 전용 미러**입니다. 타입 있는 레코드를 같은 타입 글리프 헤더로, 호스트가 넘긴 순서대로 렌더링합니다. 수식은 결코 평가하지 않으며(수식 셀은 호스트가 계산한 값을 표시), 편집·정렬·검색·필터도 없습니다 — 그것들은 Vue 컴포넌트에 있습니다. 데이터 계층은 `HkDataTable.ops.ts`의 순수 함수들입니다. Vue 컴포넌트는 정렬·필터·검색·변환·수식 투영 helper만 연결합니다. CSV·그룹·페이지네이션·요약·가상화 helper는 그것이 필요한 호스트를 위한 것으로 컴포넌트 자체 UI에서는 닿지 않습니다.
 
 ## 타입 있는 필드
+
+아래 세 절은 **Vue** 컴포넌트를 설명합니다. Rust 미러는 같은 셀을 렌더링하지만 편집·정렬·검색·필터 동작은 없습니다 — 그 경계는 아래 «Rust 미러»를 참고하세요.
 
 - `text` / `date` / `select` / `status` / `multi-select`는 텍스트로 렌더링하며 편집기는 텍스트 입력입니다(다중 선택은 쉼표로 분할, select/status는 trim).
 - `number`는 숫자를 렌더링하고 숫자 입력으로 편집합니다. 해석할 수 없는 입력은 조용히 0이 되지 않고 원문을 유지합니다.
@@ -29,6 +32,41 @@ component:
 ## 수식
 
 `formula` 필드는 hikari-wasm-formula 엔진이 `useFormula`를 통해 평가하는 수식 텍스트를 담습니다. 레코드는 `evalFormulaBatch`로 일괄 계산하고 `toFormulaCells`로 엔진의 값 영역에 투영합니다(배열은 쉼표로 연결, 객체는 공백). 엔진 오류는 셀을 경고색으로 칠하고 `code` / `detail`을 title에 넣습니다.
+
+## Rust 미러
+
+읽기 전용 Rust `DataTable`은 Rust `Table` 위에 조합됩니다. 타입 있는 레코드, 같은 타입 글리프 헤더, 주어진 순서대로입니다. 수식 셀은 호스트가 계산한 값을 표시하고 관계 셀은 id를 이어 붙입니다(멤버가 없으면 대시); 불리언은 현지화된 단어를 출력합니다. 이 쪽에는 편집·정렬·검색·필터가 없습니다 — 레코드를 넘기기 전에 정렬해 두세요.
+
+```hikari rust
+let fields = vec![
+    DataTableField::new("name", DataTableFieldType::Text).label("Name"),
+    DataTableField::new("size", DataTableFieldType::Number).label("Size"),
+    DataTableField::new("rel", DataTableFieldType::Relation).label("Rel"),
+];
+let records = vec![
+    DataTableRecord::new("r1")
+        .cell("name", DataCellValue::Text("Ada".into()))
+        .cell("size", DataCellValue::Number(36.0)),
+    DataTableRecord::new("r2")
+        .cell("name", DataCellValue::Text("Grace".into()))
+        .cell("rel", DataCellValue::List(vec!["t1".into(), "t2".into()])),
+];
+rsx! {
+    DataTable {
+        fields: fields,
+        records: records,
+        caption: None,
+        size: TableSize::Medium,
+        bordered: false,
+        striped: false,
+        hover: false,
+        sticky_header: false,
+        empty_text: String::new(),
+        copy_cells: false,
+        class: String::new(),
+    }
+}
+```
 
 ## 관계
 
@@ -77,5 +115,23 @@ component:
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+
+### Rust
+
+**속성** — `DataTable`
+
+| 속성 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `fields` | `Vec<DataTableField>` | `[]` | The typed field model; order is column order (Vue: required `fields`). |
+| `records` | `Vec<DataTableRecord>` | `[]` | The records, rendered in the order given (Vue: `records`; a Vue host searches / filters / sorts BEFORE handing them over, and so must a Rust one — this mirror has no sort of its own). |
+| `caption` | `Option<String>` | `None` | Accessible caption (Vue: `caption`). |
+| `size` | `TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
+| `bordered` | `bool` | `false` | Draw cell borders (Vue: `bordered`). |
+| `striped` | `bool` | `false` | Alternate row backgrounds (Vue: `striped`). |
+| `hover` | `bool` | `false` | Highlight the row under the pointer (Vue: `hover`). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`). |
+| `copy_cells` | `bool` | `false` | Vue's copy layer switch (Vue: `copyCells`, default `false` here and in Vue). |
+| `empty_text` | `String` | `""` | Empty-state text; `""` falls back to the table's own "No data" (Vue: `emptyText`). |
+| `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->

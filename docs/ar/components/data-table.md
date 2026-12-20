@@ -6,15 +6,18 @@ component:
   group: tables-lists
   order: 35
   vue: HkDataTable
+  rust: DataTable
 ---
 
 # جدول البيانات
 
 `HkDataTable` هو شبكة الحقول ذات الأنواع — شكل Feishu/Airtable — **مركَّبة على** [HkTable](./table.md) لا منسوخة منه. تأتي الأعمدة من نموذج الحقول (`HkDataField`: نص، رقم، اختيار، اختيار متعدد، تاريخ، منطقي، حالة، صيغة، علاقة)، والصفوف سجلات ذات معرّف ثابت، وتُعنوَن الخلايا بمفتاح الحقل. تبقى الشبكة (إيقاع الرأس، أشرطة الأقسام، تسجيل التمرير، إمكانية الوصول) في HkTable؛ ويضيف هذا المكوّن رأس الحقل (slot باسم `header-<key>`)، وعرض الخلية بالنوع (`cell-<key>`)، والفرز، والتحرير، ووصلات الصيغة/العلاقة.
 
-إنه **لـ Vue فقط** — لا نظير له في Rust، لذا لا تحمل هذه الصفحة أسوار `hikari rust`. طبقة البيانات مجموعة دوال صرفة في `HkDataTable.ops.ts`. يوصّل المكوّن مساعدات الفرز والترشيح والبحث والتحويل وإسقاط الصيغة فقط؛ أما مساعدات CSV والتجميع وترقيم الصفحات والملخصات والإظهار الجزئي فهي لمضيف يحتاجها ولا تُبلَغ من واجهة المكوّن نفسها.
+جانب Rust هو **مرآة للقراءة فقط** مركَّبة على Rust `Table`: تعرض السجلات ذات الأنواع بنفس رؤوس الرموز النوعية، بالترتيب الذي يسلّمه المضيف. لا تقيّم الصيغ أبدًا (خلية الصيغة تعرض القيمة التي حسبها المضيف مسبقًا) ولا تحمل تحريرًا ولا فرزًا ولا بحثًا ولا ترشيحًا — فهذه في مكوّن Vue. طبقة البيانات مجموعة دوال صرفة في `HkDataTable.ops.ts`. يوصّل مكوّن Vue مساعدات الفرز والترشيح والبحث والتحويل وإسقاط الصيغة فقط؛ أما مساعدات CSV والتجميع وترقيم الصفحات والملخصات والإظهار الجزئي فهي لمضيف يحتاجها ولا تُبلَغ من واجهة المكوّن نفسها.
 
 ## الحقول ذات الأنواع
+
+الأقسام الثلاثة أدناه تصف مكوّن **Vue**. مرآة Rust تعرض نفس الخلايا لكنها لا تحمل أي سلوك تحرير أو فرز أو بحث أو ترشيح — لحدودها راجع «مرآة Rust» أدناه.
 
 - تُعرض `text` / `date` / `select` / `status` / `multi-select` كنص؛ والمحرر حقل نص (الاختيار المتعدد يُقسَّم على الفواصل، وselect/status يُقلَّمان).
 - يعرض `number` الرقم ويُحرَّر بحقل رقمي؛ الإدخال غير القابل للتحليل يبقى النص الخام بدل أن يصير صفرًا بصمت.
@@ -29,6 +32,41 @@ component:
 ## الصيغ
 
 يحمل حقل `formula` نص التعبير الذي يقيّمه محرك hikari-wasm-formula عبر `useFormula`. تُعالج السجلات دفعةً عبر `evalFormulaBatch` وتُسقَط على مجال قيم المحرك بواسطة `toFormulaCells` (المصفوفات تُدمج بفواصل، والكائنات تُقرأ فراغًا). خطأ المحرك يلوّن الخلية بلون تحذيري ويضع `code` / `detail` في title.
+
+## مرآة Rust
+
+`DataTable` على Rust للقراءة فقط تُركَّب على Rust `Table`: سجلات ذات أنواع، نفس رؤوس الرموز النوعية، بالترتيب المعطى. خلية الصيغة تعرض القيمة التي حسبها المضيف مسبقًا؛ وخلية العلاقة تصل معرّفاتها (أو شرطة طويلة عندما لا يكون لها أعضاء)؛ والقيمة المنطقية تخرج الكلمة المترجمة. لا تحرير ولا فرز ولا بحث ولا ترشيح في هذا الجانب — رتّب السجلات قبل تسليمها.
+
+```hikari rust
+let fields = vec![
+    DataTableField::new("name", DataTableFieldType::Text).label("Name"),
+    DataTableField::new("size", DataTableFieldType::Number).label("Size"),
+    DataTableField::new("rel", DataTableFieldType::Relation).label("Rel"),
+];
+let records = vec![
+    DataTableRecord::new("r1")
+        .cell("name", DataCellValue::Text("Ada".into()))
+        .cell("size", DataCellValue::Number(36.0)),
+    DataTableRecord::new("r2")
+        .cell("name", DataCellValue::Text("Grace".into()))
+        .cell("rel", DataCellValue::List(vec!["t1".into(), "t2".into()])),
+];
+rsx! {
+    DataTable {
+        fields: fields,
+        records: records,
+        caption: None,
+        size: TableSize::Medium,
+        bordered: false,
+        striped: false,
+        hover: false,
+        sticky_header: false,
+        empty_text: String::new(),
+        copy_cells: false,
+        class: String::new(),
+    }
+}
+```
 
 ## العلاقات
 
@@ -77,5 +115,23 @@ component:
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+
+### Rust
+
+**الخصائص** — `DataTable`
+
+| الخاصية | النوع | الافتراضي | الوصف |
+| --- | --- | --- | --- |
+| `fields` | `Vec<DataTableField>` | `[]` | The typed field model; order is column order (Vue: required `fields`). |
+| `records` | `Vec<DataTableRecord>` | `[]` | The records, rendered in the order given (Vue: `records`; a Vue host searches / filters / sorts BEFORE handing them over, and so must a Rust one — this mirror has no sort of its own). |
+| `caption` | `Option<String>` | `None` | Accessible caption (Vue: `caption`). |
+| `size` | `TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
+| `bordered` | `bool` | `false` | Draw cell borders (Vue: `bordered`). |
+| `striped` | `bool` | `false` | Alternate row backgrounds (Vue: `striped`). |
+| `hover` | `bool` | `false` | Highlight the row under the pointer (Vue: `hover`). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`). |
+| `copy_cells` | `bool` | `false` | Vue's copy layer switch (Vue: `copyCells`, default `false` here and in Vue). |
+| `empty_text` | `String` | `""` | Empty-state text; `""` falls back to the table's own "No data" (Vue: `emptyText`). |
+| `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->

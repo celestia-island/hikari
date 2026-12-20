@@ -6,15 +6,18 @@ component:
   group: tables-lists
   order: 35
   vue: HkDataTable
+  rust: DataTable
 ---
 
 # Table de données
 
 `HkDataTable` est la grille à champs typés — la forme Feishu/Airtable — **composée sur** [HkTable](./table.md) plutôt que dérivée. Les colonnes viennent d'un modèle de champs (`HkDataField` : texte, nombre, sélection, sélection multiple, date, booléen, statut, formule, relation), les lignes sont des enregistrements dotés d'un id stable, et les cellules sont adressées par clé de champ. La grille (rythme d'en-tête, bandes de section, enregistrement du défilement, accessibilité) reste dans HkTable ; ce composant ajoute l'en-tête de champ (slot `header-<key>`), le rendu typé des cellules (slot `cell-<key>`), le tri, l'édition et les coutures formule/relation.
 
-Il est **Vue uniquement** — sans jumeau Rust, cette page ne porte donc pas de fences `hikari rust`. La couche de données est un ensemble de fonctions pures dans `HkDataTable.ops.ts`. Le composant branche les helpers de tri, filtre, recherche, coercition et projection de formule ; les helpers CSV, regroupement, pagination, résumé et virtualisation sont là pour un hôte qui en a besoin et ne sont pas atteignables par l'UI du composant lui-même.
+Le côté Rust est un **miroir en lecture seule** composé sur le `Table` Rust : il rend les enregistrements typés avec les mêmes en-têtes à glyphe de type, dans l'ordre où l'hôte les fournit. Il n'évalue jamais de formules (une cellule de formule montre la valeur que l'hôte a déjà calculée) et ne porte ni édition, ni tri, ni recherche, ni filtres — ceux-ci vivent dans le composant Vue. La couche de données est un ensemble de fonctions pures dans `HkDataTable.ops.ts`. Le composant Vue branche les helpers de tri, filtre, recherche, coercition et projection de formule ; les helpers CSV, regroupement, pagination, résumé et virtualisation sont là pour un hôte qui en a besoin et ne sont pas atteignables par l'UI du composant lui-même.
 
 ## Champs typés
+
+Les trois sections ci-dessous décrivent le composant **Vue**. Le miroir Rust rend les mêmes cellules mais ne porte aucun comportement d'édition, de tri, de recherche ou de filtre — voir [Le miroir Rust](#le-miroir-rust) pour sa limite.
 
 - `text` / `date` / `select` / `status` / `multi-select` s'affichent en texte ; l'éditeur est un champ texte (la sélection multiple se sépare sur les virgules, select/status sont trimmés).
 - `number` affiche le nombre et s'édite via une entrée numérique ; une saisie illisible reste la chaîne brute au lieu de devenir silencieusement 0.
@@ -29,6 +32,41 @@ Chaque cellule d'en-tête porte un contrôle de tri qui boucle croissant → dé
 ## Formules
 
 Un champ `formula` porte l'expression évaluée par le moteur hikari-wasm-formula via `useFormula`. Les enregistrements sont traités par lots via `evalFormulaBatch`, projetés sur le domaine de valeurs du moteur par `toFormulaCells` (les tableaux joignent par virgule, les objets lisent comme vide). Une erreur du moteur colore la cellule en avertissement et met `code` / `detail` dans son titre.
+
+## Le miroir Rust
+
+Un `DataTable` Rust en lecture seule compose le `Table` Rust : enregistrements typés, mêmes en-têtes à glyphe de type, dans l'ordre donné. Une cellule de formule montre la valeur que l'hôte a déjà calculée ; une cellule de relation joint ses ids (ou un tiret cadratin quand elle n'a aucun membre) ; un booléen dit le mot localisé. Pas d'édition, de tri, de recherche ni de filtre de ce côté — arrangez les enregistrements avant de les fournir.
+
+```hikari rust
+let fields = vec![
+    DataTableField::new("name", DataTableFieldType::Text).label("Name"),
+    DataTableField::new("size", DataTableFieldType::Number).label("Size"),
+    DataTableField::new("rel", DataTableFieldType::Relation).label("Rel"),
+];
+let records = vec![
+    DataTableRecord::new("r1")
+        .cell("name", DataCellValue::Text("Ada".into()))
+        .cell("size", DataCellValue::Number(36.0)),
+    DataTableRecord::new("r2")
+        .cell("name", DataCellValue::Text("Grace".into()))
+        .cell("rel", DataCellValue::List(vec!["t1".into(), "t2".into()])),
+];
+rsx! {
+    DataTable {
+        fields: fields,
+        records: records,
+        caption: None,
+        size: TableSize::Medium,
+        bordered: false,
+        striped: false,
+        hover: false,
+        sticky_header: false,
+        empty_text: String::new(),
+        copy_cells: false,
+        class: String::new(),
+    }
+}
+```
 
 ## Relations
 
@@ -77,5 +115,23 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+
+### Rust
+
+**Propriétés** — `DataTable`
+
+| Propriété | Type | Défaut | Description |
+| --- | --- | --- | --- |
+| `fields` | `Vec<DataTableField>` | `[]` | The typed field model; order is column order (Vue: required `fields`). |
+| `records` | `Vec<DataTableRecord>` | `[]` | The records, rendered in the order given (Vue: `records`; a Vue host searches / filters / sorts BEFORE handing them over, and so must a Rust one — this mirror has no sort of its own). |
+| `caption` | `Option<String>` | `None` | Accessible caption (Vue: `caption`). |
+| `size` | `TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
+| `bordered` | `bool` | `false` | Draw cell borders (Vue: `bordered`). |
+| `striped` | `bool` | `false` | Alternate row backgrounds (Vue: `striped`). |
+| `hover` | `bool` | `false` | Highlight the row under the pointer (Vue: `hover`). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`). |
+| `copy_cells` | `bool` | `false` | Vue's copy layer switch (Vue: `copyCells`, default `false` here and in Vue). |
+| `empty_text` | `String` | `""` | Empty-state text; `""` falls back to the table's own "No data" (Vue: `emptyText`). |
+| `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->

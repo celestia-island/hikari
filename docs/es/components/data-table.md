@@ -6,15 +6,18 @@ component:
   group: tables-lists
   order: 35
   vue: HkDataTable
+  rust: DataTable
 ---
 
 # Tabla de datos
 
 `HkDataTable` es la rejilla de campos tipados — la forma Feishu/Airtable — **compuesta sobre** [HkTable](./table.md) en vez de bifurcarla. Las columnas provienen de un modelo de campos (`HkDataField`: texto, número, selección, selección múltiple, fecha, booleano, estado, fórmula, relación), las filas son registros con un id estable y las celdas se direccionan por clave de campo. La rejilla (ritmo de encabezado, bandas de sección, registro de desplazamiento, accesibilidad) permanece en HkTable; este componente añade el encabezado de campo (slot `header-<key>`), el render tipado de celdas (slot `cell-<key>`), el orden, la edición y las costuras de fórmula/relación.
 
-Es **solo Vue** — no hay gemelo en Rust, así que esta página no lleva fences `hikari rust`. La capa de datos es un conjunto de funciones puras en `HkDataTable.ops.ts`. El componente conecta los helpers de orden, filtro, búsqueda, coerción y proyección de fórmula; los helpers de CSV, agrupación, paginación, resumen y virtualización están para un anfitrión que los necesite y no son alcanzables desde la propia UI del componente.
+El lado Rust es un **espejo de solo lectura** compuesto sobre el `Table` de Rust: renderiza los registros tipados con los mismos encabezados de glifo de tipo, en el orden en que el anfitrión los entrega. Nunca evalúa fórmulas (una celda de fórmula muestra el valor que el anfitrión ya calculó) y no lleva edición, orden, búsqueda ni filtros — eso vive en el componente Vue. La capa de datos es un conjunto de funciones puras en `HkDataTable.ops.ts`. El componente Vue conecta los helpers de orden, filtro, búsqueda, coerción y proyección de fórmula; los helpers de CSV, agrupación, paginación, resumen y virtualización están para un anfitrión que los necesite y no son alcanzables desde la propia UI del componente.
 
 ## Campos tipados
+
+Las tres secciones siguientes describen el componente **Vue**. El espejo Rust renderiza las mismas celdas pero no lleva comportamiento de edición, orden, búsqueda ni filtro — ver [El espejo Rust](#el-espejo-rust) para su límite.
 
 - `text` / `date` / `select` / `status` / `multi-select` se muestran como texto; el editor es una entrada de texto (la selección múltiple se parte por comas, select/status se recortan).
 - `number` muestra el número y se edita con una entrada numérica; una entrada ilegible conserva la cadena cruda en vez de volverse silenciosamente 0.
@@ -29,6 +32,41 @@ Cada celda de encabezado lleva un control de orden que cicla ascendente → desc
 ## Fórmulas
 
 Un campo `formula` lleva el texto de la expresión evaluada por el motor hikari-wasm-formula mediante `useFormula`. Los registros se procesan por lotes con `evalFormulaBatch`, proyectados al dominio de valores del motor por `toFormulaCells` (los arreglos se unen con comas, los objetos se leen como vacío). Un error del motor pinta la celda de color de advertencia y pone `code` / `detail` en su title.
+
+## El espejo Rust
+
+Un `DataTable` Rust de solo lectura compone el `Table` Rust: registros tipados, los mismos encabezados de glifo de tipo, en el orden dado. Una celda de fórmula muestra el valor que el anfitrión ya calculó; una celda de relación une sus ids (o una raya cuando no tiene miembros); un booleano dice la palabra localizada. No hay edición, orden, búsqueda ni filtro en este lado — ordena los registros antes de entregarlos.
+
+```hikari rust
+let fields = vec![
+    DataTableField::new("name", DataTableFieldType::Text).label("Name"),
+    DataTableField::new("size", DataTableFieldType::Number).label("Size"),
+    DataTableField::new("rel", DataTableFieldType::Relation).label("Rel"),
+];
+let records = vec![
+    DataTableRecord::new("r1")
+        .cell("name", DataCellValue::Text("Ada".into()))
+        .cell("size", DataCellValue::Number(36.0)),
+    DataTableRecord::new("r2")
+        .cell("name", DataCellValue::Text("Grace".into()))
+        .cell("rel", DataCellValue::List(vec!["t1".into(), "t2".into()])),
+];
+rsx! {
+    DataTable {
+        fields: fields,
+        records: records,
+        caption: None,
+        size: TableSize::Medium,
+        bordered: false,
+        striped: false,
+        hover: false,
+        sticky_header: false,
+        empty_text: String::new(),
+        copy_cells: false,
+        class: String::new(),
+    }
+}
+```
 
 ## Relaciones
 
@@ -77,5 +115,23 @@ El nombre del control de orden está localizado y refleja su estado (orden ascen
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+
+### Rust
+
+**Propiedades** — `DataTable`
+
+| Propiedad | Tipo | Predeterminado | Descripción |
+| --- | --- | --- | --- |
+| `fields` | `Vec<DataTableField>` | `[]` | The typed field model; order is column order (Vue: required `fields`). |
+| `records` | `Vec<DataTableRecord>` | `[]` | The records, rendered in the order given (Vue: `records`; a Vue host searches / filters / sorts BEFORE handing them over, and so must a Rust one — this mirror has no sort of its own). |
+| `caption` | `Option<String>` | `None` | Accessible caption (Vue: `caption`). |
+| `size` | `TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
+| `bordered` | `bool` | `false` | Draw cell borders (Vue: `bordered`). |
+| `striped` | `bool` | `false` | Alternate row backgrounds (Vue: `striped`). |
+| `hover` | `bool` | `false` | Highlight the row under the pointer (Vue: `hover`). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`). |
+| `copy_cells` | `bool` | `false` | Vue's copy layer switch (Vue: `copyCells`, default `false` here and in Vue). |
+| `empty_text` | `String` | `""` | Empty-state text; `""` falls back to the table's own "No data" (Vue: `emptyText`). |
+| `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->

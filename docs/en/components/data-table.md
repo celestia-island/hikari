@@ -6,15 +6,18 @@ component:
   group: tables-lists
   order: 35
   vue: HkDataTable
+  rust: DataTable
 ---
 
 # Data Table
 
 `HkDataTable` is the typed-field grid — the Feishu/Airtable shape — **composed on** [HkTable](./table.md) rather than forking it. Columns come from a field model (`HkDataField`: text, number, select, multi-select, date, boolean, status, formula, relation), rows are records with a stable id, and cells are addressed by field key. The grid (header rhythm, sections, scroll registration, accessibility) stays in HkTable; this component adds the field header (`header-<key>` slot), the typed cell renderer (`cell-<key>` slot), sorting, editing and the formula/relation seams.
 
-It is **Vue only** — there is no Rust twin, so this page carries no `hikari rust` fences. The data layer is a set of pure functions in `HkDataTable.ops.ts`. The component wires the sorting, filtering, search, coercion and formula-projection helpers; the CSV, grouping, pagination, summary and virtualization helpers are there for a host that needs them and are not reachable through the component's own UI.
+The Rust side is a **read-only mirror** composed on the Rust `Table`: it renders typed records with the same type-glyph headers, in the order the host hands them over. It never evaluates formulas (a formula cell shows the value the host already computed), and it carries no editing, sorting, search or filters — those live in the Vue component. The data layer is a set of pure functions in `HkDataTable.ops.ts`. The Vue component wires the sorting, filtering, search, coercion and formula-projection helpers; the CSV, grouping, pagination, summary and virtualization helpers are there for a host that needs them and are not reachable through the component's own UI.
 
 ## Typed fields
+
+The three sections below describe the **Vue** component. The Rust mirror renders the same cells but carries none of the editing, sorting, search or filter behaviour — see [The Rust mirror](#the-rust-mirror) for its boundary.
 
 - `text` / `date` / `select` / `status` / `multi-select` render as text; the editor is a text input (multi-select splits on commas, select/status are trimmed).
 - `number` renders the number and edits through a number input; an unparsable input stays the raw string instead of silently becoming 0.
@@ -29,6 +32,41 @@ Every header cell carries a sort control that cycles ascending → descending �
 ## Formulas
 
 A `formula` field carries the expression text evaluated by the hikari-wasm-formula engine through `useFormula`. Records are batched through `evalFormulaBatch`, projected onto the engine's value domain by `toFormulaCells` (arrays join with commas, objects read as blank). An engine error paints the cell as a warning and puts `code` / `detail` in its title.
+
+## The Rust mirror
+
+A read-only Rust `DataTable` composes the Rust `Table`: typed records, the same type-glyph headers, in the order given. A formula cell shows the value the host already computed; a relation cell joins its ids (or an em dash when it has no members); a boolean says the localized word. There is no editing, sorting, search or filter on this side — arrange the records before handing them over.
+
+```hikari rust
+let fields = vec![
+    DataTableField::new("name", DataTableFieldType::Text).label("Name"),
+    DataTableField::new("size", DataTableFieldType::Number).label("Size"),
+    DataTableField::new("rel", DataTableFieldType::Relation).label("Rel"),
+];
+let records = vec![
+    DataTableRecord::new("r1")
+        .cell("name", DataCellValue::Text("Ada".into()))
+        .cell("size", DataCellValue::Number(36.0)),
+    DataTableRecord::new("r2")
+        .cell("name", DataCellValue::Text("Grace".into()))
+        .cell("rel", DataCellValue::List(vec!["t1".into(), "t2".into()])),
+];
+rsx! {
+    DataTable {
+        fields: fields,
+        records: records,
+        caption: None,
+        size: TableSize::Medium,
+        bordered: false,
+        striped: false,
+        hover: false,
+        sticky_header: false,
+        empty_text: String::new(),
+        copy_cells: false,
+        class: String::new(),
+    }
+}
+```
 
 ## Relations
 
@@ -77,5 +115,23 @@ The sort control's name is localized and carries its state (sorted ascending / d
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+
+### Rust
+
+**Props** — `DataTable`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `fields` | `Vec<DataTableField>` | `[]` | The typed field model; order is column order (Vue: required `fields`). |
+| `records` | `Vec<DataTableRecord>` | `[]` | The records, rendered in the order given (Vue: `records`; a Vue host searches / filters / sorts BEFORE handing them over, and so must a Rust one — this mirror has no sort of its own). |
+| `caption` | `Option<String>` | `None` | Accessible caption (Vue: `caption`). |
+| `size` | `TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
+| `bordered` | `bool` | `false` | Draw cell borders (Vue: `bordered`). |
+| `striped` | `bool` | `false` | Alternate row backgrounds (Vue: `striped`). |
+| `hover` | `bool` | `false` | Highlight the row under the pointer (Vue: `hover`). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`). |
+| `copy_cells` | `bool` | `false` | Vue's copy layer switch (Vue: `copyCells`, default `false` here and in Vue). |
+| `empty_text` | `String` | `""` | Empty-state text; `""` falls back to the table's own "No data" (Vue: `emptyText`). |
+| `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->

@@ -410,6 +410,12 @@ Certaines lignes n'appartiennent pas au modèle de colonnes : la ligne « non ap
 
 Une ligne à cheval est **inerte** : elle ne participe ni à la sélection, ni au réordonnancement par glisser, ni à la couche de copie ; avec `selectable` / `draggable` / `manageable` activés, elle rend quand même ces cellules d'en-tête **VIDES** pour garder l'alignement des colonnes sans promettre d'action. Le miroir Rust ne porte pas encore les lignes à cheval (delta Vue-only aux côtés de `sections`).
 
+### En-têtes de colonne personnalisés (2026-12-20, décision utilisateur)
+
+Un consommateur qui compose a parfois besoin d'une cellule d'en-tête que la table ne sait pas dessiner — icône de type de champ, menu par colonne, marqueur obligatoire. Le slot `header-<key>` ne prend que le **libellé** : tout le reste (le `<th>`, ses classes, l'encart collant, l'affordance de tri) reste à la table, donc la colonne continue d'être épinglée et triable pendant que le consommateur dessine ce qu'il veut.
+
+Sa charge utile est `{ col, sortKey, sortDirection, toggleSort }` ; `toggleSort()` déclenche le tri de la table (inerte si la colonne ne trie pas). Un appui sur un contrôle **dans** le slot appartient à ce contrôle — il ne remonte pas aussi en tri, la même règle que la couche de copie applique au contenu des cellules.
+
 <!-- api:start -->
 ## API
 
@@ -479,7 +485,7 @@ Une ligne à cheval est **inerte** : elle ne participe ni à la sélection, ni a
 
 Trois choses que les tableaux générés ci-dessus ne peuvent pas montrer, parce qu'elles ne sont pas des déclarations de props :
 
-- **Slots.** `cell-<key>`, `span-row` (charge utile `{ row, index }`), `section` (charge utile `{ section, index }`) et `empty` sont les slots Vue de ce composant : passez-les comme objet d'enfants (`{{ "cell-state": … , empty: () => … }}`), jamais comme props — aucun n'apparaît dans le tableau des props.
+- **Slots.** `cell-<key>`, `header-<key>` (charge utile `{ col, sortKey, sortDirection, toggleSort }`), `span-row` (charge utile `{ row, index }`), `section` (charge utile `{ section, index }`) et `empty` sont les slots Vue de ce composant : passez-les comme objet d'enfants (`{{ "cell-state": … , empty: () => … }}`), jamais comme props — aucun n'apparaît dans le tableau des props.
 - **Champs de colonne.** L'interface `Column` (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`) est le type d'élément de `columns` ; le tableau liste le prop, pas la forme de son élément — cette forme est la section `Columns and rows` ci-dessus.
 - **Aucun prop `selectedRows`.** Le composant ne déclare que `update:selectedRows` dans `emits`, donc la liaison prise en charge est `v-model:selectedRows` ; un couple littéral `selectedRows` / `onUpdate:selectedRows` échoue au contrôle de type avec `TS2322` (testé contre l'exemple de cette page même).
 

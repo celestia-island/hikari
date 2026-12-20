@@ -410,6 +410,12 @@ rsx! {
 
 跨列行是**惰性**的：不参与选择、拖拽排序与点击复制；`selectable` / `draggable` / `manageable` 开启时它仍渲染这些前导格（**空**），保证列对齐而不承诺任何操作。Rust 镜像暂不携带跨列行（与 `sections` 同列 Vue-only delta）。
 
+### 自定义列头（2026-12-20 用户裁决）
+
+组合消费方有时需要一个表格无法预知的表头格——字段类型图标、逐列菜单、必填标记。`header-<key>` 插槽只接管**标签**：`<th>`、它的类、粘性内缩与排序能力仍归表格所有，所以这一列照常钉住与排序，而消费方画自己想画的。
+
+载荷是 `{ col, sortKey, sortDirection, toggleSort }`；`toggleSort()` 走表格自己的排序（该列不可排序时惰性）。点插槽**内部**的控件是那个控件自己的动作——不会顺带冒泡成排序，与复制层对单元格内容的规则相同。
+
 <!-- api:start -->
 ## API
 
@@ -479,7 +485,7 @@ rsx! {
 
 上面生成的表格有三件事无法展示，因为它们不是 prop 声明：
 
-- **插槽。** `cell-<key>`（载荷 `{ row, value, index }`）、`span-row`（载荷 `{ row, index }`：section 内显示序号）、`section`（载荷 `{ section, index }`）与 `empty` 是本组件的 Vue 插槽：把它们作为子节点对象传入（`{{ "cell-state": … , empty: () => … }}`），绝不要作为 prop——它们没有一个出现在属性表里。
+- **插槽。** `cell-<key>`（载荷 `{ row, value, index }`）、`header-<key>`（载荷 `{ col, sortKey, sortDirection, toggleSort }`）、`span-row`（载荷 `{ row, index }`：section 内显示序号）、`section`（载荷 `{ section, index }`）与 `empty` 是本组件的 Vue 插槽：把它们作为子节点对象传入（`{{ "cell-state": … , empty: () => … }}`），绝不要作为 prop——它们没有一个出现在属性表里。
 - **列字段。** `Column` 接口（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`、`sticky`）是 `columns` 的元素类型；表格列出的是这个 prop，而不是它的元素形状——形状在「列与行」一节里。
 - **没有 `selectedRows` prop。** 组件在 `emits` 里只声明了 `update:selectedRows`，所以受支持的绑定是 `v-model:selectedRows`；字面写一对 `selectedRows` / `onUpdate:selectedRows` 会以 `TS2322` 通不过类型检查（已针对本页自己的示例实测）。
 

@@ -410,6 +410,12 @@ Some rows are not columnar: a compare table's not-applicable row or an air-wing 
 
 A span row is **inert**: it joins no selection, no drag-reorder and no copy layer; with `selectable` / `draggable` / `manageable` on it still renders those leading cells **EMPTY** so the columns stay aligned without promising any affordance. The Rust mirror does not carry span rows yet (a Vue-only delta alongside `sections`).
 
+### Custom column headers (2026-12-20 user ruling)
+
+A composing consumer sometimes needs a header cell the table cannot know how to draw — a field-type icon, a per-column menu, a required marker. The `header-<key>` slot takes over the **label only**: everything else (the `<th>`, its classes, the sticky inset, the sort affordance) stays the table's, so the column keeps pinning and sorting while the consumer draws whatever it needs.
+
+Its payload is `{ col, sortKey, sortDirection, toggleSort }`; `toggleSort()` runs the table's own sort (inert when the column cannot sort). A press on a control INSIDE the slot belongs to that control — it does not also bubble into a sort, the same rule the copy layer applies to cell content.
+
 <!-- api:start -->
 ## API
 
@@ -479,7 +485,7 @@ A span row is **inert**: it joins no selection, no drag-reorder and no copy laye
 
 Three things the generated tables above cannot show, because they are not prop declarations:
 
-- **Slots.** `cell-<key>` (payload `{ row, value, index }`), `span-row` (payload `{ row, index }`: section-local display index), `section` (payload `{ section, index }`) and `empty` are this component's Vue slots: pass them as the children object (`{{ "cell-state": … , empty: () => … }}`), never as props — none of them appears in the props table.
+- **Slots.** `cell-<key>` (payload `{ row, value, index }`), `header-<key>` (payload `{ col, sortKey, sortDirection, toggleSort }`), `span-row` (payload `{ row, index }`: section-local display index), `section` (payload `{ section, index }`) and `empty` are this component's Vue slots: pass them as the children object (`{{ "cell-state": … , empty: () => … }}`), never as props — none of them appears in the props table.
 - **Column fields.** The `Column` interface (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`, `sticky`) is the element type of `columns`; the table lists the prop, not its element shape — the shape is the `Columns and rows` section above.
 - **No `selectedRows` prop.** The component declares only `update:selectedRows` in `emits`, so the supported binding is `v-model:selectedRows`; a literal `selectedRows` / `onUpdate:selectedRows` pair fails type-checking with `TS2322` (probed against this page's own example).
 

@@ -17,7 +17,7 @@ component:
 - A lane board whose cards move between columns is [Kanban](./kanban.md); a blank full-bleed mount for a renderer is [BlankCanvas](./blank-canvas.md); a camera over free-form content with no node model is [NodeCanvas](./node-canvas.md). The three are deliberately separate — the board is not a kanban and never was.
 - Node *layout* stays the page's business: the board standardizes how things connect and move, it never forces an arrangement.
 
-The board carries the in-page card's rounded corners itself: the root takes its radius from the theme's `--radius-lg` and clips its own layers, so a host no longer wraps it in a rounded frame. A full-bleed host sets `--hk-surface-radius: 0` on the board.
+The board carries the in-page card's rounded corners itself: the root takes its radius from the theme's `--radius-lg` and clips its own layers, so a host no longer wraps it in a rounded frame. A full-bleed host sets `--hk-surface-radius: 0` on the board (Vue) or on an ancestor — the Rust form has no style prop, so the knob rides a host class or wrapper.
 
 ## Import
 

@@ -17,7 +17,7 @@ component:
 - Un tablero de carriles cuyas tarjetas se mueven entre columnas es [Kanban](./kanban.md); un montaje en blanco a sangre para un renderizador es [BlankCanvas](./blank-canvas.md); una cámara sobre contenido de forma libre sin modelo de nodos es [NodeCanvas](./node-canvas.md). Los tres son deliberadamente distintos: el tablero no es un kanban y nunca lo fue.
 - La *disposición* de los nodos sigue siendo cosa de la página: el tablero estandariza cómo se conectan y se mueven las cosas, nunca impone una ordenación.
 
-El tablero lleva por sí mismo las esquinas redondeadas de la tarjeta en la página: la raíz toma el radio de `--radius-lg` del tema y recorta sus propias capas, así que el anfitrión ya no lo envuelve en un marco redondeado. Un anfitrión a sangre completa pone `--hk-surface-radius: 0` en el tablero.
+El tablero lleva por sí mismo las esquinas redondeadas de la tarjeta en la página: la raíz toma el radio de `--radius-lg` del tema y recorta sus propias capas, así que el anfitrión ya no lo envuelve en un marco redondeado. Un anfitrión a sangre completa pone `--hk-surface-radius: 0` en el tablero (Vue) o en un ancestro — la forma Rust no tiene prop de estilo, así que el ajuste viaja por una clase o envoltura del anfitrión.
 
 ## Importación
 

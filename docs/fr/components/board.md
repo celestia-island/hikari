@@ -17,7 +17,7 @@ component:
 - Un plateau à voies dont les cartes se déplacent entre colonnes est un [Kanban](./kanban.md) ; un montage plein cadre nu pour un moteur de rendu est un [BlankCanvas](./blank-canvas.md) ; une caméra au-dessus de contenu libre sans modèle de nœuds est [NodeCanvas](./node-canvas.md). Les trois sont délibérément séparés — le plateau n'est pas un kanban et ne l'a jamais été.
 - La *disposition* des nœuds reste l'affaire de la page : le plateau standardise comment les choses se connectent et se déplacent, il n'impose jamais un arrangement.
 
-Le tableau porte lui-même les coins arrondis de la carte intégrée à la page : la racine prend le rayon du jeton `--radius-lg` du thème et découpe ses propres calques, l'hôte n'a donc plus à l'envelopper dans un cadre arrondi. Un hôte en pleine largeur règle `--hk-surface-radius: 0` sur le tableau.
+Le plateau porte lui-même les coins arrondis de la carte intégrée à la page : la racine prend le rayon du jeton `--radius-lg` du thème et découpe ses propres calques, l'hôte n'a donc plus à l'envelopper dans un cadre arrondi. Un hôte en pleine largeur règle `--hk-surface-radius: 0` sur le plateau (Vue) ou sur un ancêtre — la forme Rust n'a pas de prop de style, le réglage passe donc par une classe ou un enveloppeur de l'hôte.
 
 ## Importation
 

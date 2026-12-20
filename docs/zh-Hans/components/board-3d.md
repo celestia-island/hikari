@@ -26,7 +26,7 @@ component:
 - 二维节点图是 [Board](./board.md)；在任意 DOM 之上的相机是 [NodeCanvas](./node-canvas.md)；渲染器归宿主所有、只需要一张素净满幅画布的是 [BlankCanvas](./blank-canvas.md)。
 - Rust crate 是 WASI 目标：它掌管每一处算术与那层表面——一个画布槽位、标签层、受控装饰——但没有 WebGL、没有场景、没有拾取。第二节讲的就是这条分界。
 
-画板自带页面内卡片的圆角：根元素按主题的 `--radius-lg` 取圆角并裁切自己的图层，宿主不必再包一层圆角容器。需要全出血用法时在画板上设 `--hk-surface-radius: 0`。
+画板自带页面内卡片的圆角：根元素按主题的 `--radius-lg` 取圆角并裁切自己的图层，宿主不必再包一层圆角容器。需要全出血用法时在画板（Vue）或其祖先元素上设 `--hk-surface-radius: 0`——Rust 形态没有 style prop，经宿主类或包装元素设置。
 
 ## 导入
 

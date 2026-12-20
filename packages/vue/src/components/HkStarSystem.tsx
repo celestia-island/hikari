@@ -176,6 +176,10 @@ export default defineComponent({
         minDistance={3}
         maxDistance={420}
         transparentBackground
+        // The system view IS the page: the scene fills the viewport, so the
+        // board's in-page card radius (styles/surface-card.scss) is opted
+        // out here — a full-bleed scene has no card corners.
+        style={{ "--hk-surface-radius": "0" }}
         initialPosition={[22, -19, 34]}
         onReady={(engine: Board3DEngine) => {
           engineRef.value = engine;

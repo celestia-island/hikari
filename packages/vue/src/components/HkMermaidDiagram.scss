@@ -24,10 +24,16 @@
 }
 
 // Embedded mode: the outer card owns the only border and radius. The board
-// itself still supplies its complete bottom-right minimap dock.
+// itself still supplies its complete bottom-right minimap dock. The inner
+// board opts out of the in-page card radius (styles/surface-card.scss) —
+// framed or flush, THIS card is the one rounding owner.
 .hk-mermaid--flush {
   border: 0;
   border-radius: 0;
+}
+
+.hk-mermaid .hk-board {
+  --hk-surface-radius: 0;
 }
 
 .hk-mermaid--loading {

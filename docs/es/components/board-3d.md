@@ -26,7 +26,7 @@ Es un **compuesto**. Sus dos hijos tienen cada uno su página:
 - Un grafo de nodos 2D es [Board](./board.md); una cámara sobre DOM arbitrario es [NodeCanvas](./node-canvas.md); un lienzo a sangre simple para un renderizador que posea el host es [BlankCanvas](./blank-canvas.md).
 - El crate de Rust es un destino WASI: posee toda la aritmética y la superficie (un slot de lienzo, la capa de etiquetas, el cromo controlado) pero ningún WebGL, ninguna escena y ninguna selección. La segunda sección es esa división.
 
-El tablero lleva por sí mismo las esquinas redondeadas de la tarjeta en la página: la raíz toma el radio de `--radius-lg` del tema y recorta sus propias capas, así que el anfitrión ya no lo envuelve en un marco redondeado. Un anfitrión a sangre completa pone `--hk-surface-radius: 0` en el tablero.
+El tablero lleva por sí mismo las esquinas redondeadas de la tarjeta en la página: la raíz toma el radio de `--radius-lg` del tema y recorta sus propias capas, así que el anfitrión ya no lo envuelve en un marco redondeado. Un anfitrión a sangre completa pone `--hk-surface-radius: 0` en el tablero (Vue) o en un ancestro — la forma Rust no tiene prop de estilo, así que el ajuste viaja por una clase o envoltura del anfitrión.
 
 ## Importación
 

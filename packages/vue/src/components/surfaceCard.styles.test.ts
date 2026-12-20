@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,8 +16,9 @@ import { describe, expect, it } from "vitest";
  *
  * MUT: dropping @include surface-card from .hk-board reddens the board case.
  * MUT: dropping it from .hk-board3d reddens the 3D case.
- * MUT: reading a literal px instead of the var chain reddens the token case.
+ * MUT: a literal px in the chain reds the board cases (exact match).
  * MUT: dropping overflow from the mixin reddens the clipping case.
+ * MUT: deleting an opt-out rule reddens the opt-out case.
  */
 
 const componentDir = resolve(dirname(fileURLToPath(import.meta.url)));
@@ -60,12 +62,19 @@ describe("surface card stylesheet contract (compiled)", () => {
     }
   });
 
-  it("the radius chain keeps the override, the theme token and the rung in order", () => {
-    // The chain's ORDER is the contract: the per-surface override wins,
-    // then the theme's --radius-lg, then the literal rung. A raw px here
-    // would stop following the theme context.
-    expect(RADIUS).toMatch(/^var\(--hk-surface-radius, var\(--radius-lg, 12px\)\)$/);
-    const body = ruleBody(compileSheet("HkBoard.scss"), ".hk-board");
-    expect(declaration(body, "border-radius")).toContain("--hk-surface-radius");
+  it("non-card composers opt their boards out: exactly one shell rounds", () => {
+    // MUT:radius-optout-mermaid — deleting .hk-mermaid .hk-board reds here.
+    const mermaid = compileSheet("HkMermaidDiagram.scss");
+    expect(mermaid).toContain(".hk-mermaid .hk-board {");
+    expect(mermaid).toMatch(/\.hk-mermaid \.hk-board\s*\{\s*--hk-surface-radius:\s*0;/);
+
+    // MUT:radius-optout-globe — deleting the stage rule reds here.
+    const globe = compileSheet("HkTimeZoneGlobe.scss");
+    expect(globe).toMatch(/\.hk-timezone-globe__stage \.hk-board3d\s*\{\s*--hk-surface-radius:\s*0;/);
+
+    // MUT:radius-optout-starsystem — the full-viewport scene is a TSX
+    // style override (its root is the board itself), pinned at source.
+    const star = readFileSync(resolve(componentDir, "HkStarSystem.tsx"), "utf8");
+    expect(star).toContain('"--hk-surface-radius": "0"');
   });
 });

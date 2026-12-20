@@ -55,13 +55,15 @@ export default defineComponent({
     striped: { type: Boolean, default: false },
     hover: { type: Boolean, default: false },
     stickyHeader: { type: Boolean, default: false },
-    /** Inline editing: double-click a cell, commit with Enter or blur,
-  *  cancel with Escape. The table is CONTROLLED — an edit emits
-  *  `update:records`; a consumer that ignores the event keeps the old
-   *  value. Formula cells are never editable. A relation cell edits as
-   *  plain text (target ids, comma-separated) — a host that wants a
-   *  picker supplies its own `cell-<key>` slot. */
-  editable: { type: Boolean, default: false },
+    /** Inline editing: double-click a cell (or focus it and press Enter / F2),
+     *  commit with Enter or blur, cancel with Escape — both keys are consumed,
+     *  so a host form does not submit and an enclosing dialog does not close.
+     *  The table is CONTROLLED: an edit emits `update:records`; a consumer
+     *  that ignores the event keeps the old value. Formula cells are never
+     *  editable. A relation cell edits as plain text (target ids,
+     *  comma-separated) — a host that wants a picker supplies its own
+     *  `cell-<key>` slot. */
+    editable: { type: Boolean, default: false },
     /** Free-text filter applied before the type filters. */
     search: { type: String, default: "" },
     /** Per-field filters (see `HkDataFilter` in the ops layer). */
@@ -351,7 +353,6 @@ export default defineComponent({
                   type="button"
                   class={["hk-data-table__sort", active ? "hk-data-table__sort-active" : ""]}
                   aria-label={sortLabel(field)}
-                  aria-sort={active ? (ascending ? "ascending" : "descending") : undefined}
                   onClick={() => toggleSort(field.key)}
                 >
                   <span class="hk-data-table__type" aria-hidden="true">{TYPE_GLYPH[field.type]}</span>
@@ -371,7 +372,6 @@ export default defineComponent({
               const record = recordOf(payload.row);
               if (!record) return null;
               const editingHere = isEditing(record, field);
-              const editor = editorRef.value;
               if (editingHere) {
                 return (
                   <input
@@ -397,7 +397,6 @@ export default defineComponent({
                   />
                 );
               }
-              void editor;
               const text = displayText(record, field, payload.value);
               const title = cellTitle(record, field);
               const editable = props.editable && field.type !== "formula";
@@ -422,10 +421,10 @@ export default defineComponent({
                   {field.type === "boolean" && payload.value === true ? (
                     <>
                       <Check class="hk-data-table__check" stroke-width={3} />
-                      <span class="hk-sr-only">{t("hikari::dataTable.yes", "Yes")}</span>
+                      <span class="hk-data-table__sr-only">{t("hikari::dataTable.yes", "Yes")}</span>
                     </>
                   ) : field.type === "boolean" && payload.value === false ? (
-                    <span class="hk-sr-only">{t("hikari::dataTable.no", "No")}</span>
+                    <span class="hk-data-table__sr-only">{t("hikari::dataTable.no", "No")}</span>
                   ) : (
                     text
                   )}

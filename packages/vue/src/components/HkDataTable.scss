@@ -67,6 +67,19 @@
   height: 14px;
 }
 
+// The component-local sr-only twin (the house pattern: every component
+// ships its own; a bare `hk-sr-only` exists nowhere and would render the
+// hidden text visibly).
+.hk-data-table__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
 .hk-data-table__editor {
   width: 100%;
   min-width: 4ch;

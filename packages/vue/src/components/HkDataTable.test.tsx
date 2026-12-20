@@ -95,7 +95,7 @@ describe("HkDataTable", () => {
     // a true boolean paints the check glyph, not the word
     expect(cells[2]!.querySelector(".hk-data-table__check")).not.toBeNull();
     // hidden text names the value for assistive tech
-    expect(cells[2]!.querySelector(".hk-sr-only")!.textContent).toBe("Yes");
+    expect(cells[2]!.querySelector(".hk-data-table__sr-only")!.textContent).toBe("Yes");
   });
 
   it("sorts by the typed value on the header button, three states", async () => {
@@ -455,7 +455,9 @@ describe("HkDataTable", () => {
     button.click();
     await nextTick();
     expect(button.getAttribute("aria-label")).toBe("Name, sorted ascending");
-    expect(button.getAttribute("aria-sort")).toBe("ascending");
+    // aria-sort belongs on the column header (HkTable's <th>), not on a
+    // button; the state travels in the label instead.
+    expect(button.hasAttribute("aria-sort")).toBe(false);
   });
 });
 

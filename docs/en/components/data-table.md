@@ -44,7 +44,7 @@ A consumer `header-<key>` slot replaces the default sort control and receives `{
 
 ### Accessibility
 
-The sort control's name is localized and carries its state (`aria-sort` on the active column). A true boolean cell is an icon with hidden text; an editable cell is focusable and opens the editor from the keyboard; the editor has a name. A formula error is shown as a warning glyph with `code: detail` in the cell's title (hover only).
+The sort control's name is localized and carries its state (sorted ascending / descending). A true boolean cell is an icon with hidden text; an editable cell is focusable and opens the editor from the keyboard; the editor has a name. A formula error is shown as a warning glyph with `code: detail` in the cell's title (hover only).
 
 <!-- api:start -->
 ## API

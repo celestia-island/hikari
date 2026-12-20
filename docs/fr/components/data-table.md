@@ -44,7 +44,7 @@ Un slot `header-<key>` du consommateur remplace le contrôle de tri par défaut 
 
 ### Accessibilité
 
-Le nom du contrôle de tri est localisé et porte son état (`aria-sort` sur la colonne active). Une cellule booléenne vraie est une icône avec du texte caché ; une cellule éditable est focalisable et ouvre l'éditeur au clavier ; l'éditeur a un nom. Une erreur de formule s'affiche en glyphe d'avertissement avec `code: detail` dans le titre de la cellule (survol uniquement).
+Le nom du contrôle de tri est localisé et porte son état (tri croissant / décroissant). Une cellule booléenne vraie est une icône avec du texte caché ; une cellule éditable est focalisable et ouvre l'éditeur au clavier ; l'éditeur a un nom. Une erreur de formule s'affiche en glyphe d'avertissement avec `code: detail` dans le titre de la cellule (survol uniquement).
 
 <!-- api:start -->
 ## API

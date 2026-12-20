@@ -44,7 +44,7 @@ Un slot `header-<key>` del consumidor sustituye el control de orden por defecto 
 
 ### Accesibilidad
 
-El nombre del control de orden está localizado y refleja su estado (`aria-sort` en la columna activa). Una celda booleana verdadera es un icono con texto oculto; una celda editable es enfocable y abre el editor desde el teclado; el editor tiene nombre. Un error de fórmula se muestra como glifo de advertencia con `code: detail` en el título de la celda (solo al pasar el puntero).
+El nombre del control de orden está localizado y refleja su estado (orden ascendente / descendente). Una celda booleana verdadera es un icono con texto oculto; una celda editable es enfocable y abre el editor desde el teclado; el editor tiene nombre. Un error de fórmula se muestra como glifo de advertencia con `code: detail` en el título de la celda (solo al pasar el puntero).
 
 <!-- api:start -->
 ## API

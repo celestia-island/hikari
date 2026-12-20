@@ -14,9 +14,8 @@
  * in-page card radius (styles/surface-card.scss) is opted out for BOTH
  * forms — Vue falls the class through onto the board3d root, the Rust twin
  * sets it in star_system_board_props. The selector matches the class on the
- * root or on a wrapper, whichever form renders it. */
-.hk-star-system.hk-board3d,
-.hk-star-system .hk-board3d {
+ * root (Vue attr fallthrough; Rust star_system_board_props). */
+.hk-star-system.hk-board3d {
   --hk-surface-radius: 0;
 }
 

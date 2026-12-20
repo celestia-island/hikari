@@ -76,8 +76,10 @@ describe("surface card stylesheet contract (compiled)", () => {
     // the shared hk-star-system class, one sheet rule for both forms
     // (Vue falls the class through; the Rust twin sets it in props).
     const star = compileSheet("HkStarSystem.scss");
+    // The ROOT selector is the one both forms fire; pin it exactly so a
+    // surviving unused arm can never keep the case green.
     expect(star).toMatch(
-      /\.hk-star-system(\.hk-board3d| \.hk-board3d)\s*\{\s*--hk-surface-radius:\s*0;/,
+      /\.hk-star-system\.hk-board3d\s*\{\s*--hk-surface-radius:\s*0;/,
     );
   });
 });

@@ -26,6 +26,16 @@ import { describe, expect, it } from "vitest";
 const here = dirname(fileURLToPath(import.meta.url));
 const vueDir = resolve(here, "..", "..");
 const repoDir = resolve(vueDir, "..", "..");
+/** Repo-relative display path for failure messages: strips the repo prefix
+ *  ONCE (prefix-aware), never doubling an existing `packages/` segment.
+ *  MUT:ghost-prefix — the blind `replace(repoDir, "packages")` this replaces
+ *  printed `packages/packages/…` on retired-spelling failures. */
+const displayName = (file: string): string =>
+  // The crates live at <root>/packages/…, so the suffix after the repo root
+  // ALREADY begins with /packages — adding the word again doubles it
+  // (`packages/packages/components/…`). The path from the repo root is
+  // exactly the suffix without its leading slash.
+  file.startsWith(`${repoDir}/`) ? file.slice(repoDir.length + 1) : file;
 const crateSrc = join(repoDir, "packages", "components", "src");
 const themeStyles = join(repoDir, "packages", "theme", "styles");
 
@@ -120,7 +130,11 @@ describe("retired color spellings", () => {
         for (const name of RETIRED) {
           expect(
             referencesRetired(text, name),
-            `${file.replace(repoDir, "packages")} references retired spelling ${name}`,
+            // Prefix-aware display path: blind `replace(repoDir, "packages")`
+            // can double the prefix when the sheet path already carries
+            // `packages/` segments of its own (the `packages/packages/…`
+            // failure-message artifact recorded in L14623).
+            `${displayName(file)} references retired spelling ${name}`,
           ).toBe(false);
         }
       }

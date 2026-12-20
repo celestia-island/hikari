@@ -460,6 +460,9 @@ def _main_env(lane: Path, monkeypatch: pytest.MonkeyPatch, comp: str = "qr") -> 
     monkeypatch.setattr(build_lane.source_digest, "HERE", fake_wasm)
     monkeypatch.setattr(sys, "argv", ["build.py", comp])
     # The fake toolchain below emits bytes no descriptor can pin.
+    # MUT:digest-guard-skip — with this set the guard only WARNS; the
+    # refusal path is pinned by the real-artifact check below (removing the
+    # skip reddens that one, never this fixture).
     monkeypatch.setenv("HIKARI_SKIP_DIGEST_CHECK", "1")
     return (lane / "vue-out" / comp / build_lane.STAMP)
 

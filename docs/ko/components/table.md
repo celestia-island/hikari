@@ -32,7 +32,7 @@ Rust 형태는 일반 함수, `Table(TableProps { … })`이며, 제어형 모�
 
 ## 칼럼과 행
 
-Vue 칼럼은 `{ key, title }`에 선택 필드 일곱 개를 더한 것(아래 표)이고, 행 쪽은 라이브러리에서 가장 단순한 모양입니다. `rows`는 객체의 어떤 배열이든 됩니다(`HkTableRow = object`라서 인터페이스도 됩니다. 그것을 인덱싱하는 것은 컴포넌트의 일입니다. 바깥으로 나가는 페이로드 `update:selectedRows`, `manage`만 `Record<string, unknown>`을 넘겨 줍니다). 셀은 `row[column.key]`로 읽고, **값은 그대로 렌더링됩니다**. 문자열이나 숫자는 출력되고 그 밖의 것은 Vue의 평범한 자식 규칙을 따릅니다(`false` / `null` / `undefined` 셀은 아무것도 출력하지 않습니다). 배지, 칩, 버튼 같은 구조화된 내용을 렌더링하려면 `cell-<key>`, `header-<key>`(페이로드 `{ col, sortKey, sortDirection, toggleSort }`) 슬롯으로 그 칼럼을 넘겨받으십시오. 그 페이로드는 `{ row, value, index }`이며, `index`는 현재 본문 안의 **표시** 인덱스입니다(그룹 모드에서는 섹션 로컬).
+Vue 칼럼은 `{ key, title }`에 선택 필드 일곱 개를 더한 것(아래 표)이고, 행 쪽은 라이브러리에서 가장 단순한 모양입니다. `rows`는 객체의 어떤 배열이든 됩니다(`HkTableRow = object`라서 인터페이스도 됩니다. 그것을 인덱싱하는 것은 컴포넌트의 일입니다. 바깥으로 나가는 페이로드 `update:selectedRows`, `manage`만 `Record<string, unknown>`을 넘겨 줍니다). 셀은 `row[column.key]`로 읽고, **값은 그대로 렌더링됩니다**. 문자열이나 숫자는 출력되고 그 밖의 것은 Vue의 평범한 자식 규칙을 따릅니다(`false` / `null` / `undefined` 셀은 아무것도 출력하지 않습니다). 배지, 칩, 버튼 같은 구조화된 내용을 렌더링하려면 `cell-<key>`슬롯으로 그 칼럼을 넘겨받으십시오. 그 페이로드는 `{ row, value, index }`이며, `index`는 현재 본문 안의 **표시** 인덱스입니다(그룹 모드에서는 섹션 로컬).
 
 | 필드 | 하는 일 |
 | --- | --- |
@@ -485,7 +485,7 @@ rsx! {
 
 위의 생성된 표들이 보여 줄 수 없는 세 가지가 있습니다. prop 선언이 아니기 때문입니다:
 
-- **슬롯.** `cell-<key>`, `span-row`(페이로드 `{ row, index }`), `section`(페이로드 `{ section, index }`), `empty`는 이 컴포넌트의 Vue 슬롯입니다. children 객체로 넘기고(`{{ "cell-state": … , empty: () => … }}`) prop으로는 결코 넘기지 마십시오. 셋 다 props 표에 나타나지 않습니다.
+- **슬롯.** `cell-<key>`, `header-<key>`(페이로드 `{ col, sortKey, sortDirection, toggleSort }`), `span-row`(페이로드 `{ row, index }`), `section`(페이로드 `{ section, index }`), `empty`는 이 컴포넌트의 Vue 슬롯입니다. children 객체로 넘기고(`{{ "cell-state": … , empty: () => … }}`) prop으로는 결코 넘기지 마십시오. 셋 다 props 표에 나타나지 않습니다.
 - **칼럼 필드.** `Column` 인터페이스(`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`)는 `columns`의 엘리먼트 타입입니다. 표는 prop을 나열할 뿐 그 엘리먼트의 모양은 나열하지 않으며, 그 모양은 위의 `Columns and rows` 절입니다.
 - **`selectedRows` prop 없음.** 컴포넌트는 `emits`에 `update:selectedRows`만 선언하므로 지원되는 바인딩은 `v-model:selectedRows`입니다. 리터럴 `selectedRows` / `onUpdate:selectedRows` 쌍은 타입 검사에서 `TS2322`로 실패합니다(이 페이지 자체 예제로 확인했습니다).
 

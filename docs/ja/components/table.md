@@ -32,7 +32,7 @@ Rust の形は通常の関数 `Table(TableProps { … })` で、制御された�
 
 ## 列と行
 
-Vue の列は `{ key, title }` に 7 つの任意フィールドを加えたもの（下の表）で、行の側はライブラリで最も素朴な形です。`rows` は任意のオブジェクトの配列（`HkTableRow = object` なのでインターフェースも使えます。そのインデックス参照はコンポーネントの仕事のままで、`Record<string, unknown>` が渡されるのは外へ出ていくペイロード（`update:selectedRows`、`manage`）だけです）。セルは `row[column.key]` として読み出され、**値はそのまま描画されます**。文字列や数値はそのまま表示され、それ以外は Vue の通常の子要素の規則に従います（`false` / `null` / `undefined` のセルは何も表示しません）。バッジ、チップ、ボタンといった構造化されたものを描画するには、`cell-<key>`、`header-<key>`（ペイロード `{ col, sortKey, sortDirection, toggleSort }`） スロットでその列を引き継いでください。ペイロードは `{ row, value, index }` で、`index` は現在のボディ内での**表示上の**インデックスです（グループ化モードではセクション内の位置）。
+Vue の列は `{ key, title }` に 7 つの任意フィールドを加えたもの（下の表）で、行の側はライブラリで最も素朴な形です。`rows` は任意のオブジェクトの配列（`HkTableRow = object` なのでインターフェースも使えます。そのインデックス参照はコンポーネントの仕事のままで、`Record<string, unknown>` が渡されるのは外へ出ていくペイロード（`update:selectedRows`、`manage`）だけです）。セルは `row[column.key]` として読み出され、**値はそのまま描画されます**。文字列や数値はそのまま表示され、それ以外は Vue の通常の子要素の規則に従います（`false` / `null` / `undefined` のセルは何も表示しません）。バッジ、チップ、ボタンといった構造化されたものを描画するには、`cell-<key>`スロットでその列を引き継いでください。ペイロードは `{ row, value, index }` で、`index` は現在のボディ内での**表示上の**インデックスです（グループ化モードではセクション内の位置）。
 
 | フィールド | 動作 |
 | --- | --- |
@@ -485,7 +485,7 @@ rsx! {
 
 上の生成された表では示せないことが 3 つあります。プロップの宣言ではないからです。
 
-- **スロット。** `cell-<key>`, `span-row`（ペイロード `{ row, index }`）、`section`（ペイロード `{ section, index }`）、`empty` がこのコンポーネントの Vue スロットです。子のオブジェクト（`{{ "cell-state": … , empty: () => … }}`）として渡し、決してプロップとして渡さないでください。どれも props の表には現れません。
+- **スロット。** `cell-<key>`、`header-<key>`（ペイロード `{ col, sortKey, sortDirection, toggleSort }`）, `span-row`（ペイロード `{ row, index }`）、`section`（ペイロード `{ section, index }`）、`empty` がこのコンポーネントの Vue スロットです。子のオブジェクト（`{{ "cell-state": … , empty: () => … }}`）として渡し、決してプロップとして渡さないでください。どれも props の表には現れません。
 - **列のフィールド。** `Column` インターフェース（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`）は `columns` の要素の型です。表に並ぶのはプロップであって、その要素の形ではありません。その形は上の「`Columns and rows`」の節にあります。
 - **`selectedRows` プロップはない。** コンポーネントが `emits` に宣言しているのは `update:selectedRows` だけなので、サポートされるバインディングは `v-model:selectedRows` です。素の `selectedRows` / `onUpdate:selectedRows` の組は `TS2322` で型チェックに失敗します（このページ自身の例で検証済み）。
 

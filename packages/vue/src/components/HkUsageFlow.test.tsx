@@ -140,6 +140,28 @@ describe("HkUsageFlow", () => {
     ).toBe("模型用量分布");
   });
 
+  it("reserves the chart's aspect-ratio footprint on the empty face", () => {
+    // 2026-12-21 user direction: the empty card must not collapse to a
+    // headline strip. The chart SVG is aspect-scaled (width:100% +
+    // height:auto), so the stage carries the frame's aspect RATIO — it
+    // matches the chart's rendered height at every container width,
+    // where a fixed px min-height would only match at one.
+    // MUT:usage-empty-aspect — drop the stage's inline aspect-ratio and
+    // this read reds.
+    const el = mount(
+      <HkUsageFlow
+        rows={[]}
+        emptyText="No usage"
+        models={[{ label: "m" }]}
+        width={800}
+        height={360}
+      />,
+    );
+    const stage = el.querySelector(".hk-usage-flow__empty-stage") as HTMLElement;
+    expect(stage, "the footprint stage renders").toBeTruthy();
+    expect(stage.style.aspectRatio).toBe("800 / 360");
+  });
+
   it("still lists the registered roster when nothing measured", () => {
     const el = mount(
       <HkUsageFlow
@@ -232,5 +254,25 @@ describe("HkUsageFlow sheet contracts", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const sheet = readFileSync(resolve(here, "HkUsageFlow.scss"), "utf8");
     expect(sheet).toMatch(/&__chart\s*\{[^}]*direction:\s*ltr;/s);
+  });
+
+  /** The legend under the empty face lives in an auto-width centred
+   *  column: without a frame cap and wrap the roster runs off the card
+   *  edge instead of taking a second line (2026-12-21 user direction). */
+  it("wraps the legend inside the frame", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const sheet = readFileSync(resolve(here, "HkUsageFlow.scss"), "utf8");
+    expect(sheet).toMatch(/&__legend\s*\{[^}]*flex-wrap:\s*wrap;/s);
+    expect(sheet).toMatch(/&__legend\s*\{[^}]*max-width:\s*100%;/s);
+    // MUT:usage-legend-centring — drop the empty face's legend centring
+    // rule and this read reds (review S2-1: the centring had no pin).
+    expect(sheet).toMatch(
+      /&--empty\s*\{[\s\S]*?\.hk-usage-flow__legend\s*\{[^}]*justify-content:\s*center;/s,
+    );
+    // The stage is the aspect-ratio footprint box: a full-width centred
+    // flex row (the empty text sits mid-frame; the legend flows below).
+    expect(sheet).toMatch(
+      /&__empty-stage\s*\{[^}]*width:\s*100%;[^}]*display:\s*flex;/s,
+    );
   });
 });

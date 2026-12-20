@@ -132,7 +132,7 @@ export default () => (
 );
 ```
 
-Passez-lui `rows={[]}` et le composant bascule sur `hk-usage-flow--empty` : la ligne `emptyText`, plus la table du registre quand il en a été fourni pour que « tous les modèles enregistrés » ait encore une réponse. Cette branche lit chaque ligne comme `0%` et `--idle`, ce qui est l'état honnête, pas une erreur.
+Passez-lui `rows={[]}` et le composant bascule sur `hk-usage-flow--empty` : la ligne `emptyText`, plus la table du registre quand il en a été fourni pour que « tous les modèles enregistrés » ait encore une réponse. Cette branche lit chaque ligne comme `0%` et `--idle`, ce qui est l'état honnête, pas une erreur. La face vide réserve l'empreinte du graphique selon ses proportions (la même surface qu'occuperait le graphique à la largeur du conteneur) et la légende du registre passe à la ligne en dessous.
 
 <!-- api:start -->
 ## API

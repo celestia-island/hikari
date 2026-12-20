@@ -132,7 +132,7 @@ export default () => (
 );
 ```
 
-Hand it `rows={[]}` and the component swaps to `hk-usage-flow--empty`: the `emptyText` line, plus the roster table when one was supplied so "all registered models" is still answerable. That branch reads every row as `0%` and `--idle`, which is the honest state, not an error.
+Hand it `rows={[]}` and the component swaps to `hk-usage-flow--empty`: the `emptyText` line, plus the roster table when one was supplied so "all registered models" is still answerable. That branch reads every row as `0%` and `--idle`, which is the honest state, not an error. The empty face reserves the chart's aspect-ratio footprint (the same area the chart would occupy at the container's width), and the roster legend wraps below it.
 
 <!-- api:start -->
 ## API

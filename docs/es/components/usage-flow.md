@@ -132,7 +132,7 @@ export default () => (
 );
 ```
 
-Si le pasa `rows={[]}`, el componente cambia a `hk-usage-flow--empty`: la línea `emptyText`, más la tabla de plantilla cuando se aportó, para que «todos los modelos registrados» siga teniendo respuesta. Esa rama lee cada fila como `0%` y `--idle`, que es el estado honesto, no un error.
+Si le pasa `rows={[]}`, el componente cambia a `hk-usage-flow--empty`: la línea `emptyText`, más la tabla de plantilla cuando se aportó, para que «todos los modelos registrados» siga teniendo respuesta. Esa rama lee cada fila como `0%` y `--idle`, que es el estado honesto, no un error. La cara vacía reserva la huella de aspecto del gráfico (la misma área que ocuparía el gráfico al ancho del contenedor) y la leyenda del registro se ajusta debajo.
 
 <!-- api:start -->
 ## API

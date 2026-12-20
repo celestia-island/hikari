@@ -15,6 +15,39 @@ component:
 
 Rust 側は Rust の `Table` の上に合成された **読み取り専用ミラー** です。型付きレコードを同じ型グリフの列ヘッダーで、ホストが渡した順に描画します。数式は決して評価せず（数式セルはホストが計算済みの値を表示します）、編集・ソート・検索・フィルタも持ちません — それらは Vue コンポーネントにあります。データ層は `HkDataTable.ops.ts` の純関数群です。Vue コンポーネントが接続しているのはソート・フィルタ・検索・型変換・数式投影の helper だけです。CSV・グループ・ページネーション・集計・仮想化の helper はそれを必要とするホストのためのもので、コンポーネント自身の UI からは触れません。
 
+## はじめに
+テーブルにはフィールドモデルとレコード一覧が必要です。編集は制御されます。`records` はホストが所有し、`update:records` を適用します（無視すればセルは古い値を保ちます）。
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+  { key: "ok", label: "OK", type: "boolean" },
+  { key: "total", label: "Total", type: "formula", formula: "{{size}} * 2" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { name: "Ada", size: 2, ok: true } },
+  { id: "r2", cells: { name: "Grace", size: 5, ok: false } },
+]);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        editable
+        onUpdate:records={(next: HkDataRecord[]) => (records.value = next)}
+      />
+    );
+  },
+};
+```
+
 ## 型付きフィールド
 
 以下の 3 節は **Vue** コンポーネントの説明です。Rust ミラーは同じセルを描画しますが、編集・ソート・検索・フィルタの動作は持ちません — その境界は下の「Rust ミラー」を参照してください。
@@ -78,7 +111,7 @@ rsx! {
 
 ## スロットとペイロード
 
-利用側の `header-<key>` スロットは既定のソート制御を置き換え、`{ col, field, sortKey, sortDirection, toggleSort }` を受け取ります — これは **このテーブル** のライブなソート状態です（ここでは HkTable 自身のソートを決して有効にしません）。利用側の `cell-<key>` スロットは HkTable の `{ row, value, index }` を受け取ります。`row` はレコードの cells に内部キー `__id`（行の識別）を加えたものです。したがって `__id` という名前のフィールドは予約され、上書きされます。レコード id は一意かつ空であってはなりません — それらが行キーです。
+利用側の `header-<key>` スロットは既定のソート制御を置き換え、`{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` を受け取ります — これは **このテーブル** のライブなソート状態です（ここでは HkTable 自身のソートを決して有効にしません）。利用側の `cell-<key>` スロットは HkTable の `{ row, value, index }` を受け取ります。`row` はレコードの cells に内部キー `__id`（行の識別）を加えたものです。したがって `__id` という名前のフィールドは予約され、上書きされます。レコード id は一意かつ空であってはなりません — それらが行キーです。
 
 ## アクセシビリティ
 
@@ -135,3 +168,6 @@ rsx! {
 | `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->
+
+## 既知の制限
+- CSV の helper はツールバーではなくデータ層にあります。インポート/エクスポートはホストが配線します。単一列テーブルの「全空レコード」は往復できません（テキスト上は空行と区別できません）。

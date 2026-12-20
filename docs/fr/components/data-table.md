@@ -15,6 +15,39 @@ component:
 
 Le côté Rust est un **miroir en lecture seule** composé sur le `Table` Rust : il rend les enregistrements typés avec les mêmes en-têtes à glyphe de type, dans l'ordre où l'hôte les fournit. Il n'évalue jamais de formules (une cellule de formule montre la valeur que l'hôte a déjà calculée) et ne porte ni édition, ni tri, ni recherche, ni filtres — ceux-ci vivent dans le composant Vue. La couche de données est un ensemble de fonctions pures dans `HkDataTable.ops.ts`. Le composant Vue branche les helpers de tri, filtre, recherche, coercition et projection de formule ; les helpers CSV, regroupement, pagination, résumé et virtualisation sont là pour un hôte qui en a besoin et ne sont pas atteignables par l'UI du composant lui-même.
 
+## Démarrage
+Une table a besoin d'un modèle de champs et d'une liste d'enregistrements. L'édition est contrôlée : l'hôte possède `records` et applique `update:records` (s'il l'ignore, la cellule garde son ancienne valeur).
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+  { key: "ok", label: "OK", type: "boolean" },
+  { key: "total", label: "Total", type: "formula", formula: "{{size}} * 2" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { name: "Ada", size: 2, ok: true } },
+  { id: "r2", cells: { name: "Grace", size: 5, ok: false } },
+]);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        editable
+        onUpdate:records={(next: HkDataRecord[]) => (records.value = next)}
+      />
+    );
+  },
+};
+```
+
 ## Champs typés
 
 Les trois sections ci-dessous décrivent le composant **Vue**. Le miroir Rust rend les mêmes cellules mais ne porte aucun comportement d'édition, de tri, de recherche ou de filtre — voir [Le miroir Rust](#le-miroir-rust) pour sa limite.
@@ -78,7 +111,7 @@ Entièrement **contrôlé** : double-cliquez une cellule (ou focalisez-la et pre
 
 ## Slots et charge utile
 
-Un slot `header-<key>` du consommateur remplace le contrôle de tri par défaut et reçoit `{ col, field, sortKey, sortDirection, toggleSort }` — l'état de tri **vivant de CE tableau** (le tri propre de HkTable n'est jamais activé ici). Un slot `cell-<key>` reçoit le `{ row, value, index }` de HkTable, où `row` est les cellules de l'enregistrement plus une clé interne `__id` (l'identité de la ligne) ; un champ littéralement nommé `__id` est donc réservé et écrasé. Les ids d'enregistrement doivent être uniques et non vides — ce sont les clés de ligne.
+Un slot `header-<key>` du consommateur remplace le contrôle de tri par défaut et reçoit `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — l'état de tri **vivant de CE tableau** (le tri propre de HkTable n'est jamais activé ici). Un slot `cell-<key>` reçoit le `{ row, value, index }` de HkTable, où `row` est les cellules de l'enregistrement plus une clé interne `__id` (l'identité de la ligne) ; un champ littéralement nommé `__id` est donc réservé et écrasé. Les ids d'enregistrement doivent être uniques et non vides — ce sont les clés de ligne.
 
 ## Accessibilité
 
@@ -135,3 +168,6 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->
+
+## Limites connues
+- Les helpers CSV vivent dans la couche de données, pas dans une barre d'outils : l'hôte câble son propre import/export. L'enregistrement entièrement vide d'une table à une seule colonne ne peut pas faire l'aller-retour (indiscernable d'une ligne vide dans le texte).

@@ -414,7 +414,11 @@ rsx! {
 
 조합하는 소비자는 표가 알 수 없는 머리글 셀이 필요할 때가 있습니다(필드 타입 아이콘, 열 메뉴, 필수 표시). `header-<key>` 슬롯은 **라벨만** 대신합니다. `<th>`, 그 클래스, 스티키 인셋, 정렬 동작은 표에 남으므로 그 열은 계속 고정·정렬되면서 소비자는 필요한 것을 그립니다.
 
-페이로드는 `{ col, sortKey, sortDirection, toggleSort }`이며 `toggleSort()`는 표 자체의 정렬을 실행합니다(정렬할 수 없는 열에서는 무동작). 슬롯 **안**의 컨트롤을 누르는 것은 그 컨트롤의 동작이며 정렬로 버블되지 않습니다(복사 레이어가 셀 내용에 적용하는 것과 같은 규칙).
+페이로드는 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`입니다. `toggleSort()`는 표 자체의 정렬을 실행하며 `canSort`가 거짓이면 무동작입니다. `sortKey` / `sortDirection`은 **표**의 라이브 정렬 상태이므로, 열별 표시자는 `sortKey`와 `col.key`를 비교해 같을 때만 `sortDirection`을 읽습니다.
+
+슬롯 **안**의 컨트롤을 누르는 것은 그 컨트롤의 동작이며 정렬로 버블되지 않습니다(복사 레이어가 셀 내용에 적용하는 것과 같은 규칙). 클릭을 직접 다루려는 비컨트롤 내용은 `data-no-copy`를 붙이면 마찬가지로 정렬로 흡수되지 않습니다.
+
+슬롯은 라벨의 인라인 래퍼를 대체합니다. 블록 레벨 루트는 표 자체의 정렬 화살표를 둘째 줄로 밀어낼 수 있고, 슬롯 텍스트는 헤더의 uppercase / nowrap / `user-select: none`을 상속합니다. 아이콘만 있는 헤더는 `Column.headerLabel`을 설정해야 합니다 — 슬롯이 `<th>`의 유일한 텍스트 이름을 없애므로 접근 이름은 `aria-label`이 담당합니다(둘 다 있으면 보이는 슬롯 텍스트보다 우선합니다).
 
 <!-- api:start -->
 ## API
@@ -485,7 +489,7 @@ rsx! {
 
 위의 생성된 표들이 보여 줄 수 없는 세 가지가 있습니다. prop 선언이 아니기 때문입니다:
 
-- **슬롯.** `cell-<key>`, `header-<key>`(페이로드 `{ col, sortKey, sortDirection, toggleSort }`), `span-row`(페이로드 `{ row, index }`), `section`(페이로드 `{ section, index }`), `empty`는 이 컴포넌트의 Vue 슬롯입니다. children 객체로 넘기고(`{{ "cell-state": … , empty: () => … }}`) prop으로는 결코 넘기지 마십시오. 셋 다 props 표에 나타나지 않습니다.
+- **슬롯.** `cell-<key>`, `header-<key>`(페이로드 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row`(페이로드 `{ row, index }`), `section`(페이로드 `{ section, index }`), `empty`는 이 컴포넌트의 Vue 슬롯입니다. children 객체로 넘기고(`{{ "cell-state": … , empty: () => … }}`) prop으로는 결코 넘기지 마십시오. 셋 다 props 표에 나타나지 않습니다.
 - **칼럼 필드.** `Column` 인터페이스(`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`)는 `columns`의 엘리먼트 타입입니다. 표는 prop을 나열할 뿐 그 엘리먼트의 모양은 나열하지 않으며, 그 모양은 위의 `Columns and rows` 절입니다.
 - **`selectedRows` prop 없음.** 컴포넌트는 `emits`에 `update:selectedRows`만 선언하므로 지원되는 바인딩은 `v-model:selectedRows`입니다. 리터럴 `selectedRows` / `onUpdate:selectedRows` 쌍은 타입 검사에서 `TS2322`로 실패합니다(이 페이지 자체 예제로 확인했습니다).
 

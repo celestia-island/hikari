@@ -345,6 +345,8 @@ export default defineComponent({
      *  HkTable's sort on), so the live state is THIS table's. */
     const headerPayload = (field: HkDataField) => ({
       col: { key: field.key, title: field.label ?? field.key },
+      colIndex: props.fields.indexOf(field),
+      canSort: true,
       field,
       sortKey: sortField.value,
       sortDirection: sortDirection.value,

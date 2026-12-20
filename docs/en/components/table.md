@@ -414,7 +414,11 @@ A span row is **inert**: it joins no selection, no drag-reorder and no copy laye
 
 A composing consumer sometimes needs a header cell the table cannot know how to draw — a field-type icon, a per-column menu, a required marker. The `header-<key>` slot takes over the **label only**: everything else (the `<th>`, its classes, the sticky inset, the sort affordance) stays the table's, so the column keeps pinning and sorting while the consumer draws whatever it needs.
 
-Its payload is `{ col, sortKey, sortDirection, toggleSort }`; `toggleSort()` runs the table's own sort (inert when the column cannot sort). A press on a control INSIDE the slot belongs to that control — it does not also bubble into a sort, the same rule the copy layer applies to cell content.
+Its payload is `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`. `toggleSort()` runs the table's own sort and is inert when `canSort` is false. `sortKey` / `sortDirection` are the **table's** live sort state, so a per-column indicator compares `sortKey` with `col.key` and reads `sortDirection` only then.
+
+A press on a control INSIDE the slot belongs to that control — it does not also bubble into a sort (the same rule the copy layer applies to cell content). Non-control content that wants its own click marks itself `data-no-copy` and is left alone too.
+
+The slot replaces the label's inline wrapper: a block-level root can push the table's sort chevron onto a second line, and the slot's text inherits the header's uppercase / nowrap / `user-select: none`. An icon-only header must set `Column.headerLabel` — the slot removes the `<th>`'s only text name, and `aria-label` then carries the accessible one (it also wins over visible slot text when both are present).
 
 <!-- api:start -->
 ## API
@@ -485,7 +489,7 @@ Its payload is `{ col, sortKey, sortDirection, toggleSort }`; `toggleSort()` run
 
 Three things the generated tables above cannot show, because they are not prop declarations:
 
-- **Slots.** `cell-<key>` (payload `{ row, value, index }`), `header-<key>` (payload `{ col, sortKey, sortDirection, toggleSort }`), `span-row` (payload `{ row, index }`: section-local display index), `section` (payload `{ section, index }`) and `empty` are this component's Vue slots: pass them as the children object (`{{ "cell-state": … , empty: () => … }}`), never as props — none of them appears in the props table.
+- **Slots.** `cell-<key>` (payload `{ row, value, index }`), `header-<key>` (payload `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row` (payload `{ row, index }`: section-local display index), `section` (payload `{ section, index }`) and `empty` are this component's Vue slots: pass them as the children object (`{{ "cell-state": … , empty: () => … }}`), never as props — none of them appears in the props table.
 - **Column fields.** The `Column` interface (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`, `sticky`) is the element type of `columns`; the table lists the prop, not its element shape — the shape is the `Columns and rows` section above.
 - **No `selectedRows` prop.** The component declares only `update:selectedRows` in `emits`, so the supported binding is `v-model:selectedRows`; a literal `selectedRows` / `onUpdate:selectedRows` pair fails type-checking with `TS2322` (probed against this page's own example).
 

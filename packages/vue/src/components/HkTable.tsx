@@ -1377,7 +1377,7 @@ export default defineComponent({
                 </th>
               )}
               {props.columns.map((col, colIndex) => {
-                const canSort = props.sortable || col.sortable;
+                const canSort = Boolean(props.sortable || col.sortable);
                 // The pin's edge and offset (see stickyOffsets above): the
                 // class names the edge, the inline inset places the column
                 // after its already-pinned neighbours.
@@ -1431,6 +1431,8 @@ export default defineComponent({
                     {headerSlot ? (
                       headerSlot({
                         col,
+                        colIndex,
+                        canSort,
                         sortKey: sortKey.value,
                         sortDirection: sortDirection.value,
                         toggleSort: () => canSort && toggleSort(col.key),

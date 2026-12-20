@@ -15,6 +15,39 @@ component:
 
 El lado Rust es un **espejo de solo lectura** compuesto sobre el `Table` de Rust: renderiza los registros tipados con los mismos encabezados de glifo de tipo, en el orden en que el anfitrión los entrega. Nunca evalúa fórmulas (una celda de fórmula muestra el valor que el anfitrión ya calculó) y no lleva edición, orden, búsqueda ni filtros — eso vive en el componente Vue. La capa de datos es un conjunto de funciones puras en `HkDataTable.ops.ts`. El componente Vue conecta los helpers de orden, filtro, búsqueda, coerción y proyección de fórmula; los helpers de CSV, agrupación, paginación, resumen y virtualización están para un anfitrión que los necesite y no son alcanzables desde la propia UI del componente.
 
+## Primeros pasos
+Una tabla necesita un modelo de campos y una lista de registros. La edición es controlada: el anfitrión posee `records` y aplica `update:records` (si lo ignora, la celda conserva su valor anterior).
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+  { key: "ok", label: "OK", type: "boolean" },
+  { key: "total", label: "Total", type: "formula", formula: "{{size}} * 2" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { name: "Ada", size: 2, ok: true } },
+  { id: "r2", cells: { name: "Grace", size: 5, ok: false } },
+]);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        editable
+        onUpdate:records={(next: HkDataRecord[]) => (records.value = next)}
+      />
+    );
+  },
+};
+```
+
 ## Campos tipados
 
 Las tres secciones siguientes describen el componente **Vue**. El espejo Rust renderiza las mismas celdas pero no lleva comportamiento de edición, orden, búsqueda ni filtro — ver [El espejo Rust](#el-espejo-rust) para su límite.
@@ -78,7 +111,7 @@ Totalmente **controlado**: doble clic en una celda (o enfóquela y pulse Intro /
 
 ## Slots y carga útil
 
-Un slot `header-<key>` del consumidor sustituye el control de orden por defecto y recibe `{ col, field, sortKey, sortDirection, toggleSort }` — el estado de orden **vivo de ESTA tabla** (el orden propio de HkTable nunca se activa aquí). Un slot `cell-<key>` recibe el `{ row, value, index }` de HkTable, donde `row` son las celdas del registro más una clave interna `__id` (la identidad de la fila); un campo llamado literalmente `__id` queda reservado y se sobrescribe. Los ids de registro deben ser únicos y no vacíos — son las claves de fila.
+Un slot `header-<key>` del consumidor sustituye el control de orden por defecto y recibe `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — el estado de orden **vivo de ESTA tabla** (el orden propio de HkTable nunca se activa aquí). Un slot `cell-<key>` recibe el `{ row, value, index }` de HkTable, donde `row` son las celdas del registro más una clave interna `__id` (la identidad de la fila); un campo llamado literalmente `__id` queda reservado y se sobrescribe. Los ids de registro deben ser únicos y no vacíos — son las claves de fila.
 
 ## Accesibilidad
 
@@ -135,3 +168,6 @@ El nombre del control de orden está localizado y refleja su estado (orden ascen
 | `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->
+
+## Límites conocidos
+- Los helpers de CSV viven en la capa de datos, no en una barra de herramientas: el anfitrión conecta su propio import/export. El registro totalmente vacío de una tabla de una sola columna no puede ir y volver (es indistinguible de una línea vacía en el texto).

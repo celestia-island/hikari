@@ -15,6 +15,39 @@ component:
 
 Rust 側是一個**唯讀鏡像**，組合在 Rust 的 `Table` 之上：它用同樣的型別字形欄頭渲染型別化記錄，順序由宿主給定。它從不求值公式（公式儲存格顯示宿主已算好的值），也不帶編輯、排序、搜尋或過濾——這些都在 Vue 元件裡。資料層是 `HkDataTable.ops.ts` 裡的一組純函式。Vue 元件接了排序、過濾、搜尋、coerce 與公式投影這幾組 helper；CSV、分組、分頁、彙總與虛擬化 helper 是給需要它們的宿主用的，元件自身的 UI 並不觸及它們。
 
+## 快速開始
+一張表需要欄位模型與記錄清單。編輯是受控的：`records` 歸宿主所有，宿主套用 `update:records`（忽略它就保持舊值）。
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+  { key: "ok", label: "OK", type: "boolean" },
+  { key: "total", label: "Total", type: "formula", formula: "{{size}} * 2" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { name: "Ada", size: 2, ok: true } },
+  { id: "r2", cells: { name: "Grace", size: 5, ok: false } },
+]);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        editable
+        onUpdate:records={(next: HkDataRecord[]) => (records.value = next)}
+      />
+    );
+  },
+};
+```
+
 ## 型別化欄位
 
 下面三節描述的是 **Vue** 元件。Rust 鏡像渲染同樣的儲存格，但不帶任何編輯、排序、搜尋或過濾行為——其邊界見下文「Rust 鏡像」。
@@ -78,7 +111,7 @@ rsx! {
 
 ## 插槽與載荷
 
-消費方的 `header-<key>` 插槽取代預設排序控制項，收到 `{ col, field, sortKey, sortDirection, toggleSort }`——這是**本表**的活排序狀態（這裡從不開啟 HkTable 自己的排序）。消費方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是記錄的 cells 加一個內部 `__id` 鍵（列識別）；因此名為 `__id` 的欄位是保留的、會被覆寫。記錄 id 必須唯一且非空——它們就是列鍵。
+消費方的 `header-<key>` 插槽取代預設排序控制項，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`——這是**本表**的活排序狀態（這裡從不開啟 HkTable 自己的排序）。消費方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是記錄的 cells 加一個內部 `__id` 鍵（列識別）；因此名為 `__id` 的欄位是保留的、會被覆寫。記錄 id 必須唯一且非空——它們就是列鍵。
 
 ## 無障礙
 
@@ -135,3 +168,6 @@ rsx! {
 | `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->
+
+## 已知限制
+- CSV 的 helper 在資料層而不是工具列裡：匯入/匯出由宿主自行接線。單列表的「全空記錄」無法往返（在文字裡與空行不可區分）。

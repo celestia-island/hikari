@@ -15,6 +15,39 @@ component:
 
 Rust 쪽은 Rust `Table` 위에 조합된 **읽기 전용 미러**입니다. 타입 있는 레코드를 같은 타입 글리프 헤더로, 호스트가 넘긴 순서대로 렌더링합니다. 수식은 결코 평가하지 않으며(수식 셀은 호스트가 계산한 값을 표시), 편집·정렬·검색·필터도 없습니다 — 그것들은 Vue 컴포넌트에 있습니다. 데이터 계층은 `HkDataTable.ops.ts`의 순수 함수들입니다. Vue 컴포넌트는 정렬·필터·검색·변환·수식 투영 helper만 연결합니다. CSV·그룹·페이지네이션·요약·가상화 helper는 그것이 필요한 호스트를 위한 것으로 컴포넌트 자체 UI에서는 닿지 않습니다.
 
+## 시작하기
+표에는 필드 모델과 레코드 목록이 필요합니다. 편집은 제어됩니다. `records`는 호스트가 소유하고 `update:records`를 적용합니다(무시하면 셀은 이전 값을 유지합니다).
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+  { key: "ok", label: "OK", type: "boolean" },
+  { key: "total", label: "Total", type: "formula", formula: "{{size}} * 2" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { name: "Ada", size: 2, ok: true } },
+  { id: "r2", cells: { name: "Grace", size: 5, ok: false } },
+]);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        editable
+        onUpdate:records={(next: HkDataRecord[]) => (records.value = next)}
+      />
+    );
+  },
+};
+```
+
 ## 타입 있는 필드
 
 아래 세 절은 **Vue** 컴포넌트를 설명합니다. Rust 미러는 같은 셀을 렌더링하지만 편집·정렬·검색·필터 동작은 없습니다 — 그 경계는 아래 «Rust 미러»를 참고하세요.
@@ -78,7 +111,7 @@ rsx! {
 
 ## 슬롯과 페이로드
 
-소비자의 `header-<key>` 슬롯은 기본 정렬 컨트롤을 대체하고 `{ col, field, sortKey, sortDirection, toggleSort }`를 받습니다 — 이것은 **이 표**의 라이브 정렬 상태입니다(여기서는 HkTable 자체 정렬을 켜지지 않습니다). 소비자의 `cell-<key>` 슬롯은 HkTable의 `{ row, value, index }`를 받으며 `row`는 레코드의 cells에 내부 키 `__id`(행 식별)를 더한 것입니다. 따라서 `__id`라는 이름의 필드는 예약되어 덮어쓰여집니다. 레코드 id는 고유하고 비어 있지 않아야 합니다 — 그것들이 행 키입니다.
+소비자의 `header-<key>` 슬롯은 기본 정렬 컨트롤을 대체하고 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`를 받습니다 — 이것은 **이 표**의 라이브 정렬 상태입니다(여기서는 HkTable 자체 정렬을 켜지지 않습니다). 소비자의 `cell-<key>` 슬롯은 HkTable의 `{ row, value, index }`를 받으며 `row`는 레코드의 cells에 내부 키 `__id`(행 식별)를 더한 것입니다. 따라서 `__id`라는 이름의 필드는 예약되어 덮어쓰여집니다. 레코드 id는 고유하고 비어 있지 않아야 합니다 — 그것들이 행 키입니다.
 
 ## 접근성
 
@@ -135,3 +168,6 @@ rsx! {
 | `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->
+
+## 알려진 제한
+- CSV helper는 도구 모음이 아니라 데이터 계층에 있습니다. 가져오기/내보내기는 호스트가 배선합니다. 단일 열 표의 «전부 빈 레코드»는 왕복할 수 없습니다(텍스트에서 빈 줄과 구분되지 않습니다).

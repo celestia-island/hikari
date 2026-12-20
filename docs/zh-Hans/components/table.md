@@ -414,7 +414,7 @@ rsx! {
 
 组合消费方有时需要一个表格无法预知的表头格——字段类型图标、逐列菜单、必填标记。`header-<key>` 插槽只接管**标签**：`<th>`、它的类、粘性内缩与排序能力仍归表格所有，所以这一列照常钉住与排序，而消费方画自己想画的。
 
-载荷是 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`。`toggleSort()` 走表格自己的排序，`canSort` 为假时惰性。`sortKey` / `sortDirection` 是**表格**的活排序状态，所以逐列指示器要拿 `sortKey` 与 `col.key` 比较，相等时才读 `sortDirection`。 `colIndex` 数的是**列**，不是 DOM 单元格：工具列（选择、拖拽、行操作）可能排在数据列前面。
+载荷是 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`。`toggleSort()` 走表格自己的排序，`canSort` 为假时惰性。`sortKey` / `sortDirection` 是**表格**的活排序状态，所以逐列指示器要拿 `sortKey` 与 `col.key` 比较，相等时才读 `sortDirection`。`colIndex` 数的是**列**，不是 DOM 单元格：工具列（选择、拖拽、行操作）可能排在数据列前面。
 
 点插槽**内部**的控件是那个控件自己的动作——不会顺带冒泡成排序（与复制层对单元格内容的规则相同）。想要自己处理点击的非控件内容标上 `data-no-copy`，同样不会被排序吞掉。
 

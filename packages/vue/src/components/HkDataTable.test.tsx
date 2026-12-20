@@ -514,6 +514,26 @@ describe("HkDataTable", () => {
     expect(tbodyText(root)[0]).toContain("2");
   });
 
+  it("gives every consumer header slot its own index and a sortable flag", () => {
+    const seen: Array<{ key: string; index: number; canSort: boolean }> = [];
+    const payload = (p: { col: { key: string }; colIndex: number; canSort: boolean }) => {
+      seen.push({ key: p.col.key, index: p.colIndex, canSort: p.canSort });
+      return h("span", null, p.col.key);
+    };
+    const root = mount(() =>
+      h(HkDataTable, { fields: FIELDS, records: RECORDS }, {
+        "header-name": payload,
+        "header-size": payload,
+      }),
+    );
+    void root;
+    // every column sorts here (a text field is as sortable as a number one)
+    expect(seen).toEqual([
+      { key: "name", index: 0, canSort: true },
+      { key: "size", index: 1, canSort: true },
+    ]);
+  });
+
   it("opens the editor from the keyboard (Enter / F2 on a focused cell)", async () => {
     const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS, editable: true }));
     const cell = root.querySelectorAll("tbody tr")[0]!.querySelector(".hk-data-table__cell") as HTMLElement;

@@ -111,7 +111,7 @@ Fully **controlled**: double-click a cell (or focus it and press Enter / F2), En
 
 ## Slots and payloads
 
-A consumer `header-<key>` slot replaces the default sort control and receives `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — THIS table's live sort state (HkTable's own sort is never on here). `colIndex` counts **columns**, not DOM cells: the utility columns (selection, drag, row actions) can precede the data ones. A consumer `cell-<key>` slot receives HkTable's `{ row, value, index }`, where `row` is the record's cells plus an internal `__id` key (the row identity); a field literally named `__id` is therefore reserved and gets overwritten. Record ids must be unique and non-empty — they are the row keys.
+A consumer `header-<key>` slot replaces the default sort control and receives `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — THIS table's live sort state (HkTable's own sort is never on here). `colIndex` is the index in `fields`. A consumer `cell-<key>` slot receives HkTable's `{ row, value, index }`, where `row` is the record's cells plus an internal `__id` key (the row identity); a field literally named `__id` is therefore reserved and gets overwritten. Record ids must be unique and non-empty — they are the row keys.
 
 ## Accessibility
 

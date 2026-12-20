@@ -246,6 +246,40 @@ describe("HkTable header slot", () => {
     expect(root.querySelector("tbody tr td:nth-child(2)")!.textContent?.trim()).toBe("2");
   });
 
+  it("reports each column's own index and its own sortability", () => {
+    const seen: Array<{ key: string; index: number; canSort: boolean }> = [];
+    const root = mount(() =>
+      h(
+        HkTable,
+        {
+          columns: [
+            { key: "name", title: "Name" },
+            { key: "size", title: "Size", sortable: true },
+          ],
+          rows: ROWS,
+          rowKey: "name",
+          sortable: false,
+        },
+        {
+          "header-name": (p: { col: { key: string }; colIndex: number; canSort: boolean }) => {
+            seen.push({ key: p.col.key, index: p.colIndex, canSort: p.canSort });
+            return h("span", null, "n");
+          },
+          "header-size": (p: { col: { key: string }; colIndex: number; canSort: boolean }) => {
+            seen.push({ key: p.col.key, index: p.colIndex, canSort: p.canSort });
+            return h("span", null, "s");
+          },
+        },
+      ),
+    );
+    void root;
+    // each slot gets ITS column: the index is the column's place, not 0
+    expect(seen).toEqual([
+      { key: "name", index: 0, canSort: false },
+      { key: "size", index: 1, canSort: true },
+    ]);
+  });
+
   it("a slot's toggleSort is inert on an unsortable table", async () => {
     const seen: boolean[] = [];
     const root = mount(() =>

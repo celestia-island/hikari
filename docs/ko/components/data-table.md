@@ -111,7 +111,7 @@ rsx! {
 
 ## 슬롯과 페이로드
 
-소비자의 `header-<key>` 슬롯은 기본 정렬 컨트롤을 대체하고 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`를 받습니다 — 이것은 **이 표**의 라이브 정렬 상태입니다(여기서는 HkTable 자체 정렬을 켜지지 않습니다). 소비자의 `cell-<key>` 슬롯은 HkTable의 `{ row, value, index }`를 받으며 `row`는 레코드의 cells에 내부 키 `__id`(행 식별)를 더한 것입니다. 따라서 `__id`라는 이름의 필드는 예약되어 덮어쓰여집니다. 레코드 id는 고유하고 비어 있지 않아야 합니다 — 그것들이 행 키입니다. `colIndex`는 **열** 번호이며 DOM 셀 위치가 아닙니다(선택·드래그·행 작업 유틸리티 열이 데이터 열보다 앞에 올 수 있습니다).
+소비자의 `header-<key>` 슬롯은 기본 정렬 컨트롤을 대체하고 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`를 받습니다 — 이것은 **이 표**의 라이브 정렬 상태입니다(여기서는 HkTable 자체 정렬을 켜지지 않습니다). 소비자의 `cell-<key>` 슬롯은 HkTable의 `{ row, value, index }`를 받으며 `row`는 레코드의 cells에 내부 키 `__id`(행 식별)를 더한 것입니다. 따라서 `__id`라는 이름의 필드는 예약되어 덮어쓰여집니다. 레코드 id는 고유하고 비어 있지 않아야 합니다 — 그것들이 행 키입니다. `colIndex`는 `fields` 안의 인덱스입니다.
 
 ## 접근성
 

@@ -111,7 +111,7 @@ Entièrement **contrôlé** : double-cliquez une cellule (ou focalisez-la et pre
 
 ## Slots et charge utile
 
-Un slot `header-<key>` du consommateur remplace le contrôle de tri par défaut et reçoit `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — l'état de tri **vivant de CE tableau** (le tri propre de HkTable n'est jamais activé ici). Un slot `cell-<key>` reçoit le `{ row, value, index }` de HkTable, où `row` est les cellules de l'enregistrement plus une clé interne `__id` (l'identité de la ligne) ; un champ littéralement nommé `__id` est donc réservé et écrasé. Les ids d'enregistrement doivent être uniques et non vides — ce sont les clés de ligne. `colIndex` compte les **colonnes**, pas les cellules du DOM : les colonnes utilitaires (sélection, glisser, actions de ligne) peuvent précéder celles des données.
+Un slot `header-<key>` du consommateur remplace le contrôle de tri par défaut et reçoit `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — l'état de tri **vivant de CE tableau** (le tri propre de HkTable n'est jamais activé ici). Un slot `cell-<key>` reçoit le `{ row, value, index }` de HkTable, où `row` est les cellules de l'enregistrement plus une clé interne `__id` (l'identité de la ligne) ; un champ littéralement nommé `__id` est donc réservé et écrasé. Les ids d'enregistrement doivent être uniques et non vides — ce sont les clés de ligne. `colIndex` est l'indice dans `fields`.
 
 ## Accessibilité
 

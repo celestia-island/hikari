@@ -111,7 +111,7 @@ Totalmente **controlado**: doble clic en una celda (o enfóquela y pulse Intro /
 
 ## Slots y carga útil
 
-Un slot `header-<key>` del consumidor sustituye el control de orden por defecto y recibe `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — el estado de orden **vivo de ESTA tabla** (el orden propio de HkTable nunca se activa aquí). Un slot `cell-<key>` recibe el `{ row, value, index }` de HkTable, donde `row` son las celdas del registro más una clave interna `__id` (la identidad de la fila); un campo llamado literalmente `__id` queda reservado y se sobrescribe. Los ids de registro deben ser únicos y no vacíos — son las claves de fila. `colIndex` cuenta **columnas**, no celdas del DOM: las columnas utilitarias (selección, arrastre, acciones de fila) pueden preceder a las de datos.
+Un slot `header-<key>` del consumidor sustituye el control de orden por defecto y recibe `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — el estado de orden **vivo de ESTA tabla** (el orden propio de HkTable nunca se activa aquí). Un slot `cell-<key>` recibe el `{ row, value, index }` de HkTable, donde `row` son las celdas del registro más una clave interna `__id` (la identidad de la fila); un campo llamado literalmente `__id` queda reservado y se sobrescribe. Los ids de registro deben ser únicos y no vacíos — son las claves de fila. `colIndex` es el índice dentro de `fields`.
 
 ## Accesibilidad
 

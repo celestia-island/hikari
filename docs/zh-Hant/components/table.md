@@ -414,7 +414,7 @@ rsx! {
 
 組合消費方有時需要一個表格無法預知的欄頭格——欄位型別圖示、逐欄選單、必填標記。`header-<key>` 插槽只接管**標籤**：`<th>`、它的類、黏性內縮與排序能力仍歸表格所有，所以這一欄照常釘住與排序，而消費方畫自己想畫的。
 
-載荷是 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`。`toggleSort()` 走表格自己的排序，`canSort` 為假時惰性。`sortKey` / `sortDirection` 是**表格**的活排序狀態，所以逐欄指示器要拿 `sortKey` 與 `col.key` 比較，相等時才讀 `sortDirection`。 `colIndex` 數的是**欄**，不是 DOM 儲存格：工具欄（選擇、拖曳、列操作）可能排在資料欄前面。
+載荷是 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`。`toggleSort()` 走表格自己的排序，`canSort` 為假時惰性。`sortKey` / `sortDirection` 是**表格**的活排序狀態，所以逐欄指示器要拿 `sortKey` 與 `col.key` 比較，相等時才讀 `sortDirection`。`colIndex` 數的是**欄**，不是 DOM 儲存格：工具欄（選擇、拖曳、列操作）可能排在資料欄前面。
 
 點插槽**內部**的控件是那個控件自己的動作——不會順帶冒泡成排序（與複製層對儲存格內容的規則相同）。想要自己處理點擊的非控件內容標上 `data-no-copy`，同樣不會被排序吞掉。
 

@@ -171,4 +171,77 @@ describe("HkTable header slot", () => {
     await nextTick();
     expect(root.querySelector("tbody tr td")!.textContent?.trim()).toBe("a");
   });
+
+  it("slot controls are inert: a role=button menu and its nested icon never sort", async () => {
+    const root = mount(() =>
+      h(
+        HkTable,
+        { columns: COLUMNS, rows: ROWS, rowKey: "name", sortable: true },
+        {
+          "header-name": () =>
+            h("button", { class: "hdr-menu", "aria-haspopup": "menu" }, [
+              h("span", { class: "hdr-ico" }, "⋮"),
+            ]),
+        },
+      ),
+    );
+    // The nested icon (not the button itself) is the target a user actually hits.
+    (root.querySelector(".hdr-ico") as HTMLElement).click();
+    await nextTick();
+    expect(root.querySelector("tbody tr td")!.textContent?.trim()).toBe("b");
+    (root.querySelector(".hdr-menu") as HTMLElement).click();
+    await nextTick();
+    expect(root.querySelector("tbody tr td")!.textContent?.trim()).toBe("b");
+  });
+
+  it("a slot's toggleSort sorts ITS column and reports the desc state", async () => {
+    const seen: Array<{ key: string | null; dir: string }> = [];
+    const cols = [
+      { key: "name", title: "Name" },
+      { key: "size", title: "Size" },
+      { key: "sticky", title: "S", sticky: "start" as const },
+    ];
+    const rows = [
+      { name: "b", size: 2, sticky: "y" },
+      { name: "a", size: 1, sticky: "x" },
+    ];
+    const root = mount(() =>
+      h(HkTable, { columns: cols, rows, rowKey: "name", sortable: true }, {
+        "header-size": (p: { sortKey: string | null; sortDirection: string; toggleSort: () => void }) => {
+          seen.push({ key: p.sortKey, dir: p.sortDirection });
+          return h("button", { class: "sort-size", onClick: p.toggleSort }, "size");
+        },
+        "header-sticky": () => h("span", { class: "slot-sticky" }, "S"),
+      }),
+    );
+    // The sticky column keeps its data-sticky marker with a slot in place.
+    const stickyTh = root.querySelectorAll("thead th")[2] as HTMLElement;
+    expect(stickyTh.getAttribute("data-sticky")).toBe("start");
+    expect(stickyTh.querySelector(".slot-sticky")).not.toBeNull();
+    // Sorting by the SECOND column (not column 0), then a second press -> desc.
+    (root.querySelector(".sort-size") as HTMLElement).click();
+    await nextTick();
+    expect(seen.at(-1)).toEqual({ key: "size", dir: "asc" });
+    expect(root.querySelector("tbody tr td:nth-child(2)")!.textContent?.trim()).toBe("1");
+    (root.querySelector(".sort-size") as HTMLElement).click();
+    await nextTick();
+    expect(seen.at(-1)).toEqual({ key: "size", dir: "desc" });
+    expect(root.querySelector("tbody tr td:nth-child(2)")!.textContent?.trim()).toBe("2");
+  });
+
+  it("a slot's toggleSort is inert on an unsortable table", async () => {
+    const root = mount(() =>
+      h(
+        HkTable,
+        { columns: COLUMNS, rows: ROWS, rowKey: "name", sortable: false },
+        {
+          "header-name": (p: { toggleSort: () => void }) =>
+            h("button", { class: "sort-inert", onClick: p.toggleSort }, "x"),
+        },
+      ),
+    );
+    (root.querySelector(".sort-inert") as HTMLElement).click();
+    await nextTick();
+    expect(root.querySelector("tbody tr td")!.textContent?.trim()).toBe("b");
+  });
 });

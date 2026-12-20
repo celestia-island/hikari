@@ -1,0 +1,16 @@
+schema = 1
+id = "hikari-formula"
+version = "0.1.0"
+provider = "celestia-island"
+description = "HkDataTable formula engine wasm component (celestia:hikari-formula world `formula`)"
+form = "wasm.component"
+platforms = ["web"]
+capabilities = []
+requires-contract = ["celestia:hikari-formula/formula@0.1"]
+
+[[resources]]
+kind = "wasm.component"
+
+[resources.payload.File]
+path = "target/wasm32-wasip2/release/hikari_wasm_formula.wasm"
+sha256 = "fb80d8a8d34baee72a923030fbc737231de463f83ba50398e622c18c5f42d894"

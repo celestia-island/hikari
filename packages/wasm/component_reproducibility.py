@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """component-reproducibility - the wasm artifacts must not carry host paths.
 
-*Why this exists:* the four descriptors (``packages/wasm/<c>/component.toml``)
+*Why this exists:* the five descriptors (``packages/wasm/<c>/component.toml``)
 pin a ``sha256`` of the built ``.wasm``, and akivili's registry compares that
 digest at **scan, feed and pack** -- a mismatch rejects the plugin, it is not a
 warning. For that digest to describe *the component* rather than *the machine

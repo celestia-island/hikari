@@ -4,6 +4,7 @@ members = [
     "packages/wasm/mermaid",
     "packages/wasm/scene3d",
     "packages/wasm/highlight",
+    "packages/wasm/formula",
     "packages/palette",
     "packages/theme",
     "packages/animation",

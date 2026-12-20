@@ -1,0 +1,79 @@
+// formula.pest — the HkDataTable formula language.
+//
+// A small, side-effect-free expression language in the Feishu / Airtable
+// mould. Column references are written {{colKey}} so they can never collide
+// with a function name, and every function is whitelisted (FUNCTION_NAMES in
+// lib.rs) — the engine evaluates data, it never reaches the host.
+//
+// Precedence (loosest to tightest): OR, AND, comparison, additive,
+// multiplicative, unary, power, postfix, primary. Pinned by the Rust tests.
+
+// Implicit whitespace: skipped between tokens, never produced as a pair.
+// It must be declared BEFORE the first rule that uses it (pest requires it
+// at the top), and being `_{}` is what keeps `sum(1, 2)` from seeing the
+// space as a token between `,` and `2`.
+WHITESPACE = _{ (" " | "\t" | "\r")+ }
+
+// The TOP-level rule anchors the whole input; nested expressions (inside
+// parentheses or a function call) reuse `or_expr` directly, because SOI /
+// EOI would demand that a nested `expr` start at the very beginning of
+// the string (measured: `(1 + 2) * 3` failed at byte 1).
+expr = { SOI ~ or_expr ~ EOI }
+or_expr  = { and_expr ~ (or_kw ~ and_expr)* }
+and_expr = { cmp_expr ~ (and_kw ~ cmp_expr)* }
+cmp_expr = { add_expr ~ (cmp_op ~ add_expr)? }
+add_expr = { mul_expr ~ (add_op ~ mul_expr)* }
+// The `%` ambiguity is resolved HERE, in one place. `50%` (percent) and
+// `7 % 3` (modulo) share a token; the two cannot be told apart by the
+// characters after `%` alone (`50% + 1` and `7 % -3` have the same shape),
+// so the rule is: a `%` followed by anything that can START an operand is
+// the BINARY modulo (`%` is Rust's remainder, so `7 % -3` is 1 and `-7 % 3`
+// is -1 — unlike Excel's MOD, whose sign follows the divisor). The price is
+// that `50% + 1` reads as `50 % (+1)`; a percent followed by a signed
+// operand needs parens: `(50%) + 1`. Pinned by the percent tests.
+mul_expr = { unary_expr ~ (mul_op ~ unary_expr)* }
+
+unary_expr = { unary_op? ~ pow_expr }
+pow_expr   = { postfix_expr ~ ("^" ~ unary_expr)? }
+postfix_expr = { primary ~ percent? }
+// The operand starts that follow a BINARY `%`: a digit, a column, a paren,
+// a string, a unary sign, a function call, or a boolean literal. Keywords
+// (AND / OR) are deliberately NOT here — `{{score}} >= 60% AND {{flag}}` is a
+// formula every table author writes, and an earlier version that excluded
+// every letter turned it into a parse error (measured, review round 2).
+percent = { "%" ~ !(operand_start) }
+// A function call starts with an identifier that is NOT a keyword: `AND (x)`
+// is the keyword operator applied to a paren, never a call to `AND(...)`.
+// (An earlier version let `ident ~ "("` match the keyword too, so
+// `{{b}} > 50% AND ({{flag}})` parsed as `50 % AND(flag)` — a type error.)
+operand_start = _{ ASCII_DIGIT | "{" | "(" | "\"" | "-" | "+" | "!" | (!(and_kw | or_kw) ~ ident ~ "(") | ("true" ~ !ident_char) | ("false" ~ !ident_char) }
+
+primary = { column | func_call | literal | paren }
+paren = { "(" ~ or_expr ~ ")" }
+
+column   =  { "{{" ~ key ~ "}}" }
+key      = @{ (ASCII_ALPHANUMERIC | "_") ~ (ASCII_ALPHANUMERIC | "_" | "-" | ".")* }
+func_call = { ident ~ "(" ~ (or_expr ~ ("," ~ or_expr)*)? ~ ")" }
+ident    = @{ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_")* }
+
+literal = { boolean | number | string }
+boolean = @{ ("true" | "false") ~ !ident_char }
+string  = ${ "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
+number  = @{ num_body }
+num_body = { int_part ~ ("." ~ ASCII_DIGIT+)? ~ exp_part? }
+int_part = { "0" | (ASCII_NONZERO_DIGIT ~ ASCII_DIGIT*) }
+exp_part = { ("e" | "E") ~ ("+" | "-")? ~ ASCII_DIGIT+ }
+ident_char = _{ ASCII_ALPHANUMERIC | "_" }
+
+or_kw  =  @{ ("OR" | "or" | "Or") ~ !ident_char | "||" }
+and_kw =  @{ ("AND" | "and" | "And") ~ !ident_char | "&&" }
+// Operator tokens are ATOMIC (`@{}`). For the four pure-choice operators
+// below this is stylistic (a mutation review measured `7 % 3` / `7%3` /
+// `7 %3` parsing identically either way); for `or_kw` / `and_kw` it is
+// LOAD-BEARING: a non-atomic keyword eats the space before its negative
+// lookahead, the lookahead lands on the operand's first letter, and
+// `true OR sum(1, 2)` fails to parse (measured, mutation M4c/M4d).
+cmp_op =  @{ "==" | "!=" | "<=" | ">=" | "<" | ">" }
+add_op =  @{ "+" | "-" | "&" }
+mul_op =  @{ "*" | "/" | "%" }
+unary_op =  @{ "-" | "+" | "!" }

@@ -73,7 +73,9 @@ describe("HkDataTable scss contract", () => {
       const token = new RegExp(escaped + "(?![a-zA-Z0-9_-])");
       const owners = blocks.filter((b) => {
         const head = b[1]!.replace(/@[a-z-]+[^{]*$/i, "");
-        return token.test(head) && new RegExp("(?:^|;)\\s*" + property + "\\s*:").test(b[2]!);
+        // CSS property names are case-insensitive: `COLOR:` is the same claim
+        // as `color:`, so the declaration match carries the `i` flag too.
+        return token.test(head) && new RegExp("(?:^|;)\\s*" + property + "\\s*:", "i").test(b[2]!);
       });
       expect(owners, selector + " declares " + property + " exactly once").toHaveLength(1);
     }

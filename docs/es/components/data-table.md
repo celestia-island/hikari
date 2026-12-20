@@ -13,7 +13,7 @@ component:
 
 `HkDataTable` es la rejilla de campos tipados — la forma Feishu/Airtable — **compuesta sobre** [HkTable](./table.md) en vez de bifurcarla. Las columnas provienen de un modelo de campos (`HkDataField`: texto, número, selección, selección múltiple, fecha, booleano, estado, fórmula, relación), las filas son registros con un id estable y las celdas se direccionan por clave de campo. La rejilla (ritmo de encabezado, bandas de sección, registro de desplazamiento, accesibilidad) permanece en HkTable; este componente añade el encabezado de campo (slot `header-<key>`), el render tipado de celdas (slot `cell-<key>`), el orden, la edición y las costuras de fórmula/relación.
 
-El lado Rust es un **espejo de solo lectura** compuesto sobre el `Table` de Rust: renderiza los registros tipados con los mismos encabezados de glifo de tipo, en el orden en que el anfitrión los entrega. Nunca evalúa fórmulas (una celda de fórmula muestra el valor que el anfitrión ya calculó) y no lleva edición, orden, búsqueda ni filtros — eso vive en el componente Vue. La capa de datos es un conjunto de funciones puras en `HkDataTable.ops.ts`. El componente Vue conecta los helpers de orden, filtro, búsqueda, coerción y proyección de fórmula; los helpers de CSV, agrupación, paginación, resumen y virtualización están para un anfitrión que los necesite y no son alcanzables desde la propia UI del componente.
+El lado Rust es un **espejo de solo lectura** compuesto sobre el `Table` de Rust: renderiza los registros tipados con los mismos encabezados de glifo de tipo, en el orden en que el anfitrión los entrega. Nunca evalúa fórmulas (una celda de fórmula muestra el valor que el anfitrión ya calculó) y no lleva edición, orden, búsqueda ni filtros — eso vive en el componente Vue. La capa de datos es un conjunto de funciones puras en `HkDataTable.ops.ts`. El componente Vue conecta los helpers de orden, filtro, búsqueda, coerción y proyección de fórmula, y además la agrupación (`groupBy`), la paginación (`pageSize` / `page`), los resúmenes por columna (`summaries`) y una ventana virtual de altura de fila fija (`virtual`). Solo los helpers de CSV quedan en el anfitrión: no hay barra de herramientas de importar/exportar.
 
 ## Primeros pasos
 Una tabla necesita un modelo de campos y una lista de registros. La edición es controlada: el anfitrión posee `records` y aplica `update:records` (si lo ignora, la celda conserva su valor anterior).
@@ -61,6 +61,44 @@ Las tres secciones siguientes describen el componente **Vue**. El espejo Rust re
 ## Orden, búsqueda y filtros
 
 Cada celda de encabezado lleva un control de orden que cicla ascendente → descendente → apagado y emite `sort-change`. `search` es una coincidencia de subcadena entre celdas; `filters` asigna claves de campo a valores esperados (exacto para select / status / boolean, subcadena sin distinguir mayúsculas en el resto). Ambos son props — el componente no posee una barra de herramientas.
+
+## Agrupación, páginas y tablas grandes
+
+`groupBy` coloca las filas bajo bandas nombradas por ese campo (agrupadas por el valor MOSTRADO: el resultado de una fórmula, el texto de una relación, el mismo valor que leen la búsqueda, los filtros y el orden; la etiqueta de la banda es ese valor, en orden de primera aparición). `pageSize` con `page` (`v-model:page`) renderiza un paginador bajo la rejilla; el anfitrión posee la página y recibe `update:page`. `virtual` toma `{ height, rowHeight, overscan }`: la tabla pasa a ser su propia zona de desplazamiento y renderiza solo la porción visible, con espaciadores que conservan la altura — agrupar apaga la ventana para que se rendericen todas las filas de la página. `summaries` asigna un modo a los campos numéricos y renderiza una fila de pie sobre todas las filas que dejan pasar la búsqueda y los filtros (todas las páginas); un slot `footer-<key>` sustituye una celda.
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "team", label: "Team", type: "text" },
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { team: "A", name: "Ada", size: 2 } },
+  { id: "r2", cells: { team: "B", name: "Grace", size: 5 } },
+  { id: "r3", cells: { team: "A", name: "Linus", size: 3 } },
+]);
+const page = ref(1);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        pageSize={20}
+        page={page.value}
+        onUpdate:page={(next: number) => (page.value = next)}
+        virtual={{ height: 320, rowHeight: 36 }}
+        summaries={{ size: "sum" }}
+      />
+    );
+  },
+};
+```
 
 ## Fórmulas
 
@@ -111,7 +149,7 @@ Totalmente **controlado**: doble clic en una celda (o enfóquela y pulse Intro /
 
 ## Slots y carga útil
 
-Un slot `header-<key>` del consumidor sustituye el control de orden por defecto y recibe `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — el estado de orden **vivo de ESTA tabla** (el orden propio de HkTable nunca se activa aquí). Un slot `cell-<key>` recibe el `{ row, value, index }` de HkTable, donde `row` son las celdas del registro más una clave interna `__id` (la identidad de la fila); un campo llamado literalmente `__id` queda reservado y se sobrescribe. Los ids de registro deben ser únicos y no vacíos — son las claves de fila. `colIndex` es el índice dentro de `fields`.
+Un slot `header-<key>` del consumidor sustituye el control de orden por defecto y recibe `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — el estado de orden **vivo de ESTA tabla** (el orden propio de HkTable nunca se activa aquí). Un slot `cell-<key>` recibe el `{ row, value, index }` de HkTable, donde `row` son las celdas del registro más una clave interna `__id` (la identidad de la fila); un campo llamado literalmente `__id` queda reservado y se sobrescribe. Los ids de registro deben ser únicos y no vacíos — son las claves de fila. `colIndex` es el índice dentro de `fields`. Un slot `footer-<key>` del consumidor sustituye una celda de resumen (carga útil `{ col, colIndex }`) y — igual que en HkTable — se renderiza una fila de pie en cuanto existe CUALQUIER slot de pie, con o sin `summaries`.
 
 ## Accesibilidad
 
@@ -140,6 +178,11 @@ El nombre del control de orden está localizado y refleja su estado (orden ascen
 | `relationDisplay` | `Function as PropType<(field: HkDataField, value: unknown) => string>` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `copyCells` | `Boolean` | `false` | — |
+| `groupBy` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
+| `pageSize` | `Number` | `0` | — |
+| `page` | `Number` | `1` | — |
+| `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
+| `summaries` | `Object as PropType<Record<string, HkDataSummaryMode>>` | `undefined` | — |
 
 **Eventos**
 
@@ -148,6 +191,7 @@ El nombre del control de orden está localizado y refleja su estado (orden ascen
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `update:page` | `number` |
 
 ### Rust
 

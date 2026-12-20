@@ -348,7 +348,12 @@
   "data-table": [
     "editable",
     "filters",
+    "groupBy",
+    "page",
+    "pageSize",
     "relationDisplay",
-    "search"
+    "search",
+    "summaries",
+    "virtual"
   ]
 }

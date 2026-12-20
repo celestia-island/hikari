@@ -132,7 +132,8 @@
   border-radius: var(--radius-md, 8px);
 
   .hk-table-header-cell,
-  .hk-table-cell {
+  .hk-table-cell,
+  .hk-table-footer-cell {
     border: 1px solid var(--hi-color-border, rgba(100,100,100,0.06));
   }
 
@@ -146,6 +147,26 @@
   padding: var(--space-8, 8px) var(--space-12, 12px);
   color: var(--hi-color-text-primary, #1e1e1e);
   vertical-align: middle;
+}
+
+/* The footer row (`footer-<key>` slots): a summary band under the grid.
+   It carries no .hk-table-row, so the copy layer, selection and the drag
+   strip ignore it — same construction as the section band. */
+.hk-table-foot {
+  border-top: 2px solid var(--hi-color-border, rgba(100,100,100,0.1));
+}
+
+.hk-table-footer-cell {
+  padding: var(--space-8, 8px) var(--space-12, 12px);
+  color: var(--hi-color-text-primary, #1e1e1e);
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.hk-table-sm .hk-table-footer-cell {
+  padding: var(--space-4, 4px) var(--space-8, 8px);
+  font-size: var(--text-xs, 0.75rem);
 }
 
 /* singleLine columns (2026-12-05 user ruling): identity/label cells

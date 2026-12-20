@@ -13,7 +13,7 @@ component:
 
 `HkDataTable`는 타입 있는 필드 그리드 — Feishu/Airtable 형태 — 를 [HkTable](./table.md) 위에 **조합한** 것입니다. 열은 필드 모델(`HkDataField`: 텍스트, 숫자, 단일 선택, 다중 선택, 날짜, 불리언, 상태, 수식, 관계)에서 나오고, 행은 안정적인 id를 가진 레코드이며, 셀은 필드 키로 주소화합니다. 그리드(헤더 리듬, 섹션 밴드, 스크롤 등록, 접근성)는 HkTable에 남기고, 이 컴포넌트가 필드 헤더(`header-<key>` 슬롯), 타입 있는 셀 렌더링(`cell-<key>` 슬롯), 정렬, 편집, 수식/관계 접점을 더합니다.
 
-Rust 쪽은 Rust `Table` 위에 조합된 **읽기 전용 미러**입니다. 타입 있는 레코드를 같은 타입 글리프 헤더로, 호스트가 넘긴 순서대로 렌더링합니다. 수식은 결코 평가하지 않으며(수식 셀은 호스트가 계산한 값을 표시), 편집·정렬·검색·필터도 없습니다 — 그것들은 Vue 컴포넌트에 있습니다. 데이터 계층은 `HkDataTable.ops.ts`의 순수 함수들입니다. Vue 컴포넌트는 정렬·필터·검색·변환·수식 투영 helper만 연결합니다. CSV·그룹·페이지네이션·요약·가상화 helper는 그것이 필요한 호스트를 위한 것으로 컴포넌트 자체 UI에서는 닿지 않습니다.
+Rust 쪽은 Rust `Table` 위에 조합된 **읽기 전용 미러**입니다. 타입 있는 레코드를 같은 타입 글리프 헤더로, 호스트가 넘긴 순서대로 렌더링합니다. 수식은 결코 평가하지 않으며(수식 셀은 호스트가 계산한 값을 표시), 편집·정렬·검색·필터도 없습니다 — 그것들은 Vue 컴포넌트에 있습니다. 데이터 계층은 `HkDataTable.ops.ts`의 순수 함수들입니다. Vue 컴포넌트는 정렬·필터·검색·변환·수식 투영 helper에 더해 그룹화(`groupBy`), 페이지네이션(`pageSize` / `page`), 열 요약(`summaries`), 고정 행 높이 가상 윈도(`virtual`)를 연결합니다. CSV helper만 호스트 측에 남습니다 — 가져오기/내보내기 도구 모음은 없습니다.
 
 ## 시작하기
 표에는 필드 모델과 레코드 목록이 필요합니다. 편집은 제어됩니다. `records`는 호스트가 소유하고 `update:records`를 적용합니다(무시하면 셀은 이전 값을 유지합니다).
@@ -61,6 +61,44 @@ export default {
 ## 정렬, 검색, 필터
 
 모든 헤더 셀은 오름차순 → 내림차순 → 해제를 순환하는 정렬 컨트롤을 가지며 `sort-change`를 발신합니다. `search`는 셀을 가로지른 부분 문자열 일치이고 `filters`는 필드 키를 기대값으로 매핑합니다(select / status / boolean은 정확 일치, 그 외는 대소문자 무시 부분 문자열). 둘 다 prop이며 컴포넌트는 도구 모음을 소유하지 않습니다.
+
+## 그룹, 페이지, 큰 표
+
+`groupBy`는 그 필드를 키로 한 밴드 아래에 행을 둡니다(**표시 값**으로 그룹화합니다 — 수식 결과, 관계 텍스트. 검색·필터·정렬이 읽는 것과 같은 값입니다. 밴드 라벨은 그 값, 처음 나타난 순서). `pageSize`와 `page`(`v-model:page`)는 표 아래에 페이지어를 렌더링합니다. 페이지는 호스트가 소유하고 `update:page`를 받습니다. `virtual`은 `{ height, rowHeight, overscan }`을 받습니다. 표 자체가 스크롤포트가 되어 보이는 슬라이스만 렌더링하고 위아래 스페이서가 스크롤 높이를 유지합니다 — 그룹화하면 윈도가 꺼져 페이지의 모든 행이 렌더링됩니다. `summaries`는 숫자 필드를 모드로 매핑하고 검색과 필터를 통과한 모든 행(전체 페이지) 위에 푸터 행을 렌더링합니다. `footer-<key>` 슬롯이 개별 셀을 덮어씁니다.
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "team", label: "Team", type: "text" },
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { team: "A", name: "Ada", size: 2 } },
+  { id: "r2", cells: { team: "B", name: "Grace", size: 5 } },
+  { id: "r3", cells: { team: "A", name: "Linus", size: 3 } },
+]);
+const page = ref(1);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        pageSize={20}
+        page={page.value}
+        onUpdate:page={(next: number) => (page.value = next)}
+        virtual={{ height: 320, rowHeight: 36 }}
+        summaries={{ size: "sum" }}
+      />
+    );
+  },
+};
+```
 
 ## 수식
 
@@ -111,7 +149,7 @@ rsx! {
 
 ## 슬롯과 페이로드
 
-소비자의 `header-<key>` 슬롯은 기본 정렬 컨트롤을 대체하고 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`를 받습니다 — 이것은 **이 표**의 라이브 정렬 상태입니다(여기서는 HkTable 자체 정렬을 켜지지 않습니다). 소비자의 `cell-<key>` 슬롯은 HkTable의 `{ row, value, index }`를 받으며 `row`는 레코드의 cells에 내부 키 `__id`(행 식별)를 더한 것입니다. 따라서 `__id`라는 이름의 필드는 예약되어 덮어쓰여집니다. 레코드 id는 고유하고 비어 있지 않아야 합니다 — 그것들이 행 키입니다. `colIndex`는 `fields` 안의 인덱스입니다.
+소비자의 `header-<key>` 슬롯은 기본 정렬 컨트롤을 대체하고 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`를 받습니다 — 이것은 **이 표**의 라이브 정렬 상태입니다(여기서는 HkTable 자체 정렬을 켜지지 않습니다). 소비자의 `cell-<key>` 슬롯은 HkTable의 `{ row, value, index }`를 받으며 `row`는 레코드의 cells에 내부 키 `__id`(행 식별)를 더한 것입니다. 따라서 `__id`라는 이름의 필드는 예약되어 덮어쓰여집니다. 레코드 id는 고유하고 비어 있지 않아야 합니다 — 그것들이 행 키입니다. `colIndex`는 `fields` 안의 인덱스입니다. 소비자의 `footer-<key>` 슬롯은 요약 셀 하나를 덮어씁니다(페이로드 `{ col, colIndex }`). HkTable과 마찬가지로 **어느** footer 슬롯이든 있으면 푸터 행이 렌더링됩니다(`summaries` 유무와 무관).
 
 ## 접근성
 
@@ -140,6 +178,11 @@ rsx! {
 | `relationDisplay` | `Function as PropType<(field: HkDataField, value: unknown) => string>` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `copyCells` | `Boolean` | `false` | — |
+| `groupBy` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
+| `pageSize` | `Number` | `0` | — |
+| `page` | `Number` | `1` | — |
+| `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
+| `summaries` | `Object as PropType<Record<string, HkDataSummaryMode>>` | `undefined` | — |
 
 **이벤트**
 
@@ -148,6 +191,7 @@ rsx! {
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `update:page` | `number` |
 
 ### Rust
 

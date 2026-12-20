@@ -21,7 +21,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, ref, type App, type VNode } from "vue";
 
 import { HkDataTable } from "../index";
-import type { HkDataField, HkDataRecord } from "./HkDataTable.ops";
+import type { HkDataField, HkDataRecord, HkDataSummaryMode } from "./HkDataTable.ops";
 
 type BatchItem = { formula: string; cells: Record<string, unknown> };
 type BatchOut = { ok: boolean; value: unknown; code: string; detail: string };
@@ -68,11 +68,28 @@ const FIELDS: HkDataField[] = [
   { key: "ok", label: "OK", type: "boolean" },
 ];
 
+const columnsTwo: HkDataField[] = [
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+];
+
 const RECORDS: HkDataRecord[] = [
   { id: "r1", cells: { name: "b", size: 2, ok: true } },
   { id: "r2", cells: { name: "a", size: 10, ok: false } },
 ];
 
+
+/** The numbered page buttons of a mounted table's pager (prev / next are
+ *  excluded — they carry the same item class). */
+function numberedPageButtons(root: HTMLElement): string[] {
+  return [...root.querySelectorAll(".hk-pagination-item")]
+    .filter((el) => !el.classList.contains("hk-pagination-prev") && !el.classList.contains("hk-pagination-next"))
+    .map((el) => el.textContent?.trim() ?? "");
+}
+
+function numberedPageButtonCount(root: HTMLElement): number {
+  return numberedPageButtons(root).length;
+}
 function tbodyText(root: HTMLElement): string[] {
   return [...root.querySelectorAll("tbody tr")].map((tr) => (tr as HTMLElement).textContent?.trim() ?? "");
 }
@@ -554,5 +571,295 @@ describe("HkDataTable", () => {
     // aria-sort belongs on the column header (HkTable's <th>), not on a
     // button; the state travels in the label instead.
     expect(button.hasAttribute("aria-sort")).toBe(false);
+  });
+
+  it("paginates when pageSize is set and asks the host for a page", async () => {
+    const records = Array.from({ length: 5 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } }));
+    const asked: number[] = [];
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields: columnsTwo,
+        records,
+        pageSize: 2,
+        page: 1,
+        "onUpdate:page": (page: number) => asked.push(page),
+      }),
+    );
+    expect(root.querySelector("nav.hk-pagination")).not.toBeNull();
+    expect(tbodyText(root)).toHaveLength(2);
+    expect(tbodyText(root)[0]).toContain("n0");
+    // the pager only ASKS: the host owns the page
+    (root.querySelector('button[aria-label="Next page"]') as HTMLElement).click();
+    await nextTick();
+    expect(asked.at(-1)).toBe(2);
+  });
+
+  it("shows the requested page and no pager when pageSize is 0", () => {
+    const records = Array.from({ length: 5 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } }));
+    const page2 = mount(() => h(HkDataTable, { fields: columnsTwo, records, pageSize: 2, page: 2 }));
+    expect(tbodyText(page2)).toHaveLength(2);
+    expect(tbodyText(page2)[0]).toContain("n2");
+    const off = mount(() => h(HkDataTable, { fields: columnsTwo, records }));
+    expect(off.querySelector("nav.hk-pagination")).toBeNull();
+    expect(tbodyText(off)).toHaveLength(5);
+  });
+
+  it("virtualizes the rows and moves the window on scroll", async () => {
+    const records = Array.from({ length: 40 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } }));
+    const root = mount(() =>
+      h(HkDataTable, { fields: columnsTwo, records, virtual: { height: 60, rowHeight: 20, overscan: 2 } }),
+    );
+    // ceil(60/20) + 2 * overscan = 7 rows
+    expect(tbodyText(root)).toHaveLength(7);
+    expect(tbodyText(root)[0]).toContain("n0");
+    const viewport = root.querySelector(".hk-data-table__viewport") as HTMLElement;
+    expect(viewport).not.toBeNull();
+    viewport.scrollTop = 400;
+    viewport.dispatchEvent(new Event("scroll"));
+    await nextTick();
+    // scrollTop 400 -> row 20; overscan 2 -> the window starts at row 18
+    expect(tbodyText(root)[0]).toContain("n18");
+    const pads = root.querySelectorAll(".hk-data-table__pad");
+    expect(pads).toHaveLength(2);
+    expect((pads[0] as HTMLElement).style.height).toBe("360px");
+  });
+
+  it("groups the rows under section bands when groupBy is set", () => {
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "g", label: "G", type: "text" },
+    ];
+    const records: HkDataRecord[] = [
+      { id: "r1", cells: { name: "a", g: "A" } },
+      { id: "r2", cells: { name: "b", g: "B" } },
+      { id: "r3", cells: { name: "c", g: "A" } },
+    ];
+    const root = mount(() => h(HkDataTable, { fields, records, groupBy: "g" }));
+    expect(root.querySelectorAll("tbody.hk-table-section-body")).toHaveLength(2);
+    const bands = [...root.querySelectorAll("tr.hk-table-section-row th")].map((th) => th.textContent?.trim());
+    expect(bands).toEqual(["A", "B"]);
+    // the ungrouped table has none
+    const plain = mount(() => h(HkDataTable, { fields, records }));
+    expect(plain.querySelectorAll("tbody.hk-table-section-body")).toHaveLength(0);
+  });
+
+  it("renders column summaries in a footer row over the filtered rows", () => {
+    const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS, summaries: { size: "sum" } }));
+    const footer = root.querySelector("tr.hk-table-footer-row") as HTMLElement;
+    expect(footer).not.toBeNull();
+    expect([...footer.querySelectorAll("td")].map((td) => td.textContent?.trim())).toEqual(["", "12", ""]);
+    // the summary covers the rows the filters let through, not only one page
+    const filtered = mount(() =>
+      h(HkDataTable, { fields: FIELDS, records: RECORDS, summaries: { size: "sum" }, filters: { ok: "false" } }),
+    );
+    const f2 = filtered.querySelector("tr.hk-table-footer-row") as HTMLElement;
+    expect([...f2.querySelectorAll("td")].map((td) => td.textContent?.trim())).toEqual(["", "10", ""]);
+    // no summaries -> no footer row at all
+    const bare = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS }));
+    expect(bare.querySelector("tr.hk-table-footer-row")).toBeNull();
+  });
+
+  it("reacts to summaries being turned on and off at runtime", async () => {
+    const summaries = ref<Record<string, HkDataSummaryMode> | undefined>(undefined);
+    const root = mount(() =>
+      h(HkDataTable, { fields: FIELDS, records: RECORDS, summaries: summaries.value }),
+    );
+    expect(root.querySelector("tr.hk-table-footer-row")).toBeNull();
+    summaries.value = { size: "sum" };
+    await nextTick();
+    // the footer appears without the columns or fields changing
+    const footer = root.querySelector("tr.hk-table-footer-row") as HTMLElement;
+    expect(footer).not.toBeNull();
+    expect([...footer.querySelectorAll("td")].map((td) => td.textContent?.trim())).toEqual(["", "12", ""]);
+    summaries.value = undefined;
+    await nextTick();
+    // ...and disappears again (no empty tfoot band left behind)
+    expect(root.querySelector("tr.hk-table-footer-row")).toBeNull();
+  });
+
+  it("resets the virtual scroll offset when the page changes", async () => {
+    const records = Array.from({ length: 10 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } }));
+    const page = ref(1);
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields: columnsTwo,
+        records,
+        pageSize: 3,
+        page: page.value,
+        virtual: { height: 40, rowHeight: 20, overscan: 0 },
+      }),
+    );
+    // page 1 = n0..n2, two visible rows
+    expect(tbodyText(root)[0]).toContain("n0");
+    const viewport = root.querySelector(".hk-data-table__viewport") as HTMLElement;
+    viewport.scrollTop = 40;
+    viewport.dispatchEvent(new Event("scroll"));
+    await nextTick();
+    // the page has 3 rows and the window shows 2: scrolling to 40 clamps the
+    // window start to row 1
+    expect(tbodyText(root)[0]).toContain("n1");
+    // page 2 starts at the top (n3), not at its tail
+    page.value = 2;
+    await nextTick();
+    expect(viewport.scrollTop).toBe(0);
+    expect(tbodyText(root)[0]).toContain("n3");
+  });
+
+  it("merges empty, blank and literal-dash groups into one band with a unique key", () => {
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "g", label: "G", type: "text" },
+    ];
+    const records: HkDataRecord[] = [
+      { id: "r1", cells: { name: "a", g: null } },
+      { id: "r2", cells: { name: "b", g: "" } },
+      { id: "r3", cells: { name: "c", g: "\u2014" } },
+      { id: "r4", cells: { name: "d", g: "X" } },
+    ];
+    const root = mount(() => h(HkDataTable, { fields, records, groupBy: "g" }));
+    // MUT:datatable-group-blank-merge — one dash band + one X band; without
+    // the blank normalisation two bodies share the key "—" and this reddens.
+    expect(root.querySelectorAll("tbody.hk-table-section-body")).toHaveLength(2);
+    const bands = [...root.querySelectorAll("tr.hk-table-section-row th")].map((th) => th.textContent?.trim());
+    expect(bands).toEqual(["\u2014", "X"]);
+  });
+
+  it("rounds a fractional summary instead of printing float noise", () => {
+    const fields: HkDataField[] = [{ key: "n", label: "N", type: "number" }];
+    const records: HkDataRecord[] = [
+      { id: "r1", cells: { n: 0.1 } },
+      { id: "r2", cells: { n: 0.2 } },
+      { id: "r3", cells: { n: 1.6666666666666667 } },
+    ];
+    const root = mount(() =>
+      h(HkDataTable, { fields, records, summaries: { n: "sum" } }),
+    );
+    const footer = root.querySelector("tr.hk-table-footer-row") as HTMLElement;
+    // 0.1 + 0.2 + 1.6666666666666667 = 1.9666666666666668 -> 1.966667
+    expect(footer.querySelector("td")!.textContent?.trim()).toBe("1.966667");
+    const avg = mount(() =>
+      h(HkDataTable, { fields, records, summaries: { n: "avg" } }),
+    );
+    expect(avg.querySelector("tr.hk-table-footer-row td")!.textContent?.trim()).toBe("0.655556");
+  });
+
+  it("derives the page count by ceiling and reads the filtered total", () => {
+    // 5 rows / 2 per page = 3 pages (a floor would strand the fifth row)
+    const records = Array.from({ length: 5 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i, ok: i % 2 === 0 } }));
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "size", label: "Size", type: "number" },
+      { key: "ok", label: "OK", type: "boolean" },
+    ];
+    const root = mount(() => h(HkDataTable, { fields, records, pageSize: 2 }));
+    // MUT:datatable-page-count-ceil — the pager lists EXACTLY three numbered
+    // pages (a floor would list two and strand the fifth row).
+    expect(numberedPageButtons(root)).toEqual(["1", "2", "3"]);
+    // the total read-out counts the FILTERED rows, not the rendered slice
+    const total = root.querySelector(".hk-pagination-total")!.textContent ?? "";
+    expect(total).toContain("5");
+    const filtered = mount(() => h(HkDataTable, { fields, records, pageSize: 2, filters: { ok: "true" } }));
+    expect(filtered.querySelector(".hk-pagination-total")!.textContent).toContain("3");
+    // MUT:datatable-page-count-filtered — 3 matching rows / 2 per page = 2
+    // pages: the pager follows the FILTERED count, not the raw record count
+    // (which would still list three).
+    expect(numberedPageButtonCount(filtered)).toBe(2);
+  });
+
+  it("sums across pages and lets a consumer footer override a summary", () => {
+    const records = Array.from({ length: 5 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } }));
+    // page 2 shows rows 3–4 only; the footer still sums 0+1+2+3+4
+    const paged = mount(() =>
+      h(HkDataTable, { fields: columnsTwo, records, pageSize: 2, page: 2, summaries: { size: "sum" } }),
+    );
+    expect(tbodyText(paged)).toHaveLength(2);
+    expect(paged.querySelector("tr.hk-table-footer-row td:nth-child(2)")!.textContent?.trim()).toBe("10");
+    // a consumer footer slot wins over the summary for that cell
+    const overridden = mount(() =>
+      h(HkDataTable, { fields: columnsTwo, records, summaries: { size: "sum" } }, {
+        "footer-size": () => h("span", { class: "custom-foot" }, "custom"),
+      }),
+    );
+    expect(overridden.querySelector("tr.hk-table-footer-row .custom-foot")!.textContent).toBe("custom");
+    expect(overridden.querySelector("tr.hk-table-footer-row td:nth-child(2)")!.textContent?.trim()).toBe("custom");
+  });
+
+  it("passes every summary mode through to the footer", () => {
+    const records: HkDataRecord[] = [
+      { id: "r1", cells: { size: 1 } },
+      { id: "r2", cells: { size: 2 } },
+      { id: "r3", cells: { size: 4 } },
+    ];
+    const foot = (mode: HkDataSummaryMode) =>
+      mount(() => h(HkDataTable, { fields: columnsTwo, records, summaries: { size: mode } }))
+        .querySelector("tr.hk-table-footer-row td:nth-child(2)")!.textContent?.trim();
+    expect(foot("sum")).toBe("7");
+    expect(foot("avg")).toBe("2.333333");
+    expect(foot("count")).toBe("3");
+    expect(foot("min")).toBe("1");
+    expect(foot("max")).toBe("4");
+  });
+
+  it("turns the virtual window off while grouping", () => {
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "g", label: "G", type: "text" },
+    ];
+    const records = Array.from({ length: 40 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, g: i % 2 ? "B" : "A" } }));
+    const root = mount(() =>
+      h(HkDataTable, { fields, records, groupBy: "g", virtual: { height: 60, rowHeight: 20, overscan: 2 } }),
+    );
+    // no viewport: every row of the page renders under its band
+    expect(root.querySelector(".hk-data-table__viewport")).toBeNull();
+    expect(root.querySelectorAll("tbody.hk-table-section-body")).toHaveLength(2);
+    expect(root.querySelectorAll("tbody.hk-table-section-body tr.hk-table-row")).toHaveLength(40);
+  });
+
+  it("defaults the overscan to six rows", () => {
+    const records = Array.from({ length: 100 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } }));
+    const root = mount(() =>
+      h(HkDataTable, { fields: columnsTwo, records, virtual: { height: 100, rowHeight: 20 } }),
+    );
+    // ceil(100/20) + 2 * 6 = 17 rows with the default overscan
+    expect(tbodyText(root)).toHaveLength(17);
+    expect(tbodyText(root)[0]).toContain("n0");
+  });
+
+  it("keeps the virtual scroll offset when only the records are replaced", async () => {
+    // MUT:datatable-scroll-reset-scope — widening the reset to `pagedRecords`
+    // (any records replacement) makes this reddens: an edit commit or a
+    // background refresh must not throw the user back to the top.
+    const records = ref(
+      Array.from({ length: 10 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } })),
+    );
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields: columnsTwo,
+        records: records.value,
+        virtual: { height: 40, rowHeight: 20, overscan: 0 },
+      }),
+    );
+    const viewport = root.querySelector(".hk-data-table__viewport") as HTMLElement;
+    viewport.scrollTop = 60;
+    viewport.dispatchEvent(new Event("scroll"));
+    await nextTick();
+    expect(tbodyText(root)[0]).toContain("n3");
+    // the host replaces the array (an edit committed, a refresh landed)
+    records.value = records.value.map((r) => ({ ...r }));
+    await nextTick();
+    // the window stays where the user scrolled to
+    expect(viewport.scrollTop).toBe(60);
+    expect(tbodyText(root)[0]).toContain("n3");
+  });
+
+  it("falls back to a plain table when the virtual row height is not positive", () => {
+    // MUT:datatable-virtual-rowheight-guard — without the `rowHeight > 0` guard
+    // the window math divides by zero and renders NO rows at all.
+    const records = Array.from({ length: 4 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } }));
+    const root = mount(() =>
+      h(HkDataTable, { fields: columnsTwo, records, virtual: { height: 100, rowHeight: 0 } }),
+    );
+    expect(root.querySelector(".hk-data-table__viewport")).toBeNull();
+    expect(tbodyText(root)).toHaveLength(4);
   });
 });

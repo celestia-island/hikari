@@ -277,6 +277,18 @@ export default defineComponent({
     const sortDirection = ref<"asc" | "desc">("asc");
     const selectedRowKeys = ref<Set<string>>(new Set());
 
+    /** A `footer-<key>` slot puts a real <tfoot> row under the grid — the
+     *  summary row a composed consumer (HkDataTable's column totals) needs.
+     *  Only slots create it: without one no footer markup renders at all.
+     *
+     *  A FUNCTION, not a computed: `slots` is a plain object Vue does not make
+     *  reactive, so a computed over it stays stale when a host adds or drops a
+     *  footer slot at runtime. Reading it inside the render is the only form
+     *  that tracks the slot table the component was actually called with. */
+    function hasFooter(): boolean {
+      return props.columns.some((col) => Boolean(slots[`footer-${col.key}`]));
+    }
+
     // The cell copy layer shares the house clipboard-with-toast path
     // (same runtime HkCopyBadge uses), so the confirmation toast —
     // top-right band, localized defaults — is identical everywhere.
@@ -1505,6 +1517,26 @@ export default defineComponent({
                     renderDataRow(row, index, index, null),
                   )}
             </tbody>
+          )}
+          {hasFooter() && (
+            <tfoot class="hk-table-foot">
+              <tr class="hk-table-footer-row">
+                {props.draggable && <td class="hk-table-footer-cell" aria-hidden="true" />}
+                {props.selectable && <td class="hk-table-footer-cell" aria-hidden="true" />}
+                {props.columns.map((col, colIndex) => {
+                  const footerSlot = slots[`footer-${col.key}`];
+                  return (
+                    <td
+                      key={col.key}
+                      class={["hk-table-footer-cell", col.align ? `hk-text-${col.align}` : ""]}
+                    >
+                      {footerSlot ? footerSlot({ col, colIndex }) : null}
+                    </td>
+                  );
+                })}
+                {props.manageable && <td class="hk-table-footer-cell" aria-hidden="true" />}
+              </tr>
+            </tfoot>
           )}
         </table>
         </div>

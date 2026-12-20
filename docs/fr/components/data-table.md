@@ -13,7 +13,7 @@ component:
 
 `HkDataTable` est la grille à champs typés — la forme Feishu/Airtable — **composée sur** [HkTable](./table.md) plutôt que dérivée. Les colonnes viennent d'un modèle de champs (`HkDataField` : texte, nombre, sélection, sélection multiple, date, booléen, statut, formule, relation), les lignes sont des enregistrements dotés d'un id stable, et les cellules sont adressées par clé de champ. La grille (rythme d'en-tête, bandes de section, enregistrement du défilement, accessibilité) reste dans HkTable ; ce composant ajoute l'en-tête de champ (slot `header-<key>`), le rendu typé des cellules (slot `cell-<key>`), le tri, l'édition et les coutures formule/relation.
 
-Le côté Rust est un **miroir en lecture seule** composé sur le `Table` Rust : il rend les enregistrements typés avec les mêmes en-têtes à glyphe de type, dans l'ordre où l'hôte les fournit. Il n'évalue jamais de formules (une cellule de formule montre la valeur que l'hôte a déjà calculée) et ne porte ni édition, ni tri, ni recherche, ni filtres — ceux-ci vivent dans le composant Vue. La couche de données est un ensemble de fonctions pures dans `HkDataTable.ops.ts`. Le composant Vue branche les helpers de tri, filtre, recherche, coercition et projection de formule ; les helpers CSV, regroupement, pagination, résumé et virtualisation sont là pour un hôte qui en a besoin et ne sont pas atteignables par l'UI du composant lui-même.
+Le côté Rust est un **miroir en lecture seule** composé sur le `Table` Rust : il rend les enregistrements typés avec les mêmes en-têtes à glyphe de type, dans l'ordre où l'hôte les fournit. Il n'évalue jamais de formules (une cellule de formule montre la valeur que l'hôte a déjà calculée) et ne porte ni édition, ni tri, ni recherche, ni filtres — ceux-ci vivent dans le composant Vue. La couche de données est un ensemble de fonctions pures dans `HkDataTable.ops.ts`. Le composant Vue branche les helpers de tri, filtre, recherche, coercition et projection de formule, plus le regroupement (`groupBy`), la pagination (`pageSize` / `page`), les résumés de colonne (`summaries`) et une fenêtre virtuelle à hauteur de ligne fixe (`virtual`). Seuls les helpers CSV restent côté hôte — il n'y a pas de barre d'outils d'import/export.
 
 ## Démarrage
 Une table a besoin d'un modèle de champs et d'une liste d'enregistrements. L'édition est contrôlée : l'hôte possède `records` et applique `update:records` (s'il l'ignore, la cellule garde son ancienne valeur).
@@ -61,6 +61,44 @@ Les trois sections ci-dessous décrivent le composant **Vue**. Le miroir Rust re
 ## Tri, recherche et filtres
 
 Chaque cellule d'en-tête porte un contrôle de tri qui boucle croissant → décroissant → désactivé et émet `sort-change`. `search` est une correspondance de sous-chaîne transversale ; `filters` associe les clés de champ à des valeurs attendues (exact pour select / status / boolean, sous-chaîne insensible à la casse sinon). Ce sont des props — le composant ne possède pas de barre d'outils.
+
+## Regroupement, pages et grandes tables
+
+`groupBy` place les lignes sous des bandes nommées par ce champ (regroupées par la valeur AFFICHÉE — le résultat d'une formule, le texte d'une relation, la même valeur que lisent la recherche, les filtres et le tri ; le libellé de la bande est cette valeur, dans l'ordre de première apparition). `pageSize` avec `page` (`v-model:page`) rend une pagination sous la grille ; l'hôte possède la page et reçoit `update:page`. `virtual` prend `{ height, rowHeight, overscan }` : la table devient sa propre zone de défilement et ne rend que la tranche visible, des espaceurs conservant la hauteur — le regroupement coupe la fenêtre pour que toutes les lignes de la page soient rendues. `summaries` associe les champs numériques à un mode et rend une ligne de pied de tableau sur toutes les lignes laissées par la recherche et les filtres (toutes les pages) ; un slot `footer-<key>` en remplace une cellule.
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "team", label: "Team", type: "text" },
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { team: "A", name: "Ada", size: 2 } },
+  { id: "r2", cells: { team: "B", name: "Grace", size: 5 } },
+  { id: "r3", cells: { team: "A", name: "Linus", size: 3 } },
+]);
+const page = ref(1);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        pageSize={20}
+        page={page.value}
+        onUpdate:page={(next: number) => (page.value = next)}
+        virtual={{ height: 320, rowHeight: 36 }}
+        summaries={{ size: "sum" }}
+      />
+    );
+  },
+};
+```
 
 ## Formules
 
@@ -111,7 +149,7 @@ Entièrement **contrôlé** : double-cliquez une cellule (ou focalisez-la et pre
 
 ## Slots et charge utile
 
-Un slot `header-<key>` du consommateur remplace le contrôle de tri par défaut et reçoit `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — l'état de tri **vivant de CE tableau** (le tri propre de HkTable n'est jamais activé ici). Un slot `cell-<key>` reçoit le `{ row, value, index }` de HkTable, où `row` est les cellules de l'enregistrement plus une clé interne `__id` (l'identité de la ligne) ; un champ littéralement nommé `__id` est donc réservé et écrasé. Les ids d'enregistrement doivent être uniques et non vides — ce sont les clés de ligne. `colIndex` est l'indice dans `fields`.
+Un slot `header-<key>` du consommateur remplace le contrôle de tri par défaut et reçoit `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — l'état de tri **vivant de CE tableau** (le tri propre de HkTable n'est jamais activé ici). Un slot `cell-<key>` reçoit le `{ row, value, index }` de HkTable, où `row` est les cellules de l'enregistrement plus une clé interne `__id` (l'identité de la ligne) ; un champ littéralement nommé `__id` est donc réservé et écrasé. Les ids d'enregistrement doivent être uniques et non vides — ce sont les clés de ligne. `colIndex` est l'indice dans `fields`. Un slot `footer-<key>` du consommateur remplace une cellule de résumé (charge utile `{ col, colIndex }`) et — comme sur HkTable — une ligne de pied est rendue dès qu'UN slot de pied existe, avec ou sans `summaries`.
 
 ## Accessibilité
 
@@ -140,6 +178,11 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `relationDisplay` | `Function as PropType<(field: HkDataField, value: unknown) => string>` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `copyCells` | `Boolean` | `false` | — |
+| `groupBy` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
+| `pageSize` | `Number` | `0` | — |
+| `page` | `Number` | `1` | — |
+| `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
+| `summaries` | `Object as PropType<Record<string, HkDataSummaryMode>>` | `undefined` | — |
 
 **Événements**
 
@@ -148,6 +191,7 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `update:page` | `number` |
 
 ### Rust
 

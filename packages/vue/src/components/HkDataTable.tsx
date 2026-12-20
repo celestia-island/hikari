@@ -6,17 +6,23 @@ import { evalFormulaBatch, type FormulaCell, type FormulaResult } from "../compo
 import { useI18n } from "../i18n/context";
 import HkTable from "./HkTable";
 import type { HkTableRow } from "./HkTable";
+import type { HkTableSection } from "./HkTable";
+import HkPagination from "./HkPagination";
 import {
   coerceCellValue,
   filterRecords,
+  paginateRecords,
   relationCellIds,
   searchRecords,
   sortRecords,
+  summarizeColumns,
   toFormulaCells,
+  virtualizeRecords,
   type HkDataField,
   type HkDataFieldType,
   type HkDataFilter,
   type HkDataRecord,
+  type HkDataSummaryMode,
 } from "./HkDataTable.ops";
 import "./HkDataTable.scss";
 
@@ -80,12 +86,43 @@ export default defineComponent({
     },
     caption: { type: String, default: undefined },
     copyCells: { type: Boolean, default: false },
+    /** Group the rows under band rows keyed by this field (HkTable's
+     *  `sections`). Grouping reads the DISPLAYED value (a formula result, a
+     *  relation's text — the same value search, filters and the sort read);
+     *  null, undefined, "" and a literal dash share one band, so the
+     *  section keys stay unique. Groups keep the order of first appearance.
+     *  Ungrouped is the default. Grouping renders every row of the page, so
+     *  it turns `virtual` off. */
+    groupBy: { type: String as PropType<string | null>, default: null },
+    /** Rows per page; `0` disables pagination. The host owns `page`. */
+    pageSize: { type: Number, default: 0 },
+    /** The current 1-based page (v-model:page). The host owns it: a page
+     *  past the last one renders the empty state (the component never
+     *  clamps the number it was given). */
+    page: { type: Number, default: 1 },
+    /** A fixed-row-height window: only the visible slice renders, with
+     *  spacers above and below keeping the scroll height. `height` is the
+     *  viewport's height in px. Ignored while `groupBy` is set. */
+    virtual: {
+      type: Object as PropType<{ height: number; rowHeight: number; overscan?: number }>,
+      default: undefined,
+    },
+    /** Per-field summaries rendered in a footer row (sum / avg / count /
+    *  min / max). Only number fields take a mode; the values cover every
+     *  row the search and filters let through (all pages). `count` counts
+     *  the cells a number can be read from, not the rows. A fraction is
+     *  rounded to 6 decimals (0.1 + 0.2 prints 0.3); a `footer-<key>` slot
+     *  overrides one cell, and any footer slot renders the footer row even
+     *  without `summaries`. */
+    summaries: { type: Object as PropType<Record<string, HkDataSummaryMode>>, default: undefined },
   },
   emits: {
     "update:records": (_records: HkDataRecord[]) => true,
     /** One cell changed (after coercion). Carries the record as it now is. */
     "cell-change": (_payload: { record: HkDataRecord; field: HkDataField; value: unknown }) => true,
     "sort-change": (_payload: { field: string | null; direction: "asc" | "desc" }) => true,
+    /** The pager asked for a page (v-model:page); the host applies it. */
+    "update:page": (_page: number) => true,
   },
   setup(props, { emit, slots }) {
     const sortField = ref<string | null>(null);
@@ -206,9 +243,98 @@ export default defineComponent({
 
     const columns = computed(() => props.fields.map((field) => ({ key: field.key, title: field.label ?? field.key })));
 
-    const rows = computed<HkTableRow[]>(() =>
-      visibleRecords.value.map((record) => ({ ...record.cells, __id: record.id }) as HkTableRow),
+    /** The page count for the pager (1 when pagination is off). */
+    const pageCount = computed(() =>
+      props.pageSize > 0 ? Math.max(1, Math.ceil(visibleRecords.value.length / props.pageSize)) : 1,
     );
+
+    /** Rows after pagination: the whole filtered set when pageSize is 0. */
+    const pagedRecords = computed<HkDataRecord[]>(() =>
+      props.pageSize > 0
+        ? paginateRecords(visibleRecords.value, props.page, props.pageSize)
+        : visibleRecords.value,
+    );
+
+    /** The scrolled window over the current page (null unless virtual is set). */
+    const scrollTop = ref(0);
+    const virtualWindow = computed(() =>
+      props.virtual && !props.groupBy && props.virtual.rowHeight > 0
+        ? virtualizeRecords(
+            pagedRecords.value,
+            scrollTop.value,
+            props.virtual.height,
+            props.virtual.rowHeight,
+            props.virtual.overscan ?? 6,
+          )
+        : null,
+    );
+
+    /** What HkTable renders row-wise: the virtual window, else the page. */
+    const shownRecords = computed<HkDataRecord[]>(() =>
+      virtualWindow.value ? virtualWindow.value.rows : pagedRecords.value,
+    );
+
+    /** The scrolling viewport element (virtual mode only). */
+    const viewportRef = ref<HTMLElement | null>(null);
+
+    // A new page / filter set / grouping starts at the TOP: a kept scroll
+    // offset would slice the next page from its tail (measured).
+    //
+    // Deliberately NOT `pagedRecords`: that changes on every records
+    // replacement too (an edit commit, a background refresh), and a table
+    // that jumped back to the top after each cell edit would be unusable.
+    // Only the NAVIGATION inputs reset the scroll.
+    watch([() => props.page, () => props.pageSize, () => props.groupBy, () => props.search, () => props.filters], () => {
+      scrollTop.value = 0;
+      const el = viewportRef.value;
+      if (el) el.scrollTop = 0;
+    });
+
+    const rowOf = (record: HkDataRecord): HkTableRow => ({ ...record.cells, __id: record.id }) as HkTableRow;
+
+    /** Group bands for HkTable sections mode (undefined when ungrouped). */
+    const sections = computed<HkTableSection[] | undefined>(() => {
+      const groupKey = props.groupBy;
+      if (!groupKey) return undefined;
+      const field = fieldFor(groupKey);
+      // Grouped by the DISPLAYED value (a formula result, a relation's text) —
+      // the same value search, filters and the sort read.
+      //
+      // null / undefined / "" / a literal dash all normalise to ONE band:
+      // HkTable requires a unique section key, and serving two bands both
+      // keyed "—" collapses them in Vue's keyed diff (measured).
+      const groups = new Map<string, HkTableRow[]>();
+      for (const record of pagedRecords.value) {
+        const raw = field ? displayValue(record, field) : record.cells[groupKey];
+        const label = raw === null || raw === undefined || raw === "" ? "—" : String(raw);
+        const rows = groups.get(label) ?? [];
+        rows.push(rowOf(record));
+        groups.set(label, rows);
+      }
+      return [...groups.entries()].map(([label, rows]) => ({ key: label, label, rows }));
+    });
+
+    const rows = computed<HkTableRow[]>(() => shownRecords.value.map(rowOf));
+
+    /** A summary value the way a person reads it: integers in full, a
+    *  fraction rounded to 6 decimals (0.1 + 0.2 prints 0.3, not
+    *  0.30000000000000004). A host that wants another form supplies a
+    *  footer-<key> slot. */
+    function summaryNumberText(value: number): string {
+      if (!Number.isFinite(value)) return String(value);
+      if (Number.isInteger(value)) return String(value);
+      return String(Number(value.toFixed(6)));
+    }
+
+    /** The footer text per field (empty for a field with no summary). */
+    const summaryText = computed<Record<string, string>>(() => {
+      if (!props.summaries) return {};
+      const out: Record<string, string> = {};
+      for (const item of summarizeColumns(visibleRecords.value, props.fields, props.summaries)) {
+        out[item.key] = summaryNumberText(item.value);
+      }
+      return out;
+    });
 
     const recordById = computed(() => {
       const map = new Map<string, HkDataRecord>();
@@ -359,7 +485,10 @@ export default defineComponent({
      *  typed cell renderer (double-click opens the editor). Consumer slots
      *  named `header-<key>` / `cell-<key>` win over the defaults; a consumer
      *  header slot is called with the live payload above. */
-    const tableSlots = computed(() => {
+    /** A FUNCTION, not a computed: `slots` is not reactive, so a computed
+     *  over it would freeze whether the consumer provided a slot at the
+     *  first render. Called from the render, it re-reads the slot table. */
+    const tableSlots = () => {
       const out: Record<string, Slot> = {};
       props.fields.forEach((field, colIndex) => {
         const consumerHeader = slots[`header-${field.key}`];
@@ -452,16 +581,25 @@ export default defineComponent({
                 </span>
               );
             }) as unknown as Slot);
+        const consumerFooter = slots["footer-" + field.key];
+        const footerText = summaryText.value[field.key];
+        if (consumerFooter) {
+          out["footer-" + field.key] = consumerFooter as unknown as Slot;
+        } else if (footerText !== undefined) {
+          out["footer-" + field.key] = (() =>
+            h("span", { class: "hk-data-table__summary" }, footerText)) as unknown as Slot;
+        }
       });
       return out;
-    });
+    };
 
-    return () =>
-      h(
+    return () => {
+      const table = h(
         HkTable,
         {
           columns: columns.value,
           rows: rows.value,
+          sections: sections.value,
           rowKey: "__id",
           size: props.size,
           bordered: props.bordered,
@@ -472,7 +610,49 @@ export default defineComponent({
           caption: props.caption,
           emptyText: props.emptyText,
         },
-        tableSlots.value as Slots,
+        tableSlots() as Slots,
       );
+      const window = virtualWindow.value;
+      const body =
+        props.virtual && window
+          ? h(
+              "div",
+              {
+                ref: viewportRef,
+                class: "hk-data-table__viewport",
+                style: { maxHeight: props.virtual.height + "px" },
+                onScroll: (event: Event) => {
+                  scrollTop.value = (event.target as HTMLElement).scrollTop;
+                },
+              },
+              [
+                h("div", {
+                  class: "hk-data-table__pad",
+                  style: { height: window.padTop + "px" },
+                  "aria-hidden": "true",
+                }),
+                table,
+                h("div", {
+                  class: "hk-data-table__pad",
+                  style: { height: window.padBottom + "px" },
+                  "aria-hidden": "true",
+                }),
+              ],
+            )
+          : table;
+      if (props.pageSize <= 0) return body;
+      return h("div", { class: "hk-data-table" }, [
+        body,
+        h(HkPagination, {
+          page: props.page,
+          pageCount: pageCount.value,
+          total: visibleRecords.value.length,
+          pageSize: props.pageSize,
+          size: props.size,
+          showTotal: true,
+          "onUpdate:page": (page: number) => emit("update:page", page),
+        }),
+      ]);
+    };
   },
 });

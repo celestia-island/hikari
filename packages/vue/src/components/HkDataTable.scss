@@ -91,3 +91,24 @@
   color: inherit;
   font: inherit;
 }
+
+// The pager and the virtual viewport's chrome.
+.hk-data-table {
+  display: grid;
+  gap: 8px;
+}
+
+.hk-data-table__viewport {
+  overflow: auto;
+}
+
+// The spacers keep the scroll height; they carry no content and no hit area.
+.hk-data-table__pad {
+  width: 0;
+  pointer-events: none;
+}
+
+.hk-data-table__summary {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

@@ -13,7 +13,7 @@ component:
 
 `HkDataTable` هو شبكة الحقول ذات الأنواع — شكل Feishu/Airtable — **مركَّبة على** [HkTable](./table.md) لا منسوخة منه. تأتي الأعمدة من نموذج الحقول (`HkDataField`: نص، رقم، اختيار، اختيار متعدد، تاريخ، منطقي، حالة، صيغة، علاقة)، والصفوف سجلات ذات معرّف ثابت، وتُعنوَن الخلايا بمفتاح الحقل. تبقى الشبكة (إيقاع الرأس، أشرطة الأقسام، تسجيل التمرير، إمكانية الوصول) في HkTable؛ ويضيف هذا المكوّن رأس الحقل (slot باسم `header-<key>`)، وعرض الخلية بالنوع (`cell-<key>`)، والفرز، والتحرير، ووصلات الصيغة/العلاقة.
 
-جانب Rust هو **مرآة للقراءة فقط** مركَّبة على Rust `Table`: تعرض السجلات ذات الأنواع بنفس رؤوس الرموز النوعية، بالترتيب الذي يسلّمه المضيف. لا تقيّم الصيغ أبدًا (خلية الصيغة تعرض القيمة التي حسبها المضيف مسبقًا) ولا تحمل تحريرًا ولا فرزًا ولا بحثًا ولا ترشيحًا — فهذه في مكوّن Vue. طبقة البيانات مجموعة دوال صرفة في `HkDataTable.ops.ts`. يوصّل مكوّن Vue مساعدات الفرز والترشيح والبحث والتحويل وإسقاط الصيغة فقط؛ أما مساعدات CSV والتجميع وترقيم الصفحات والملخصات والإظهار الجزئي فهي لمضيف يحتاجها ولا تُبلَغ من واجهة المكوّن نفسها.
+جانب Rust هو **مرآة للقراءة فقط** مركَّبة على Rust `Table`: تعرض السجلات ذات الأنواع بنفس رؤوس الرموز النوعية، بالترتيب الذي يسلّمه المضيف. لا تقيّم الصيغ أبدًا (خلية الصيغة تعرض القيمة التي حسبها المضيف مسبقًا) ولا تحمل تحريرًا ولا فرزًا ولا بحثًا ولا ترشيحًا — فهذه في مكوّن Vue. طبقة البيانات مجموعة دوال صرفة في `HkDataTable.ops.ts`. يوصّل مكوّن Vue مساعدات الفرز والترشيح والبحث والتحويل وإسقاط الصيغة، إضافةً إلى التجميع (`groupBy`) وترقيم الصفحات (`pageSize` / `page`) وملخصات الأعمدة (`summaries`) ونافذة إظهار جزئي بارتفاع صف ثابت (`virtual`). مساعدات CSV وحدها تبقى على جانب المضيف — لا شريط أدوات للاستيراد/التصدير.
 
 ## البدء
 يحتاج الجدول إلى نموذج حقول وقائمة سجلات. التحرير مضبوط: `records` ملك للمضيف وهو يطبّق `update:records` (وإن تجاهله بقيت الخلية على قيمتها القديمة).
@@ -61,6 +61,44 @@ export default {
 ## الفرز والبحث والترشيح
 
 كل خلية رأس تحمل عنصر فرز يدور تصاعدي ← تنازلي ← إيقاف ويطلق `sort-change`. و`search` مطابقة نص جزئي عبر الخلايا؛ و`filters` يربط مفاتيح الحقول بقيم متوقعة (تطابق تام لـ select / status / boolean، ونص جزئي متجاهل لحالة الأحرف فيما عداها). كلاهما props — والمكوّن لا يملك شريط أدوات.
+
+## التجميع والصفحات والجداول الكبيرة
+
+يضع `groupBy` الصفوف تحت أشرطة بعنوان ذلك الحقل (تُجمَّع حسب القيمة **المعروضة** — نتيجة الصيغة أو نص العلاقة، وهي القيمة نفسها التي يقرأها البحث والترشيح والفرز؛ وعنوان الشريط هو تلك القيمة، بترتيب أول ظهور). ويرسم `pageSize` مع `page` (`v-model:page`) مُرقِّم صفحات أسفل الشبكة؛ الصفحة ملك المضيف وهو يتلقى `update:page`. ويأخذ `virtual` القيمة `{ height, rowHeight, overscan }`: تصبح الجدول منفذ تمريره الخاص وترسم الشريحة المرئية فقط، مع فسحات تحفظ ارتفاع التمرير — والتجميع يطفئ النافذة فتُرسم كل صفوف الصفحة. ويخصص `summaries` وضعًا للحقول الرقمية ويرسم صف تذييل على كل صفوف ما تركته عملية البحث والترشيح (كل الصفحات)؛ وفتحة `footer-<key>` تستبدل خلية واحدة.
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "team", label: "Team", type: "text" },
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { team: "A", name: "Ada", size: 2 } },
+  { id: "r2", cells: { team: "B", name: "Grace", size: 5 } },
+  { id: "r3", cells: { team: "A", name: "Linus", size: 3 } },
+]);
+const page = ref(1);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        pageSize={20}
+        page={page.value}
+        onUpdate:page={(next: number) => (page.value = next)}
+        virtual={{ height: 320, rowHeight: 36 }}
+        summaries={{ size: "sum" }}
+      />
+    );
+  },
+};
+```
 
 ## الصيغ
 
@@ -111,7 +149,7 @@ rsx! {
 
 ## الفتحات والحمولة
 
-فتحة `header-<key>` من المستهلك تستبدل عنصر الفرز الافتراضي وتستلم `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — حالة الفرز **الحية لهذا الجدول** (لا يُفعَّل فرز HkTable الخاص هنا أبدًا). فتحة `cell-<key>` تستلم `{ row, value, index }` من HkTable حيث `row` هي خلايا السجل مضافًا إليها مفتاح داخلي `__id` (هوية الصف)؛ لذا فإن حقلًا اسمه حرفيًا `__id` محجوز ويُستبدل. يجب أن تكون معرّفات السجلات فريدة وغير فارغة — فهي مفاتيح الصفوف. `colIndex` هو الفهرس داخل `fields`.
+فتحة `header-<key>` من المستهلك تستبدل عنصر الفرز الافتراضي وتستلم `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — حالة الفرز **الحية لهذا الجدول** (لا يُفعَّل فرز HkTable الخاص هنا أبدًا). فتحة `cell-<key>` تستلم `{ row, value, index }` من HkTable حيث `row` هي خلايا السجل مضافًا إليها مفتاح داخلي `__id` (هوية الصف)؛ لذا فإن حقلًا اسمه حرفيًا `__id` محجوز ويُستبدل. يجب أن تكون معرّفات السجلات فريدة وغير فارغة — فهي مفاتيح الصفوف. `colIndex` هو الفهرس داخل `fields`. slot باسم `footer-<key>` من المستهلك يستبدل خلية ملخص واحدة (بحمولة `{ col, colIndex }`)، وكما في HkTable تُرسم صفوف التذييل متى وُجد أي slot تذييل، مع `summaries` أو بدونها.
 
 ## إمكانية الوصول
 
@@ -140,6 +178,11 @@ rsx! {
 | `relationDisplay` | `Function as PropType<(field: HkDataField, value: unknown) => string>` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `copyCells` | `Boolean` | `false` | — |
+| `groupBy` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
+| `pageSize` | `Number` | `0` | — |
+| `page` | `Number` | `1` | — |
+| `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
+| `summaries` | `Object as PropType<Record<string, HkDataSummaryMode>>` | `undefined` | — |
 
 **الأحداث**
 
@@ -148,6 +191,7 @@ rsx! {
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `update:page` | `number` |
 
 ### Rust
 

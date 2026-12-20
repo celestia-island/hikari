@@ -2631,7 +2631,7 @@ describe("label first-line anchoring", () => {
   // the bundle happens to include: a Vue consumer pulls in each component's
   // sheet through its TSX side-effect import, while the Rust host ships two
   // artefacts — each component's own `scss!` sheet, and the builder's single
-  // bundle entry `styles/index.scss`, which imports all 159 mirrors. So the fourth door was simply "write the
+  // bundle entry `styles/index.scss`, which imports all 162 mirrors. So the fourth door was simply "write the
   // foreign rule in a sheet the guard never reads" — `.hk-checkbox-box { width:
   // 2.5rem; height: 2.5rem }` appended to HkSelectionGrid.scss moves the box
   // 11px with every test in this file green (HkSelectionGrid is imported 30
@@ -2766,8 +2766,8 @@ describe("label first-line anchoring", () => {
   });
 
   it("the host bundle ships no selection rule the four sheets do not declare", () => {
-    // `index.scss` is the Rust host's single entry, and it imports 35
-    // `components/*.scss` besides the 159 mirrors. Review put
+    // `index.scss` is the Rust host's single entry, and it imports 16
+    // `components/*.scss` besides the 162 mirrors. Review put
     // `.hk-checkbox-box { margin-block-start: 8px !important }` in one of those
     // and moved the box +6.500px (one line and three-line md; the one-line
     // figure read +4.000 before the label pin landed), with every guard green:
@@ -2847,7 +2847,7 @@ describe("label first-line anchoring", () => {
   it("no rule that names no part can move one", () => {
     // Source and compiled scans both look for the TOKEN, so the one spelling
     // neither can see is a rule that carries no token at all. Both shipped
-    // surfaces are walked: the host bundle (the 159 mirrors plus the host's own
+    // surfaces are walked: the host bundle (the 162 mirrors plus the host's own
     // sheets) and every foreign sheet on its own (the host does not import all
     // of them). Review measured six shapes through this hole — element,
     // pseudo, attribute, link-inside-the-label, `content`-generated box and a

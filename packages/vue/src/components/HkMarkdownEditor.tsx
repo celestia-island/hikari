@@ -85,7 +85,11 @@ export function applyLinePrefix(
 ): MarkdownTextEdit {
   const start = clampIndex(selectionStart, 0, source.length);
   const end = clampIndex(selectionEnd, start, source.length);
-  const lineStart = source.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+  // start=0 with a leading "\n" is the boundary: `lastIndexOf("\n", 0)` finds
+  // the newline ITSELF, so +1 anchored line 1 while the line still ends at 0
+  // (the recombine duplicated the leading newline and prefixed a phantom
+  // line — MUT:outdent-start-zero). Line 0 starts at 0, period.
+  const lineStart = start === 0 ? 0 : source.lastIndexOf("\n", start - 1) + 1;
   const newlineAfter = source.indexOf("\n", end);
   const lineEnd = newlineAfter === -1 ? source.length : newlineAfter;
 

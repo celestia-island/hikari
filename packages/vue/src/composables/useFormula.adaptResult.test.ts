@@ -7,12 +7,12 @@
 // outcome that only exists on the Vue side.
 import { describe, expect, it } from "vitest";
 import { adaptFormulaResult, type FormulaCell } from "./useFormula";
-import type { Cell, EvalOutcome } from "../wasm/formula/hikari_wasm_formula.js";
+import type { EvalOutcome } from "../wasm/formula/hikari_wasm_formula.js";
 
 const CASES: Array<{
   name: string;
   outcome: EvalOutcome;
-  want: { ok: boolean; value: FormulaCell; code: string };
+  want: { ok: boolean; value: FormulaCell; code: string; detail?: string };
 }> = [
   {
     name: "a number result",
@@ -37,7 +37,7 @@ const CASES: Array<{
   {
     name: "an error carries its code and detail, never a value",
     outcome: { ok: false, code: "division-by-zero", detail: "division by zero" },
-    want: { ok: false, value: null, code: "division-by-zero" },
+    want: { ok: false, value: null, code: "division-by-zero", detail: "division by zero" },
   },
   {
     name: "a malformed success with no value reads as blank",
@@ -53,6 +53,7 @@ describe("adaptFormulaResult", () => {
       expect(got.ok).toBe(c.want.ok);
       expect(got.value).toBe(c.want.value);
       expect(got.code).toBe(c.want.code);
+      if (c.want.detail !== undefined) expect(got.detail).toBe(c.want.detail);
     });
   }
 });

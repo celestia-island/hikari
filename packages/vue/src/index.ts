@@ -937,11 +937,11 @@ export type { HkCurrency, HkMoneyFormatOptions } from "./utils/currency";
 
 export { highlight, languageForPath, useHighlight } from "./composables/useHighlight";
 export {
-  adaptFormulaResult,
   evalFormula,
   evalFormulaBatch,
   type FormulaCell,
   type FormulaResult,
+  type FormulaValue,
 } from "./composables/useFormula";
 export {
   iconByName,

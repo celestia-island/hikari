@@ -64,12 +64,18 @@ function ensureLoaded(): Promise<HostComponent | null> {
  *  (which the engine reports as `unknown-column`). */
 export type FormulaCell = string | number | boolean | null | undefined;
 
+/** What a result may hold. Narrower than [`FormulaCell`]: the adapter never
+ *  produces `undefined` (a success with no value reads as `null`, an error
+ *  is always `null`). */
+export type FormulaValue = Exclude<FormulaCell, undefined>;
+
 /** The engine's answer, already adapted: a value on success, a typed
- *  error otherwise. `code` is the stable WIT tag plus one Vue-side tag,
- *  `engine-unavailable`, for a wrapper that never loaded. */
+ *  error otherwise. `code` is the stable WIT tag (empty on success) plus
+ *  one Vue-side tag, `engine-unavailable`, for a wrapper that never
+ *  loaded. */
 export interface FormulaResult {
   ok: boolean;
-  value: FormulaCell;
+  value: FormulaValue;
   code: string;
   detail: string;
 }
@@ -81,7 +87,7 @@ function toCell(v: FormulaCell): Cell {
   return { tag: "text", val: v };
 }
 
-function fromCell(c: Cell | undefined): FormulaCell {
+function fromCell(c: Cell | undefined): FormulaValue {
   if (!c) return null;
   switch (c.tag) {
     case "boolean":
@@ -107,6 +113,27 @@ export function adaptFormulaResult(result: EvalOutcome): FormulaResult {
   };
 }
 
+function unavailable(detail = "the formula engine did not load"): FormulaResult {
+  return { ok: false, value: null, code: "engine-unavailable", detail };
+}
+
+/// One call against a loaded surface. The try/catch lives here so BOTH
+/// entry points degrade the same way: a guest trap or a missing export must
+/// come back as a typed outcome, never throw into a render (HkDataTable
+/// calls this from a cell slot).
+function evaluateOn(
+  loaded: HostComponent,
+  formula: string,
+  cells: Record<string, FormulaCell>,
+): FormulaResult {
+  try {
+    const entries: Array<[string, Cell]> = Object.entries(cells).map(([k, v]) => [k, toCell(v)]);
+    return adaptFormulaResult(loaded.call<EvalOutcome>(FORMULA_EXPORT, formula, entries));
+  } catch (error) {
+    return unavailable(error instanceof HostClientError ? error.message : String(error));
+  }
+}
+
 /** Evaluate `formula` against one row's `cells`. Loads the engine on first
  *  use; a load failure is reported, never thrown. */
 export async function evalFormula(
@@ -114,25 +141,21 @@ export async function evalFormula(
   cells: Record<string, FormulaCell>,
 ): Promise<FormulaResult> {
   const loaded = await ensureLoaded();
-  if (!loaded) {
-    return { ok: false, value: null, code: "engine-unavailable", detail: "the formula engine did not load" };
-  }
-  try {
-    const entries: Array<[string, Cell]> = Object.entries(cells).map(([k, v]) => [k, toCell(v)]);
-    return adaptFormulaResult(loaded.call<EvalOutcome>(FORMULA_EXPORT, formula, entries));
-  } catch (error) {
-    // A guest trap or a missing export must degrade to a typed outcome, not
-    // throw into a render (HkDataTable calls this from a cell slot).
-    const detail = error instanceof HostClientError ? error.message : String(error);
-    return { ok: false, value: null, code: "engine-unavailable", detail };
-  }
+  if (!loaded) return unavailable();
+  return evaluateOn(loaded, formula, cells);
 }
 
 /** Evaluate many formulas in one turn — HkDataTable recomputes a whole
- *  column at once, and the engine load is shared across the batch. */
+ *  column at once. ONE load attempt per batch: a failed load reports
+ *  `engine-unavailable` for every item rather than letting each item
+ *  trigger its own retry (that made a single batch call build twice and
+ *  could even let a transient failure succeed for the batch but fail for a
+ *  lone call). An empty batch does not load the engine at all. */
 export async function evalFormulaBatch(
   items: Array<{ formula: string; cells: Record<string, FormulaCell> }>,
 ): Promise<FormulaResult[]> {
-  await ensureLoaded();
-  return Promise.all(items.map((it) => evalFormula(it.formula, it.cells)));
+  if (items.length === 0) return [];
+  const loaded = await ensureLoaded();
+  if (!loaded) return items.map(() => unavailable());
+  return items.map((it) => evaluateOn(loaded, it.formula, it.cells));
 }

@@ -7,6 +7,12 @@
 // emits the COERCED record, and that formula cells go through the engine
 // projection rather than the raw cells.
 //
+// Pins (each red on its mutation):
+//  - MUT:data-table-sort — the header control cycles ascending -> descending
+//    -> off, and the table NEVER keeps the previous order after a click;
+//  - MUT:data-table-edit-coerce — an edit emits the COERCED value (a number
+//    for a number field), never the raw editor string, and the editor closes.
+//
 // The formula composable is mocked (the real wasm needs the gitignored
 // bindings); its own suite owns that seam.
 import { afterEach, describe, expect, it, vi } from "vitest";

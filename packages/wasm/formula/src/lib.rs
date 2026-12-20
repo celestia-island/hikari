@@ -890,4 +890,49 @@ mod tests {
         names.dedup();
         assert_eq!(before, names.len());
     }
+
+    // ── pins added by the mutation review (three holes it found) ──
+    #[test]
+    fn binary_modulo_with_a_nonzero_divisor() {
+        // The `%` suffix must not steal a REAL modulo: all three spacings
+        // parse and `7 % 3` is 1, never 0.07.
+        let c = cells(&[]);
+        assert_eq!(ok("7 % 3", &c), n(1.0));
+        assert_eq!(ok("7%3", &c), n(1.0));
+        assert_eq!(ok("7 %3", &c), n(1.0));
+        assert_eq!(ok("-7 % 3", &c), n(-1.0));
+        // A trailing space keeps the percent reading (`50 %` is 0.5).
+        assert_eq!(ok("50 %", &c), n(0.5));
+        assert_eq!(ok("(7)%", &c), n(0.07));
+    }
+
+    #[test]
+    fn keyword_operators_accept_every_operand_shape() {
+        // or_kw / and_kw are atomic for exactly this: the negative
+        // lookahead after the keyword must not be eaten by whitespace, or
+        // the operand's first letter is read as the keyword's tail.
+        let c = cells(&[]);
+        assert_eq!(ok("true OR sum(1, 2) == 3", &c), Value::Bool(true));
+        assert_eq!(ok("true OR false", &c), Value::Bool(true));
+        assert_eq!(ok("false AND true", &c), Value::Bool(false));
+        // Precedence: AND binds tighter than OR.
+        assert_eq!(ok("false OR true AND true", &c), Value::Bool(true));
+        assert_eq!(ok("true OR false AND false", &c), Value::Bool(true));
+    }
+
+    #[test]
+    fn boolean_functions_mirror_the_keywords_without_short_circuit() {
+        // AND()/OR()/NOT() are FUNCTIONS: every argument is evaluated
+        // eagerly, so a type error anywhere is reported even when a
+        // short-circuit would have skipped it.
+        let c = cells(&[]);
+        assert_eq!(ok("AND(true, true)", &c), Value::Bool(true));
+        assert_eq!(ok("AND(true, false)", &c), Value::Bool(false));
+        assert_eq!(ok("OR(false, false)", &c), Value::Bool(false));
+        assert_eq!(ok("OR(false, true)", &c), Value::Bool(true));
+        assert_eq!(ok("NOT(true)", &c), Value::Bool(false));
+        assert_eq!(ok("NOT(false)", &c), Value::Bool(true));
+        // A blank argument is falsy, not an error.
+        assert_eq!(ok("AND(ISBLANK(1), true)", &c), Value::Bool(false));
+    }
 }

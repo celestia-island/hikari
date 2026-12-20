@@ -61,11 +61,12 @@ ident_char = _{ ASCII_ALPHANUMERIC | "_" }
 
 or_kw  =  @{ ("OR" | "or" | "Or") ~ !ident_char | "||" }
 and_kw =  @{ ("AND" | "and" | "And") ~ !ident_char | "&&" }
-// Operator tokens are ATOMIC (`@{}`): pest inserts the implicit WHITESPACE
-// skip between a non-atomic rule's `~`-joined terms, but NOT inside a
-// compound `{ a | b }` — so a non-atomic `mul_op` left `7 % 3` stranded
-// on the space after `%` (measured: failed at Pos(4)). Atomic tokens
-// keep `7 % 3`, `7%3` and `7 %3` all valid.
+// Operator tokens are ATOMIC (`@{}`). For the four pure-choice operators
+// below this is stylistic (a mutation review measured `7 % 3` / `7%3` /
+// `7 %3` parsing identically either way); for `or_kw` / `and_kw` it is
+// LOAD-BEARING: a non-atomic keyword eats the space before its negative
+// lookahead, the lookahead lands on the operand's first letter, and
+// `true OR sum(1, 2)` fails to parse (measured, mutation M4c/M4d).
 cmp_op =  @{ "==" | "!=" | "<=" | ">=" | "<" | ">" }
 add_op =  @{ "+" | "-" | "&" }
 mul_op =  @{ "*" | "/" | "%" }

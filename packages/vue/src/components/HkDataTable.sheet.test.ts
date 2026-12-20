@@ -12,8 +12,9 @@
  *    VISUALLY HIDDEN (position absolute, 1px, clipped); an override that
  *    makes it visible again reddens this;
  *  - `MUT:datatable-sheet-ink` — the formula-error cell is painted with the
- *    foreground warning ink (not the fill, not the plain text colour, not
- *    transparent).
+ *    foreground warning ink `#894800`: the computed colour must be that exact
+ *    value, not merely "different from the plain cell" (which any other
+ *    opaque ink would satisfy).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolve } from "node:path";
@@ -38,6 +39,8 @@ const mounts: Array<{ app: App; container: HTMLElement }> = [];
 afterEach(() => {
   while (mounts.length) {
     const { app, container } = mounts.pop()!;
+    // unmount, not just detach: a mounted app keeps its formula watcher alive
+    app.unmount();
     container.remove();
   }
   styleEl?.remove();

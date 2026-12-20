@@ -863,6 +863,17 @@ describe("HkDataTable", () => {
     expect(tbodyText(root)).toHaveLength(4);
   });
 
+  it("falls back to a plain table when the virtual HEIGHT is not positive", () => {
+    // MUT:datatable-virtual-height-guard — a zero-height viewport would render
+    // MAX-HEIGHT: 0px and hide every row; the component treats it as off.
+    const records = Array.from({ length: 4 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } }));
+    const root = mount(() =>
+      h(HkDataTable, { fields: columnsTwo, records, virtual: { height: 0, rowHeight: 20 } }),
+    );
+    expect(root.querySelector(".hk-data-table__viewport")).toBeNull();
+    expect(tbodyText(root)).toHaveLength(4);
+  });
+
   it("resets the virtual scroll when a filter CONTENT changes, not on identity", async () => {
     // MUT:datatable-filter-signature — the filter map is watched by CONTENT:
     // an inline literal must not reset the scroll on every parent render, and
@@ -914,5 +925,30 @@ describe("HkDataTable", () => {
     await nextTick();
     expect(padTop()).toBe("0px");
     expect(root.querySelector("tbody td")!.textContent?.trim()).toBe("n0");
+  });
+
+  it("treats a blank filter value as no filter for the scroll reset", async () => {
+    // MUT:datatable-filter-blank — `filterRecords` skips a blank value, so
+    // { name: "" } filters nothing and must not reset the scroll; a signature
+    // that stringifies every entry would.
+    const filters = ref<Record<string, string>>({});
+    const records = Array.from({ length: 40 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } }));
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields: columnsTwo,
+        records,
+        filters: filters.value,
+        virtual: { height: 40, rowHeight: 20, overscan: 0 },
+      }),
+    );
+    const padTop = () => (root.querySelector(".hk-data-table__pad") as HTMLElement).style.height;
+    const viewport = root.querySelector(".hk-data-table__viewport") as HTMLElement;
+    viewport.scrollTop = 200;
+    viewport.dispatchEvent(new Event("scroll"));
+    await nextTick();
+    expect(padTop()).toBe("200px");
+    filters.value = { name: "" };
+    await nextTick();
+    expect(padTop()).toBe("200px");
   });
 });

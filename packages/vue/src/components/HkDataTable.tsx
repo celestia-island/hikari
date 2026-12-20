@@ -258,7 +258,10 @@ export default defineComponent({
     /** The scrolled window over the current page (null unless virtual is set). */
     const scrollTop = ref(0);
     const virtualWindow = computed(() =>
-      props.virtual && !props.groupBy && props.virtual.rowHeight > 0
+      // A non-positive height or row height cannot produce a window: fall back
+      // to the plain table (the same degenerate-input rule as
+      // `virtualizeRecords`, which the component must not even reach).
+      props.virtual && !props.groupBy && props.virtual.rowHeight > 0 && props.virtual.height > 0
         ? virtualizeRecords(
             pagedRecords.value,
             scrollTop.value,
@@ -287,11 +290,18 @@ export default defineComponent({
     // watched by its CONTENTS, not its identity: a host that passes an inline
     // literal would otherwise reset the scroll on every parent render, while
     // one that mutates a stable object in place would never re-filter.
-    // Key ORDER is not part of the meaning: {a,b} and {b,a} are the same
-    // filter set, so the signature sorts the entries before stringifying
-    // (a plain JSON.stringify would reset the scroll on a reordered literal).
+    // The signature reads the filter's MEANING, not its literal shape:
+    //  - key ORDER is irrelevant ({a,b} and {b,a} are the same set);
+    //  - a BLANK value is no filter at all — `filterRecords` skips empty
+    //    entries, so `{}` and `{ size: "" }` must not reset the scroll;
+    //  - plain `a < b` rather than `localeCompare`, whose 0 for
+    //    canonically-equivalent code points would leave such keys unsorted.
     const filterSignature = computed(() =>
-      JSON.stringify(Object.entries(props.filters ?? {}).sort(([a], [b]) => a.localeCompare(b))),
+      JSON.stringify(
+        Object.entries(props.filters ?? {})
+          .filter(([, value]) => value.trim().length > 0)
+          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+      ),
     );
     watch(
       [() => props.page, () => props.pageSize, () => props.groupBy, () => props.search, filterSignature],

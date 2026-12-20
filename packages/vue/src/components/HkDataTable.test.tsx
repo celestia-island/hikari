@@ -279,7 +279,8 @@ describe("HkDataTable", () => {
     const span = root.querySelectorAll("tbody td")[1]!.querySelector(".hk-data-table__cell") as HTMLElement;
     expect(span.textContent?.trim()).toBe("⚠");
     expect(span.classList.contains("hk-data-table__cell-error")).toBe(true);
-    expect(span.title).toContain("type-mismatch");
+    // no trailing separator when the engine gives no detail
+    expect(span.title).toBe("type-mismatch");
   });
 
   it("a throwing relation hook degrades to the ids instead of breaking the render", () => {
@@ -354,6 +355,10 @@ describe("HkDataTable", () => {
 
   it("focuses and selects the editor the moment it opens", async () => {
     const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS, editable: true }));
+    // jsdom already reports the end position after focus() alone, so the only
+    // honest pin for select() is the call itself (on the prototype, since the
+    // input does not exist until the editor opens).
+    const select = vi.spyOn(HTMLInputElement.prototype, "select");
     (root.querySelectorAll("tbody tr")[0]!.querySelector(".hk-data-table__cell") as HTMLElement).dispatchEvent(
       new MouseEvent("dblclick", { bubbles: true }),
     );
@@ -361,8 +366,8 @@ describe("HkDataTable", () => {
     await nextTick();
     const input = root.querySelector(".hk-data-table__editor") as HTMLInputElement;
     expect(document.activeElement).toBe(input);
-    expect(input.selectionStart).toBe(0);
-    expect(input.selectionEnd).toBe(input.value.length);
+    expect(select).toHaveBeenCalledTimes(1);
+    select.mockRestore();
     expect(input.getAttribute("aria-label")).toBe("Edit Name");
     // typing reaches it: Enter commits without a second click
     input.value = "zed";

@@ -339,6 +339,30 @@ def main() -> int:
             ) from None
         size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
         write_stamp(comp)
+        if os.environ.get("HIKARI_SKIP_DIGEST_CHECK"):
+            # The build_test fixtures run a FAKE toolchain whose bytes match
+            # no real descriptor; they set this so the pin is not judged
+            # against output nobody could have stamped.
+            print(f"── {comp} → {out} ({size // 1024}KB)", flush=True)
+            continue
+        # The artifact just built is the one the descriptor must pin. Refuse
+        # here, at the only point where a stale `sha256` is a one-line fix:
+        # a digest nobody re-stamped otherwise surfaces as a registry
+        # rejection in akivili, far from the change that moved the bytes.
+        # (The check is exact: a toolchain drift changes the bytes, and the
+        # build lane that sees it is the one that must re-pin.)
+        import component_descriptor as gate
+
+        for world in gate.discover(ROOT):
+            if world.component != comp:
+                continue
+            verdict = gate.check_component(ROOT, world, wasm.parent)
+            if verdict.findings:
+                raise SystemExit(
+                    f"error: {comp}'s component.toml does not match the artifact "
+                    f"just built: {verdict.findings} — re-stamp the sha256 "
+                    f"(the digest is {gate._sha256(wasm)}) and rebuild"
+                )
         print(f"── {comp} → {out} ({size // 1024}KB)", flush=True)
     print("done")
     return 0

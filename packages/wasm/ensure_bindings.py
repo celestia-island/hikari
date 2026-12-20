@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a consumer of the generated wasm bindings, or refuse with the fix.
 
-``packages/vue/src/wasm/{qr,mermaid,scene3d,highlight}/`` is jco output: it is
+``packages/vue/src/wasm/{qr,mermaid,scene3d,highlight,formula}/`` is jco output: it is
 gitignored and produced only by ``packages/wasm/build.py``. Everything in the
 Vue layer that touches those components — the composables, their suites and
 ``vue-tsc`` — imports the bindings for real, so in a fresh clone the first

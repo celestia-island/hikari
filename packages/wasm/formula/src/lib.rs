@@ -233,7 +233,17 @@ fn render_parse_error(e: pest::error::Error<Rule>) -> String {
 /// A grammar rule's reader-facing name, for parse errors.
 fn rule_name(r: &Rule) -> &'static str {
     match r {
-        Rule::expr => "end of formula",
+        Rule::expr
+        | Rule::or_expr
+        | Rule::and_expr
+        | Rule::cmp_expr
+        | Rule::add_expr
+        | Rule::mul_expr
+        | Rule::unary_expr
+        | Rule::pow_expr
+        | Rule::postfix_expr
+        | Rule::primary
+        | Rule::literal => "an operand",
         Rule::column => "{{column}}",
         Rule::number => "number",
         Rule::string => "string",
@@ -246,7 +256,7 @@ fn rule_name(r: &Rule) -> &'static str {
         Rule::or_kw => "OR",
         Rule::and_kw => "AND",
         Rule::unary_op => "- + !",
-        _ => "operator",
+        _ => "an operand",
     }
 }
 
@@ -942,6 +952,7 @@ mod tests {
         assert_eq!(err("{{x}}", &c).code(), "unknown-column");
         assert_eq!(err("EXEC(1)", &c).code(), "unknown-function");
         assert_eq!(err("1 / 0", &c).code(), "division-by-zero");
+        assert_eq!(EvalError::TooDeep { limit: MAX_DEPTH }.code(), "too-deep");
         assert!(
             EvalError::UnknownColumn { key: "k".into() }
                 .detail()
@@ -1131,17 +1142,24 @@ mod tests {
     fn percent_before_a_keyword_stays_a_percent() {
         // Regression pin (review round 2): excluding every letter from the
         // percent suffix turned `{{score}} >= 60% AND {{flag}}` into a parse
-        // error. AND / OR are keywords, not operand starts.
-        let c = cells(&[("b", n(2.0))]);
-        assert_eq!(ok("{{b}} > 50% AND true", &c), Value::Bool(true));
-        assert_eq!(ok("{{b}} >= 50% OR false", &c), Value::Bool(true));
-        // (A bare `50% AND true` is a type error — `50%` is a number — which
-        // is the correct reading; the pin is that it PARSES.)
-        assert!(matches!(err("50% AND true", &c), EvalError::Type { .. }));
-        assert_eq!(ok("IF({{b}} > 50% AND true, 1, 2)", &c), n(1.0));
-        // The symbol spelling parses too (and is the same type error, for
-        // the same reason: `50%` is a number, not a boolean).
-        assert!(matches!(err("50% && true", &c), EvalError::Type { .. }));
+        // error. AND / OR are keywords, not operand starts — and that
+        // includes the parenthesised operand form (round 3: `AND (x)` was
+        // read as a CALL to the AND() function, i.e. `50 % AND(x)`).
+        let c = cells(&[("b", n(2.0)), ("flag", Value::Bool(true))]);
+        assert_eq!(ok("{{b}} > 50% AND {{flag}}", &c), Value::Bool(true));
+        assert_eq!(ok("{{b}} > 50% AND ({{flag}})", &c), Value::Bool(true));
+        assert_eq!(ok("{{b}} > 50% AND ({{b}} < 3)", &c), Value::Bool(true));
+        assert_eq!(ok("{{b}} >= 60% OR false", &c), Value::Bool(true));
+        assert_eq!(ok("IF({{b}} > 50% AND (true), 1, 2)", &c), n(1.0));
+        assert_eq!(ok("{{b}} > 50% OR (false)", &c), Value::Bool(true));
+        // A bare `50% AND (true)` is a type error — `50%` is a number — and
+        // that is the correct reading; the pin is that it PARSES as AND.
+        assert!(matches!(err("50% AND (true)", &c), EvalError::Type { .. }));
+        // A real function call after `%` is still the binary modulo.
+        assert_eq!(ok("50 % ABS(2)", &c), n(0.0));
+        // A boolean literal after `%` is an operand start, so `50 % true` is a
+        // modulo with a boolean operand — a type error, not a percent.
+        assert!(matches!(err("50 % true", &c), EvalError::Type { .. }));
     }
 
     #[test]
@@ -1170,9 +1188,17 @@ mod tests {
     #[test]
     fn parse_errors_name_distinct_expectations() {
         let c = cells(&[]);
+        // `1 +` wants an OPERAND; the old detail said `operator`.
         let d = err("1 +", &c).detail();
-        // No `operator, operator, operator` repetition.
-        assert!(!d.contains("operator, operator"), "{d}");
-        assert!(d.contains("expected one of"), "{d}");
+        assert!(d.contains("an operand"), "{d}");
+        assert!(!d.contains("expected one of operator"), "{d}");
+        // No repeated name on a multi-token failure.
+        let d = err("007", &c).detail();
+        let names: Vec<&str> = d.split(", ").collect();
+        let mut sorted = names.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(sorted.len(), names.len(), "{d}");
+        assert!(!d.contains("operator"), "{d}");
     }
 }

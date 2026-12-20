@@ -34,7 +34,7 @@ in its message so the fix is mechanical.
 * ``capabilities`` is checked in **both** directions against the WIT world's
   **import** surface: declaring more than the WIT imports is a widened grant,
   and leaving a WIT import ungranted is the same defect from the other side.
-  All four components are pure computation today (their worlds have no
+  All five components are pure computation today (their worlds have no
   ``import`` at all), and the two-way check is what keeps that true the day a
   world gains one -- a one-way subset check would pass an ungranted import
   silently. A file declaring a second world is reported rather than ignored.

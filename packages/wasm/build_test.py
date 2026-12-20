@@ -459,6 +459,8 @@ def _main_env(lane: Path, monkeypatch: pytest.MonkeyPatch, comp: str = "qr") -> 
     monkeypatch.setattr(build_lane, "VUE_DST", lane / "vue-out")
     monkeypatch.setattr(build_lane.source_digest, "HERE", fake_wasm)
     monkeypatch.setattr(sys, "argv", ["build.py", comp])
+    # The fake toolchain below emits bytes no descriptor can pin.
+    monkeypatch.setenv("HIKARI_SKIP_DIGEST_CHECK", "1")
     return (lane / "vue-out" / comp / build_lane.STAMP)
 
 

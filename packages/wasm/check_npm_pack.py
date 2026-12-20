@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refuse an npm package that would ship without the generated wasm bindings.
 
-``packages/vue/src/wasm/{qr,mermaid,scene3d,highlight}/`` is jco output and is
+``packages/vue/src/wasm/{qr,mermaid,scene3d,highlight,formula}/`` is jco output and is
 gitignored, but it is still **shipped**: ``files`` lists ``src/`` and the Vue
 layer imports those modules for real, so ``@celestia-island/hikari`` without
 them is a package whose four WASM-backed components fail to load for every

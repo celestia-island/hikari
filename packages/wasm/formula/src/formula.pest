@@ -42,7 +42,11 @@ postfix_expr = { primary ~ percent? }
 // formula every table author writes, and an earlier version that excluded
 // every letter turned it into a parse error (measured, review round 2).
 percent = { "%" ~ !(operand_start) }
-operand_start = _{ ASCII_DIGIT | "{" | "(" | "\"" | "-" | "+" | "!" | (ident ~ "(") | ("true" ~ !ident_char) | ("false" ~ !ident_char) }
+// A function call starts with an identifier that is NOT a keyword: `AND (x)`
+// is the keyword operator applied to a paren, never a call to `AND(...)`.
+// (An earlier version let `ident ~ "("` match the keyword too, so
+// `{{b}} > 50% AND ({{flag}})` parsed as `50 % AND(flag)` — a type error.)
+operand_start = _{ ASCII_DIGIT | "{" | "(" | "\"" | "-" | "+" | "!" | (!(and_kw | or_kw) ~ ident ~ "(") | ("true" ~ !ident_char) | ("false" ~ !ident_char) }
 
 primary = { column | func_call | literal | paren }
 paren = { "(" ~ or_expr ~ ")" }

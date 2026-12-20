@@ -162,7 +162,7 @@ rsx! {
 
 스테이지의 세 부분에는 Rust 대응물이 없고, 각각은 누락이 아니라 의도된 부재입니다.
 
-- **미니맵도 줌 바도 없습니다.** `HkMinimap`은 이번 차수에서 미러링되지 않았고, 휠 제스처에는 크레이트가 소유하지 않는 `drawnScale` / 포인터 기하가 필요합니다. 따라서 `minimap_collapsed`는 **뒤로가기 버튼의 논리적 인셋**(`12 + (30|160) + 8`)만 구동하므로, 그 모서리에 자체 컨트롤 묶음을 마운트하는 호스트는 Vue와 정확히 같은 배치를 얻습니다. 단은 `TREEMAP_STAGE_MIN_ZOOM` / `TREEMAP_STAGE_MAX_ZOOM` / `TREEMAP_STAGE_STEP_ZOOM`으로 내보내집니다.
+- **미니맵도 줌 바도 없습니다.** `HkMinimap`은 이번 차수에서 미러링되지 않았고, 휠 제스처에는 크레이트가 소유하지 않는 `drawnScale` / 포인터 기하가 필요합니다. 따라서 `minimap_collapsed`는 **뒤로가기 버튼의 논리적 인셋**(`12 + (30|200) + 8`)만 구동하므로, 그 모서리에 자체 컨트롤 묶음을 마운트하는 호스트는 Vue와 정확히 같은 배치를 얻습니다. 단은 `TREEMAP_STAGE_MIN_ZOOM` / `TREEMAP_STAGE_MAX_ZOOM` / `TREEMAP_STAGE_STEP_ZOOM`으로 내보내집니다.
 - **측정 API가 없습니다.** Vue는 캔버스를 측정하지만(`clientWidth` / `clientHeight`), 미러는 박스를 `width` / `height` props(기본 각 320)로 받습니다. 실제 렌더링 폭을 넘기십시오.
 - **셀별 툴팁이 없습니다.** Vue는 각 셀을 `HkTooltip`으로 감싸지만, 미러링된 `Tooltip`은 절대 위치 셀 프레임이 될 수 없으므로 셀은 `aria-label` 옆에 네이티브 `title`을 지닙니다. 같은 텍스트이고 제시는 플랫폼의 것입니다.
 

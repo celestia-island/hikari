@@ -65,7 +65,7 @@ function fakeEngine(opts: FakeEngineOpts = {}): {
     camera,
     // `update()` is part of the Minimap3DControls contract the reset
     // leans on (it applies the write and paints a demand-rendered host).
-    controls: fakeAs<Board3DEngine["controls"]>({ target, update: () => {} }),
+    controls: fakeAs<Board3DEngine["controls"]>({ target, update: () => false }),
     renderer: {} as Board3DEngine["renderer"],
     addTick: () => () => {},
     addPostRender: (fn: () => void) => {
@@ -379,7 +379,8 @@ describe("HkMinimap3D zoomControls (2026-12-18: a 3D consumer hides the bar)", (
     [...container.querySelectorAll<HTMLElement>(".hk-mm-zoom-bar button")];
   /** The name a button answers to: its aria-label, else its title (the
    *  percent / roll-angle label carries only a title). */
-  const nameOf = (b: HTMLElement): string | null => b.getAttribute("aria-label") ?? b.title;
+  const nameOf = (b: Element): string | null =>
+    b.getAttribute("aria-label") ?? b.getAttribute("title");
 
   it("MUT:zoom-controls-default — the bar seats controls | percent | ± by default", async () => {
     const { engine } = fakeEngine();

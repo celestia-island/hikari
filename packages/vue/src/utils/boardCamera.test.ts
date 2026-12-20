@@ -77,37 +77,38 @@ describe("boardCamera — exact linear percent ladder", () => {
   it("reserves the minimap's end-edge dock out of the fitted content", () => {
     // MUT:minimap-fit-reserve — dropping endReserve from either the scale or
     // centering equation catches a real overlap: the unreserved fit puts the
-    // content's end at 760px, through a dock that begins at 630px.
+    // content's end at 760px, through a 200px dock that begins at 590px.
     const content = { x: 0, y: 0, w: 900, h: 200 };
     const viewport = { w: 800, h: 600 };
     const fitted = boardFitPercent(content, viewport, {
       ...governance,
       cap: 1,
-      endReserve: 180,
+      endReserve: 220,
     });
-    expect(fitted.k).toBe(0.6);
+    // availW = 800 - 80(pad) - 220 = 500 -> raw 0.5556 -> the 5% rung below.
+    expect(fitted.k).toBe(0.55);
     const drawnRight = fitted.x + (content.x + content.w) * fitted.k;
-    expect(drawnRight).toBeLessThanOrEqual(viewport.w - 180);
-    // 160px map + 10px inset means its left edge is 630px.
-    expect(drawnRight).toBeLessThan(630);
+    expect(drawnRight).toBeLessThanOrEqual(viewport.w - 220);
+    // 200px map + 10px inset means its left edge is 590px.
+    expect(drawnRight).toBeLessThan(590);
   });
 
   it("mirrors the minimap reserve onto the left dock in RTL", () => {
     // MUT:minimap-fit-reserve-rtl — ignoring writingDirection never passes:
-    // the LTR fit starts at 40px and runs beneath the RTL dock (10…170px);
-    // the mirrored fit starts at 220px, clear of that dock.
+    // the LTR fit starts at 42.5px and runs beneath the RTL dock
+    // (10…210px); the mirrored fit starts at 262.5px, clear of that dock.
     const content = { x: 0, y: 0, w: 900, h: 200 };
     const viewport = { w: 800, h: 600 };
     const fitted = boardFitPercent(content, viewport, {
       ...governance,
       cap: 1,
-      endReserve: 180,
+      endReserve: 220,
       writingDirection: "rtl",
     });
-    expect(fitted.k).toBe(0.6);
-    expect(fitted.x).toBe(220);
+    expect(fitted.k).toBe(0.55);
+    expect(fitted.x).toBe(262.5);
     const drawnLeft = fitted.x + content.x * fitted.k;
-    expect(drawnLeft).toBeGreaterThan(170);
+    expect(drawnLeft).toBeGreaterThan(210);
   });
 
   it("keeps a long diagram at the readable 50% floor for panning", () => {

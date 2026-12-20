@@ -162,7 +162,7 @@ Cette paire, c'est l'état d'exploration que la première paire ne pouvait pas m
 
 Trois pièces de la scène n'ont pas de pendant Rust, et chacune est une absence délibérée plutôt qu'un oubli :
 
-- **Pas de mini-carte et pas de barre de zoom.** `HkMinimap` n'est pas miré dans cette vague, et le geste de molette a besoin d'un `drawnScale` et d'une géométrie de pointeur que la crate ne possède pas. `minimap_collapsed` ne pilote donc que le **retrait logique du bouton de retour** (`12 + (30|160) + 8`), pour qu'un hôte qui monte son propre groupe de contrôles dans ce coin obtienne le placement exact de Vue ; les barreaux sont exportés comme `TREEMAP_STAGE_MIN_ZOOM` / `TREEMAP_STAGE_MAX_ZOOM` / `TREEMAP_STAGE_STEP_ZOOM`.
+- **Pas de mini-carte et pas de barre de zoom.** `HkMinimap` n'est pas miré dans cette vague, et le geste de molette a besoin d'un `drawnScale` et d'une géométrie de pointeur que la crate ne possède pas. `minimap_collapsed` ne pilote donc que le **retrait logique du bouton de retour** (`12 + (30|200) + 8`), pour qu'un hôte qui monte son propre groupe de contrôles dans ce coin obtienne le placement exact de Vue ; les barreaux sont exportés comme `TREEMAP_STAGE_MIN_ZOOM` / `TREEMAP_STAGE_MAX_ZOOM` / `TREEMAP_STAGE_STEP_ZOOM`.
 - **Aucune API de mesure.** Vue mesure le canevas (`clientWidth` / `clientHeight`) ; le miroir prend la boîte comme props `width` / `height` (320 chacune par défaut). Passez la largeur réellement rendue.
 - **Aucune infobulle par cellule.** Vue enveloppe chaque cellule dans `HkTooltip` ; le `Tooltip` miré ne peut pas être le cadre absolu de la cellule, donc la cellule porte un `title` natif à côté de son `aria-label` — même texte, présentation de la plateforme.
 

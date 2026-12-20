@@ -1206,7 +1206,7 @@ describe("HkMinimap3D controller's lens and wheel", () => {
   });
 
   it("the reset levels the horizon, restores the mounted lens and fires onReset", async () => {
-    const { engine, camera, flyTo, frameAll, applyCameraConfig } = makeEngine();
+    const { engine, camera, controls, flyTo, frameAll, applyCameraConfig } = makeEngine();
     const onReset = vi.fn();
     const c = await mountMap(engine, { defaultMode: "gizmo", onReset });
     pinBall(c);
@@ -1228,7 +1228,12 @@ describe("HkMinimap3D controller's lens and wheel", () => {
     // the press idiom, not the reset's. Clear it so the assertion below is
     // about the reset alone.
     flyTo.mockClear();
+    const update = vi.spyOn(controls, "update");
     await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    // The horizon write only reaches the projection through the controls'
+    // update (the demand-rendered-host seam) — a reset that skips it leaves
+    // the old tilt on screen.
+    expect(update, "the reset applies the camera write through controls.update").toHaveBeenCalled();
     expect(camera.up.toArray()).toEqual([0, 1, 0]);
     expect(rollValue(c)).toBe("0°");
     expect(camera.fov).toBe(45);
@@ -1237,6 +1242,59 @@ describe("HkMinimap3D controller's lens and wheel", () => {
     // The card never issues its own fit flight: the host owns that half.
     expect(flyTo).not.toHaveBeenCalled();
     expect(frameAll).not.toHaveBeenCalled();
+  });
+
+  it("the reset restores the MOUNTED lens, not a lens the page moved to afterwards", async () => {
+    // The controller's arc baseline (`defaultFov`) follows a lens the PAGE
+    // writes; the reset must not. A reset target that drifts with the page
+    // (or with the card's mode) restored two different FOVs for the same
+    // click (adv review 2026-12-20, S2-1).
+    const { engine, camera, applyCameraConfig, fire } = makeEngine({ fov: 45 });
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    camera.fov = 60;
+    camera.updateProjectionMatrix();
+    engine.controls.update();
+    fire();
+    await nextTick();
+    applyCameraConfig.mockClear();
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    expect(camera.fov, "the mounted lens wins over the page's later one").toBe(45);
+    expect(applyCameraConfig).toHaveBeenLastCalledWith({ fov: 45 });
+  });
+
+  it("the reset restores a mounted lens outside the arc's ladder verbatim", async () => {
+    // A host may mount an fov outside the controller's 10°–120° ladder; the
+    // ladder belongs to the arc, so the reset restores the host's exact
+    // lens (the host's applyCameraConfig owns its clamp).
+    const { engine, camera, applyCameraConfig } = makeEngine({ fov: 130 });
+    const c = await mountMap(engine);
+    camera.fov = 60;
+    camera.updateProjectionMatrix();
+    applyCameraConfig.mockClear();
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    expect(camera.fov).toBe(130);
+    expect(applyCameraConfig).toHaveBeenLastCalledWith({ fov: 130 });
+  });
+
+  it("the reset reads the LIVE steerable flag in map mode, not a gizmo-frame snapshot", async () => {
+    // `steerable` is sampled per gizmo frame; map mode never runs one. A
+    // reset must not write a board whose controls the host just disabled
+    // (and must write one it just enabled) — adv review 2026-12-20, S2-2.
+    const { engine, camera, controls } = makeEngine();
+    const c = await mountMap(engine);
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    controls.enabled = false;
+    camera.up.set(0, 0.6, 0.8);
+    camera.fov = 95;
+    camera.updateProjectionMatrix();
+    const posedUp = camera.up.toArray();
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    expect(camera.up.toArray(), "a disabled board is not levelled").toEqual(posedUp);
+    expect(camera.fov, "a disabled board's lens is not restored").toBe(95);
+    controls.enabled = true;
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    expect(camera.up.toArray(), "an enabled board is levelled").toEqual([0, 1, 0]);
+    expect(camera.fov, "an enabled board's mounted lens is restored").toBe(45);
   });
 });
 
@@ -1294,10 +1352,17 @@ describe("HkMinimap3D controller on a non-interactive board", () => {
     expect(camera.up.toArray()).toEqual([0, 1, 0]);
     expect(flyTo).not.toHaveBeenCalled();
     expect(rollValue(c)).toBe("0°");
+    // The read-out guard: give the externally driven camera a rolled horizon
+    // and a wider lens (as its own host might), then press reset. A read-out
+    // board is never steered, so neither is written back.
+    camera.up.set(0, 0.6, 0.8);
+    camera.fov = 95;
+    camera.updateProjectionMatrix();
+    const posedUp = camera.up.toArray();
     await click(reset);
     expect(camera.position.toArray()).toEqual(eye.toArray());
-    expect(camera.up.toArray()).toEqual([0, 1, 0]);
-    expect(camera.fov).toBe(45);
+    expect(camera.up.toArray(), "the horizon is not levelled").toEqual(posedUp);
+    expect(camera.fov, "the lens is not restored").toBe(95);
     // The mode toggle is not steering: it still works.
     await click(toggle(c));
     expect(c.querySelector(".hk-minimap3d-canvas")).toBeTruthy();

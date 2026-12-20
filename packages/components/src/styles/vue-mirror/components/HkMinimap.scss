@@ -164,8 +164,11 @@
 /* Slider dropdown, anchored inside the card above the zoom bar. Surface
    vocabulary matches the HkPopover panel family (surface bg, faint
    border, --shadow-dropdown elevation); the card is 200px wide with
-   overflow hidden, so a centred 132px panel keeps 34px either side, and
-   bottom 34px clears the ~29px zoom bar so the panel opens upward. */
+   overflow hidden, so the centred 132px content box (154px including its
+   padding and border) keeps ~22px either side, and bottom 34px clears
+   the ~29px zoom bar so the panel opens upward. A shrink-wrapped
+   toolbar-only card is narrower than the panel and clips it (pre-existing
+   behaviour; the panel is no longer pushed to the end edge). */
 .hk-mm-zoom-pop {
   position: absolute;
   left: 50%;

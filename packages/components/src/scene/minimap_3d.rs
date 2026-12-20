@@ -491,7 +491,7 @@ pub const MINIMAP_3D_GIZMO_POSITIVE_DISC_RADIUS: f64 = 6.0;
 pub const MINIMAP_3D_GIZMO_PIVOT_RADIUS: f64 = 2.0;
 
 /// The controller `<svg>`'s shared viewBox string (Vue:
-/// `viewBox="0 0 160 110"`).
+/// `viewBox="0 0 200 110"`).
 pub fn minimap_3d_gizmo_view_box() -> String {
     let width = minimap_number(MINIMAP_3D_GIZMO_VIEWBOX_WIDTH);
     let height = minimap_number(MINIMAP_3D_GIZMO_VIEWBOX_HEIGHT);
@@ -641,7 +641,8 @@ pub fn minimap_3d_bar_item_disabled(
             MINIMAP_3D_MIN_ZOOM_PERCENT,
             MINIMAP_3D_MAX_ZOOM_PERCENT,
         ),
-        // The controller's bar is mode (+collapse) only — neither steers.
+        // The controller's bar is the shared start seat — reset, mode,
+        // collapse — and none of them has a disabled guard.
         // (The roll triple's `!canSteer || !canRollOut` guards retired with
         // the roll arc, user ruling 2026-12-20.)
         (Minimap3DMode::Gizmo, _) => false,
@@ -1978,9 +1979,10 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         }
     };
 
-    // ── the bar (map: out → label → in → reset → mode → collapse;
-    //    controller: mode → collapse — the roll triple retired with the
-    //    roll arc, user ruling 2026-12-20) ─────────────────────────────
+    // ── the bar (three seats, user ruling 2026-12-20: controls start seat
+    //    [reset, mode, collapse?] → label (map) → zoom end seat [out, in]
+    //    (map); the controller keeps the start seat only and its roll
+    //    triple retired with the roll arc) ──────────────────────────────
     let step_out_handler = {
         let on_zoom_to = props.on_zoom_to.clone();
         move |_event: MouseEvent| {
@@ -2639,12 +2641,12 @@ mod tests {
         approx(inputs[1].0, 5.0);
 
         // The eye's orbit radius: 100% fits everything, higher pulls closer.
-        let base = minimap_3d_orbit_radius(10.0, MINIMAP_3D_MAP_FOV, 160.0 / 110.0, 100.0);
+        let base = minimap_3d_orbit_radius(10.0, MINIMAP_3D_MAP_FOV, 200.0 / 110.0, 100.0);
         approx(
             base,
-            board3d_fit_distance(10.0, MINIMAP_3D_MAP_FOV, 160.0 / 110.0),
+            board3d_fit_distance(10.0, MINIMAP_3D_MAP_FOV, 200.0 / 110.0),
         );
-        let closer = minimap_3d_orbit_radius(10.0, MINIMAP_3D_MAP_FOV, 160.0 / 110.0, 250.0);
+        let closer = minimap_3d_orbit_radius(10.0, MINIMAP_3D_MAP_FOV, 200.0 / 110.0, 250.0);
         assert!(closer < base, "a higher rung pulls the eye closer");
         approx(closer * 2.5, base);
         // The floor keeps a degenerate fit off the target.

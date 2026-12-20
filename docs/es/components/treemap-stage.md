@@ -162,7 +162,7 @@ Este par es el estado de bajada que el primer par no podía mostrar. A la tarjet
 
 Tres piezas del escenario no tienen contrapartida en Rust, y cada una es una ausencia deliberada y no un descuido:
 
-- **Sin minimapa y sin barra de zoom.** `HkMinimap` no está espejado en esta ola, y el gesto de rueda necesita `drawnScale` y geometría de puntero que el crate no posee. `minimap_collapsed` solo impulsa por lo tanto **el sangrado lógico del botón de volver** (`12 + (30|160) + 8`), así que un host que monte su propio conjunto de controles en esa esquina obtiene la colocación exacta de Vue; los peldaños se exportan como `TREEMAP_STAGE_MIN_ZOOM` / `TREEMAP_STAGE_MAX_ZOOM` / `TREEMAP_STAGE_STEP_ZOOM`.
+- **Sin minimapa y sin barra de zoom.** `HkMinimap` no está espejado en esta ola, y el gesto de rueda necesita `drawnScale` y geometría de puntero que el crate no posee. `minimap_collapsed` solo impulsa por lo tanto **el sangrado lógico del botón de volver** (`12 + (30|200) + 8`), así que un host que monte su propio conjunto de controles en esa esquina obtiene la colocación exacta de Vue; los peldaños se exportan como `TREEMAP_STAGE_MIN_ZOOM` / `TREEMAP_STAGE_MAX_ZOOM` / `TREEMAP_STAGE_STEP_ZOOM`.
 - **Sin API de medición.** Vue mide el lienzo (`clientWidth` / `clientHeight`); el espejo toma la caja como props `width` / `height` (320 cada una por defecto). Pase el ancho realmente renderizado.
 - **Sin información sobre herramientas por celda.** Vue envuelve cada celda en `HkTooltip`; el `Tooltip` espejado no puede ser el marco absoluto de la celda, así que la celda lleva un `title` nativo junto a su `aria-label`: mismo texto, presentación de plataforma.
 

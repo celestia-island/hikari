@@ -90,19 +90,20 @@ describe("HkBoard percent governance", () => {
 
   it("reads the host's live RTL direction when placing the fit reserve", async () => {
     // MUT:board-live-rtl-reserve — using a hard-coded physical right edge never
-    // passes: this host's fit must translate to x=450 (the LTR value is 270).
+    // passes: this host's fit must translate to x=470 (the LTR value is 250;
+    // the 220px end reserve is reserved on the logical end before centring).
     const host = mountBoard({
       zoomLadder: "percent",
       minK: 0.5,
       maxK: 2,
       fitCap: 1,
-      fitEndReserve: 180,
+      fitEndReserve: 220,
       pan: "float",
       animated: false,
     }, { w: 800, h: 600 }, "rtl");
     await nextTick();
     const transform = host.querySelector<HTMLElement>(".hk-board-world")!.style.transform;
-    expect(transform).toContain("translate(450px");
+    expect(transform).toContain("translate(470px");
   });
 
   it("keeps the default board on its existing geometric ladder", async () => {

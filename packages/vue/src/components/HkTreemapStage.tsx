@@ -286,7 +286,7 @@ export default defineComponent({
       emit("update:minimapCollapsed", v);
     }
     /** Park the floating return button beside the minimap, whether folded
-     *  (30px) or expanded (160px), so the control stays in the same corner
+     *  (30px) or expanded (200px), so the control stays in the same corner
      *  cluster instead of jumping to the top header. */
     const backInsetEnd = computed(() => {
       const minimapWidth = minimapIsCollapsed.value ? 30 : 200;

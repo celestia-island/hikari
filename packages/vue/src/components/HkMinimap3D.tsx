@@ -322,6 +322,13 @@ export default defineComponent({
     let defaultFov = 45;
     let fovWritten = Number.NaN;
     const mountFov = props.engine.camera.fov;
+    /** The lens the RESET restores: the one the board mounted with, frozen
+     *  for the life of the mount (user ruling 2026-12-20). Unlike
+     *  `defaultFov` — the arc's clamp baseline, which follows a lens the
+     *  page moves — this never drifts with a later page write or with the
+     *  card's mode. */
+    const mountedFov =
+      Number.isFinite(mountFov) && mountFov > 0 && mountFov < 180 ? mountFov : 45;
     if (Number.isFinite(mountFov)) {
       defaultFov = mountFov;
       fovWritten = mountFov;
@@ -1001,14 +1008,25 @@ export default defineComponent({
       seeded = false;
       zoomPercent.value = 100;
       // The view controller's own state (user ruling 2026-12-20): a level
-      // horizon and the lens the board mounted with. A read-out board is
-      // never fought — only the host's own reset runs there.
-      if (steerable.value) {
+      // horizon and the lens the board mounted with. `steerable` is the
+      // controller's per-frame read of `controls.enabled`; in map mode no
+      // frame samples it, so the reset asks the LIVE controls instead of a
+      // snapshot that can be stale by a mode. A read-out board is never
+      // fought — only the host's own reset runs there.
+      if (props.engine.controls.enabled !== false) {
         const { camera, controls } = props.engine;
         camera.up.set(0, 1, 0);
         rollShown = 0;
         rollPending.value = 0;
-        setFov(defaultFov);
+        // Restore the MOUNTED lens even when it sits outside the arc's
+        // 10°–120° ladder: the host's applyCameraConfig owns the final
+        // clamp (the ladder belongs to the arc), and the readback puts the
+        // arc's own baseline in step.
+        if (camera.fov !== mountedFov) {
+          props.engine.applyCameraConfig({ fov: mountedFov });
+        }
+        fovWritten = camera.fov;
+        fovDeg.value = clampGizmoFov(camera.fov, defaultFov);
         controls.update();
       }
       props.onReset?.();

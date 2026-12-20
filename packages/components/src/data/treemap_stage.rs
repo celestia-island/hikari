@@ -62,7 +62,7 @@
 //   * NO `HkMinimap` / NO ZOOM BAR — that component is not mirrored in this
 //     wave, and the wheel gesture needs `drawnScale`/pointer geometry the
 //     crate does not own. `minimap_collapsed` therefore only drives the back
-//     button's logical inset (`12 + (30|160) + 8`), so a host that mounts its
+//     button's logical inset (`12 + (30|200) + 8`), so a host that mounts its
 //     own control cluster in that corner gets Vue's exact placement; the zoom
 //     rungs are exported as [`TREEMAP_STAGE_MIN_ZOOM`] /
 //     [`TREEMAP_STAGE_MAX_ZOOM`] / [`TREEMAP_STAGE_STEP_ZOOM`].

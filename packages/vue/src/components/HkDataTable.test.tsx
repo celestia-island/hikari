@@ -120,6 +120,13 @@ describe("HkDataTable", () => {
     expect(events.at(-1)).toEqual({ field: null, direction: "asc" });
   });
 
+  it("names a false boolean cell for assistive tech", () => {
+    const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS }));
+    const falseCell = root.querySelectorAll("tbody tr")[1]!.querySelectorAll("td")[2]!;
+    expect(falseCell.querySelector(".hk-data-table__check")).toBeNull();
+    expect(falseCell.querySelector(".hk-data-table__sr-only")!.textContent).toBe("No");
+  });
+
   it("narrows the rows through the search and filter props", async () => {
     const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS, search: "a" }));
     await nextTick();
@@ -271,6 +278,18 @@ describe("HkDataTable", () => {
     expect(span.title).toContain("type-mismatch");
   });
 
+  it("a throwing relation hook degrades to the ids instead of breaking the render", () => {
+    const fields: HkDataField[] = [{ key: "rel", label: "Rel", type: "relation", relation: { table: "ships" } }];
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields,
+        records: [{ id: "r1", cells: { rel: ["t1", "t2"] } }],
+        relationDisplay: () => { throw new Error("lookup down"); },
+      }),
+    );
+    expect((root.querySelector("tbody td") as HTMLElement).textContent?.trim()).toBe("t1, t2");
+  });
+
   it("an empty relation cell falls back to the dash", () => {
     const fields: HkDataField[] = [{ key: "rel", label: "Rel", type: "relation", relation: { table: "ships" } }];
     const root = mount(() => h(HkDataTable, { fields, records: [{ id: "r1", cells: { rel: [] } }] }));
@@ -338,10 +357,14 @@ describe("HkDataTable", () => {
     await nextTick();
     const input = root.querySelector(".hk-data-table__editor") as HTMLInputElement;
     expect(document.activeElement).toBe(input);
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(input.value.length);
     expect(input.getAttribute("aria-label")).toBe("Edit Name");
     // typing reaches it: Enter commits without a second click
     input.value = "zed";
-    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    input.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
     await nextTick();
     expect(root.querySelector(".hk-data-table__editor")).toBeNull();
   });
@@ -353,8 +376,13 @@ describe("HkDataTable", () => {
     );
     await nextTick();
     const input = root.querySelector(".hk-data-table__editor") as HTMLInputElement;
+    let reachedHost = 0;
+    const onHost = () => { reachedHost++; };
+    root.addEventListener("keydown", onHost);
     const press = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
     input.dispatchEvent(press);
+    root.removeEventListener("keydown", onHost);
+    expect(reachedHost).toBe(0);
     await nextTick();
     expect(press.defaultPrevented).toBe(true);
     expect(root.querySelector(".hk-data-table__editor")).toBeNull();
@@ -416,6 +444,12 @@ describe("HkDataTable", () => {
     expect(tbodyText(container)[0]).toContain("10");
     // the sorted field goes away: the rows return to their own order
     fields.value = FIELDS.filter((f) => f.key !== "size");
+    await nextTick();
+    expect(tbodyText(container)[0]).toContain("b");
+    expect(container.querySelector(".hk-data-table__sort-active")).toBeNull();
+    // ...and bringing it back must NOT resurrect the dropped sort (the real
+    // delta of the reset: a stale key would silently reorder again).
+    fields.value = FIELDS;
     await nextTick();
     expect(tbodyText(container)[0]).toContain("b");
     expect(container.querySelector(".hk-data-table__sort-active")).toBeNull();

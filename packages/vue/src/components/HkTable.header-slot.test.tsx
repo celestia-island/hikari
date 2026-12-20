@@ -118,6 +118,8 @@ describe("HkTable header slot", () => {
     // Guard regression pin: the `closest` hit must be INSIDE the <th>. A
     // `data-no-copy` wrapper around the whole table is an interactive
     // ancestor, not a header control, and must never silence the sort.
+    // MUT:header-slot-ancestor-guard — dropping the currentTarget containment
+    // check makes this case sort nothing (the ancestor hit returns early).
     const container = document.createElement("div");
     container.setAttribute("data-no-copy", "");
     document.body.appendChild(container);

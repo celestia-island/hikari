@@ -20,7 +20,7 @@ component:
 - `number`는 숫자를 렌더링하고 숫자 입력으로 편집합니다. 해석할 수 없는 입력은 조용히 0이 되지 않고 원문을 유지합니다.
 - `boolean`은 참일 때 체크를 렌더링하고 변환된 참/거짓 값으로 편집합니다.
 - `formula`는 계산된 값을 렌더링하며 편집할 수 없습니다.
-- `relation`은 호스트 훅 또는 원시 대상 id를 렌더링하며 편집할 수 없습니다(호스트가 자체 선택기를 엽니다).
+- `relation`은 호스트 훅 또는 원시 대상 id를 렌더링합니다. `editable`에서는 플레인 텍스트로 편집합니다(대상 id를 쉼표로 구분) — 선택기가 필요한 호스트는 자체 `cell-<key>` 슬롯을 제공합니다.
 
 ### 정렬, 검색, 필터
 
@@ -69,6 +69,5 @@ component:
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
-| `row-activate` | `HkDataRecord` |
 
 <!-- api:end -->

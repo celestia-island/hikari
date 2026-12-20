@@ -7,9 +7,8 @@ import HkTable from "./HkTable";
 import type { HkTableRow } from "./HkTable";
 import {
   coerceCellValue,
-  filterRecords,
-  relationDisplayText,
-  searchRecords,
+ filterRecords,
+ searchRecords,
   sortRecords,
   toFormulaCells,
   type HkDataField,
@@ -55,10 +54,12 @@ export default defineComponent({
     hover: { type: Boolean, default: false },
     stickyHeader: { type: Boolean, default: false },
     /** Inline editing: double-click a cell, commit with Enter or blur,
-     *  cancel with Escape. The table is CONTROLLED — an edit emits
-     *  `update:records`; a consumer that ignores the event keeps the old
-     *  value. Formula cells are never editable. */
-    editable: { type: Boolean, default: false },
+  *  cancel with Escape. The table is CONTROLLED — an edit emits
+  *  `update:records`; a consumer that ignores the event keeps the old
+   *  value. Formula cells are never editable. A relation cell edits as
+   *  plain text (target ids, comma-separated) — a host that wants a
+   *  picker supplies its own `cell-<key>` slot. */
+  editable: { type: Boolean, default: false },
     /** Free-text filter applied before the type filters. */
     search: { type: String, default: "" },
     /** Per-field filters (see `HkDataFilter` in the ops layer). */
@@ -79,8 +80,6 @@ export default defineComponent({
     /** One cell changed (after coercion). Carries the record as it now is. */
     "cell-change": (_payload: { record: HkDataRecord; field: HkDataField; value: unknown }) => true,
     "sort-change": (_payload: { field: string | null; direction: "asc" | "desc" }) => true,
-    /** A data row was activated (double-click when not editable). */
-    "row-activate": (_record: HkDataRecord) => true,
   },
   setup(props, { emit, slots }) {
     const sortField = ref<string | null>(null);

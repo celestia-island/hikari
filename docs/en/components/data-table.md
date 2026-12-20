@@ -20,7 +20,7 @@ It is **Vue only** — there is no Rust twin, so this page carries no `hikari ru
 - `number` renders the number and edits through a number input; an unparsable input stays the raw string instead of silently becoming 0.
 - `boolean` renders a check when true and edits through a coerced true/false value.
 - `formula` renders the computed value and is never editable.
-- `relation` renders through the host hook or the raw target ids and is never editable (the host opens its own picker).
+- `relation` renders through the host hook or the raw target ids; under `editable` it edits as plain text (target ids, comma-separated) — a host that wants a picker supplies its own `cell-<key>` slot.
 
 ### Sorting, search and filters
 
@@ -69,6 +69,5 @@ Fully **controlled**: double-click a cell, Enter or blur commits, Escape cancels
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
-| `row-activate` | `HkDataRecord` |
 
 <!-- api:end -->

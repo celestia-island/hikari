@@ -198,4 +198,39 @@ describe("HkDataTable", () => {
     const bare = mount(() => h(HkDataTable, { fields, records }));
     expect((bare.querySelector("tbody td") as HTMLElement).textContent?.trim()).toBe("t1, t2");
   });
+
+  it("edits a relation cell as plain comma-separated ids", async () => {
+    const changes: Array<{ value: unknown }> = [];
+    const fields: HkDataField[] = [{ key: "rel", label: "Rel", type: "relation", relation: { table: "ships", multiple: true } }];
+    const records: HkDataRecord[] = [{ id: "r1", cells: { rel: ["t1"] } }];
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields,
+        records,
+        editable: true,
+        "onUpdate:records": () => undefined,
+        "onCell-change": (p: { value: unknown }) => changes.push(p),
+      }),
+    );
+    (root.querySelector(".hk-data-table__cell") as HTMLElement).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    await nextTick();
+    const input = root.querySelector(".hk-data-table__editor") as HTMLInputElement;
+    expect(input).not.toBeNull();
+    expect(input.value).toBe("t1");
+    input.value = "t1, t2";
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await nextTick();
+    // a multiple relation coerces back into an id array
+    expect(changes.at(-1)?.value).toEqual(["t1", "t2"]);
+  });
+
+  it("never opens the editor on a formula cell", async () => {
+    const fields: HkDataField[] = [{ key: "f", label: "F", type: "formula", formula: "1" }];
+    const root = mount(() => h(HkDataTable, { fields, records: [{ id: "r1", cells: {} }], editable: true }));
+    await new Promise((r) => setTimeout(r, 0));
+    (root.querySelector(".hk-data-table__cell") as HTMLElement).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    await nextTick();
+    expect(root.querySelector(".hk-data-table__editor")).toBeNull();
+  });
 });
+

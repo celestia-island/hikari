@@ -20,7 +20,7 @@ component:
 - يعرض `number` الرقم ويُحرَّر بحقل رقمي؛ الإدخال غير القابل للتحليل يبقى النص الخام بدل أن يصير صفرًا بصمت.
 - يعرض `boolean` علامة صح عند الصدق ويُحرَّر بقيمة صدق/كذب محوَّلة.
 - يعرض `formula` القيمة المحسوبة ولا يُحرَّر أبدًا.
-- يعرض `relation` عبر خطاف المضيف أو معرّفات الهدف الخامة ولا يُحرَّر أبدًا (يفتح المضيف منتقيه الخاص).
+- يعرض `relation` عبر خطاف المضيف أو معرّفات الهدف الخامة ؛ وتحت `editable` يُحرَّر كنص عادي (معرّفات الهدف بفواصل) — والمضيف الذي يريد منتقيًا يوفر slot `cell-<key>` الخاص به.
 
 ### الفرز والبحث والترشيح
 
@@ -69,6 +69,5 @@ component:
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
-| `row-activate` | `HkDataRecord` |
 
 <!-- api:end -->

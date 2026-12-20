@@ -20,7 +20,7 @@ component:
 - `number` は数値を描画し数値入力で編集。解釈できない入力は 0 に化けず原文のまま残きます。
 - `boolean` は真のときチェックを描画し、型変換された真偽値で編集します。
 - `formula` は計算値を描画し、編集不可。
-- `relation` はホストのフックまたは生の対象 id を描画し、編集不可（ホストが自前のピッカーを開く）。
+- `relation` はホストのフックまたは生の対象 id を描画します。`editable` ではプレーンテキストとして編集します（対象 id をカンマ区切り）— ピッカーが要るホストは自分の `cell-<key>` スロットを用意します。
 
 ### ソート、検索、フィルタ
 
@@ -69,6 +69,5 @@ component:
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
-| `row-activate` | `HkDataRecord` |
 
 <!-- api:end -->

@@ -20,7 +20,7 @@ Es **solo Vue** — no hay gemelo en Rust, así que esta página no lleva fences
 - `number` muestra el número y se edita con una entrada numérica; una entrada ilegible conserva la cadena cruda en vez de volverse silenciosamente 0.
 - `boolean` muestra una marca cuando es verdadero y se edita con un valor verdadero/falso coercionado.
 - `formula` muestra el valor calculado y nunca es editable.
-- `relation` se muestra mediante el hook del anfitrión o los ids objetivo crudos y nunca es editable (el anfitrión abre su propio selector).
+- `relation` se muestra mediante el hook del anfitrión o los ids objetivo crudos ; bajo `editable` se edita como texto plano (ids objetivo separados por comas) — un anfitrión que quiera un selector aporta su propio slot `cell-<key>`.
 
 ### Orden, búsqueda y filtros
 
@@ -69,6 +69,5 @@ Totalmente **controlado**: doble clic en una celda, Enter o blur confirma, Escap
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
-| `row-activate` | `HkDataRecord` |
 
 <!-- api:end -->

@@ -20,7 +20,7 @@ component:
 - `number` 渲染數字並用數字輸入編輯；解析不了的輸入保留原文，而不是悄悄變成 0。
 - `boolean` 為真時畫勾，編輯按 coerced 的真/假值。
 - `formula` 渲染計算值，永不可編輯。
-- `relation` 走宿主掛鉤或原始目標 id，永不可編輯（宿主自己開選擇器）。
+- `relation` 走宿主掛鉤或原始目標 id，；`editable` 下按純文字編輯（目標 id 逗號分隔）——想要選擇器的宿主自備 `cell-<key>` 插槽。
 
 ### 排序、搜尋與過濾
 
@@ -69,6 +69,5 @@ component:
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
-| `row-activate` | `HkDataRecord` |
 
 <!-- api:end -->

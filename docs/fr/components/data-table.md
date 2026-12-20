@@ -20,7 +20,7 @@ Il est **Vue uniquement** — sans jumeau Rust, cette page ne porte donc pas de 
 - `number` affiche le nombre et s'édite via une entrée numérique ; une saisie illisible reste la chaîne brute au lieu de devenir silencieusement 0.
 - `boolean` affiche une coche si vrai et s'édite par une valeur vrai/faux coercée.
 - `formula` affiche la valeur calculée et n'est jamais éditable.
-- `relation` s'affiche via le hook hôte ou les ids cibles bruts et n'est jamais éditable (l'hôte ouvre son propre sélecteur).
+- `relation` s'affiche via le hook hôte ou les ids cibles bruts ; sous `editable` elle s'édite en texte brut (ids cibles séparés par des virgules) — un hôte qui veut un sélecteur fournit son propre slot `cell-<key>` .
 
 ### Tri, recherche et filtres
 
@@ -69,6 +69,5 @@ Entièrement **contrôlé** : double-cliquez une cellule, Entrée ou blur valide
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
-| `row-activate` | `HkDataRecord` |
 
 <!-- api:end -->

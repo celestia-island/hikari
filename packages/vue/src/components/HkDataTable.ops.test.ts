@@ -21,6 +21,7 @@ import {
   summarizeColumns,
   summarizeField,
   tableToCsv,
+  toFormulaCells,
   virtualizeRecords,
   type HkDataField,
   type HkDataRecord,
@@ -122,6 +123,7 @@ describe("coerceCellValue", () => {
     expect(coerceCellValue({ key: "s", type: "select" }, "OK")).toBe("OK");
     expect(coerceCellValue({ key: "t", type: "text" }, "  x ")).toBe("  x ");
     expect(coerceCellValue({ key: "s", type: "status" }, " OK ")).toBe("OK");
+    expect(coerceCellValue({ key: "s", type: "select" }, " OK ")).toBe("OK");
     expect(coerceCellValue({ key: "d", type: "date" }, " 2026-12-20 ")).toBe("2026-12-20");
   });
 });
@@ -290,9 +292,10 @@ describe("record-level visibility", () => {
 
 describe("precision pins", () => {
   it("numeric sort actually uses the number branch (not the numeric string compare)", () => {
-    // The discriminating pair is the STRINGS '1.10' vs '1.5': the numeric
-    // branch reads them as 1.1 < 1.5, a lexicographic compare as '1.10' < '1.5'
-    // — they disagree, so removing the number branch reddens this case.
+    // MUT:numeric-branch — the discriminating pair is the STRINGS '1.10'
+    // vs '1.5': the numeric branch reads 1.1 < 1.5, while the numeric-aware
+    // localeCompare fallback compares the digit runs 10 vs 5 and puts '1.5'
+    // first — the two disagree, so removing the number branch reddens this.
     const rows = [rec("a", { n: 1.5 }), rec("b", { n: 1.10 })];
     const asc = sortRecords(rows, "n", "asc", { key: "n", type: "number" });
     expect(asc.map((r) => r.id)).toEqual(["b", "a"]);
@@ -357,7 +360,7 @@ describe("precision pins", () => {
     expect(coerceCellValue(multi, "")).toEqual([]);
     const relSingle: HkDataField = { key: "r", type: "relation" };
     expect(coerceCellValue(relSingle, "t1")).toBe("t1");
-    const relMulti: HkDataField = { key: "r", type: "relation", relation: { multiple: true } };
+    const relMulti: HkDataField = { key: "r", type: "relation", relation: { table: "t", multiple: true } };
     expect(coerceCellValue(relMulti, "t1,t2")).toEqual(["t1", "t2"]);
   });
 
@@ -393,7 +396,7 @@ describe("precision pins", () => {
   it("multi-select and relation cells round-trip as arrays, not joined strings", () => {
     const fields: HkDataField[] = [
       { key: "m", label: "M", type: "multi-select" },
-      { key: "r", label: "R", type: "relation", relation: { multiple: true } },
+      { key: "r", label: "R", type: "relation", relation: { table: "t", multiple: true } },
     ];
     const rows = [rec("r1", { m: ["a", "b"], r: ["t1", "t2"] })];
     const back = csvToRecords(tableToCsv(fields, rows), fields)!;
@@ -418,6 +421,49 @@ describe("precision pins", () => {
     expect(paginateRecords(rows, 1, -2)).toEqual([]);
   });
 
+  it("a record with every cell empty still round-trips through CSV", () => {
+    const fields: HkDataField[] = [
+      { key: "a", label: "A", type: "text" },
+      { key: "b", label: "B", type: "text" },
+    ];
+    const back = csvToRecords(tableToCsv(fields, [rec("r1", {})]), fields)!;
+    expect(back).toHaveLength(1);
+    expect(back[0]!.cells).toEqual({ a: "", b: "" });
+    // A blank-data pair with a real row keeps both.
+    const mixed = csvToRecords(tableToCsv(fields, [rec("r1", {}), rec("r2", { a: "x", b: "y" })]), fields)!;
+    expect(mixed).toHaveLength(2);
+  });
+
+  it("a field label with surrounding spaces still maps its header", () => {
+    const fields: HkDataField[] = [{ key: "a", label: " Name ", type: "text" }];
+    const back = csvToRecords("Name\nx", fields)!;
+    expect(back[0]!.cells).toEqual({ a: "x" });
+  });
+
+  it("two imports with different id prefixes produce distinct row ids", () => {
+    const fields: HkDataField[] = [{ key: "a", type: "text" }];
+    const first = csvToRecords("A\nx", fields, "batch1")!;
+    const second = csvToRecords("A\ny", fields, "batch2")!;
+    expect(first[0]!.id).toBe("batch1-1");
+    expect(second[0]!.id).toBe("batch2-1");
+    expect(first[0]!.id).not.toBe(second[0]!.id);
+  });
+
+  it("toFormulaCells projects unknown cells onto the formula value domain", () => {
+    const projected = toFormulaCells(
+      rec("r1", { t: "x", n: 2, b: true, blank: null, gone: undefined, rel: ["t1", "t2"], obj: { a: 1 } }),
+    );
+    expect(projected).toEqual({
+      t: "x",
+      n: 2,
+      b: true,
+      blank: null,
+      gone: null,
+      rel: "t1,t2",
+      obj: null,
+    });
+  });
+
   it("a relation target with an empty label displays a dash in text and the picker", () => {
     const targets = [rec("t1", { name: "" }), rec("t2", { name: "Beta" })];
     expect(relationDisplayText("t1", targets, "name")).toBe("—");
@@ -427,4 +473,3 @@ describe("precision pins", () => {
     ]);
   });
 });
-

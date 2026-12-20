@@ -12,6 +12,8 @@
 // what other tables exist).
 
 /** The typed-field families a table column can carry. */
+import type { FormulaCell } from "../composables/useFormula";
+
 export type HkDataFieldType =
   | "text"
   | "number"
@@ -27,7 +29,12 @@ export type HkDataFieldType =
  *  target table (the component never resolves it — the resolver hooks do).
  *  `labelField` names the target field the display text reads. */
 export interface HkDataRelationConfig {
-  table?: string;
+  /** The CONSUMER's own key for the target table. Required: the component
+   *  never resolves it (a resolver hook does), so a relation field that names
+   *  no table is meaningless — and a payload that only carries the old
+   *  `targetTable` name is rejected at the type level instead of silently
+   *  rendering every cell as a dash. */
+  table: string;
   multiple?: boolean;
   labelField?: string;
 }
@@ -42,6 +49,11 @@ export interface HkDataField {
   options?: string[];
   /** Formula expression for `formula` fields (`{{colKey}}` references). */
   formula?: string;
+  /** Display format hint (a number format such as `"0.00"`); rendering is the
+   *  consumer's. */
+  format?: string;
+  /** The cell must be non-empty before the record counts as complete. */
+  required?: boolean;
   /** Cross-table reference shape (see [`HkDataRelationConfig`]). */
   relation?: HkDataRelationConfig;
 }
@@ -183,8 +195,6 @@ export function tableToCsv(fields: HkDataField[], records: HkDataRecord[]): stri
   return [header, ...rows].join("\n");
 }
 
-
-
 /**
  * Parse CSV into records, mapping header labels back to field keys and
  * coercing each cell by its field's type. Returns null when the text has no
@@ -194,12 +204,19 @@ export function tableToCsv(fields: HkDataField[], records: HkDataRecord[]): stri
  * quotes (doubled) and line breaks, which is what makes the export side's
  * escapes round-trip. A UTF-8 BOM is stripped and header labels are trimmed.
  */
-export function csvToRecords(csv: string, fields: HkDataField[]): HkDataRecord[] | null {
+export function csvToRecords(
+  csv: string,
+  fields: HkDataField[],
+  /** Row-id prefix. A second import into the SAME table must pass a distinct
+   *  prefix: ids are the row address for edits, so `import-1` twice would make
+   *  two rows indistinguishable. */
+  idPrefix = "import",
+): HkDataRecord[] | null {
   const rows = parseCsv(csv.replace(/^\uFEFF/, ""));
   if (rows.length < 2) return null;
   const header = rows[0]!.map((label) => label.trim());
-  const byLabel = new Map(fields.map((f) => [f.label ?? f.key, f.key]));
-  const keyFor = (label: string) => byLabel.get(label) ?? label;
+  const byLabel = new Map(fields.map((f) => [(f.label ?? f.key).trim(), f.key]));
+  const keyFor = (label: string) => byLabel.get(label) ?? byLabel.get(label.trim()) ?? label;
 
   return rows.slice(1).map((cells, i) => {
     const record: Record<string, unknown> = {};
@@ -208,7 +225,7 @@ export function csvToRecords(csv: string, fields: HkDataField[]): HkDataRecord[]
       const field = fields.find((f) => f.key === key);
       record[key] = field ? coerceCellValue(field, cells[ci] ?? "") : (cells[ci] ?? "");
     });
-    return { id: `import-${i + 1}`, cells: record };
+    return { id: `${idPrefix}-${i + 1}`, cells: record };
   });
 }
 
@@ -255,7 +272,9 @@ function parseCsv(text: string): string[][] {
     row.push(cell);
     rows.push(row);
   }
-  return rows.filter((r) => r.some((v) => v.trim() !== ""));
+  // A line of separators (`,`) is a DATA record with empty cells; only a
+  // genuinely blank line (no content and no separator) is skipped.
+  return rows.filter((r) => r.length > 1 || r[0] !== "");
 }
 
 // ── grouping & pagination ────────────────────────────────────────────────
@@ -436,6 +455,26 @@ export function relationPickerOptions(
     const label = v === undefined || v === null || v === "" ? "—" : String(v);
     return { id: r.id, label };
   });
+}
+
+// ── formula projection ───────────────────────────────────────────────────
+
+/** Project a record's cells onto the formula engine's value domain.
+ *
+ * `HkDataRecord.cells` is `unknown` (a relation/multi-select cell is an
+ * ARRAY), while `evalFormula` takes `Record<string, FormulaCell>` (text /
+ * number / boolean / blank). A relation or multi-select cell joins with `,`
+ * — the same text the CSV carries — and an object (never a valid cell) reads
+ * as blank rather than leaking `[object Object]` into a formula. */
+export function toFormulaCells(record: HkDataRecord): Record<string, FormulaCell> {
+  const out: Record<string, FormulaCell> = {};
+  for (const [key, value] of Object.entries(record.cells)) {
+    if (value === null || value === undefined) out[key] = null;
+    else if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") out[key] = value;
+    else if (Array.isArray(value)) out[key] = value.map((v) => String(v)).join(",");
+    else out[key] = null;
+  }
+  return out;
 }
 
 // ── record-level visibility ──────────────────────────────────────────────

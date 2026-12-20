@@ -1347,6 +1347,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "hikari-wasm-formula"
+version = "0.1.0"
+dependencies = [
+ "pest",
+ "pest_derive",
+ "wit-bindgen",
+]
+
+[[package]]
 name = "hikari-wasm-highlight"
 version = "0.1.0"
 dependencies = [

@@ -491,20 +491,47 @@ describe("HkDataTable", () => {
   });
 
   it("hands a consumer header slot the table's live sort state", async () => {
-    const seen: Array<{ key: string | null; dir: string }> = [];
+    const seen: Array<{ key: string | null; dir: string; index?: number; canSort?: boolean }> = [];
     const root = mount(() =>
       h(HkDataTable, { fields: FIELDS, records: RECORDS }, {
-        "header-size": (p: { sortKey: string | null; sortDirection: string; toggleSort: () => void }) => {
-          seen.push({ key: p.sortKey, dir: p.sortDirection });
+        "header-size": (p: {
+          colIndex: number;
+          canSort: boolean;
+          sortKey: string | null;
+          sortDirection: string;
+          toggleSort: () => void;
+        }) => {
+          seen.push({ key: p.sortKey, dir: p.sortDirection, index: p.colIndex, canSort: p.canSort });
           return h("button", { class: "consumer-sort", onClick: p.toggleSort }, "size");
         },
       }),
     );
-    expect(seen.at(-1)).toEqual({ key: null, dir: "asc" });
+    // the payload names the column's position and that it can sort
+    expect(seen.at(-1)).toEqual({ key: null, dir: "asc", index: 1, canSort: true });
     (root.querySelector(".consumer-sort") as HTMLElement).click();
     await nextTick();
-    expect(seen.at(-1)).toEqual({ key: "size", dir: "asc" });
+    expect(seen.at(-1)).toEqual({ key: "size", dir: "asc", index: 1, canSort: true });
     expect(tbodyText(root)[0]).toContain("2");
+  });
+
+  it("gives every consumer header slot its own index and a sortable flag", () => {
+    const seen: Array<{ key: string; index: number; canSort: boolean }> = [];
+    const payload = (p: { col: { key: string }; colIndex: number; canSort: boolean }) => {
+      seen.push({ key: p.col.key, index: p.colIndex, canSort: p.canSort });
+      return h("span", null, p.col.key);
+    };
+    const root = mount(() =>
+      h(HkDataTable, { fields: FIELDS, records: RECORDS }, {
+        "header-name": payload,
+        "header-size": payload,
+      }),
+    );
+    void root;
+    // every column sorts here (a text field is as sortable as a number one)
+    expect(seen).toEqual([
+      { key: "name", index: 0, canSort: true },
+      { key: "size", index: 1, canSort: true },
+    ]);
   });
 
   it("opens the editor from the keyboard (Enter / F2 on a focused cell)", async () => {
@@ -529,4 +556,3 @@ describe("HkDataTable", () => {
     expect(button.hasAttribute("aria-sort")).toBe(false);
   });
 });
-

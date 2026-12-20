@@ -203,6 +203,11 @@ export function tableToCsv(fields: HkDataField[], records: HkDataRecord[]): stri
  * Quotes are honoured ACROSS newlines: a quoted field may contain commas,
  * quotes (doubled) and line breaks, which is what makes the export side's
  * escapes round-trip. A UTF-8 BOM is stripped and header labels are trimmed.
+ *
+ * KNOWN LIMIT: a table with ONE field cannot round-trip a record whose cell
+ * is blank — its CSV line is indistinguishable from an empty line, so it
+ * comes back as no record. A multi-field record whose cells are all blank
+ * round-trips fine (the separators keep it a data line).
  */
 export function csvToRecords(
   csv: string,

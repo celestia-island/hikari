@@ -15,6 +15,39 @@ component:
 
 The Rust side is a **read-only mirror** composed on the Rust `Table`: it renders typed records with the same type-glyph headers, in the order the host hands them over. It never evaluates formulas (a formula cell shows the value the host already computed), and it carries no editing, sorting, search or filters — those live in the Vue component. The data layer is a set of pure functions in `HkDataTable.ops.ts`. The Vue component wires the sorting, filtering, search, coercion and formula-projection helpers; the CSV, grouping, pagination, summary and virtualization helpers are there for a host that needs them and are not reachable through the component's own UI.
 
+## Getting started
+A table needs a field model and a record list. Editing is controlled: the host owns `records` and applies `update:records` (or ignores it, in which case the cell keeps its old value).
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+  { key: "ok", label: "OK", type: "boolean" },
+  { key: "total", label: "Total", type: "formula", formula: "{{size}} * 2" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { name: "Ada", size: 2, ok: true } },
+  { id: "r2", cells: { name: "Grace", size: 5, ok: false } },
+]);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        editable
+        onUpdate:records={(next: HkDataRecord[]) => (records.value = next)}
+      />
+    );
+  },
+};
+```
+
 ## Typed fields
 
 The three sections below describe the **Vue** component. The Rust mirror renders the same cells but carries none of the editing, sorting, search or filter behaviour — see [The Rust mirror](#the-rust-mirror) for its boundary.
@@ -78,7 +111,7 @@ Fully **controlled**: double-click a cell (or focus it and press Enter / F2), En
 
 ## Slots and payloads
 
-A consumer `header-<key>` slot replaces the default sort control and receives `{ col, field, sortKey, sortDirection, toggleSort }` — THIS table's live sort state (HkTable's own sort is never on here). A consumer `cell-<key>` slot receives HkTable's `{ row, value, index }`, where `row` is the record's cells plus an internal `__id` key (the row identity); a field literally named `__id` is therefore reserved and gets overwritten. Record ids must be unique and non-empty — they are the row keys.
+A consumer `header-<key>` slot replaces the default sort control and receives `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — THIS table's live sort state (HkTable's own sort is never on here). `colIndex` is the index in `fields`. A consumer `cell-<key>` slot receives HkTable's `{ row, value, index }`, where `row` is the record's cells plus an internal `__id` key (the row identity); a field literally named `__id` is therefore reserved and gets overwritten. Record ids must be unique and non-empty — they are the row keys.
 
 ## Accessibility
 
@@ -135,3 +168,6 @@ The sort control's name is localized and carries its state (sorted ascending / d
 | `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->
+
+## Known limits
+- The CSV helpers live in the ops layer, not in a toolbar: a host wires its own import/export. A single-column table's all-blank record cannot round-trip (it is indistinguishable from an empty line in the text).

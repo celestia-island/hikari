@@ -414,7 +414,11 @@ rsx! {
 
 合成する利用側は、テーブルが知りようのないヘッダーセルを必要とすることがあります（フィールド型アイコン、列メニュー、必須マーカー）。`header-<key>` スロットは**ラベルだけ**を引き受けます。`<th>`、そのクラス、スティッキー内側オフセット、ソートの挙動はテーブル側に残るため、その列は固定もソートもされたまま、利用側は必要なものを描けます。
 
-ペイロードは `{ col, sortKey, sortDirection, toggleSort }`。`toggleSort()` はテーブル自身のソートを実行します（ソート不可の列では無効）。スロット**内**のコントロールへの押下はそのコントロールの動作であり、ソートにバブルしません（コピー層がセル内容に適用するのと同じ規則）。
+ペイロードは `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`。`toggleSort()` はテーブル自身のソートを実行し、`canSort` が偽なら無効です。`sortKey` / `sortDirection` は**テーブル**のライブなソート状態なので、列ごとのインジケータは `sortKey` と `col.key` を比較し、一致するときだけ `sortDirection` を読みます。`colIndex` は **列** の番号で、DOM のセル位置ではありません（選択・ドラッグ・行操作のユーティリティ列がデータ列より前に来ることがあります）。
+
+スロット**内**のコントロールへの押下はそのコントロールの動作であり、ソートにバブルしません（コピー層がセル内容に適用するのと同じ規則）。クリックを自前で扱いたいコントロール以外の内容は `data-no-copy` を付ければ同様にソートへ吸われません。
+
+スロットはラベルのインライン包装を置き換えます。ブロックレベルのルートはテーブル自身のソート矢印を 2 行目へ押し出し得て、スロット内のテキストはヘッダーの uppercase / nowrap / `user-select: none` を継承します。アイコンのみのヘッダーは `Column.headerLabel` を設定してください — スロットは `<th>` の唯一のテキスト名を消すため、可及名は `aria-label` が担います（両方あるときは可視のスロットテキストに優先します）。
 
 <!-- api:start -->
 ## API
@@ -485,7 +489,7 @@ rsx! {
 
 上の生成された表では示せないことが 3 つあります。プロップの宣言ではないからです。
 
-- **スロット。** `cell-<key>`、`header-<key>`（ペイロード `{ col, sortKey, sortDirection, toggleSort }`）, `span-row`（ペイロード `{ row, index }`）、`section`（ペイロード `{ section, index }`）、`empty` がこのコンポーネントの Vue スロットです。子のオブジェクト（`{{ "cell-state": … , empty: () => … }}`）として渡し、決してプロップとして渡さないでください。どれも props の表には現れません。
+- **スロット。** `cell-<key>`、`header-<key>`（ペイロード `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`）, `span-row`（ペイロード `{ row, index }`）、`section`（ペイロード `{ section, index }`）、`empty` がこのコンポーネントの Vue スロットです。子のオブジェクト（`{{ "cell-state": … , empty: () => … }}`）として渡し、決してプロップとして渡さないでください。どれも props の表には現れません。
 - **列のフィールド。** `Column` インターフェース（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`）は `columns` の要素の型です。表に並ぶのはプロップであって、その要素の形ではありません。その形は上の「`Columns and rows`」の節にあります。
 - **`selectedRows` プロップはない。** コンポーネントが `emits` に宣言しているのは `update:selectedRows` だけなので、サポートされるバインディングは `v-model:selectedRows` です。素の `selectedRows` / `onUpdate:selectedRows` の組は `TS2322` で型チェックに失敗します（このページ自身の例で検証済み）。
 

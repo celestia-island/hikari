@@ -343,8 +343,12 @@ export default defineComponent({
     /** What a consumer's `header-<key>` slot receives: HkTable's own payload
      *  carries a sort state that is dead here (this table never turns
      *  HkTable's sort on), so the live state is THIS table's. */
-    const headerPayload = (field: HkDataField) => ({
+    /** colIndex is the index in `fields`, i.e. column order (not a DOM column
+     *  position: utility columns can precede the data ones). */
+    const headerPayload = (field: HkDataField, colIndex: number) => ({
       col: { key: field.key, title: field.label ?? field.key },
+      colIndex,
+      canSort: true,
       field,
       sortKey: sortField.value,
       sortDirection: sortDirection.value,
@@ -357,10 +361,10 @@ export default defineComponent({
      *  header slot is called with the live payload above. */
     const tableSlots = computed(() => {
       const out: Record<string, Slot> = {};
-      for (const field of props.fields) {
+      props.fields.forEach((field, colIndex) => {
         const consumerHeader = slots[`header-${field.key}`];
         out[`header-${field.key}`] = (consumerHeader
-          ? () => consumerHeader(headerPayload(field))
+          ? () => consumerHeader(headerPayload(field, colIndex))
           : (payload: { col: { key: string; title?: string } }) => {
              void payload;
               const active = sortField.value === field.key;
@@ -448,7 +452,7 @@ export default defineComponent({
                 </span>
               );
             }) as unknown as Slot);
-      }
+      });
       return out;
     });
 

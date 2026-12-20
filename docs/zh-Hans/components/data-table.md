@@ -15,6 +15,39 @@ component:
 
 Rust 侧是一个**只读镜像**，组合在 Rust 的 `Table` 之上：它用同样的类型字形表头渲染类型化记录，顺序由宿主给定。它从不求值公式（公式单元格显示宿主已算好的值），也不带编辑、排序、搜索或过滤——这些都在 Vue 组件里。数据层是 `HkDataTable.ops.ts` 里的一组纯函数。Vue 组件接了排序、过滤、搜索、coerce 与公式投影这几组 helper；CSV、分组、分页、汇总与虚拟化 helper 是给需要它们的宿主用的，组件自身的 UI 并不触及它们。
 
+## 快速开始
+一张表需要字段模型与记录列表。编辑是受控的：`records` 归宿主所有，宿主应用 `update:records`（忽略它就保持旧值）。
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+  { key: "ok", label: "OK", type: "boolean" },
+  { key: "total", label: "Total", type: "formula", formula: "{{size}} * 2" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { name: "Ada", size: 2, ok: true } },
+  { id: "r2", cells: { name: "Grace", size: 5, ok: false } },
+]);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        editable
+        onUpdate:records={(next: HkDataRecord[]) => (records.value = next)}
+      />
+    );
+  },
+};
+```
+
 ## 类型化字段
 
 下面三节描述的是 **Vue** 组件。Rust 镜像渲染同样的单元格，但不带任何编辑、排序、搜索或过滤行为——其边界见下文「Rust 镜像」。
@@ -78,7 +111,7 @@ rsx! {
 
 ## 插槽与载荷
 
-消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, field, sortKey, sortDirection, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。
+消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。`colIndex` 是它在 `fields` 中的下标。
 
 ## 无障碍
 
@@ -135,3 +168,6 @@ rsx! {
 | `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->
+
+## 已知限制
+- CSV 的 helper 在数据层而不是工具栏里：导入/导出由宿主自行接线。单列表的「全空记录」无法往返（在文本里与空行不可区分）。

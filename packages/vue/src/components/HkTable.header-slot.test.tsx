@@ -67,18 +67,26 @@ describe("HkTable header slot", () => {
   });
 
   it("hands the slot the live sort state and a working toggleSort", async () => {
-    const seen: Array<{ sortKey: string | null; dir: string }> = [];
+    const seen: Array<{ sortKey: string | null; dir: string; index: number; canSort: boolean }> = [];
     const root = mount(() =>
       h(
         HkTable,
         { columns: COLUMNS, rows: ROWS, rowKey: "name", sortable: true },
         {
           "header-name": (payload: {
+            col: { key: string };
+            colIndex: number;
+            canSort: boolean;
             sortKey: string | null;
             sortDirection: string;
             toggleSort: () => void;
           }) => {
-            seen.push({ sortKey: payload.sortKey, dir: payload.sortDirection });
+            seen.push({
+              sortKey: payload.sortKey,
+              dir: payload.sortDirection,
+              index: payload.colIndex,
+              canSort: payload.canSort,
+            });
             return h(
               "button",
               { class: "custom-sort", onClick: payload.toggleSort },
@@ -88,8 +96,9 @@ describe("HkTable header slot", () => {
         },
       ),
     );
-    // The payload starts unsorted...
-    expect(seen.at(-1)).toEqual({ sortKey: null, dir: "asc" });
+    // The payload starts unsorted, and carries the column's position + whether
+    // it can sort at all (a per-column menu needs both).
+    expect(seen.at(-1)).toEqual({ sortKey: null, dir: "asc", index: 0, canSort: true });
     // ...and the slot's own control sorts the table.
     (root.querySelector(".custom-sort") as HTMLButtonElement).click();
     await nextTick();
@@ -237,17 +246,56 @@ describe("HkTable header slot", () => {
     expect(root.querySelector("tbody tr td:nth-child(2)")!.textContent?.trim()).toBe("2");
   });
 
+  it("reports each column's own index and its own sortability", () => {
+    const seen: Array<{ key: string; index: number; canSort: boolean }> = [];
+    const root = mount(() =>
+      h(
+        HkTable,
+        {
+          columns: [
+            { key: "name", title: "Name" },
+            { key: "size", title: "Size", sortable: true },
+          ],
+          rows: ROWS,
+          rowKey: "name",
+          sortable: false,
+        },
+        {
+          "header-name": (p: { col: { key: string }; colIndex: number; canSort: boolean }) => {
+            seen.push({ key: p.col.key, index: p.colIndex, canSort: p.canSort });
+            return h("span", null, "n");
+          },
+          "header-size": (p: { col: { key: string }; colIndex: number; canSort: boolean }) => {
+            seen.push({ key: p.col.key, index: p.colIndex, canSort: p.canSort });
+            return h("span", null, "s");
+          },
+        },
+      ),
+    );
+    void root;
+    // each slot gets ITS column: the index is the column's place, not 0
+    expect(seen).toEqual([
+      { key: "name", index: 0, canSort: false },
+      { key: "size", index: 1, canSort: true },
+    ]);
+  });
+
   it("a slot's toggleSort is inert on an unsortable table", async () => {
+    const seen: boolean[] = [];
     const root = mount(() =>
       h(
         HkTable,
         { columns: COLUMNS, rows: ROWS, rowKey: "name", sortable: false },
         {
-          "header-name": (p: { toggleSort: () => void }) =>
-            h("button", { class: "sort-inert", onClick: p.toggleSort }, "x"),
+          "header-name": (p: { canSort: boolean; toggleSort: () => void }) => {
+            seen.push(p.canSort);
+            return h("button", { class: "sort-inert", onClick: p.toggleSort }, "x");
+          },
         },
       ),
     );
+    // canSort reports whether the column can sort at all (false here).
+    expect(seen.at(-1)).toBe(false);
     (root.querySelector(".sort-inert") as HTMLElement).click();
     await nextTick();
     expect(root.querySelector("tbody tr td")!.textContent?.trim()).toBe("b");

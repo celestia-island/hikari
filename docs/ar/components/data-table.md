@@ -15,6 +15,39 @@ component:
 
 جانب Rust هو **مرآة للقراءة فقط** مركَّبة على Rust `Table`: تعرض السجلات ذات الأنواع بنفس رؤوس الرموز النوعية، بالترتيب الذي يسلّمه المضيف. لا تقيّم الصيغ أبدًا (خلية الصيغة تعرض القيمة التي حسبها المضيف مسبقًا) ولا تحمل تحريرًا ولا فرزًا ولا بحثًا ولا ترشيحًا — فهذه في مكوّن Vue. طبقة البيانات مجموعة دوال صرفة في `HkDataTable.ops.ts`. يوصّل مكوّن Vue مساعدات الفرز والترشيح والبحث والتحويل وإسقاط الصيغة فقط؛ أما مساعدات CSV والتجميع وترقيم الصفحات والملخصات والإظهار الجزئي فهي لمضيف يحتاجها ولا تُبلَغ من واجهة المكوّن نفسها.
 
+## البدء
+يحتاج الجدول إلى نموذج حقول وقائمة سجلات. التحرير مضبوط: `records` ملك للمضيف وهو يطبّق `update:records` (وإن تجاهله بقيت الخلية على قيمتها القديمة).
+
+```hikari tsx
+import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const fields: HkDataField[] = [
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+  { key: "ok", label: "OK", type: "boolean" },
+  { key: "total", label: "Total", type: "formula", formula: "{{size}} * 2" },
+];
+
+const records = ref<HkDataRecord[]>([
+  { id: "r1", cells: { name: "Ada", size: 2, ok: true } },
+  { id: "r2", cells: { name: "Grace", size: 5, ok: false } },
+]);
+
+export default {
+  setup() {
+    return () => (
+      <HkDataTable
+        fields={fields}
+        records={records.value}
+        editable
+        onUpdate:records={(next: HkDataRecord[]) => (records.value = next)}
+      />
+    );
+  },
+};
+```
+
 ## الحقول ذات الأنواع
 
 الأقسام الثلاثة أدناه تصف مكوّن **Vue**. مرآة Rust تعرض نفس الخلايا لكنها لا تحمل أي سلوك تحرير أو فرز أو بحث أو ترشيح — لحدودها راجع «مرآة Rust» أدناه.
@@ -78,7 +111,7 @@ rsx! {
 
 ## الفتحات والحمولة
 
-فتحة `header-<key>` من المستهلك تستبدل عنصر الفرز الافتراضي وتستلم `{ col, field, sortKey, sortDirection, toggleSort }` — حالة الفرز **الحية لهذا الجدول** (لا يُفعَّل فرز HkTable الخاص هنا أبدًا). فتحة `cell-<key>` تستلم `{ row, value, index }` من HkTable حيث `row` هي خلايا السجل مضافًا إليها مفتاح داخلي `__id` (هوية الصف)؛ لذا فإن حقلًا اسمه حرفيًا `__id` محجوز ويُستبدل. يجب أن تكون معرّفات السجلات فريدة وغير فارغة — فهي مفاتيح الصفوف.
+فتحة `header-<key>` من المستهلك تستبدل عنصر الفرز الافتراضي وتستلم `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — حالة الفرز **الحية لهذا الجدول** (لا يُفعَّل فرز HkTable الخاص هنا أبدًا). فتحة `cell-<key>` تستلم `{ row, value, index }` من HkTable حيث `row` هي خلايا السجل مضافًا إليها مفتاح داخلي `__id` (هوية الصف)؛ لذا فإن حقلًا اسمه حرفيًا `__id` محجوز ويُستبدل. يجب أن تكون معرّفات السجلات فريدة وغير فارغة — فهي مفاتيح الصفوف. `colIndex` هو الفهرس داخل `fields`.
 
 ## إمكانية الوصول
 
@@ -135,3 +168,6 @@ rsx! {
 | `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
 <!-- api:end -->
+
+## حدود معروفة
+- مساعدات CSV في طبقة البيانات لا في شريط أدوات: المضيف يوصّل استيراده/تصديره بنفسه. السجل الفارغ تمامًا في جدول بعمود واحد لا يعود سليمًا من الرحلة (لا يمكن تمييزه عن سطر فارغ في النص).

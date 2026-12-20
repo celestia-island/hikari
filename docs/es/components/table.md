@@ -414,7 +414,11 @@ Una fila expandida es **inerte**: no participa en selección, reordenamiento por
 
 A veces un consumidor que compone necesita una celda de encabezado que la tabla no sabe dibujar: un icono de tipo de campo, un menú por columna, una marca de obligatorio. El slot `header-<key>` toma solo la **etiqueta**: todo lo demás (el `<th>`, sus clases, el recuadro fijo, la capacidad de orden) sigue siendo de la tabla, así que la columna se mantiene fijada y ordenable mientras el consumidor dibuja lo que necesita.
 
-Su carga útil es `{ col, sortKey, sortDirection, toggleSort }`; `toggleSort()` ejecuta el orden propio de la tabla (inerte cuando la columna no ordena). Pulsar un control **dentro** del slot pertenece a ese control: no asciende también como orden, la misma regla que la capa de copia aplica al contenido de las celdas.
+Su carga útil es `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`; `toggleSort()` ejecuta el orden de la tabla y es inerte cuando `canSort` es falso. `sortKey` / `sortDirection` son el estado de orden **de la tabla**, así que un indicador por columna compara `sortKey` con `col.key` y solo entonces lee `sortDirection`. `colIndex` cuenta **columnas**, no celdas del DOM: las columnas utilitarias (selección, arrastre, acciones de fila) pueden preceder a las de datos.
+
+Pulsar un control **dentro** del slot pertenece a ese control: no asciende también como orden (la misma regla que la capa de copia aplica al contenido de las celdas). El contenido que no es control y quiere su propio clic se marca `data-no-copy` y tampoco lo absorbe el orden.
+
+El slot sustituye la envoltura en línea de la etiqueta: una raíz de nivel bloque puede empujar el chevrón de orden de la tabla a una segunda línea, y el texto del slot hereda el uppercase / nowrap / `user-select: none` del encabezado. Un encabezado solo de icono debe definir `Column.headerLabel`: el slot quita el único nombre textual del `<th>`, y `aria-label` pasa a llevar el nombre accesible (también gana sobre el texto visible del slot cuando están ambos).
 
 <!-- api:start -->
 ## API
@@ -485,7 +489,7 @@ Su carga útil es `{ col, sortKey, sortDirection, toggleSort }`; `toggleSort()` 
 
 Tres cosas que las tablas generadas de arriba no pueden mostrar, porque no son declaraciones de props:
 
-- **Slots.** `cell-<key>`, `header-<key>` (carga útil `{ col, sortKey, sortDirection, toggleSort }`), `span-row` (carga `{ row, index }`), `section` (carga `{ section, index }`) y `empty` son los slots de Vue de este componente: pásalos como el objeto de hijos (`{{ "cell-state": … , empty: () => … }}`), nunca como props; ninguno aparece en la tabla de props.
+- **Slots.** `cell-<key>`, `header-<key>` (carga útil `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row` (carga `{ row, index }`), `section` (carga `{ section, index }`) y `empty` son los slots de Vue de este componente: pásalos como el objeto de hijos (`{{ "cell-state": … , empty: () => … }}`), nunca como props; ninguno aparece en la tabla de props.
 - **Campos de columna.** La interfaz `Column` (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`) es el tipo de elemento de `columns`; la tabla lista la prop, no la forma de su elemento: esa forma es la sección «Columnas y filas» de arriba.
 - **Ninguna prop `selectedRows`.** El componente solo declara `update:selectedRows` en `emits`, así que el enlace soportado es `v-model:selectedRows`; un par literal `selectedRows` / `onUpdate:selectedRows` falla la comprobación de tipos con `TS2322` (probado contra el ejemplo propio de esta página).
 

@@ -102,8 +102,11 @@ describe("evalFormula lifecycle (cold module each)", () => {
       { formula: "c", cells: {} },
     ]);
     expect(out.map((r) => r.value)).toEqual(["got:a", "got:b", "got:c"]);
-    expect(seam.builds).toHaveLength(1);
+    // Every item is a SUCCESS result, and each call got its own cells.
+    expect(out.every((r) => r.ok && r.code === "" && r.detail === "")).toBe(true);
     expect(seam.calls.map((c) => c.args[0])).toEqual(["a", "b", "c"]);
+    expect(seam.calls[1]!.args[1]).toEqual([["x", { tag: "number", val: 2 }]]);
+    expect(seam.builds).toHaveLength(1);
   });
 
   it("a batch whose load fails builds ONCE and reports every item unavailable", async () => {
@@ -113,7 +116,8 @@ describe("evalFormula lifecycle (cold module each)", () => {
       { formula: "a", cells: {} },
       { formula: "b", cells: {} },
     ]);
-    expect(out.map((r) => r.code)).toEqual(["engine-unavailable", "engine-unavailable"]);
+    const unavailable = { ok: false, value: null, code: "engine-unavailable", detail: "the formula engine did not load" };
+    expect(out).toEqual([unavailable, unavailable]);
     expect(seam.builds).toHaveLength(1);
   });
 

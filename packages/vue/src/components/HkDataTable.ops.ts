@@ -11,9 +11,9 @@
 // only; resolving them is the consumer's hook (a table component cannot know
 // what other tables exist).
 
-/** The typed-field families a table column can carry. */
 import type { FormulaCell } from "../composables/useFormula";
 
+/** The typed-field families a table column can carry. */
 export type HkDataFieldType =
   | "text"
   | "number"

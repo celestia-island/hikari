@@ -7,9 +7,13 @@
 //!
 //! Semantics follow the Feishu / Airtable mould this component imitates:
 //!   - a missing or null cell is `Empty`, and `Empty` is CONTAGIOUS through
-//!     arithmetic (so a half-filled row never reports a bogus `0`),
+//!     `-` `*` `/` `%` and every comparison (so a half-filled row never
+//!     reports a bogus `0`) — but NOT through `+`, which reads a blank as
+//!     the identity (`blank + 2` is 2), nor through `&` / `CONCATENATE`,
+//!     which read it as the empty string (`"s" & {{blank}}` is `"s"`);
 //!   - `+` adds numbers and concatenates strings; mixing them is a type error
-//!     rather than a silent coercion (`&` is the explicit concatenator),
+//!     rather than a silent coercion (`&` is the explicit concatenator and
+//!     stringifies whatever it is given);
 //!   - comparisons are only defined within one type family (number/number,
 //!     string/string, bool/bool); anything else is a type error.
 
@@ -826,6 +830,11 @@ mod tests {
         assert!(matches!(err("{{n}} * {{b}}", &c), EvalError::Type { .. }));
         assert!(matches!(err("{{t}} < {{n}}", &c), EvalError::Type { .. }));
         assert_eq!(ok("{{t}} & {{n}}", &c), s("x1"));
+        // & reads a blank as the empty string (never Empty, never contagious).
+        assert_eq!(
+            ok("\"s\" & {{blank}}", &cells(&[("blank", Value::Empty)])),
+            s("s")
+        );
         assert_eq!(ok("\"a\" + \"b\"", &c), s("ab"));
     }
 
@@ -1037,7 +1046,6 @@ mod tests {
             matches!(e, EvalError::TooDeep { .. } | EvalError::Parse { .. }),
             "{e:?}"
         );
-        // ...while a formula at the limit still evaluates.
         // ...while a deeply nested but within-limit formula still evaluates.
         // One paren costs ~10 rule depths (paren -> or -> and -> ... ->
         // primary), so 20 parens is ~200 of the 256 the limit allows.
@@ -1100,18 +1108,5 @@ mod tests {
             err("ROUND(1.5, -1e20)", &c),
             EvalError::BadArgument { .. }
         ));
-    }
-    #[test]
-    fn probe_depth() {
-        let c = cells(&[]);
-        for depth in [5, 10, 15, 20, 25, 30, 40, 60, 100, 127, 128, 129, 200] {
-            let f = format!("{}1{}", "(".repeat(depth), ")".repeat(depth));
-            println!(
-                "depth {depth:>4} => {:?}",
-                evaluate(&f, &c)
-                    .map(|v| v.to_string())
-                    .map_err(|e| e.code().to_string())
-            );
-        }
     }
 }

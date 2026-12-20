@@ -64,7 +64,7 @@ export default {
 
 ## グループ、ページ、大きな表
 
-`groupBy` はそのフィールドをキーにした帯の下へ行を置きます（帯のラベルはセル値、初出順）。`pageSize` と `page`（`v-model:page`）はグリッドの下にページャーを描画します。ページはホストが所有し、`update:page` を受け取ります。`virtual` は `{ height, rowHeight, overscan }` を取り、テーブル自身がスクロールポートになって可視スライスだけを描画し、上下のスペーサーがスクロール高さを保ちます — グループ化するとウィンドウは無効になり、ページの全行が描画されます。`summaries` は数値フィールドをモードに割り当て、検索とフィルタを通ったすべての行（全ページ）に対してフッター行を描画します。`footer-<key>` スロットで 1 セルを上書きできます。
+`groupBy` はそのフィールドをキーにした帯の下へ行を置きます（**表示値**でグループ化 — 数式の結果、リレーションのテキスト。検索・フィルタ・ソートが読むのと同じ値です。帯のラベルはその値、初出順）。`pageSize` と `page`（`v-model:page`）はグリッドの下にページャーを描画します。ページはホストが所有し、`update:page` を受け取ります。`virtual` は `{ height, rowHeight, overscan }` を取り、テーブル自身がスクロールポートになって可視スライスだけを描画し、上下のスペーサーがスクロール高さを保ちます — グループ化するとウィンドウは無効になり、ページの全行が描画されます。`summaries` は数値フィールドをモードに割り当て、検索とフィルタを通ったすべての行（全ページ）に対してフッター行を描画します。`footer-<key>` スロットで 1 セルを上書きできます。
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -149,7 +149,7 @@ rsx! {
 
 ## スロットとペイロード
 
-利用側の `header-<key>` スロットは既定のソート制御を置き換え、`{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` を受け取ります — これは **このテーブル** のライブなソート状態です（ここでは HkTable 自身のソートを決して有効にしません）。利用側の `cell-<key>` スロットは HkTable の `{ row, value, index }` を受け取ります。`row` はレコードの cells に内部キー `__id`（行の識別）を加えたものです。したがって `__id` という名前のフィールドは予約され、上書きされます。レコード id は一意かつ空であってはなりません — それらが行キーです。`colIndex` は `fields` 内のインデックスです。 利用側の `footer-<key>` スロットは 1 つの集計セルを上書きします。`summaries` がなければフッター行自体が描画されません。
+利用側の `header-<key>` スロットは既定のソート制御を置き換え、`{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` を受け取ります — これは **このテーブル** のライブなソート状態です（ここでは HkTable 自身のソートを決して有効にしません）。利用側の `cell-<key>` スロットは HkTable の `{ row, value, index }` を受け取ります。`row` はレコードの cells に内部キー `__id`（行の識別）を加えたものです。したがって `__id` という名前のフィールドは予約され、上書きされます。レコード id は一意かつ空であってはなりません — それらが行キーです。`colIndex` は `fields` 内のインデックスです。 利用側の `footer-<key>` スロットは 1 つの集計セルを上書きします（ペイロード `{ col, colIndex }`）。HkTable と同様、**いずれか**のフッタースロットがあればフッター行は描画されます（`summaries` の有無によらず）。
 
 ## アクセシビリティ
 

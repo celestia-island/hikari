@@ -64,7 +64,7 @@ export default {
 
 ## 分組、分頁與大表
 
-`groupBy` 把列放在以該欄位為鍵的分組帶下（帶的標籤就是儲存格值，按首次出現順序）。`pageSize` 配 `page`（`v-model:page`）在表格下方渲染分頁器；頁碼歸宿主所有，宿主收到 `update:page`。`virtual` 接受 `{ height, rowHeight, overscan }`：表格成為自己的捲動容器，只渲染可見切片，上下佔位保持捲動高度——分組會關閉該視窗，讓本頁所有列都渲染。`summaries` 把數字欄位映射到彙總模式，並在搜尋與過濾放行的所有列（全部頁）上渲染一列頁尾；`footer-<key>` 插槽可覆蓋單一儲存格。
+`groupBy` 把列放在以該欄位為鍵的分組帶下（按**顯示值**分組——公式結果、關聯文字，與搜尋、過濾、排序讀的是同一個值；帶的標籤就是該值，按首次出現順序）。`pageSize` 配 `page`（`v-model:page`）在表格下方渲染分頁器；頁碼歸宿主所有，宿主收到 `update:page`。`virtual` 接受 `{ height, rowHeight, overscan }`：表格成為自己的捲動容器，只渲染可見切片，上下佔位保持捲動高度——分組會關閉該視窗，讓本頁所有列都渲染。`summaries` 把數字欄位映射到彙總模式，並在搜尋與過濾放行的所有列（全部頁）上渲染一列頁尾；`footer-<key>` 插槽可覆蓋單一儲存格。
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -149,7 +149,7 @@ rsx! {
 
 ## 插槽與載荷
 
-消費方的 `header-<key>` 插槽取代預設排序控制項，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`——這是**本表**的活排序狀態（這裡從不開啟 HkTable 自己的排序）。消費方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是記錄的 cells 加一個內部 `__id` 鍵（列識別）；因此名為 `__id` 的欄位是保留的、會被覆寫。記錄 id 必須唯一且非空——它們就是列鍵。`colIndex` 是它在 `fields` 中的索引。 消費方的 `footer-<key>` 插槽可覆蓋單一彙總儲存格；不傳 `summaries` 時根本不渲染頁尾列。
+消費方的 `header-<key>` 插槽取代預設排序控制項，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`——這是**本表**的活排序狀態（這裡從不開啟 HkTable 自己的排序）。消費方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是記錄的 cells 加一個內部 `__id` 鍵（列識別）；因此名為 `__id` 的欄位是保留的、會被覆寫。記錄 id 必須唯一且非空——它們就是列鍵。`colIndex` 是它在 `fields` 中的索引。 消費方的 `footer-<key>` 插槽可覆蓋單一彙總儲存格（載荷 `{ col, colIndex }`）；與 HkTable 一樣，只要有**任一** footer 插槽，頁尾列就會渲染——有沒有 `summaries` 都一樣。
 
 ## 無障礙
 

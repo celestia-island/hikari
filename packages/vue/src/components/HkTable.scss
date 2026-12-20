@@ -132,7 +132,8 @@
   border-radius: var(--radius-md, 8px);
 
   .hk-table-header-cell,
-  .hk-table-cell {
+  .hk-table-cell,
+  .hk-table-footer-cell {
     border: 1px solid var(--hi-color-border, rgba(100,100,100,0.06));
   }
 

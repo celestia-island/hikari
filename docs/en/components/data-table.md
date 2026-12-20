@@ -64,7 +64,7 @@ Every header cell carries a sort control that cycles ascending → descending �
 
 ## Grouping, pages and large tables
 
-`groupBy` puts the rows under band rows keyed by that field (the band's label is the cell value, in order of first appearance). `pageSize` with `page` (`v-model:page`) renders a pager under the grid; the host owns the page and receives `update:page`. `virtual` takes `{ height, rowHeight, overscan }`: the table becomes its own scrollport and renders only the visible slice, with spacers keeping the scroll height — grouping turns the window off so every row of the page renders. `summaries` maps number fields to a mode and renders a footer row over every row the search and filters let through (all pages); a `footer-<key>` slot overrides one cell.
+`groupBy` puts the rows under band rows keyed by that field (grouped by the DISPLAY value — a formula result, a relation's text, the same value search, filters and the sort read; the band's label is that value, in order of first appearance). `pageSize` with `page` (`v-model:page`) renders a pager under the grid; the host owns the page and receives `update:page`. `virtual` takes `{ height, rowHeight, overscan }`: the table becomes its own scrollport and renders only the visible slice, with spacers keeping the scroll height — grouping turns the window off so every row of the page renders. `summaries` maps number fields to a mode and renders a footer row over every row the search and filters let through (all pages); a `footer-<key>` slot overrides one cell.
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -149,7 +149,7 @@ Fully **controlled**: double-click a cell (or focus it and press Enter / F2), En
 
 ## Slots and payloads
 
-A consumer `header-<key>` slot replaces the default sort control and receives `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — THIS table's live sort state (HkTable's own sort is never on here). `colIndex` is the index in `fields`. A consumer `cell-<key>` slot receives HkTable's `{ row, value, index }`, where `row` is the record's cells plus an internal `__id` key (the row identity); a field literally named `__id` is therefore reserved and gets overwritten. Record ids must be unique and non-empty — they are the row keys. A `footer-<key>` slot overrides one summary cell; without `summaries` no footer row renders at all.
+A consumer `header-<key>` slot replaces the default sort control and receives `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — THIS table's live sort state (HkTable's own sort is never on here). `colIndex` is the index in `fields`. A consumer `cell-<key>` slot receives HkTable's `{ row, value, index }`, where `row` is the record's cells plus an internal `__id` key (the row identity); a field literally named `__id` is therefore reserved and gets overwritten. Record ids must be unique and non-empty — they are the row keys. A `footer-<key>` slot overrides one summary cell (payload `{ col, colIndex }`) and — as on HkTable — a footer row renders whenever ANY footer slot exists, with or without `summaries`.
 
 ## Accessibility
 

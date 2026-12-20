@@ -64,7 +64,7 @@ Cada celda de encabezado lleva un control de orden que cicla ascendente → desc
 
 ## Agrupación, páginas y tablas grandes
 
-`groupBy` coloca las filas bajo bandas nombradas por ese campo (la etiqueta de la banda es el valor, en orden de primera aparición). `pageSize` con `page` (`v-model:page`) renderiza un paginador bajo la rejilla; el anfitrión posee la página y recibe `update:page`. `virtual` toma `{ height, rowHeight, overscan }`: la tabla pasa a ser su propia zona de desplazamiento y renderiza solo la porción visible, con espaciadores que conservan la altura — agrupar apaga la ventana para que se rendericen todas las filas de la página. `summaries` asigna un modo a los campos numéricos y renderiza una fila de pie sobre todas las filas que dejan pasar la búsqueda y los filtros (todas las páginas); un slot `footer-<key>` sustituye una celda.
+`groupBy` coloca las filas bajo bandas nombradas por ese campo (agrupadas por el valor MOSTRADO: el resultado de una fórmula, el texto de una relación, el mismo valor que leen la búsqueda, los filtros y el orden; la etiqueta de la banda es ese valor, en orden de primera aparición). `pageSize` con `page` (`v-model:page`) renderiza un paginador bajo la rejilla; el anfitrión posee la página y recibe `update:page`. `virtual` toma `{ height, rowHeight, overscan }`: la tabla pasa a ser su propia zona de desplazamiento y renderiza solo la porción visible, con espaciadores que conservan la altura — agrupar apaga la ventana para que se rendericen todas las filas de la página. `summaries` asigna un modo a los campos numéricos y renderiza una fila de pie sobre todas las filas que dejan pasar la búsqueda y los filtros (todas las páginas); un slot `footer-<key>` sustituye una celda.
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -149,7 +149,7 @@ Totalmente **controlado**: doble clic en una celda (o enfóquela y pulse Intro /
 
 ## Slots y carga útil
 
-Un slot `header-<key>` del consumidor sustituye el control de orden por defecto y recibe `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — el estado de orden **vivo de ESTA tabla** (el orden propio de HkTable nunca se activa aquí). Un slot `cell-<key>` recibe el `{ row, value, index }` de HkTable, donde `row` son las celdas del registro más una clave interna `__id` (la identidad de la fila); un campo llamado literalmente `__id` queda reservado y se sobrescribe. Los ids de registro deben ser únicos y no vacíos — son las claves de fila. `colIndex` es el índice dentro de `fields`. Un slot `footer-<key>` del consumidor sustituye una celda de resumen; sin `summaries` no se renderiza ninguna fila de pie.
+Un slot `header-<key>` del consumidor sustituye el control de orden por defecto y recibe `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — el estado de orden **vivo de ESTA tabla** (el orden propio de HkTable nunca se activa aquí). Un slot `cell-<key>` recibe el `{ row, value, index }` de HkTable, donde `row` son las celdas del registro más una clave interna `__id` (la identidad de la fila); un campo llamado literalmente `__id` queda reservado y se sobrescribe. Los ids de registro deben ser únicos y no vacíos — son las claves de fila. `colIndex` es el índice dentro de `fields`. Un slot `footer-<key>` del consumidor sustituye una celda de resumen (carga útil `{ col, colIndex }`) y — igual que en HkTable — se renderiza una fila de pie en cuanto existe CUALQUIER slot de pie, con o sin `summaries`.
 
 ## Accesibilidad
 

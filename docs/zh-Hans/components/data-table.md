@@ -64,7 +64,7 @@ export default {
 
 ## 分组、分页与大表
 
-`groupBy` 把行放在以该字段为键的分组带下（带的标签就是单元格值，按首次出现顺序）。`pageSize` 配 `page`（`v-model:page`）在表格下方渲染分页器；页码归宿主所有，宿主收到 `update:page`。`virtual` 接受 `{ height, rowHeight, overscan }`：表格成为自己的滚动容器，只渲染可见切片，上下占位保持滚动高度——分组会关闭该窗口，让本页所有行都渲染。`summaries` 把数字字段映射到汇总模式，并在搜索与过滤放行的所有行（全部页）上渲染一行页脚；`footer-<key>` 插槽可覆盖单个单元格。
+`groupBy` 把行放在以该字段为键的分组带下（按**显示值**分组——公式结果、关联文本，与搜索、过滤、排序读的是同一个值；带的标签就是该值，按首次出现顺序）。`pageSize` 配 `page`（`v-model:page`）在表格下方渲染分页器；页码归宿主所有，宿主收到 `update:page`。`virtual` 接受 `{ height, rowHeight, overscan }`：表格成为自己的滚动容器，只渲染可见切片，上下占位保持滚动高度——分组会关闭该窗口，让本页所有行都渲染。`summaries` 把数字字段映射到汇总模式，并在搜索与过滤放行的所有行（全部页）上渲染一行页脚；`footer-<key>` 插槽可覆盖单个单元格。
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -149,7 +149,7 @@ rsx! {
 
 ## 插槽与载荷
 
-消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。`colIndex` 是它在 `fields` 中的下标。 消费方的 `footer-<key>` 插槽可覆盖单个汇总单元格；不传 `summaries` 时根本不渲染页脚行。
+消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。`colIndex` 是它在 `fields` 中的下标。 消费方的 `footer-<key>` 插槽可覆盖单个汇总单元格（载荷 `{ col, colIndex }`）；与 HkTable 一样，只要有**任一** footer 插槽，页脚行就会渲染——有没有 `summaries` 都一样。
 
 ## 无障碍
 

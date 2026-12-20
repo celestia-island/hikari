@@ -80,6 +80,11 @@ describe("HkTable footer slots", () => {
     expect(cells[0]!.textContent?.trim()).toBe("");
     expect(cells[1]!.textContent?.trim()).toBe("");
     expect(cells[4]!.textContent?.trim()).toBe("");
+    // ...and hidden from assistive tech: a spacer names nothing
+    for (const index of [0, 1, 4]) {
+      expect(cells[index]!.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(cells[2]!.getAttribute("aria-hidden")).toBeNull();
   });
 
   it("a footer slot on one column still leaves the others empty", () => {

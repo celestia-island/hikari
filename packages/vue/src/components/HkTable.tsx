@@ -279,8 +279,15 @@ export default defineComponent({
 
     /** A `footer-<key>` slot puts a real <tfoot> row under the grid — the
      *  summary row a composed consumer (HkDataTable's column totals) needs.
-     *  Only slots create it: without one no footer markup renders at all. */
-    const hasFooter = computed(() => props.columns.some((col) => Boolean(slots[`footer-${col.key}`])));
+     *  Only slots create it: without one no footer markup renders at all.
+     *
+     *  A FUNCTION, not a computed: `slots` is a plain object Vue does not make
+     *  reactive, so a computed over it stays stale when a host adds or drops a
+     *  footer slot at runtime. Reading it inside the render is the only form
+     *  that tracks the slot table the component was actually called with. */
+    function hasFooter(): boolean {
+      return props.columns.some((col) => Boolean(slots[`footer-${col.key}`]));
+    }
 
     // The cell copy layer shares the house clipboard-with-toast path
     // (same runtime HkCopyBadge uses), so the confirmation toast —
@@ -1511,7 +1518,7 @@ export default defineComponent({
                   )}
             </tbody>
           )}
-          {hasFooter.value && (
+          {hasFooter() && (
             <tfoot class="hk-table-foot">
               <tr class="hk-table-footer-row">
                 {props.draggable && <td class="hk-table-footer-cell" aria-hidden="true" />}

@@ -64,7 +64,7 @@ export default {
 
 ## 그룹, 페이지, 큰 표
 
-`groupBy`는 그 필드를 키로 한 밴드 아래에 행을 둡니다(밴드 라벨은 셀 값, 처음 나타난 순서). `pageSize`와 `page`(`v-model:page`)는 표 아래에 페이지어를 렌더링합니다. 페이지는 호스트가 소유하고 `update:page`를 받습니다. `virtual`은 `{ height, rowHeight, overscan }`을 받습니다. 표 자체가 스크롤포트가 되어 보이는 슬라이스만 렌더링하고 위아래 스페이서가 스크롤 높이를 유지합니다 — 그룹화하면 윈도가 꺼져 페이지의 모든 행이 렌더링됩니다. `summaries`는 숫자 필드를 모드로 매핑하고 검색과 필터를 통과한 모든 행(전체 페이지) 위에 푸터 행을 렌더링합니다. `footer-<key>` 슬롯이 개별 셀을 덮어씁니다.
+`groupBy`는 그 필드를 키로 한 밴드 아래에 행을 둡니다(**표시 값**으로 그룹화합니다 — 수식 결과, 관계 텍스트. 검색·필터·정렬이 읽는 것과 같은 값입니다. 밴드 라벨은 그 값, 처음 나타난 순서). `pageSize`와 `page`(`v-model:page`)는 표 아래에 페이지어를 렌더링합니다. 페이지는 호스트가 소유하고 `update:page`를 받습니다. `virtual`은 `{ height, rowHeight, overscan }`을 받습니다. 표 자체가 스크롤포트가 되어 보이는 슬라이스만 렌더링하고 위아래 스페이서가 스크롤 높이를 유지합니다 — 그룹화하면 윈도가 꺼져 페이지의 모든 행이 렌더링됩니다. `summaries`는 숫자 필드를 모드로 매핑하고 검색과 필터를 통과한 모든 행(전체 페이지) 위에 푸터 행을 렌더링합니다. `footer-<key>` 슬롯이 개별 셀을 덮어씁니다.
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -149,7 +149,7 @@ rsx! {
 
 ## 슬롯과 페이로드
 
-소비자의 `header-<key>` 슬롯은 기본 정렬 컨트롤을 대체하고 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`를 받습니다 — 이것은 **이 표**의 라이브 정렬 상태입니다(여기서는 HkTable 자체 정렬을 켜지지 않습니다). 소비자의 `cell-<key>` 슬롯은 HkTable의 `{ row, value, index }`를 받으며 `row`는 레코드의 cells에 내부 키 `__id`(행 식별)를 더한 것입니다. 따라서 `__id`라는 이름의 필드는 예약되어 덮어쓰여집니다. 레코드 id는 고유하고 비어 있지 않아야 합니다 — 그것들이 행 키입니다. `colIndex`는 `fields` 안의 인덱스입니다. 소비자의 `footer-<key>` 슬롯은 요약 셀 하나를 덮어씁니다. `summaries`가 없으면 푸터 행 자체가 렌더링되지 않습니다.
+소비자의 `header-<key>` 슬롯은 기본 정렬 컨트롤을 대체하고 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`를 받습니다 — 이것은 **이 표**의 라이브 정렬 상태입니다(여기서는 HkTable 자체 정렬을 켜지지 않습니다). 소비자의 `cell-<key>` 슬롯은 HkTable의 `{ row, value, index }`를 받으며 `row`는 레코드의 cells에 내부 키 `__id`(행 식별)를 더한 것입니다. 따라서 `__id`라는 이름의 필드는 예약되어 덮어쓰여집니다. 레코드 id는 고유하고 비어 있지 않아야 합니다 — 그것들이 행 키입니다. `colIndex`는 `fields` 안의 인덱스입니다. 소비자의 `footer-<key>` 슬롯은 요약 셀 하나를 덮어씁니다(페이로드 `{ col, colIndex }`). HkTable과 마찬가지로 **어느** footer 슬롯이든 있으면 푸터 행이 렌더링됩니다(`summaries` 유무와 무관).
 
 ## 접근성
 

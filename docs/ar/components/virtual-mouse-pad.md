@@ -33,7 +33,23 @@ import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 
 **follow** يركّب `HkVirtualCursor` ويشغّل فصّه الأوسط الاختياري: تسير الأزرار الثلاثة بجانب المؤشر تمامًا، حيث يكون الإبهام بالفعل.
 
-**planar** للتحريك فقط في كل مكان: السطح كله يسحب المؤشر، والأزرار مكشوفة عبر الفتحة المسمّاة `buttons`. مرّر `buttonsTarget` — عنصر المقعد الذي يحتفظ به المضيف في شريط رصيفه — فيُنقل المقعد إليه؛ وبلا هدف تُعرض الأزرار ضمنيًا ويبقى العرض المستقل صالحًا للاستخدام.
+**planar** للتحريك فقط في كل مكان: السطح كله يسحب المؤشر، والأزرار مكشوفة عبر فتحة `buttons` **ذات النطاق**. يتلقى المضيف `press(mask, down, pointerId?)` و`held` (القناع الحيّ) و`pressed` (البتات التي ضغطها هذا اللوح)؛ و`press` تسلك مسار «مالك واحد لكل بت» ولا تقبل إلا `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT` — وأي بت آخر يُتجاهل. مرّر `buttonsTarget` — عنصر المقعد الذي يحتفظ به المضيف في شريط رصيفه — فيُنقل المقعد إليه؛ وبلا هدف تُعرض الأزرار ضمنيًا. العودة إلى `follow` أو إفراغ الهدف أو مغادرة العنصر الهدف للمستند تُحرّر البتات التي يحتفظ بها اللوح، فمقعد زائل لا يترك زرًّا بعيدًا معلَّقًا. ومع `pointerId` الأصلي يُحرّر pointerup/cancel على مستوى النافذة أيضًا زرًّا أزاله المضيف أثناء الضغط؛ وبدونه يكون التحرير على المضيف.
+
+```tsx
+import { MASK_LEFT, type HkVirtualMousePadButtonsSlot } from "@celestia-island/hikari";
+
+// A host button styled through the seat slot:
+const seatSlot = (slot: HkVirtualMousePadButtonsSlot) => (
+  <button
+    type="button"
+    aria-pressed={(slot.pressed & MASK_LEFT) !== 0}
+    onPointerdown={(event) => slot.press(MASK_LEFT, true, event.pointerId)}
+    onPointerup={() => slot.press(MASK_LEFT, false)}
+  >
+    left
+  </button>
+);
+```
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
@@ -73,7 +89,7 @@ export default defineComponent({
 لا يستحوذ اللوح أبدًا على بت تحتفظ به واجهة أخرى: لا يُصدر ضغطًا إلا ما دامت مجموعة `pressedHere` الخاصة به خالية من ذلك البت (أي أن واجهة أخرى تحتفظ به)، ولا يُصدر رفعًا إلا لبت ضغطه هذا اللوح فعلًا. عقد `RemoteButtonActions` عند المضيف يوحّد كل المالكين قبل إرسال الإطار — مالك واحد لكل بت.
 
 
-فتحة `buttons` **ذات نطاق**: تُسلّم المضيف `press(mask, down)` و`held` (القناع الحيّ) و`pressed` (البتات التي ضغطها هذا اللوح). و`press` تسلك مسار «مالك واحد لكل بت» في اللوح، فالزر المنسَّق عبر الفتحة يُوصَّل تمامًا كالحبّة المدمجة ويغطّيه مسار تحرير اللوح. وحين يعود المضيف إلى `follow` أو يفرّغ `buttonsTarget` أو يغادر العنصر الهدف المستند، يُحرّر اللوح البتات التي يحتفظ بها: فمقعد زائل لا يمكن أن يترك زر فأرة بعيدًا معلَّقًا.
+فتحة `buttons` **ذات نطاق**: `press` تسلك مسار «مالك واحد لكل بت» في اللوح وتغذّي حالة المؤشر نفسها. والوسيط الثالث، `pointerId` الأصلي، يتيح لـ pointerup/cancel على مستوى النافذة تحرير زر أزاله المضيف أثناء الضغط أيضًا؛ وبدونه يكون التحرير على المضيف. وتغيير النمط/الهدف أو فكّ التركيب يُحرّر بتات اللوح. و`press` لا تقبل إلا `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT` (وغيرها يُتجاهل)؛ ونوع حمولة الفتحة هو `HkVirtualMousePadButtonsSlot` المصدَّر.
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";

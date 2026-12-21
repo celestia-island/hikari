@@ -32,7 +32,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 
 **native** tient sur une ligne : un bouton qui donne le focus à un `<input>` masqué — ce que tout navigateur mobile exige avant d'afficher le clavier du système — et appelle `navigator.virtualKeyboard.show()` là où l'API Virtual Keyboard existe. Les frappes saisies dans cet input sont rapportées par `key` comme n'importe quel appui, si bien que l'hôte ne consomme qu'un flux, quelle que soit la disposition.
 
-**ergonomic** est le clavier physique 104 touches réparti en cinq zones : rangée de fonction, bloc de la main gauche, bloc de la main droite, groupe de navigation et pavé numérique. Chaque zone se replie seule. Shift, ctrl, alt et meta sont des modificateurs à verrouillage, dont le verrou est visible (`aria-pressed`) : le premier appui émet `down` une fois, le second émet `up`.
+**ergonomic** est le clavier physique 104 touches réparti en cinq zones : rangée de fonction, bloc de la main gauche, bloc de la main droite, groupe de navigation et pavé numérique. Chaque zone se replie seule, et le groupe de navigation comme le pavé numérique sont repliés par défaut — les trois groupes principaux suffisent déjà à remplir le popover d'un téléphone. Shift, ctrl, alt et meta sont des modificateurs à verrouillage, dont le verrou est visible (`aria-pressed`) : le premier appui émet `down` une fois, le second émet `up`.
 
 **gaming** est le pavé qu'un jeu réclame : WASD sous la main gauche, une Space large sous le pouce, Shift et Ctrl à côté, et les chiffres 1–6 au-dessus. Ses modificateurs sont **maintenus** pendant l'appui au lieu d'être verrouillés, parce qu'un jeu consomme un shift maintenu — relâcher la touche relâche le modificateur.
 
@@ -70,7 +70,7 @@ Chaque touche est un vrai `<button>` : focusable, annoncé avec le nom de la tou
 
 Un modificateur verrouillé est l'exception : il n'a aucune voie de maintien. Un appui émet `down` une fois et verrouille visiblement ; un second appui émet `up`. `aria-pressed` porte le verrou, donc l'assistance technique le lit comme un interrupteur.
 
-`disabled` coupe le clavier : chaque touche est refusée, aucun événement `key` ne sort, et les en-têtes de zone restent repliables (replier n'émet rien). Activer `disabled` — ou démonter le composant — libère ce qui était maintenu ou verrouillé, parce qu'un clavier retiré ne doit jamais laisser le modificateur du distant enfoncé.
+`disabled` coupe le clavier : chaque touche est refusée, aucun événement `key` ne sort, et les en-têtes de zone restent repliables (replier n'émet rien). Activer `disabled`, changer la `layout`, ou démonter le composant libère ce qui était maintenu ou verrouillé — y compris les touches tenues dans l'input natif, suivies au travers d'un changement de focus — parce qu'un clavier retiré ne doit jamais laisser le modificateur du distant enfoncé.
 
 
 L'hôte traduit ces codes : le clavier ne porte jamais de caractère. Un hôte de type RDP mappe `code` vers un code de balayage directement. Un hôte de voie console (keysyms X11) doit mapper lui-même les codes imprimables — lettres, chiffres, espace et ponctuation — parce que le composant n'émet aucun `key` d'où tirer un caractère. La disposition native transmet ce que le clavier du système rapporte, y compris des codes hors de l'étude fixe et l'`Unidentified` du DOM ; l'hôte ignore les codes qu'il ne connaît pas. Le groupe de navigation et le pavé numérique du mode ergonomique sont repliés par défaut, pour que les 104 touches ne débordent pas d'un popover de téléphone.
@@ -100,7 +100,7 @@ L'hôte traduit ces codes : le clavier ne porte jamais de caractère. Un hôte d
 - Le clavier entier est un `group` nommé (« Virtual keyboard ») ; chaque zone est un `group` nommé à l'intérieur, et chaque en-tête de zone est un `<button>` avec `aria-expanded`.
 - Les touches sont des boutons avec un nom accessible : les touches à un caractère utilisent leur légende, les touches nommées leur nom localisé (`Escape`, `Page Up`, `Num Lock`, …).
 - Un modificateur verrouillé expose `aria-pressed` ; une touche maintenue ne l'expose pas, car un maintien n'est pas un interrupteur.
-- L'input masqué de la disposition native est la seule cible de focus qui ouvre le clavier du système ; il est masqué visuellement mais focusable (`display: none` refuserait le focus). Les lecteurs d'écran reçoivent le bouton nommé, pas l'input.
+- L'input masqué de la disposition native est la seule cible qui ouvre le clavier du système ; il est masqué visuellement et hors de l'ordre de tabulation (`tabindex="-1"`, toujours focusable par programme depuis le bouton d'appel). Les lecteurs d'écran et les utilisateurs de clavier reçoivent le bouton nommé, pas l'input.
 - Limites honnêtes : pas de touches mortes, pas de séquences de composition ni de dispositions internationales dans l'étude ergonomic et gaming — le clavier envoie des codes DOM bruts et la disposition du distant décide de ce qu'ils impriment.
 
 ## Composants associés

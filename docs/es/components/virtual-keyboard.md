@@ -32,7 +32,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 
 **native** ocupa una fila: un botón que enfoca un `<input>` oculto — lo que todo navegador móvil exige antes de mostrar el teclado del sistema — y llama a `navigator.virtualKeyboard.show()` donde existe la API Virtual Keyboard. Las pulsaciones escritas en ese input se informan por `key` como cualquier otra, así que el host consume un solo flujo sea cual sea la disposición.
 
-**ergonomic** es el teclado físico de 104 teclas dividido en cinco zonas: la fila de función, el bloque de la mano izquierda, el bloque de la mano derecha, el grupo de navegación y el teclado numérico. Cada zona se pliega por su cuenta. Shift, ctrl, alt y meta son modificadores de bloqueo con un pestillo visible (`aria-pressed`): el primer toque emite `down` una vez y el segundo emite `up`.
+**ergonomic** es el teclado físico de 104 teclas dividido en cinco zonas: la fila de función, el bloque de la mano izquierda, el bloque de la mano derecha, el grupo de navegación y el teclado numérico. Cada zona se pliega por su cuenta, y el grupo de navegación y el teclado numérico se pliegan por defecto — los tres grupos principales ya llenan el popover de un teléfono. Shift, ctrl, alt y meta son modificadores de bloqueo con un pestillo visible (`aria-pressed`): el primer toque emite `down` una vez y el segundo emite `up`.
 
 **gaming** es el panel que un juego necesita: WASD bajo la mano izquierda, una Space ancha bajo el pulgar, Shift y Ctrl al lado, y los dígitos 1–6 encima. Sus modificadores se **mantienen** mientras se pulsan en lugar de bloquearse, porque un juego consume un shift mantenido — soltar la tecla suelta el modificador.
 
@@ -70,7 +70,7 @@ Cada tecla es un `<button>` real: recibe foco, se anuncia con el nombre de la te
 
 Un modificador con pestillo es la excepción: no tiene ninguna ruta de mantenimiento. Un toque emite `down` una vez y bloquea a la vista; un segundo toque emite `up`. `aria-pressed` lleva el pestillo, así que la tecnología de asistencia lo lee como un interruptor.
 
-`disabled` silencia el teclado: toda tecla se rechaza, no sale ningún evento `key`, y las cabeceras de zona siguen plegándose (plegar no emite nada). Activar `disabled` — o desmontar el componente — suelta lo que estuviera mantenido o bloqueado, porque un teclado retirado nunca debe dejar el modificador del remoto pulsado.
+`disabled` silencia el teclado: toda tecla se rechaza, no sale ningún evento `key`, y las cabeceras de zona siguen plegándose (plegar no emite nada). Activar `disabled`, cambiar la `layout` o desmontar el componente suelta lo que estuviera mantenido o bloqueado — incluidas las teclas mantenidas en el input nativo, seguidas a través de un cambio de foco — porque un teclado retirado nunca debe dejar el modificador del remoto pulsado.
 
 
 El host traduce estos códigos: el teclado nunca lleva un carácter. Un host de tipo RDP mapea `code` a un código de barrido directamente. Un host de vía consola (keysyms X11) debe mapear él mismo los códigos imprimibles — letras, dígitos, espacio y puntuación — porque el componente no emite ningún `key` del que derivar un carácter. La disposición nativa reenvía lo que informe el teclado del sistema, incluidos códigos fuera del estudio fijo y el `Unidentified` del DOM; el host ignora los códigos que no conoce. El grupo de navegación y el teclado numérico del modo ergonómico se pliegan por defecto, para que las 104 teclas no desborden un popover de teléfono.
@@ -100,7 +100,7 @@ El host traduce estos códigos: el teclado nunca lleva un carácter. Un host de 
 - El teclado entero es un `group` etiquetado ("Virtual keyboard"); cada zona es un `group` etiquetado dentro, y cada cabecera de zona es un `<button>` con `aria-expanded`.
 - Las teclas son botones con nombre accesible: las de un carácter usan su leyenda, las nombradas su nombre localizado (`Escape`, `Page Up`, `Num Lock`, …).
 - Un modificador con pestillo expone `aria-pressed`; una tecla mantenida no, porque un mantenimiento no es un interruptor.
-- El input oculto de la disposición native es el único objetivo de foco que convoca el teclado del sistema; está oculto a la vista pero es enfocable (`display: none` rechazaría el foco). Los lectores de pantalla reciben el botón etiquetado, no el input.
+- El input oculto de la disposición native es el único objetivo que convoca el teclado del sistema; está oculto a la vista y fuera del orden de tabulación (`tabindex="-1"`, aún enfocable por programa desde el botón de llamada). Los lectores de pantalla y los usuarios de teclado reciben el botón etiquetado, no el input.
 - Límites honestos: no hay teclas muertas, ni secuencias de composición, ni disposiciones internacionales en el estudio ergonomic y gaming — el teclado envía códigos DOM simples y la disposición del remoto decide qué imprimen.
 
 ## Componentes relacionados

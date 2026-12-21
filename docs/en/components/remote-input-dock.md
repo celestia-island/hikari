@@ -135,7 +135,7 @@ A dock-bar seat is host vocabulary — the dock knows how to BE a dock and nothi
 
 The dock renders one `HkPopover` per seat, anchored above the button (`placement="top"`), and keeps exactly one open at a time. The component ships no panel of its own: a mode picker, a clipboard history, a file browser — every panel is host content, and the house pattern for a mode picker inside one of these popovers is `HkTabs variant="segmented"` (a segmented radiogroup), never a new control.
 
-An open seat's panel is a layer of this dock, and the anchored popover only listens on its own panel: the dock closes the panel on Escape itself, so closing one never also collapses the dock. The dock swallows Escape only when the key is aimed at it (focus inside the dock); a key pressed elsewhere is delegated onward, so a hover grab never steals Esc from a focused remote. Focusing the milled handle expands the dock and moves focus to its first control.
+`collapsed` mills either shape into a ~6px strip flush on the host's bottom edge, full host width, labelled "Show remote tools". A pointer entering that edge (or a touch on it) expands the dock and emits `update:collapsed(false)`; Escape or an outside pointerdown collapses the grab and emits `update:collapsed(true)`. A milled dock never expands from an unrelated interaction — the bottom edge is what opens it; keyboard focus on the handle is the documented second opener and moves focus to the first control. The dock swallows Escape only when the key is aimed at the dock or at its open seat panel; a key pressed elsewhere is delegated onward, so a hover grab never steals Esc from the focused remote.
 
 ```hikari tsx
 import { HkRemoteInputDock, type RemoteButtonActions } from "@celestia-island/hikari";

@@ -33,7 +33,23 @@ import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 
 **follow** は `HkVirtualCursor` を組み合わせ、任意のミドルローブを有効にします。3 つのボタンはポインターのすぐ横、親指がすでにある場所に並びます。
 
-**planar** はどこでも移動専用です。面全体がポインターをドラッグし、ボタンは `buttons` 名前付きスロットで公開されます。`buttonsTarget` にドックバーに置いた座席の要素を渡すと、座席はそこへ転送されます。対象がなければボタンはインラインに描画され、単体のデモも使えます。
+**planar** はどこでも移動専用です。面全体がポインターをドラッグし、ボタンは**スコープ付き** `buttons` スロットで公開されます。ホストは `press(mask, down, pointerId?)`、`held`（現在のマスク）、`pressed`（このパッドが押したビット）を受け取り、`press` はパッド自身の「1 ビットに 1 人の持ち主」経路を通り、`MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT` だけを受け付けます（他のビットは無視されます）。`buttonsTarget` にドックバーに置いた座席の要素を渡すと座席はそこへ転送され、対象がなければボタンはインラインに描画されます。`follow` に戻す・対象を空にする・対象要素が文書から外れる、のいずれでもパッドは自分が保持するビットを解放するので、消えた座席が遠隔のボタンを押しっぱなしにしません。由来の `pointerId` を渡すと、パッドのウィンドウレベルの pointerup/cancel も、押下後にホストがボタンを取り除いた場合のビットを解放します。省略した場合はその解放はホストの責任です。
+
+```tsx
+import { MASK_LEFT, type HkVirtualMousePadButtonsSlot } from "@celestia-island/hikari";
+
+// A host button styled through the seat slot:
+const seatSlot = (slot: HkVirtualMousePadButtonsSlot) => (
+  <button
+    type="button"
+    aria-pressed={(slot.pressed & MASK_LEFT) !== 0}
+    onPointerdown={(event) => slot.press(MASK_LEFT, true, event.pointerId)}
+    onPointerup={() => slot.press(MASK_LEFT, false)}
+  >
+    left
+  </button>
+);
+```
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
@@ -73,7 +89,7 @@ export default defineComponent({
 パッドは他の面がすでに押しているビットを決して引き継ぎません。パッド自身の `pressedHere` にそのビットがない（＝他の面が持っている）あいだは押下を出さず、解放はこのパッドが実際に押したビットにだけ出します。ホスト側の `RemoteButtonActions` 契約はワイヤーフレームを送る前に全持ち主を union します。1 ビットに 1 人の持ち主です。
 
 
-`buttons` スロットは**スコープ付きスロット**です。`press(mask, down)`、`held`（現在のマスク）、`pressed`（このパッドが押したビット）をホストへ渡し、`press` はパッド自身の「1 ビットに 1 人の持ち主」経路を通ります。だからスロットで見た目を変えたボタンも内蔵のピルとまったく同じに配線され、パッドの解放経路にも乗ります。ホストが `follow` に戻す・`buttonsTarget` を空にする・対象要素が文書から外れる、のいずれでもパッドは自分が保持するビットを解放します——消えた座席がリモートのマウスボタンを押しっぱなしに残すことはありません。
+`buttons` スロットは**スコープ付き**です。`press` はパッド自身の「1 ビットに 1 人の持ち主」経路を通り同じポインター状態を更新します。第 3 引数に由来の `pointerId` を渡すと、パッドの window レベルの pointerup/cancel が、押下後にホストがボタンを取り除いた場合のビットも解放します。省略した場合はその解放はホストの責任です。mode/対象の変化とアンマウントではパッドが自分のビットを解放します。`press` は `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT` だけを受け付け、他のビットは無視されます。スロットのペイロード型はエクスポートされた `HkVirtualMousePadButtonsSlot` です。
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";

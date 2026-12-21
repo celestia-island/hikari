@@ -33,7 +33,23 @@ import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 
 **follow** 组合 `HkVirtualCursor` 并打开它可选的中间瓣：三个按键就贴在指针旁边，拇指本来就在那里。
 
-**planar** 处处只能移动：整个表面拖动指针，三个按键通过 `buttons` 具名插槽暴露。传入 `buttonsTarget`——宿主放在 Dock 栏里那个座位的元素——座位会被传送到那里；没有目标时按键内联渲染，独立示例依然可用。
+**planar** 处处只能移动：整个表面拖动指针，三个按键通过**作用域** `buttons` 插槽暴露。宿主拿到 `press(mask, down, pointerId?)`、`held`（当前掩码）与 `pressed`（本平面按下的位）；`press` 走平面自己的「一位一持有者」路径，并且只接受 `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT`——其它位会被忽略。传入 `buttonsTarget`——宿主放在 Dock 栏里那个座位的元素——座位会被传送到那里；没有目标时按键内联渲染，独立示例依然可用。宿主切回 `follow`、清空目标，或目标元素离开文档时，平面会释放自己仍持有的位，所以消失的座位不会把远端按键卡住。带上来源 `pointerId` 时，平面的窗口级 pointerup/cancel 也能释放「按下后宿主把按钮删掉」的位；省略它则该释放由宿主负责。
+
+```tsx
+import { MASK_LEFT, type HkVirtualMousePadButtonsSlot } from "@celestia-island/hikari";
+
+// A host button styled through the seat slot:
+const seatSlot = (slot: HkVirtualMousePadButtonsSlot) => (
+  <button
+    type="button"
+    aria-pressed={(slot.pressed & MASK_LEFT) !== 0}
+    onPointerdown={(event) => slot.press(MASK_LEFT, true, event.pointerId)}
+    onPointerup={() => slot.press(MASK_LEFT, false)}
+  >
+    left
+  </button>
+);
+```
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
@@ -73,7 +89,7 @@ export default defineComponent({
 平面绝不接管另一个表面已经按住的位：只有当平面自己的 `pressedHere` 集合里没有该位（即别的表面按着）时才会发出按下，并且只为自己按下的位发出松开。宿主侧的 `RemoteButtonActions` 契约在发送线帧前会并集所有持有者——每一位只有一位持有者。
 
 
-`buttons` 插槽是**作用域插槽**：它把 `press(mask, down)`、`held`（当前掩码）与 `pressed`（本平面按下的位）交给宿主；`press` 走平面自己的「一位一持有者」路径，所以经插槽自定义样式的按钮与内置药丸完全等价，并同样被平面的释放路径覆盖。宿主切回 `follow`、清空 `buttonsTarget`，或目标元素离开文档时，平面会释放自己仍持有的位——消失的座位不会把远端的鼠标键卡住。
+`buttons` 插槽是**作用域插槽**：`press` 走平面自己的「一位一持有者」路径并喂同一个指针状态，第三个参数传入来源 `pointerId` 时，平面的窗口级 pointerup/cancel 也能释放「按下后宿主把按钮删掉」的位；省略 `pointerId` 时该释放由宿主负责。平面的 mode/目标变化与卸载仍会释放自己持有的位。`press` 只接受 `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT`，其它位被忽略；插槽载荷的类型是导出的 `HkVirtualMousePadButtonsSlot`。
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";

@@ -33,7 +33,23 @@ import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 
 **follow** 組合 `HkVirtualCursor` 並開啟它選用的中間瓣：三個按鍵就貼在指標旁邊，拇指本來就在那裡。
 
-**planar** 處處只能移動：整個表面拖曳指標，三個按鍵透過 `buttons` 具名插槽暴露。傳入 `buttonsTarget`——宿主放在 Dock 列裡那個座席的元素——座席會被傳送到那裡；沒有目標時按鍵以內聯方式渲染，獨立範例依然可用。
+**planar** 處處只能移動：整個表面拖曳指標，三個按鍵透過**作用域** `buttons` 插槽暴露。宿主拿到 `press(mask, down, pointerId?)`、`held`（目前遮罩）與 `pressed`（本平面按下的位元）；`press` 走平面自己的「一位一持有者」路徑，並且只接受 `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT`——其它位元會被忽略。傳入 `buttonsTarget`——宿主放在 Dock 列裡那個座席的元素——座席會被傳送到那裡；沒有目標時按鍵以內聯方式渲染，獨立範例依然可用。宿主切回 `follow`、清空目標，或目標元素離開文件時，平面會釋放自己仍持有的位元，所以消失的座席不會把遠端按鍵卡住。帶上來源 `pointerId` 時，平面的視窗層級 pointerup/cancel 也能釋放「按下後宿主把按鈕刪掉」的位元；省略它則該釋放由宿主負責。
+
+```tsx
+import { MASK_LEFT, type HkVirtualMousePadButtonsSlot } from "@celestia-island/hikari";
+
+// A host button styled through the seat slot:
+const seatSlot = (slot: HkVirtualMousePadButtonsSlot) => (
+  <button
+    type="button"
+    aria-pressed={(slot.pressed & MASK_LEFT) !== 0}
+    onPointerdown={(event) => slot.press(MASK_LEFT, true, event.pointerId)}
+    onPointerup={() => slot.press(MASK_LEFT, false)}
+  >
+    left
+  </button>
+);
+```
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
@@ -73,7 +89,7 @@ export default defineComponent({
 平面絕不接管另一個表面已經按住的位元：只有當平面自己的 `pressedHere` 集合裡沒有該位元（即別的表面按著）時才會送出按下，並且只為自己按下的位元送出放開。宿主側的 `RemoteButtonActions` 契約在送出線路影格前會聯集所有持有者——每個位元只有一位持有者。
 
 
-`buttons` 插槽是**作用域插槽**：它把 `press(mask, down)`、`held`（目前遮罩）與 `pressed`（本平面按下的位元）交給宿主；`press` 走平面自己的「一位一持有者」路徑，所以經插槽自訂樣式的按鈕與內建藥丸完全等價，也同樣被平面的釋放路徑涵蓋。宿主切回 `follow`、清空 `buttonsTarget`，或目標元素離開文件時，平面會釋放自己仍持有的位元——消失的座席不會把遠端的滑鼠鍵卡住。
+`buttons` 插槽是**作用域插槽**：`press` 走平面自己的「一位一持有者」路徑並餵同一個指標狀態，第三個參數傳入來源 `pointerId` 時，平面的視窗層級 pointerup/cancel 也能釋放「按下後宿主把按鈕刪掉」的位元；省略 `pointerId` 時該釋放由宿主負責。平面的 mode/目標變更與卸載仍會釋放自己持有的位元。`press` 只接受 `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT`，其它位元被忽略；插槽載荷的型別是匯出的 `HkVirtualMousePadButtonsSlot`。
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";

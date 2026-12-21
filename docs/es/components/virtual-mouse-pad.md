@@ -33,7 +33,23 @@ import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 
 **follow** compone `HkVirtualCursor` y activa su lóbulo central opcional: los tres botones viajan justo al lado del puntero, donde el pulgar ya está.
 
-**planar** es solo movimiento en todas partes: toda la superficie arrastra el puntero y los botones se exponen por el slot nombrado `buttons`. Pasa `buttonsTarget` — el elemento del asiento que el host mantiene en su barra del dock — y el asiento se teletransporta allí; sin destino los botones se renderizan en línea y una demo autónoma sigue siendo usable.
+**planar** es solo movimiento en todas partes: toda la superficie arrastra el puntero y los botones se exponen por el slot **con ámbito** `buttons`. El slot entrega al host `press(mask, down, pointerId?)`, `held` (la máscara viva) y `pressed` (los bits que este pad pulsó); `press` pasa por el camino «un titular por bit» del pad y acepta solo `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT`: cualquier otro bit se ignora. Pasa `buttonsTarget` — el elemento del asiento que el host mantiene en su barra del dock — y el asiento se teletransporta allí; sin destino los botones se renderizan en línea y una demo autónoma sigue siendo usable. Volver a `follow`, vaciar el destino o que el elemento destino deje el documento suelta los bits que el pad aún mantiene: un asiento desaparecido no puede dejar un botón remoto pulsado. Con el `pointerId` de origen, el pointerup/cancel de ventana del pad también suelta un botón del host que se retire a mitad de pulsación; sin él, esa liberación es del host.
+
+```tsx
+import { MASK_LEFT, type HkVirtualMousePadButtonsSlot } from "@celestia-island/hikari";
+
+// A host button styled through the seat slot:
+const seatSlot = (slot: HkVirtualMousePadButtonsSlot) => (
+  <button
+    type="button"
+    aria-pressed={(slot.pressed & MASK_LEFT) !== 0}
+    onPointerdown={(event) => slot.press(MASK_LEFT, true, event.pointerId)}
+    onPointerup={() => slot.press(MASK_LEFT, false)}
+  >
+    left
+  </button>
+);
+```
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
@@ -73,7 +89,7 @@ El pad produce tres tipos de transición, todas por el puntero que el host pasa:
 El pad nunca toma un bit que otra superficie ya mantiene: una pulsación solo se emite mientras el conjunto `pressedHere` del pad está vacío para ese bit (otra superficie lo mantiene), y una liberación solo se emite para un bit que este pad realmente pulsó. El contrato `RemoteButtonActions` del host une todos los titulares antes de enviar una trama — un titular por bit.
 
 
-El slot `buttons` es un slot **con ámbito**: entrega al host `press(mask, down)`, `held` (la máscara viva) y `pressed` (los bits que este pad pulsó). `press` pasa por el camino «un titular por bit» del pad, así que un botón estilizado por el slot queda cableado igual que la píldora integrada y cubierto por las vías de liberación del pad. Cuando el host vuelve a `follow`, vacía `buttonsTarget` o el elemento destino deja el documento, el pad suelta los bits que aún mantiene: un asiento desaparecido no puede dejar un botón de ratón remoto enganchado.
+El slot `buttons` es **con ámbito**: `press` pasa por el camino «un titular por bit» del pad y alimenta el mismo estado de puntero. El tercer argumento, el `pointerId` de origen, permite que el pointerup/cancel de ventana del pad suelte también un botón que el host retire a mitad de pulsación; sin él, esa liberación es del host. Un cambio de modo/destino o el desmontaje suelta los bits del pad. `press` acepta solo `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT` (los demás bits se ignoran); el tipo de la carga del slot es `HkVirtualMousePadButtonsSlot`, exportado.
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";

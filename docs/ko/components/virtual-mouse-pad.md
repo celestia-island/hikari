@@ -33,7 +33,23 @@ import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 
 **follow**는 `HkVirtualCursor`를 구성하고 선택적 가운데 로브를 켭니다. 세 버튼이 포인터 바로 옆, 엄지가 이미 있는 곳에 붙습니다.
 
-**planar**는 어디서나 이동 전용입니다. 표면 전체가 포인터를 드래그하고 버튼은 `buttons` 이름 슬롯으로 드러납니다. `buttonsTarget`에 도크 바에 둔 좌석 요소를 넘기면 좌석이 그곳으로 전송됩니다. 대상이 없으면 버튼은 인라인으로 그려지고 단독 데모도 쓸 수 있습니다.
+**planar**는 어디서나 이동 전용입니다. 표면 전체가 포인터를 드래그하고 버튼은 **스코프** `buttons` 슬롯으로 드러납니다. 호스트는 `press(mask, down, pointerId?)`, `held`(현재 마스크), `pressed`(이 패드가 누른 비트)를 받고, `press`는 패드 자신의 "비트마다 하나의 소유자" 경로를 지나며 `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT`만 받습니다(다른 비트는 무시). `buttonsTarget`에 도크 바에 둔 좌석 요소를 넘기면 좌석이 그곳으로 전송되고, 대상이 없으면 버튼은 인라인으로 렌더링됩니다. `follow`로 되돌리거나 대상이 비거나 대상 요소가 문서를 떠나면 패드가 쥔 비트를 놓으므로 사라진 좌석이 원격 버튼을 걸리게 하지 않습니다. 출처 `pointerId`를 넘기면 패드의 창 수준 pointerup/cancel이 누른 뒤 호스트가 버튼을 지운 경우의 비트도 놓습니다. 생략하면 그 해제는 호스트 몫입니다.
+
+```tsx
+import { MASK_LEFT, type HkVirtualMousePadButtonsSlot } from "@celestia-island/hikari";
+
+// A host button styled through the seat slot:
+const seatSlot = (slot: HkVirtualMousePadButtonsSlot) => (
+  <button
+    type="button"
+    aria-pressed={(slot.pressed & MASK_LEFT) !== 0}
+    onPointerdown={(event) => slot.press(MASK_LEFT, true, event.pointerId)}
+    onPointerup={() => slot.press(MASK_LEFT, false)}
+  >
+    left
+  </button>
+);
+```
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
@@ -73,7 +89,7 @@ export default defineComponent({
 패드는 다른 표면이 이미 누르고 있는 비트를 절대 넘겨받지 않습니다. 패드 자신의 `pressedHere`에 그 비트가 없는(즉 다른 표면이 가진) 동안에는 누름을 내지 않고, 해제는 이 패드가 실제로 누른 비트에만 냅니다. 호스트 쪽 `RemoteButtonActions` 계약은 와이어 프레임을 보내기 전에 모든 소유자를 합집합합니다. 비트마다 소유자는 하나입니다.
 
 
-`buttons` 슬롯은 **스코프 슬롯**입니다. `press(mask, down)`, `held`(현재 마스크), `pressed`(이 패드가 누른 비트)를 호스트에 넘기고, `press`는 패드 자신의 "비트마다 하나의 소유자" 경로를 탑니다. 그래서 슬롯으로 모양을 바꾼 버튼도 내장 알약과 똑같이 배선되고 패드의 해제 경로에도 포함됩니다. 호스트가 `follow`로 되돌리거나 `buttonsTarget`을 비우거나 대상 요소가 문서에서 사라져도 패드는 자기가 쥔 비트를 해제합니다 — 사라진 좌석이 원격 마우스 버튼을 걸린 채로 남기지 않습니다.
+`buttons` 슬롯은 **스코프**입니다. `press`는 패드 자신의 "비트마다 하나의 소유자" 경로를 지나 같은 포인터 상태를 갱신합니다. 세 번째 인자로 출처 `pointerId`를 넘기면 패드의 window 수준 pointerup/cancel이 누른 뒤 호스트가 버튼을 지운 경우의 비트도 놓습니다. 생략하면 그 해제는 호스트 몫입니다. mode/대상 변화와 언마운트에서는 패드가 자기 비트를 놓습니다. `press`는 `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT`만 받고 다른 비트는 무시합니다. 슬롯 페이로드 타입은 내보낸 `HkVirtualMousePadButtonsSlot`입니다.
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";

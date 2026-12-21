@@ -376,9 +376,40 @@ def range_deviation(t: dict[str, Any]) -> dict[str, float]:
     }
 
 
-#: How far the Range-derived ascent/descent may drift before the run calls it
-#: out by name in the closing report (still informational - see above).
+#: How far the Range-derived ascent/descent may drift before the run calls a
+#: cell out by name. It is also the BASELINE gate: a baseline that is wrong
+#: (the probe's own anchor slipping, say) shifts this deviation on EVERY cell,
+#: while the one known browser quirk is confined to the dense cells.
 RANGE_QUIRK_PX = 1.0
+#: The known quirk (Chrome's text rect on the dense 16px cells) reaches 1.48px.
+#: Anything past this on a dense cell is no longer the quirk.
+DENSE_QUIRK_MAX_PX = 1.6
+
+
+def baseline_problems(rows: list[dict[str, Any]]) -> list[str]:
+    """Reject a run whose BASELINE is wrong, without rejecting the known quirk.
+
+    The probe's numbers are derived from one anchor: the zero-size inline-block
+    that marks the baseline. `range_deviation()` is an independent second
+    reading of that anchor - the browser's own text rect - so a systematic
+    error in the anchor shows up on every cell at once. The one legitimate
+    disagreement (Chrome on the dense 16px cells, 1.48px) is confined to dense
+    rows and never exceeds DENSE_QUIRK_MAX_PX. Anything else is refused.
+    """
+    problems: list[str] = []
+    for row in rows:
+        if row.get("title", {}).get("baseline") is None:
+            continue  # instrument_problems() already reports the missing anchor
+        dev = range_deviation(row["title"])
+        worst = max(abs(dev["above"]), abs(dev["below"]))
+        dense = str(row.get("dense")) == "1"
+        limit = DENSE_QUIRK_MAX_PX if dense else RANGE_QUIRK_PX
+        if worst > limit:
+            problems.append(
+                f"{row['k']}: baseline disagrees with the browser's text rect by "
+                f"{worst:.2f}px (limit {limit}px{' on a dense row' if dense else ''})"
+            )
+    return problems
 
 
 def instrument_problems(rows: list[dict[str, Any]]) -> list[str]:
@@ -409,7 +440,7 @@ def instrument_problems(rows: list[dict[str, Any]]) -> list[str]:
             problems.append(f"{key}: ascent+descent is {ratio:.2f}em, outside any UI font's band")
         if not row.get("resolvedFont") or row["resolvedFont"] == "none":
             problems.append(f"{key}: no platform font resolved")
-    return problems
+    return problems + baseline_problems(rows)
 
 
 def clip_problems(rows: list[dict[str, Any]]) -> list[str]:
@@ -430,7 +461,9 @@ def clip_problems(rows: list[dict[str, Any]]) -> list[str]:
     return out
 
 
-def clip_regressions(rows: list[dict[str, Any]], reference: dict[str, dict[str, Any]]) -> list[str]:
+def clip_regressions(rows: list[dict[str, Any]], reference: dict[str, dict[str, Any]],
+                     sheet_id: str | None = None,
+                     reference_sheet_id: str | None = None) -> list[str]:
     """Cells whose clip got WORSE than the reference arm (the pristine sheet).
 
     This is the check the accent/inventory cases need: the trim can never give
@@ -439,10 +472,25 @@ def clip_regressions(rows: list[dict[str, Any]], reference: dict[str, dict[str, 
     be, and must be, is never worse than the sheet it replaces.
     """
     out: list[str] = []
+    # A reference that describes the SAME sheet cannot prove anything either -
+    # that is the trivial pass you get by pointing --reference-json at this very
+    # run's own output.
+    if sheet_id is not None and reference_sheet_id is not None and sheet_id == reference_sheet_id:
+        return [f"the reference describes this same sheet ({sheet_id}); a self-comparison proves nothing"]
+    # A reference that does not describe the SAME matrix cannot prove anything:
+    # matching what is present and skipping the rest is how a partial reference
+    # (say the pre-extension 38-cell JSON against a 94-cell run) passes
+    # vacuously. The key sets must be equal.
+    missing = sorted(set(row["k"] for row in rows) - set(reference))
+    extra = sorted(set(reference) - set(row["k"] for row in rows))
+    if missing:
+        out.append(f"{len(missing)} cell(s) of this run are absent from the reference: " + ", ".join(missing[:4]))
+    if extra:
+        out.append(f"{len(extra)} cell(s) of the reference are absent from this run: " + ", ".join(extra[:4]))
+    if missing or extra:
+        return out
     for row in rows:
-        ref = reference.get(row["k"])
-        if ref is None:
-            continue
+        ref = reference[row["k"]]
         # Negative means "this much headroom left" - clamp at zero, otherwise a
         # cell that simply has less headroom than before reads as a regression.
         now = max(0.0, row["clip"]["above"], row["clip"]["below"])
@@ -693,8 +741,9 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
     reference_rows: dict[str, dict[str, Any]] | None = None
     regressions: list[str] | None = None
     if reference is not None:
-        reference_rows = {row["k"]: row for row in json.loads(reference.read_text(encoding="utf-8"))["rows"]}
-        regressions = clip_regressions(rows, reference_rows)
+        reference_doc = json.loads(reference.read_text(encoding="utf-8"))
+        reference_rows = {row["k"]: row for row in reference_doc["rows"]}
+        regressions = clip_regressions(rows, reference_rows, arm, reference_doc.get("sheetId"))
     if quirks:
         # Informational: Chrome's own text rect disagrees with the font box on
         # these cells while the glyph pixels follow the font box (adjudicated
@@ -752,7 +801,7 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
         json_out.parent.mkdir(parents=True, exist_ok=True)
         json_out.write_text(
             json.dumps(
-                {"arm": arm, "instrumentProblems": problems, "clipProblems": clips,
+                {"arm": arm, "sheetId": arm, "instrumentProblems": problems, "clipProblems": clips,
                  "clipRegressions": regressions, "rows": rows},
                 indent=1), encoding="utf-8")
         print(f"json written: {json_out}")
@@ -904,6 +953,38 @@ def selftest() -> int:
     ok(exit_code([], ["c1 clips"], False, flagged) == 2, "a regression still fails")
     ok(clip_regressions([{"k": "c1", "clip": {"above": 0, "below": -1}}], worse) == [],
        "a cell that stopped clipping has no regression")
+    # A reference that does not describe the same matrix proves nothing: a
+    # partial reference (the old 38-cell JSON against a 94-cell run) and the
+    # after arm reused as its own reference both used to pass vacuously.
+    ok(clip_regressions([{"k": "c1", "clip": {"above": 0.4, "below": -1}}],
+                        {"c1": {"clip": {"above": 0.0, "below": -1}}},
+                        "repo", "repo") != [],
+       "a reference taken from this same sheet is refused")
+    partial = clip_regressions([{"k": "c1", "clip": {"above": 0.4, "below": -1}},
+                                {"k": "c2", "clip": {"above": 0.4, "below": -1}}],
+                               {"c1": {"clip": {"above": 0.0, "below": -1}}})
+    ok(partial and "absent from the reference" in partial[0],
+       "a reference missing cells is refused, not skipped")
+    ok(clip_regressions([{"k": "c1", "clip": {"above": 0.0, "below": -1}}],
+                        {"c1": {"clip": {"above": 0.0, "below": -1}},
+                         "c2": {"clip": {"above": 0.0, "below": -1}}}) != [],
+       "a reference with cells this run does not have is refused too")
+    ok(exit_code([], [], False, partial) == 2, "a mismatched reference fails the run")
+
+    # MUT:baseline - a baseline that is wrong must be refused. A drift shifts
+    # the deviation on EVERY cell; the known dense quirk stays under its cap.
+    drifted = [{"k": f"c{i}", "dense": "0", "title": dict(raw, baseline=123.0 + 5.0)} for i in range(4)]
+    ok(baseline_problems(drifted) != [], "a 5px baseline drift is refused on every row")
+    quirk = [{"k": "d1", "dense": "1", "title": dict(raw, baseline=123.0)}]
+    quirk_row = dict(quirk[0], title=_raw(123.0, 18, 1160, 320, 733, 522, 760, 240,
+                                          range_top=123.0 - 20.88 - 1.48, range_h=26.64))
+    quirk_row = dict(quirk_row, resolvedFont="Liberation Sans (4 glyphs)",
+                     titleBox={"top": 105.0, "bottom": 130.0, "h": 25.0})
+    ok(baseline_problems([quirk_row]) == [], "the known 1.48px dense quirk is tolerated")
+    too_much = dict(quirk_row, title=_raw(123.0, 18, 1160, 320, 733, 522, 760, 240,
+                                          range_top=123.0 - 20.88 - 2.0, range_h=26.64))
+    ok(baseline_problems([too_much]) != [], "a dense row past 1.6px is refused")
+    ok(instrument_problems([quirk_row]) == [], "the quirk alone is not an instrument problem")
 
     # MUT:trim - the fix must still be the guarded line-box trim, and the
     # compensation must still satisfy the centring invariant. Anything else
@@ -942,7 +1023,8 @@ def selftest() -> int:
         # keeps the row under the icon step can cover - those are held to "no
         # worse than the sheet it replaces" instead (clip_regressions).
         ok(comp["padding-block-end"] >= 0.235, "bottom clip room covers a UI-font descender (0.235em)")
-        ok(comp["padding-block-start"] >= 0.26, "top clip room covers CJK ink and precomposed accents (0.203em)")
+        ok(comp["padding-block-start"] >= 0.27,
+           "top clip room covers precomposed accents (break-even 0.268em, measured)")
         row_em = comp["padding-block-start"] + comp["padding-block-end"] + comp["margin-block-start"] + 0.75
         ok(row_em <= 24 / 18, f"compensated margin box {row_em:.2f}em stays under the 24px/18px icon box")
 

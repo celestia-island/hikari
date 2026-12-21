@@ -334,13 +334,22 @@ avatar-ink-probe:
 # The page-header titleExtra probe: renders the real compiled sheets with the
 # markup the components emit and measures where a slot item (24px icon button,
 # badge, plain chip) sits against the title's cap / x / ink bands, across font
-# stacks, both title line-heights, the dense variant and a CJK title. MANUAL
-# lane for the same reason as avatar-ink-probe. The before column comes from
-# another copy of the sheet (--sheet), so the two runs differ in one file.
+# stacks, both title line-heights, the dense variant and every script the
+# family ships (Latin + accents, Cyrillic, Greek, Hangul, Thai, Arabic, CJK).
+# MANUAL lane for the same reason as avatar-ink-probe.
+#
+# The two runs differ in one file: the REFERENCE arm is the sheet from the merge
+# base, the shipped arm is compared against it cell by cell. Running the shipped
+# arm bare is not the gate - several inventories (stacked accents, Thai marks)
+# cannot be clip-free by construction, so the promise is "no cell clips more
+# than the sheet it replaces", and that needs the reference.
 title-extra-probe:
     @echo "  →  Probing page-header titleExtra centring (negative = slot sits above the title band)..."
     {{py}} scripts/page_header_title_extra_probe.py --selftest
-    {{py}} scripts/page_header_title_extra_probe.py --probe
+    @ref="$$(mktemp -d)"; \
+    git show "$${BASE:-origin/master}:packages/vue/src/components/HkPageHeader.scss" > "$$ref/HkPageHeader.scss"; \
+    {{py}} scripts/page_header_title_extra_probe.py --probe --sheet "$$ref/HkPageHeader.scss" --allow-clip --json "$$ref/before.json"; \
+    {{py}} scripts/page_header_title_extra_probe.py --probe --json "$$ref/after.json" --reference-json "$$ref/before.json"
 
 # Formatting CHECK (the non-destructive twin of `just fmt`).
 fmt-check:

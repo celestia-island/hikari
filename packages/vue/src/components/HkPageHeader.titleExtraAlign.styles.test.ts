@@ -138,7 +138,7 @@ const PREAMBLE = "@supports (text-box: trim-both cap alphabetic)";
 
 describe("page-header titleExtra alignment (title text trimmed to the cap band)", () => {
   it("positive control: the extractor finds the known row anatomy", () => {
-    // If this stops matching, ruleFor/guardBody are broken — fix the
+    // If this stops matching, ruleFor/supportsBody are broken — fix the
     // extractor, not the assertions below. comment-gate-ok: mutation MUT:phx-extractor renames the selector and this control reddens.
     expect(ruleFor(compiled, ".hk-page-header-title")).toContain("align-items: center");
     expect(ruleFor(compiled, ".hk-page-header-title-extra")).toContain("align-items: center");
@@ -167,10 +167,16 @@ describe("page-header titleExtra alignment (title text trimmed to the cap band)"
     const mb = /margin-block-end\s*:([^;]+);/.test(rule) ? emOf(rule, "margin-block-end") : 0;
     expect(mt + pt, "margin-block-start + padding-block-start == padding-block-end").toBeCloseTo(pb + mb, 6);
     // Clip room, measured in headless Chrome over Noto Sans CJK SC /
-    // Liberation Sans / DejaVu Sans: descenders reach ~0.235em below the
-    // baseline and CJK ink reaches ~0.11em above the cap line.
-    expect(pb, "bottom clip room covers a UI-font descender").toBeGreaterThanOrEqual(0.2);
-    expect(pt, "top clip room covers CJK ink above the cap line").toBeGreaterThanOrEqual(0.1);
+    // Liberation Sans / DejaVu Sans at 18px: descenders reach 0.235em below the
+    // baseline, CJK ink 0.11em and precomposed accents 0.203em above the cap
+    // line. The top floor is the ROOM THE ACCENTS NEED, not a stylistic pick:
+    // solving the measured clip amount at 0.15em against the pre-fix sheet's own
+    // margin puts the break-even at 0.268em, so 0.27 is the lowest value that
+    // keeps line-height 1.3 from losing headroom it had.
+    // MUT:phx-accent-room reverts the pair to 0.15/0.25/0.1; these two floors
+    // are what reddens on the sheet side of that mutation.
+    expect(pb, "bottom clip room covers a UI-font descender (0.235em)").toBeGreaterThanOrEqual(0.235);
+    expect(pt, "top clip room covers precomposed accents (break-even 0.268em)").toBeGreaterThanOrEqual(0.27);
     // The compensated margin box must stay under the 24px icon step at the
     // 18px title and the dense 16px one (24/18em), so the row's height still
     // comes from the tallest item, not from the title.
@@ -198,7 +204,13 @@ describe("page-header titleExtra alignment (title text trimmed to the cap band)"
     const guarded = blocks.filter((block) => block.prelude.includes("text-box"));
     expect(guarded, "exactly one @supports block mentions text-box").toHaveLength(1);
     expect(guarded[0]!.prelude, "the guard is the single trim condition, verbatim").toBe(PREAMBLE);
-    expect(blocks.length, "no other @supports block in the sheet").toBe(guarded.length);
+    // Other @supports blocks may exist for unrelated reasons and must stay
+    // legal; what may not exist is a SECOND block touching this mechanism.
+    const others = blocks.filter((block) => block !== guarded[0]);
+    expect(
+      others.filter((block) => /text-box/.test(block.prelude + block.body)),
+      "no other @supports block carries text-box",
+    ).toEqual([]);
     // Every trim declaration in the sheet lives inside that block: nothing
     // before it, nothing after it (the prelude is removed with it — it spells
     // the property name too).

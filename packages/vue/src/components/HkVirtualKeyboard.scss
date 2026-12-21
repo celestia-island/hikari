@@ -1,0 +1,180 @@
+/* HkVirtualKeyboard — the remote session's on-screen keyboard.
+ *
+ * Keys are real buttons in the house panel grammar: the same hairline
+ * border, fine radius and surface tokens as every control, so an
+ * on-screen keyboard reads as hikari chrome rather than a toy widget.
+ * The only layout-specific styling is the cluster grid (ergonomic) and
+ * the oversized keys of the gaming pad.
+ */
+
+@use "../styles/polyfill" as *;
+
+.hk-virtual-keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-background) / 96%);
+  color: rgb(var(--color-text));
+  @include user-select(none);
+
+  &[aria-disabled] {
+    opacity: 0.6;
+  }
+}
+
+/* ---- native: one summon button + the hidden system-keyboard input -- */
+.hk-virtual-keyboard__native {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hk-virtual-keyboard__native-open {
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid rgb(var(--color-primary) / 60%);
+  background: rgb(var(--color-primary) / 14%);
+  color: rgb(var(--color-primary));
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-primary) / 70%);
+    outline-offset: 2px;
+  }
+}
+
+/* Visually hidden but FOCUSABLE: `display: none` would refuse focus,
+ * and focusing this input is what summons the OS keyboard. */
+.hk-virtual-keyboard__native-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  border: 0;
+  opacity: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+/* ---- ergonomic: the 104-key zones -------------------------------- */
+.hk-virtual-keyboard__zones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.hk-virtual-keyboard__cluster {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid rgb(var(--color-border) / 60%);
+  background: rgb(var(--color-surface, var(--color-background)) / 55%);
+}
+
+.hk-virtual-keyboard__cluster-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.2rem 0.35rem;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: rgb(var(--color-text));
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-primary) / 70%);
+    outline-offset: 1px;
+  }
+}
+
+.hk-virtual-keyboard__keys,
+.hk-virtual-keyboard__gaming {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.hk-virtual-keyboard__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+.hk-virtual-keyboard__key {
+  min-width: 2rem;
+  height: 2.1rem;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-surface, var(--color-background)));
+  color: rgb(var(--color-text));
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: none;
+
+  &[data-wide] {
+    min-width: 4.2rem;
+  }
+
+  &:active:not(:disabled) {
+    background: rgb(var(--color-primary) / 20%);
+  }
+
+  &[data-latched] {
+    background: rgb(var(--color-primary) / 78%);
+    border-color: rgb(var(--color-primary));
+    color: rgb(var(--color-on-primary, 255 255 255));
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-primary) / 70%);
+    outline-offset: 1px;
+  }
+}
+
+/* ---- gaming: big held keys --------------------------------------- */
+.hk-virtual-keyboard__gaming {
+  gap: 0.35rem;
+  align-items: center;
+
+  .hk-virtual-keyboard__row {
+    justify-content: center;
+    gap: 0.35rem;
+  }
+
+  .hk-virtual-keyboard__key {
+    min-width: 3.4rem;
+    height: 3.4rem;
+    font-size: 1rem;
+    border-radius: var(--radius-md, 10px);
+
+    &[data-wide] {
+      min-width: 7rem;
+    }
+  }
+}

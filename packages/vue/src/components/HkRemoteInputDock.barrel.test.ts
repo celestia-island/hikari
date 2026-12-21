@@ -18,6 +18,11 @@ describe("the public barrel", () => {
     expect(cursor, "HkVirtualCursor must be re-exported").toBeTruthy();
     expect(cursor.name).toBe("HkVirtualCursor");
     expect(barrel.HVirtualCursor).toBe(barrel.HkVirtualCursor);
+
+    const keyboard = asIndexable(barrel.HkVirtualKeyboard);
+    expect(keyboard, "HkVirtualKeyboard must be re-exported").toBeTruthy();
+    expect(keyboard.name).toBe("HkVirtualKeyboard");
+    expect(barrel.HVirtualKeyboard).toBe(barrel.HkVirtualKeyboard);
   });
 
   it("exports the composables and the mask vocabulary", () => {

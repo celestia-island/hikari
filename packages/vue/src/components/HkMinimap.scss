@@ -147,8 +147,6 @@
   font-variant-numeric: tabular-nums;
   color: rgb(var(--color-muted));
   min-width: 30px;
-  grid-column: 2;
-  justify-self: center;
   text-align: center;
   @include user-select(none);
   transition: color 0.1s ease;

@@ -327,8 +327,10 @@ impl MinimapGlyph {
     }
 }
 
-/// One child of the zoom bar, in Vue's DOM order (out → label → in → reset →
-/// collapse; the last two only when their prop is set).
+/// One child of the zoom bar, in Vue's DOM order (reset → out → label → in →
+/// collapse; the outer two only when their prop is set — the 2026-12-21
+/// three-seat bar: reset alone at the inline start, the [− percent +]
+/// cluster centred, the collapse alone at the inline end).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum MinimapBarItem {
     /// The zoom-out button (`-zoomStepPercent`).

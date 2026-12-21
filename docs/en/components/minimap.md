@@ -294,7 +294,7 @@ The second map above is the collapsed affordance: a small semi-transparent map-i
 
 ## Accessibility
 
-- The zoom bar is a row of native `<button>` elements, each named by a localized `aria-label` ("Zoom out", "Zoom in", "Reset zoom", "Hide minimap"); the glyphs are `aria-hidden` decoration.
+- The zoom bar is a row of native `<button>` elements, each named by a localized `aria-label` ("Zoom out", "Zoom in", "Reset view", "Hide minimap"); the glyphs are `aria-hidden` decoration.
 - The percentage label is a button with `aria-haspopup="dialog"` and `aria-expanded`, so a screen reader knows it opens something and whether that something is open. The pop's slider is a normal slider with the zoom level as its value.
 - A step button disables itself at its end of the range — native `disabled`, so it leaves the Tab order while the state holds; the reset button is absent rather than disabled when it is not offered, which is the honest shape for "nothing to reset".
 - The map itself is decoration: the `svg` carries no role, no title and no text alternative, and the shapes inside it are not reachable. The camera's real state is the percentage in the label, which is the only number a screen-reader user hears.

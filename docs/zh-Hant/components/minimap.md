@@ -294,7 +294,7 @@ rsx! {
 
 ## 無障礙
 
-- 縮放條是一列原生 `<button>`，各自以本地化 `aria-label` 命名（「Zoom out」、「Zoom in」、「Reset zoom」、「Hide minimap」）；字形是 `aria-hidden` 裝飾。
+- 縮放條是一列原生 `<button>`，各自以本地化 `aria-label` 命名（「Zoom out」、「Zoom in」、「Reset view」、「Hide minimap」）；字形是 `aria-hidden` 裝飾。
 - 百分比標籤是帶 `aria-haspopup="dialog"` 與 `aria-expanded` 的按鈕，所以螢幕閱讀器知道它會開啟某東西、以及那東西是否開著。彈出的滑桿是普通滑桿，以縮放級為值。
 - 階按鈕在範圍端停用自己——原生 `disabled`，所以狀態成立期間它離開 Tab 順序；重設按鈕在不提供時是缺席而不是停用，那對「沒有東西可重設」是誠實的形狀。
 - 地圖本身是裝飾：`svg` 不帶角色、不帶標題、不帶文字替代，而裡面的形狀不可達。攝影機的真實狀態是標籤裡的百分比，那是螢幕閱讀器使用者唯一聽到的數字。

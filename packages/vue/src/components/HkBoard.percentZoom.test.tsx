@@ -56,8 +56,8 @@ describe("HkBoard percent governance", () => {
     });
     await nextTick();
     const label = host.querySelector(".hk-mm-zoom-label")!;
-    // The ± pair sits alone in the bar's end seat (user ruling 2026-12-20);
-    // the start seat holds the reset/collapse controls.
+    // The ± pair flanks the centred percent label (user ruling 2026-12-21);
+    // the start seat holds the reset and the end seat the collapse.
     const buttons = host.querySelectorAll<HTMLButtonElement>(".hk-mm-bar-center .hk-mm-zoom-btn");
     const minus = buttons[0]!;
     const plus = buttons[1]!;

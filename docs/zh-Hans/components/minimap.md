@@ -294,7 +294,7 @@ rsx! {
 
 ## 无障碍
 
-- 缩放条是一排原生 `<button>`，每个由本地化的 `aria-label` 命名（"Zoom out"、"Zoom in"、"Reset zoom"、"Hide minimap"）；字形是 `aria-hidden` 的装饰。
+- 缩放条是一排原生 `<button>`，每个由本地化的 `aria-label` 命名（"Zoom out"、"Zoom in"、"Reset view"、"Hide minimap"）；字形是 `aria-hidden` 的装饰。
 - 百分比标签是一个带 `aria-haspopup="dialog"` 与 `aria-expanded` 的按钮，所以读屏知道它会打开东西、以及那个东西是否开着。弹出里的滑块是一个普通滑块，取值就是缩放级别。
 - 步进按钮在范围端点自我禁用——原生 `disabled`，所以只要状态还在它就离开 Tab 顺序；复位按钮在不提供时是不存在而不是禁用，那才是"没什么可复位"的诚实形状。
 - 地图本身是装饰：`svg` 没有 role、没有 title、没有文本替代，里面的形状不可触及。相机的真实状态是标签里的百分比，那是读屏用户听到的唯一数字。

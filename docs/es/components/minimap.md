@@ -294,7 +294,7 @@ El segundo mapa de arriba es el recurso plegado: un pequeño botón semitranspar
 
 ## Accesibilidad
 
-- La barra de zoom es una fila de elementos `<button>` nativos, cada uno nombrado por un `aria-label` localizado («Zoom out», «Zoom in», «Reset zoom», «Hide minimap»); los glifos son decoración `aria-hidden`.
+- La barra de zoom es una fila de elementos `<button>` nativos, cada uno nombrado por un `aria-label` localizado («Zoom out», «Zoom in», «Reset view», «Hide minimap»); los glifos son decoración `aria-hidden`.
 - La etiqueta de porcentaje es un botón con `aria-haspopup="dialog"` y `aria-expanded`, así que un lector de pantalla sabe que abre algo y si ese algo está abierto. El deslizador del emergente es un deslizador normal con el nivel de zoom como valor.
 - Un botón de paso se deshabilita en su extremo del rango (`disabled` nativo), así que sale del orden de tabulación mientras el estado se mantiene; el botón de restablecer está ausente en lugar de deshabilitado cuando no se ofrece, que es la forma honesta de «no hay nada que restablecer».
 - El mapa mismo es decoración: el `svg` no lleva rol, ni título, ni alternativa textual, y las formas de dentro no son alcanzables. El estado real de la cámara es el porcentaje de la etiqueta, que es el único número que un usuario de lector de pantalla oye.

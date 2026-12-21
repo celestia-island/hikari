@@ -258,12 +258,13 @@
 //     `gizmo` mode — and only while `steerable` — the typed `deltaY` /
 //     `delta_mode` feed [`minimap_3d_gizmo_dolly_request`] and one
 //     `on_dolly` fires per wheel event whose request is not `None`.
-//   * [D] THE CONTROLLER'S BAR IS THE START SEAT ONLY. The roll triple
+//   * [D] THE CONTROLLER'S BAR IS THE START + END SEATS. The roll triple
 //     (⟲ / "0°" label / ⟳ and its slider pop) retired with the roll arc
 //     (user ruling 2026-12-20), so `minimap_3d_bar_items` branches by mode and
-//     the controller never builds a pop; the controls seat — reset, mode,
-//     collapse — is the same in both modes, the map adds the centred label
-//     and the end seat's ± pair, and Vue's reset fires its three facts.
+//     the controller never builds a pop; the start seat — reset, mode — and
+//     the end seat's collapse are the same in both modes (2026-12-21), the
+//     map adds the centred [− percent +] cluster between them, and Vue's
+//     reset fires its three facts.
 //   * [D] THE RESET BUTTON IS A CONTROL IN BOTH MODES (user ruling
 //     2026-12-20). Vue's reset additionally levels the horizon and restores
 //     the mounted lens in place; the mirror is CONTROLLED, so those writes
@@ -569,8 +570,9 @@ pub fn minimap_3d_bar_item_glyph_mode(
     match (mode, item) {
         (Minimap3DMode::Map, _) => minimap_bar_item_glyph(item),
         // `Show minimap` — the map icon at the bar's own 12px. The
-        // controller's bar is the shared start seat (reset, mode, collapse)
-        // since the roll triple retired (user ruling 2026-12-20).
+        // controller's bar is the shared start seat (reset, mode) plus the
+        // end seat's collapse since the roll triple retired (user rulings
+        // 2026-12-20 / 2026-12-21).
         (Minimap3DMode::Gizmo, MinimapBarItem::Mode) => Some(MinimapGlyph::MapBar),
         (Minimap3DMode::Gizmo, _) => minimap_bar_item_glyph(item),
     }
@@ -650,10 +652,10 @@ pub fn minimap_3d_bar_item_disabled(
             MINIMAP_3D_MIN_ZOOM_PERCENT,
             MINIMAP_3D_MAX_ZOOM_PERCENT,
         ),
-        // The controller's bar is the shared start seat — reset, mode,
-        // collapse — and none of them has a disabled guard.
-        // (The roll triple's `!canSteer || !canRollOut` guards retired with
-        // the roll arc, user ruling 2026-12-20.)
+        // The controller's bar is the shared start seat — reset, mode —
+        // plus the end seat's collapse, and none of them has a disabled
+        // guard. (The roll triple's `!canSteer || !canRollOut` guards
+        // retired with the roll arc, user ruling 2026-12-20.)
         (Minimap3DMode::Gizmo, _) => false,
     }
 }

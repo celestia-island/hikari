@@ -294,7 +294,7 @@ La seconde carte ci-dessus est l'affordance repliée : un petit bouton d'icône 
 
 ## Accessibilité
 
-- La barre de zoom est une rangée d'éléments `<button>` natifs, chacun nommé par un `aria-label` localisé (« Zoom out », « Zoom in », « Reset zoom », « Hide minimap ») ; les glyphes sont de la décoration en `aria-hidden`.
+- La barre de zoom est une rangée d'éléments `<button>` natifs, chacun nommé par un `aria-label` localisé (« Zoom out », « Zoom in », « Reset view », « Hide minimap ») ; les glyphes sont de la décoration en `aria-hidden`.
 - Le libellé de pourcentage est un bouton avec `aria-haspopup="dialog"` et `aria-expanded`, pour qu'un lecteur d'écran sache qu'il ouvre quelque chose et si ce quelque chose est ouvert. Le curseur du pop est un curseur ordinaire avec le niveau de zoom comme valeur.
 - Un bouton de pas se désactive à son bout de plage — `disabled` natif, donc il quitte l'ordre de tabulation tant que l'état tient ; le bouton de réinitialisation est absent plutôt que désactivé quand il n'est pas offert, ce qui est la forme honnête pour « rien à réinitialiser ».
 - La carte elle-même est de la décoration : le `svg` ne porte ni rôle, ni titre, ni alternative textuelle, et les formes dedans ne sont pas atteignables. L'état réel de la caméra est le pourcentage du libellé, qui est le seul nombre qu'un utilisateur de lecteur d'écran entend.

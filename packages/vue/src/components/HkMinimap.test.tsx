@@ -176,6 +176,17 @@ describe("HkMinimap zoom bar", () => {
     await nextTick();
     expect(reset).toHaveBeenCalledTimes(1);
 
+    // MUT:bar-start-empty — without showReset the start seat renders empty
+    // but the three-seat grid stays (the centred cluster must not shift).
+    const bare = mount(() => h(HkMinimap, { boxes: [box] }));
+    const bareBar = bare.querySelector(".hk-mm-zoom-bar") as HTMLElement;
+    expect(Array.from(bareBar.children).map((el) => el.className)).toEqual([
+      "hk-mm-bar-start",
+      "hk-mm-bar-center",
+      "hk-mm-bar-end",
+    ]);
+    expect(bareBar.querySelectorAll(".hk-mm-bar-start button")).toHaveLength(0);
+
     // The drawing surface is the 3D card's 200×110 one (user ruling
     // 2026-12-20: both corner cards are the same size).
     const svg = c.querySelector(".hk-minimap-svg")!;

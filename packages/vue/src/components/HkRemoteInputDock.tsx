@@ -6,6 +6,7 @@ import {
   computed,
   defineComponent,
   h,
+  nextTick,
   onBeforeUnmount,
   ref,
   watch,
@@ -24,6 +25,9 @@ import {
   type RemoteButtonActions,
 } from "./remoteInputTypes";
 import "./HkRemoteInputDock.scss";
+
+/** Per-instance ids for aria-controls targets. */
+let dockSeq = 0;
 
 /**
  * HkRemoteInputDock — the remote-control dial, and the remote dock bar.
@@ -61,8 +65,13 @@ import "./HkRemoteInputDock.scss";
  *
  * Dismissal follows the HkFab grammar: outside pointerdown or Escape
  * closes the card (Escape is swallowed so an ancestor modal survives;
- * a hidden dock swallows nothing). An open popover owns its own Escape
- * and backdrop first, so closing a panel never also collapses the dock.
+ * a hidden dock swallows nothing). A seat's open popover is a layer of
+ * the dock: the dock closes it on Escape itself (the anchored popover
+ * only listens on its own panel, which the pointer-open flow never
+ * focuses), so closing a panel never also collapses the dock. The dock
+ * SWALLOWS Escape only when the key is aimed at the dock (focus inside
+ * it); a key pressed elsewhere is delegated onward — a hover grab is not
+ * modal and must not steal Esc from the focused remote.
  */
 export default defineComponent({
   name: "HkRemoteInputDock",
@@ -94,6 +103,7 @@ export default defineComponent({
   },
   setup(props, { emit, slots }) {
     const { t } = useI18n();
+    const seq = ++dockSeq;
     const open = ref(false);
     /** The dock bar's open popover seat (one at a time). */
     const openKey = ref<string | null>(null);
@@ -165,11 +175,30 @@ export default defineComponent({
       document.removeEventListener("pointerdown", onDocPointerdown, true);
     }
 
+    /** Is this event aimed at the dock itself (focus on a seat, the bulb,
+     *  or the handle)? Only then may the dock SWALLOW the key. */
+    function aimedAtDock(e: Event): boolean {
+      const root = rootRef.value;
+      if (root === undefined || root === null) return false;
+      return e.target instanceof Node && root.contains(e.target);
+    }
+
     function onDocKeydown(e: KeyboardEvent) {
       if (e.key !== "Escape" || props.hidden) return;
-      // An open popover owns this Escape: it closes the panel, and the
-      // dock stays grabbed.
-      if (openKey.value !== null) return;
+      // A seat's panel is a layer of THIS dock. The anchored HkPopover
+      // only listens on its own panel, and the pointer-open flow leaves
+      // focus on the trigger — so the dock closes the panel here. It
+      // swallows the key only when the key was aimed at the dock; a key
+      // pressed elsewhere is delegated onward after the panel closes.
+      if (openKey.value !== null) {
+        const swallow = aimedAtDock(e);
+        openKey.value = null;
+        if (swallow) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        return;
+      }
       if (open.value) {
         e.preventDefault();
         e.stopPropagation();
@@ -177,9 +206,15 @@ export default defineComponent({
         return;
       }
       if (grabbed.value) {
-        e.preventDefault();
-        e.stopPropagation();
+        // A grab is not modal (hovering the bottom edge expands it): the
+        // Escape collapses the grab, but only a dock-focused Escape is
+        // swallowed — a focused remote surface keeps its own Esc.
+        const swallow = aimedAtDock(e);
         collapseDock();
+        if (swallow) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
       }
     }
 
@@ -226,13 +261,50 @@ export default defineComponent({
       emit("update:collapsed", true);
     }
 
+    /** Set while a POINTER interaction is expanding the mill, so the
+     *  focus that a click may trigger does not also move the focus. */
+    let expandByPointer = false;
+
+    /** Focus the first control of the freshly expanded dock. A keyboard
+     *  expansion unmounts the handle that had focus; without this the
+     *  focus falls to <body> and the operator must tab from the top of
+     *  the page. */
+    function focusFirstControl() {
+      const root = rootRef.value;
+      if (!root) return;
+      const first = root.querySelector<HTMLElement>(
+        ".hk-remote-input-dock__item-btn:not(:disabled), .hk-remote-input-dock__dial",
+      );
+      first?.focus();
+    }
+
     /** The handle expands on hover for a pointer that can hover, and on
      *  the touch press itself for a finger (a touch's "enter" IS its
      *  press — expanding on enter would open the dock under the finger
      *  before the touch is even meant as a tap). */
     function onHandleEnter(e: PointerEvent) {
       if (e.pointerType === "touch") return;
+      expandByPointer = true;
       expandDock();
+    }
+
+    /** The handle was activated by pointer (touch press / click). */
+    function onHandleDown() {
+      expandByPointer = true;
+      expandDock();
+    }
+
+    /** The handle got FOCUS: the keyboard/programmatic expansion path.
+     *  It is a first-class way to open the mill, so the focus follows the
+     *  dock into its first control. */
+    function onHandleFocus() {
+      if (expandByPointer) {
+        expandByPointer = false;
+        return;
+      }
+      if (props.hidden || !props.collapsed) return;
+      expandDock();
+      nextTick(focusFirstControl);
     }
 
     /** One seat's popover, by call. */
@@ -249,6 +321,11 @@ export default defineComponent({
     function dockSlot(item: HkRemoteDockItem): VNodeChild {
       const slot = (slots as Record<string, (() => VNodeChild) | undefined>)[item.popover];
       return slot ? slot() : null;
+    }
+
+    /** The id the seat's trigger points at with aria-controls while open. */
+    function popoverPanelId(key: string) {
+      return `hk-dock-${seq}-${key}`;
     }
 
     /** Function ref: the seat element is what its popover anchors to. */
@@ -338,8 +415,8 @@ export default defineComponent({
             aria-label={t("hikari::remoteInput.handle", "Show remote tools")}
             aria-expanded={false}
             onPointerenter={onHandleEnter}
-            onPointerdown={() => expandDock()}
-            onFocus={() => expandDock()}
+            onPointerdown={onHandleDown}
+            onFocus={onHandleFocus}
           />
         </div>
       );
@@ -371,6 +448,9 @@ export default defineComponent({
                   aria-label={item.label}
                   aria-haspopup="dialog"
                   aria-expanded={openKey.value === item.key}
+                  aria-controls={
+                    openKey.value === item.key ? popoverPanelId(item.key) : undefined
+                  }
                   disabled={item.disabled}
                   onClick={() => toggleItem(item)}
                 >
@@ -384,7 +464,9 @@ export default defineComponent({
                   offset={6}
                   title={item.label}
                 >
-                  <div class="hk-remote-input-dock__pop">{dockSlot(item)}</div>
+                  <div class="hk-remote-input-dock__pop" id={popoverPanelId(item.key)}>
+                    {dockSlot(item)}
+                  </div>
                 </HkPopover>
               </div>
             ))}

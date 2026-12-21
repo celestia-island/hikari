@@ -7,6 +7,7 @@
  * - ONE popover at a time, each anchored above its own seat and filled
  *   by the item's named slot — the dock knows nothing about the panel;
  * - a milled dock NEVER expands from an unrelated interaction. Only the
+ *   MUT:dock-expand-only-from-bottom-edge.
  *   bottom edge opens it (pointer entering the handle, or a touch on
  *   it); Escape and an outside pointerdown close the grab again.
  */
@@ -446,7 +447,7 @@ describe("HkRemoteInputDock delta regressions", () => {
     // The real pointer flow: pointerdown expands; a browser may then focus
     // the (still-mounted, render is async) handle. That focus must NOT run
     // the keyboard path — it would jump focus into the bar the pointer
-    // user never asked for.
+    // user never asked for. MUT:focus-no-steal.
     handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 5 }));
     handle.focus();
     await nextTick();

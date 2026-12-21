@@ -6,6 +6,7 @@
  * its contract is the three-button set. The ownership rule is the same
  * one the outer lobes enforce: a lobe never presses a bit another
  * surface already holds, and releases only what it pressed.
+ * MUT:cursor-middle-no-steal.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, h } from "vue";

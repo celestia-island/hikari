@@ -4,9 +4,11 @@
  * - every key is a REAL <button> reporting DOM `code` names;
  * - a momentary key emits down on press and up on release, never a
  *   duplicate up;
+ *   MUT:keyboard-no-duplicate-up.
  * - a latched modifier emits down ONCE on the first tap and up on the
  *   SECOND tap (the mutation pin: a hold-style pair would emit down/up
  *   on every tap and never leave the remote shifted);
+ *   MUT:latch-toggles-not-repeat.
  * - `disabled` refuses every activation, and teardown still releases
  *   whatever was held or latched (a removed keyboard must not leave the
  *   remote's modifier stuck down).
@@ -229,6 +231,7 @@ describe("HkVirtualKeyboard ergonomic layout", () => {
   it("a latch never emits the hold-style pair on one tap", async () => {
     // The mutation pin: latching a modifier through the momentary path
     // would emit down+up on the same tap (the remote never stays shifted).
+    // MUT:latch-toggles-not-repeat.
     const mounted = mountKeyboard({ layout: "ergonomic" });
     const ctrl = keyByCode(mounted.container, "ControlLeft");
     // A latch key has no pointer-hold path at all: the press/release a

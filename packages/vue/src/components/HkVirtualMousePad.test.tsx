@@ -3,6 +3,7 @@
  *
  * - the pad is MOVE-ONLY: a drag on the surface reports pointer frames
  *   and NEVER a button bit (the mutation pin for the planar model);
+ *   MUT:planar-no-buttons.
  * - it drives the host's ONE `useVirtualPointer` state — no second
  *   pointer state is created anywhere;
  * - `follow` composes HkVirtualCursor with its three lobes; `planar`
@@ -10,6 +11,7 @@
  *   teleported into the dock;
  * - one holder per bit: a lobe never takes over a bit another surface
  *   already holds, and releases only what it pressed.
+ * MUT:one-holder-per-bit.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, h, nextTick, ref, type Ref } from "vue";

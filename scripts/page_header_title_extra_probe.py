@@ -48,9 +48,16 @@ to 0.0-0.5px, so the rect is the outlier. The run prints those cells by name
 in a "range-rect quirk" line and carries the deviation in the JSON; only
 dy_range is affected, and dy_range is in neither the PR's claim nor any gate.
 
---allow-clip exists for the BEFORE arm: the pristine sheet clips glyph ink at
-line-height: 1 (part of what this probe reports). Clipping is fatal by
-default, and even when allowed the run announces every cell by name.
+--allow-clip exists for the BEFORE arm: the pristine sheet clips glyph ink
+(badly at line-height: 1, and stacked accents at either line-height). Clipping
+is fatal by default, and even when allowed the run names every cell.
+--reference-json turns the gate into "no cell clips more than that arm"; it
+must describe the same cell set and a DIFFERENT sheet, or the run is refused.
+
+The shipped sheet is held to ZERO clipping, which is why the padding pair is
+asymmetric - 0.39em up for a stacked accent (0.359em above the cap line),
+0.28em down for a descender (0.235em below the baseline) - with a negative
+margin-block-start paying the difference back to keep the band centred.
 
 MANUAL lane (like avatar_ink_probe): needs google-chrome + websocket-client
 (+ pillow for --png) + the repo sass shim. Record the table in the PR that
@@ -104,7 +111,11 @@ FIX_BLOCK_BEGIN = "@supports (text-box: trim-both cap alphabetic)"
 # Compensation pair, in em: padding buys the clip room the trim takes away
 # (descenders below, CJK above), and the margin restores the centring that
 # the padding would otherwise move (mt + pt == pb + mb). Selftest pins both.
-COMP_EM = {"padding-block-start": 0.28, "padding-block-end": 0.28, "margin-block-start": 0.0}
+#: Asymmetric on purpose: the top room has to cover a STACKED accent (0.359em),
+#: the bottom room only a descender (0.235em), and `margin-block-start` pays the
+#: difference back so the cap band stays on the row centre (mt + pt == pb).
+#: The compensated margin box is 0.39 + 0.28 - 0.11 + ~0.75 = 1.31em.
+COMP_EM = {"padding-block-start": 0.39, "padding-block-end": 0.28, "margin-block-start": -0.11}
 
 # Mirror of the consumer override that shipped with the report (chest
 # GatewayDashboard.scss: '.node-dashboard-header .hk-page-header-title' and
@@ -500,6 +511,40 @@ def clip_regressions(rows: list[dict[str, Any]], reference: dict[str, dict[str, 
     return out
 
 
+#: How far a pixel cross-check may disagree with the derived geometry. The
+#: measurement is antialias-thresholded, so sub-pixel drift is expected; a
+#: systematic error (a wrong baseline, a wrong ascender) is not.
+PIXEL_TOLERANCE_PX = 1.5
+
+
+def pixel_problems(png_path: Path, rows: list[dict[str, Any]]) -> list[str]:
+    """Cross-check the derived geometry against the ACTUAL pixels of the
+    screenshot, and let it count toward the verdict.
+
+    The canvas readings and the baseline probe could agree with each other and
+    both be wrong about what the browser painted; this is the only check that
+    looks at the rendered glyphs, so it is part of the gate rather than a
+    footnote. Only cells whose ink is unambiguous on white are sampled.
+    """
+    problems: list[str] = []
+    for key in (
+        "icon24|notocjk|lh1.3|plain|latin",
+        "icon24|liberation|lh1.3|plain|latin",
+        "icon24|notocjk|lh1|plain|latin",
+        "icon24|liberation|lh1.3|dense|latin",
+        "icon24|stacked|lh1.3|plain|accents",
+    ):
+        row = next((r for r in rows if r["k"] == key), None)
+        if row is None:
+            continue
+        sample = pixel_check(png_path, row)
+        for field in ("textInkTopMinusInkTop", "textInkBottomMinusInkBottom", "glyphCentreMinusBoxCentre"):
+            value = sample.get(field)
+            if isinstance(value, (int, float)) and abs(value) > PIXEL_TOLERANCE_PX:
+                problems.append(f"{key}: pixel check {field} = {value:+.2f}px (tolerance {PIXEL_TOLERANCE_PX}px)")
+    return problems
+
+
 def exit_code(problems: list[str], clips: list[str], allow_clip: bool,
               regressions: list[str] | None = None) -> int:
     """The run's verdict: 0 only when the instrument is sound AND nothing
@@ -726,7 +771,10 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
         quirk = max(abs(row["rangeDeviation"]["above"]), abs(row["rangeDeviation"]["below"]))
         row["rangeQuirkPx"] = quirk
         if quirk > RANGE_QUIRK_PX:
-            quirks.append(f"{row['k']} (ascent +{row['rangeDeviation']['above']:+.2f}px, descent {row['rangeDeviation']['below']:+.2f}px)")
+            quirks.append(
+                f"{row['k']} (ascent {row['rangeDeviation']['above']:+.2f}px,"
+                f" descent {row['rangeDeviation']['below']:+.2f}px)"
+            )
         d = deltas(title, float(row["boxCenter"]), chip)
         row["deltas"] = d
         chip_cap = f"{d['chip_dy_cap']:+.2f}" if chip else "-"
@@ -764,11 +812,13 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
             print(f"clip REGRESSION against {reference} - {len(regressions)} cell(s) clip more than before:")
             for entry in regressions:
                 print(f"  - {entry}")
-        else:
+        elif clips:
             print(
                 f"clip check: no cell clips more than the reference arm ({reference.name}); "
                 f"{len(clips)} cell(s) still clip (the inventory cases a line-height-trim cannot protect)"
             )
+        else:
+            print(f"clip check: no cell clips more than the reference arm ({reference.name}), and nothing is clipped")
     elif clips:
         verdict = "announced (--allow-clip)" if allow_clip else "FAILING"
         print(f"clip check {verdict} - glyph ink escapes the overflow:hidden box in {len(clips)} cell(s):")
@@ -797,6 +847,15 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
             pick = next((r for r in rows if r["k"] == key), None)
             if pick is not None:
                 print("pixel cross-check (" + key + "): " + json.dumps(pixel_check(png_out, pick)))
+    if png_out is not None:
+        pixel = pixel_problems(png_out, rows)
+        if pixel:
+            print(f"PIXEL CHECK FAILED - {len(pixel)} disagreement(s) between the metrics and the image:")
+            for entry in pixel:
+                print(f"  - {entry}")
+        else:
+            print("pixel check: the rendered glyphs agree with the derived geometry within tolerance")
+        problems = problems + pixel
     if json_out is not None:
         json_out.parent.mkdir(parents=True, exist_ok=True)
         json_out.write_text(
@@ -998,7 +1057,7 @@ def selftest() -> int:
        "the title text keeps its ellipsis container (overflow: hidden)")
     def em_decl(text: str, name: str) -> float | None:
         """A block-start/end declaration in em, or a unitless 0 (legal CSS)."""
-        found = re.search(rf"\b{name}:\s*([\d.]+)(em)?", text)
+        found = re.search(rf"\b{name}:\s*(-?[\d.]+)(em)?", text)
         if not found:
             return None
         value = float(found.group(1))
@@ -1019,12 +1078,14 @@ def selftest() -> int:
            "mt + pt == pb + mb keeps the trimmed cap band on the row centre")
         # Measured needs (probe matrix, 18px): descenders reach 0.235em below
         # the baseline; CJK ink 0.11em and precomposed accents 0.203em above the
-        # cap line; stacked Vietnamese accents reach 0.359em, which no rule that
-        # keeps the row under the icon step can cover - those are held to "no
-        # worse than the sheet it replaces" instead (clip_regressions).
+        # cap line; stacked accents 0.359em. The pair is ASYMMETRIC because the
+        # top need is larger, and the floors are the measured break-evens: a
+        # sheet that shrinks either side back towards 0.15/0.2 fails here.
         ok(comp["padding-block-end"] >= 0.235, "bottom clip room covers a UI-font descender (0.235em)")
-        ok(comp["padding-block-start"] >= 0.27,
-           "top clip room covers precomposed accents (break-even 0.268em, measured)")
+        ok(comp["padding-block-start"] >= 0.36,
+           "top clip room covers a stacked accent without clipping (0.359em measured)")
+        ok(comp["padding-block-start"] >= comp["padding-block-end"],
+           "top room is the larger side (stacked accents are the tall case)")
         row_em = comp["padding-block-start"] + comp["padding-block-end"] + comp["margin-block-start"] + 0.75
         ok(row_em <= 24 / 18, f"compensated margin box {row_em:.2f}em stays under the 24px/18px icon box")
 

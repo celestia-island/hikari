@@ -93,7 +93,7 @@ function ruleFor(sheetCss: string, selector: string): string {
 
 /** `0.28em` -> 0.28 (a unitless `0` is legal CSS and counts as zero). */
 function emOf(body: string, prop: string): number {
-  const found = new RegExp(`(?:^|[;{\\s])${prop}\\s*:\\s*([\\d.]+)(em)?`).exec(body);
+  const found = new RegExp(`(?:^|[;{\\s])${prop}\\s*:\\s*(-?[\\d.]+)(em)?`).exec(body);
   expect(found, `${prop} declared in the rule`).not.toBeNull();
   const value = parseFloat(found![1]!);
   if (!found![2] && value !== 0) {
@@ -139,7 +139,8 @@ const PREAMBLE = "@supports (text-box: trim-both cap alphabetic)";
 describe("page-header titleExtra alignment (title text trimmed to the cap band)", () => {
   it("positive control: the extractor finds the known row anatomy", () => {
     // If this stops matching, ruleFor/supportsBody are broken — fix the
-    // extractor, not the assertions below. comment-gate-ok: mutation MUT:phx-extractor renames the selector and this control reddens.
+    // extractor, not the assertions below. MUT:phx-extractor renames the
+    // slot selector and this control reddens.
     expect(ruleFor(compiled, ".hk-page-header-title")).toContain("align-items: center");
     expect(ruleFor(compiled, ".hk-page-header-title-extra")).toContain("align-items: center");
   });
@@ -168,15 +169,20 @@ describe("page-header titleExtra alignment (title text trimmed to the cap band)"
     expect(mt + pt, "margin-block-start + padding-block-start == padding-block-end").toBeCloseTo(pb + mb, 6);
     // Clip room, measured in headless Chrome over Noto Sans CJK SC /
     // Liberation Sans / DejaVu Sans at 18px: descenders reach 0.235em below the
-    // baseline, CJK ink 0.11em and precomposed accents 0.203em above the cap
-    // line. The top floor is the ROOM THE ACCENTS NEED, not a stylistic pick:
-    // solving the measured clip amount at 0.15em against the pre-fix sheet's own
-    // margin puts the break-even at 0.268em, so 0.27 is the lowest value that
-    // keeps line-height 1.3 from losing headroom it had.
-    // MUT:phx-accent-room reverts the pair to 0.15/0.25/0.1; these two floors
-    // are what reddens on the sheet side of that mutation.
+    // baseline; CJK ink 0.11em and precomposed accents 0.203em above the cap
+    // line; STACKED accents (Vietnamese) 0.359em. The pair is therefore
+    // asymmetric — a bigger top room than bottom, with the margin paying the
+    // difference back — and the floors below are the measured break-evens, not
+    // stylistic picks: shrinking the top back to 0.15em puts line-height 1.3
+    // back into the clipping it started from.
+    // MUT:phx-accent-room reverts the pair to 0.15/0.25/0.1 and MUT:phx-asym
+    // swaps it for a symmetric 0.28/0.28; these floors are the sheet-side check
+    // that reddens on both. The top floor is the ZERO-CLIP threshold for a
+    // stacked accent (0.359em), not merely the break-even against the old
+    // sheet — 0.28 clears the latter and clips the former.
     expect(pb, "bottom clip room covers a UI-font descender (0.235em)").toBeGreaterThanOrEqual(0.235);
-    expect(pt, "top clip room covers precomposed accents (break-even 0.268em)").toBeGreaterThanOrEqual(0.27);
+    expect(pt, "top clip room covers a stacked accent (0.359em measured)").toBeGreaterThanOrEqual(0.36);
+    expect(pt, "the tall side is the top one (stacked accents)").toBeGreaterThanOrEqual(pb);
     // The compensated margin box must stay under the 24px icon step at the
     // 18px title and the dense 16px one (24/18em), so the row's height still
     // comes from the tallest item, not from the title.

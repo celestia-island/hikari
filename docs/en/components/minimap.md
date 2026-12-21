@@ -138,7 +138,7 @@ The governance above is a 30%–800% camera, which is what a viewer with a `MAX_
 
 ## The zoom bar and its slider
 
-The bar is laid out in three seats: the reset and collapse buttons (when their props allow) at the inline start, the percentage label centred, and the ± zoom pair alone at the inline end. `zoomStepPercent` steps the buttons, clamped into `[minZoomPercent, maxZoomPercent]`; a button disables itself at its end of the range through `canZoomIn` / `canZoomOut`, which the host computes when its camera floor is dynamic.
+The bar is laid out in three seats: the reset button (when its prop allows) at the inline start, the ± zoom pair flanking the centred percentage label as one cluster, and the collapse button (when its prop allows) at the inline end. `zoomStepPercent` steps the buttons, clamped into `[minZoomPercent, maxZoomPercent]`; a button disables itself at its end of the range through `canZoomIn` / `canZoomOut`, which the host computes when its camera floor is dynamic.
 
 The label is a button that opens a slider pop upward from the bar. `zoomTo` carries a `source`: `"step"` for the ± buttons, a **relative** one-rung request the consumer may apply directionally, and `"slider"` for the pop, an **absolute** target the consumer must land on and never push past. The slider itself is bounded by min/max alone — the endpoints that gate the buttons deliberately do not gate it, so a host with a dynamic floor clamps inside its own `zoomTo` handler.
 

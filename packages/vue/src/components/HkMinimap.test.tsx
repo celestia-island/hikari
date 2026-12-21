@@ -135,36 +135,42 @@ describe("HkMinimap zoom bar", () => {
       }),
     );
     const buttons = [
-      ...c.querySelectorAll<HTMLButtonElement>(".hk-mm-bar-zoom .hk-mm-zoom-btn"),
+      ...c.querySelectorAll<HTMLButtonElement>(".hk-mm-bar-center .hk-mm-zoom-btn"),
     ];
     (buttons[0] as HTMLButtonElement).click(); // zoom out
     await nextTick();
     expect(seen).toEqual([[95, "step"]]);
   });
 
-  it("seats controls | percent | ± on the shared 200×110 card (user ruling 2026-12-20)", async () => {
+  it("seats reset | [− percent +] | collapse on the shared 200×110 card (user ruling 2026-12-21)", async () => {
     const reset = vi.fn();
     const c = mount(() =>
       h(HkMinimap, { boxes: [box], showReset: true, collapsible: true, onReset: reset }),
     );
     const bar = c.querySelector(".hk-mm-zoom-bar") as HTMLElement;
-    // Three seats: every control / toggle button at the start, the percent
-    // centred, the ± zoom pair alone at the end.
+    // Three seats: the reset at the start, the ± zoom pair flanking the
+    // percent label as one centred cluster, the collapse (hide) toggle at
+    // the end.
     expect(Array.from(bar.children).map((el) => el.className)).toEqual([
-      "hk-mm-bar-controls",
-      "hk-mm-zoom-label",
-      "hk-mm-bar-zoom",
+      "hk-mm-bar-start",
+      "hk-mm-bar-center",
+      "hk-mm-bar-end",
     ]);
     expect(
-      Array.from(bar.querySelectorAll(".hk-mm-bar-controls button")).map((b) =>
+      Array.from(bar.querySelectorAll(".hk-mm-bar-start button")).map((b) =>
         b.getAttribute("aria-label"),
       ),
-    ).toEqual(["Reset zoom", "Hide minimap"]);
+    ).toEqual(["Reset view"]);
     expect(
-      Array.from(bar.querySelectorAll(".hk-mm-bar-zoom button")).map((b) =>
+      Array.from(bar.querySelectorAll(".hk-mm-bar-center button")).map((b) =>
+        b.getAttribute("aria-label") ?? b.getAttribute("title"),
+      ),
+    ).toEqual(["Zoom out", "Zoom level", "Zoom in"]);
+    expect(
+      Array.from(bar.querySelectorAll(".hk-mm-bar-end button")).map((b) =>
         b.getAttribute("aria-label"),
       ),
-    ).toEqual(["Zoom out", "Zoom in"]);
+    ).toEqual(["Hide minimap"]);
     // The reset sits in the start seat and still emits.
     (c.querySelector(".hk-mm-zoom-reset-btn") as HTMLButtonElement).click();
     await nextTick();
@@ -183,9 +189,9 @@ describe("HkMinimap zoom bar", () => {
     const card = scss.match(/\.hk-minimap\s*{[^}]*}/s)?.[0] ?? "";
     expect(card).toContain("width: 200px");
     expect(scss).toMatch(/grid-template-columns:\s*1fr auto 1fr/);
-    expect(scss).toMatch(/\.hk-mm-bar-controls\s*{[^}]*grid-column:\s*1/s);
-    expect(scss).toMatch(/\.hk-mm-zoom-label\s*{[^}]*grid-column:\s*2/s);
-    expect(scss).toMatch(/\.hk-mm-bar-zoom\s*{[^}]*grid-column:\s*3/s);
+    expect(scss).toMatch(/\.hk-mm-bar-start\s*{[^}]*grid-column:\s*1/s);
+    expect(scss).toMatch(/\.hk-mm-bar-center\s*{[^}]*grid-column:\s*2/s);
+    expect(scss).toMatch(/\.hk-mm-bar-end\s*{[^}]*grid-column:\s*3/s);
   });
 
   it("closes the pop when a real map drag starts", async () => {

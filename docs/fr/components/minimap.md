@@ -138,7 +138,7 @@ La gouvernance ci-dessus est une caméra de 30 % à 800 %, ce dont a besoin une 
 
 ## La barre de zoom et son curseur
 
-La barre est répartie en trois places : le bouton de réinitialisation et celui de repli (quand leurs props le permettent) au début en ligne, le libellé de pourcentage au centre, et la paire ± de zoom seule à la fin en ligne. `zoomStepPercent` fait avancer les boutons, bornés dans `[minZoomPercent, maxZoomPercent]` ; un bouton se désactive à son bout de plage via `canZoomIn` / `canZoomOut`, que l'hôte calcule quand le plancher de sa caméra est dynamique.
+La barre est répartie en trois places : le bouton de réinitialisation (quand sa prop le permet) au début en ligne, la paire ± de zoom encadrant le libellé de pourcentage centré en un seul groupe, et le bouton de repli (quand sa prop le permet) à la fin en ligne. `zoomStepPercent` fait avancer les boutons, bornés dans `[minZoomPercent, maxZoomPercent]` ; un bouton se désactive à son bout de plage via `canZoomIn` / `canZoomOut`, que l'hôte calcule quand le plancher de sa caméra est dynamique.
 
 Le libellé est un bouton qui ouvre un pop de curseur vers le haut depuis la barre. `zoomTo` porte une `source` : `"step"` pour les boutons ±, une demande **relative** d'un barreau que le consommateur peut appliquer directionnellement, et `"slider"` pour le pop, une cible **absolue** que le consommateur doit atteindre et ne jamais dépasser. Le curseur lui-même n'est borné que par min / max — les extrémités qui barrent les boutons ne le barrent délibérément pas, donc un hôte à plancher dynamique borne dans son propre gestionnaire `zoomTo`.
 

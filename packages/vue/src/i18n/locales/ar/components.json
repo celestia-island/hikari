@@ -344,7 +344,6 @@
   "hikari::mfaVerify.resend": "إعادة إرسال الرمز",
   "hikari::mfaVerify.back": "العودة إلى تسجيل الدخول",
   "hikari::mfaVerify.loading": "جارٍ التحقق…",
-  "hikari::board3d.resetView": "إعادة تعيين العرض",
   "hikari::board3d.unavailable": "العرض ثلاثي الأبعاد غير متوفر على هذا الجهاز",
   "hikari::minimap3d.showController": "إظهار متحكم العرض",
   "hikari::minimap3d.rollOut": "لفّ عكس عقارب الساعة",
@@ -519,5 +518,6 @@
   "hikari::dataTable.yes": "نعم",
   "hikari::dataTable.no": "لا",
   "hikari::attachmentStrip.preview": "معاينة",
-  "hikari::attachmentStrip.remove": "إزالة"
+  "hikari::attachmentStrip.remove": "إزالة",
+  "hikari::zoomToolbar.resetView": "إعادة تعيين العرض"
 }

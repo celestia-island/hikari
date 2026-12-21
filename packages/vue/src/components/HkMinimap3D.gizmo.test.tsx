@@ -277,14 +277,18 @@ describe("HkMinimap3D mode toggle", () => {
     expect(mapRenderer.contextLost).toBe(true);
     expect(helpersOnLayer(scene), "the map's helpers left the scene").toBe(0);
     // The controller's read-outs live on its two arcs now: the bar keeps
-    // the SAME start seat as the map's zoomControls={false} bar — reset,
-    // mode, collapse (user ruling 2026-12-20) — and nothing else.
+    // the SAME seats as the map's zoomControls={false} bar — reset + mode
+    // at the start, collapse at the end (user ruling 2026-12-21) — and
+    // nothing else.
     expect(c.querySelector(".hk-minimap")!.getAttribute("data-minimap-mode")).toBe("gizmo");
     expect(c.querySelector(".hk-mm3d-roll"), "the roll arc is drawn").toBeTruthy();
     expect(rollValue(c)).toBe("0°");
     expect(c.querySelector(".hk-mm3d-roll")!.getAttribute("aria-label")).toBe("Roll");
     const bar = c.querySelector(".hk-mm-zoom-bar")!;
-    expect(Array.from(bar.children).map((el) => el.className)).toEqual(["hk-mm-bar-controls"]);
+    expect(Array.from(bar.children).map((el) => el.className)).toEqual([
+      "hk-mm-bar-start",
+      "hk-mm-bar-end",
+    ]);
     const [resetBtn, modeBtn, collapseBtn] = Array.from(bar.querySelectorAll("button"));
     expect(resetBtn!.classList.contains("hk-mm-zoom-reset-btn")).toBe(true);
     expect(resetBtn!.getAttribute("aria-label")).toBe("Reset view");
@@ -321,19 +325,21 @@ describe("HkMinimap3D mode toggle", () => {
     expect(latest.renders).toBe(1);
     expect(label(c)).toBe("100%");
     const bar = c.querySelector(".hk-mm-zoom-bar")!;
-    // The three seats (user ruling 2026-12-20): controls at the start, the
-    // percent label centred, the ± zoom pair alone at the end.
+    // The three seats (user ruling 2026-12-21): reset + mode at the start,
+    // the ± pair flanking the centred percent label, the collapse at the end.
     expect(Array.from(bar.children).map((el) => el.className)).toEqual([
-      "hk-mm-bar-controls",
-      "hk-mm-zoom-label",
-      "hk-mm-bar-zoom",
+      "hk-mm-bar-start",
+      "hk-mm-bar-center",
+      "hk-mm-bar-end",
     ]);
     expect(
-      Array.from(bar.querySelectorAll(".hk-mm-bar-controls button")).map((b) => b.getAttribute("aria-label")),
+      Array.from(bar.querySelectorAll(".hk-mm-bar-start button")).map((b) => b.getAttribute("aria-label")),
     ).toEqual(["Reset view", "Show view controller"]);
     expect(
-      Array.from(bar.querySelectorAll(".hk-mm-bar-zoom button")).map((b) => b.getAttribute("aria-label")),
-    ).toEqual(["Zoom out", "Zoom in"]);
+      Array.from(bar.querySelectorAll(".hk-mm-bar-center button")).map(
+        (b) => b.getAttribute("aria-label") ?? b.getAttribute("title"),
+      ),
+    ).toEqual(["Zoom out", "Zoom level", "Zoom in"]);
     expect(c.querySelector(".hk-mm-zoom-label")!.textContent).toBe("100%");
   });
 

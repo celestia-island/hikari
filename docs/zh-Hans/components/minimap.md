@@ -138,7 +138,7 @@ rsx! {
 
 ## 缩放条与它的滑块
 
-这条栏分三个席位：复位与折叠按钮（在各自 prop 允许时）在最左端，百分比标签居中，± 缩放对单独在最右端。`zoomStepPercent` 是按钮的步进，夹到 `[minZoomPercent, maxZoomPercent]` 内；按钮在范围端点通过 `canZoomIn` / `canZoomOut` 自我禁用，宿主在相机下限动态时自己计算这两个值。
+这条栏分三个席位：复位按钮（prop 允许时）在最左端，± 缩放对分列居中的百分比标签两侧、构成一组，折叠按钮（prop 允许时）在最右端。`zoomStepPercent` 是按钮的步进，夹到 `[minZoomPercent, maxZoomPercent]` 内；按钮在范围端点通过 `canZoomIn` / `canZoomOut` 自我禁用，宿主在相机下限动态时自己计算这两个值。
 
 标签是一个按钮，打开一个从条向上弹出的滑块。`zoomTo` 携带 `source`：`"step"` 给 ± 按钮，是一个**相对**的一级请求，消费方可以按方向应用；`"slider"` 给那个弹出，是一个**绝对**目标，消费方必须落到其上且绝不越过。滑块本身只受 min/max 约束——给按钮把门的那些端点刻意不给它把门，所以下限动态的宿主在自己的 `zoomTo` 处理函数里夹取。
 

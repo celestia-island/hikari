@@ -344,7 +344,6 @@
   "hikari::mfaVerify.resend": "コードを再送",
   "hikari::mfaVerify.back": "ログインに戻る",
   "hikari::mfaVerify.loading": "確認中…",
-  "hikari::board3d.resetView": "ビューをリセット",
   "hikari::board3d.unavailable": "このデバイスでは 3D を利用できません",
   "hikari::minimap3d.showController": "ビューコントローラーを表示",
   "hikari::minimap3d.rollOut": "反時計回りにロール",
@@ -519,5 +518,6 @@
   "hikari::dataTable.yes": "はい",
   "hikari::dataTable.no": "いいえ",
   "hikari::attachmentStrip.preview": "プレビュー",
-  "hikari::attachmentStrip.remove": "削除"
+  "hikari::attachmentStrip.remove": "削除",
+  "hikari::zoomToolbar.resetView": "ビューをリセット"
 }

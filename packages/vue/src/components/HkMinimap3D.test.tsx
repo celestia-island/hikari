@@ -224,9 +224,9 @@ describe("HkMinimap3D", () => {
     await nextTick();
 
     const label = () => container.querySelector(".hk-mm-zoom-label")!.textContent;
-    // The ± pair lives alone in the end seat; the start seat holds the
-    // controls (reset, mode, collapse) — user ruling 2026-12-20.
-    const btns = container.querySelectorAll<HTMLButtonElement>(".hk-mm-bar-zoom .hk-mm-zoom-btn");
+    // The ± pair flanks the centred percent label; the start seat holds the
+    // controls (reset, mode) — user ruling 2026-12-21.
+    const btns = container.querySelectorAll<HTMLButtonElement>(".hk-mm-bar-center .hk-mm-zoom-btn");
     const [minus, plus] = [btns[0], btns[1]];
     const reset = container.querySelector<HTMLButtonElement>(".hk-mm-zoom-reset-btn")!;
 
@@ -269,7 +269,7 @@ describe("HkMinimap3D", () => {
     const mapCam = H.FakeWebGLRenderer.instances[0].renders[0].camera;
     const d100 = mapCam.position.distanceTo(camera.position);
 
-    const btns = container.querySelectorAll<HTMLButtonElement>(".hk-mm-bar-zoom .hk-mm-zoom-btn");
+    const btns = container.querySelectorAll<HTMLButtonElement>(".hk-mm-bar-center .hk-mm-zoom-btn");
     btns[1].click(); // 115%
     await nextTick();
     firePostRender();
@@ -382,27 +382,31 @@ describe("HkMinimap3D zoomControls (2026-12-18: a 3D consumer hides the bar)", (
   const nameOf = (b: Element): string | null =>
     b.getAttribute("aria-label") ?? b.getAttribute("title");
 
-  it("MUT:zoom-controls-default — the bar seats controls | percent | ± by default", async () => {
+  it("MUT:zoom-controls-default — the bar seats reset+mode | [− percent +] | collapse by default", async () => {
     const { engine } = fakeEngine();
     const { container } = mountMap(engine);
     await nextTick();
     const bar = container.querySelector(".hk-mm-zoom-bar")!;
-    // Three seats in DOM order (user ruling 2026-12-20): controls at the
-    // start, the percent label in the middle, the ± zoom pair alone at the
-    // end. The CSS pins each to its grid column in HkMinimap.scss.
+    // Three seats in DOM order (user ruling 2026-12-21): the reset first
+    // with the mode toggle beside it at the start, the ± zoom pair flanking
+    // the percent label as one centred cluster, the collapse (hide) toggle
+    // at the end. The CSS pins each to its grid column in HkMinimap.scss.
     expect(Array.from(bar.children).map((el) => el.className)).toEqual([
-      "hk-mm-bar-controls",
-      "hk-mm-zoom-label",
-      "hk-mm-bar-zoom",
+      "hk-mm-bar-start",
+      "hk-mm-bar-center",
+      "hk-mm-bar-end",
     ]);
-    expect(Array.from(container.querySelector(".hk-mm-bar-controls")!.children).map(nameOf)).toEqual([
+    expect(Array.from(container.querySelector(".hk-mm-bar-start")!.children).map(nameOf)).toEqual([
       "Reset view",
       "Show view controller",
     ]);
-    expect(Array.from(container.querySelector(".hk-mm-bar-zoom")!.children).map(nameOf)).toEqual([
+    expect(Array.from(container.querySelector(".hk-mm-bar-center")!.children).map(nameOf)).toEqual([
       "Zoom out",
+      "Zoom level",
       "Zoom in",
     ]);
+    // Default mount is not collapsible: the end seat exists, empty.
+    expect(Array.from(container.querySelector(".hk-mm-bar-end")!.children).map(nameOf)).toEqual([]);
     expect(container.querySelector(".hk-mm-zoom-label"), "the percentage label").toBeTruthy();
     expect(container.querySelector(".hk-mm-zoom-reset-btn"), "the reset button").toBeTruthy();
     expect(barButtons(container).length).toBeGreaterThanOrEqual(4);
@@ -413,7 +417,7 @@ describe("HkMinimap3D zoomControls (2026-12-18: a 3D consumer hides the bar)", (
     const { container } = mountMap(engine, { zoomControls: false, collapsible: true });
     await nextTick();
     expect(container.querySelector(".hk-mm-zoom-label"), "no percentage label").toBeNull();
-    expect(container.querySelector(".hk-mm-bar-zoom"), "no zoom seat").toBeNull();
+    expect(container.querySelector(".hk-mm-bar-center"), "no zoom cluster").toBeNull();
     expect(container.querySelector(".hk-mm-zoom-reset-btn"), "the reset button stays").toBeTruthy();
     // No ZoomOut / ZoomIn icon buttons either: the only buttons left in the
     // bar are the reset, the mode toggle and the collapse button.

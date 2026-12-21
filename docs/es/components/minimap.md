@@ -138,7 +138,7 @@ La gobernanza de arriba es una cámara de 30%–800%, que es lo que necesita un 
 
 ## La barra de zoom y su deslizador
 
-La barra se reparte en tres asientos: el botón de restablecer y el de plegar (cuando sus props lo permiten) al inicio en línea, la etiqueta de porcentaje al centro y el par ± de zoom solo al final en línea. `zoomStepPercent` da el paso a los botones, fijado en `[minZoomPercent, maxZoomPercent]`; un botón se deshabilita en su extremo del rango mediante `canZoomIn` / `canZoomOut`, que el host calcula cuando su suelo de cámara es dinámico.
+La barra se reparte en tres asientos: el botón de restablecer (cuando su prop lo permite) al inicio en línea, el par ± de zoom flanqueando la etiqueta de porcentaje centrada como un solo grupo, y el botón de plegar (cuando su prop lo permite) al final en línea. `zoomStepPercent` da el paso a los botones, fijado en `[minZoomPercent, maxZoomPercent]`; un botón se deshabilita en su extremo del rango mediante `canZoomIn` / `canZoomOut`, que el host calcula cuando su suelo de cámara es dinámico.
 
 La etiqueta es un botón que abre un deslizador emergente desde la barra. `zoomTo` lleva un `source`: `"step"` para los botones ±, una petición **relativa** de un peldaño que el consumidor puede aplicar direccionalmente, y `"slider"` para el emergente, un objetivo **absoluto** al que el consumidor debe aterrizar sin pasarse nunca. El deslizador mismo está acotado solo por mín/máx: los extremos que condicionan los botones deliberadamente no lo condicionan, así que un host con un suelo dinámico fija dentro de su propio manejador `zoomTo`.
 

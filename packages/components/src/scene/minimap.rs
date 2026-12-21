@@ -13,14 +13,15 @@
 //     span[style="display:contents"] > the map <svg>   (omitted with toolbarOnly)
 //                                       (see `minimap_map_markup`)
 //     div.hk-mm-zoom-bar
-//       div.hk-mm-bar-controls                         (start seat)
-//         button.hk-mm-zoom-btn.hk-mm-zoom-reset-btn[aria-label="Reset zoom"]  (showReset)
-//         button.hk-mm-zoom-btn.hk-mm-collapse-btn[aria-label="Hide minimap"]  (collapsible)
-//       button.hk-mm-zoom-label[aria-haspopup=dialog][aria-expanded][title]
-//              "{zoomPercent}%"                        (centre seat)
-//       div.hk-mm-bar-zoom                             (end seat)
+//       div.hk-mm-bar-start                            (start seat)
+//         button.hk-mm-zoom-btn.hk-mm-zoom-reset-btn[aria-label="Reset view"]  (showReset)
+//       div.hk-mm-bar-center                           (centre cluster)
 //         button.hk-mm-zoom-btn[disabled] aria-label="Zoom out" title=…
+//         button.hk-mm-zoom-label[aria-haspopup=dialog][aria-expanded][title]
+//              "{zoomPercent}%"
 //         button.hk-mm-zoom-btn[disabled] aria-label="Zoom in" title=…
+//       div.hk-mm-bar-end                              (end seat)
+//         button.hk-mm-zoom-btn.hk-mm-collapse-btn[aria-label="Hide minimap"]  (collapsible)
 //     div.hk-mm-zoom-pop                              (sliderOpen only)
 //       div.hk-slider…                                (the MIRRORED `Slider`, size sm)
 //       div.hk-mm-zoom-pop-scale[aria-hidden="true"]
@@ -543,36 +544,47 @@ pub fn minimap_format_percent(percent: f64) -> String {
     format!("{}%", minimap_number(percent))
 }
 
-/// The bar's START seat, in Vue's DOM order inside `.hk-mm-bar-controls`:
-/// every control / toggle button — the reset (when wired) then the collapse
-/// (when collapsible). The 3D card extends the same seat with its mode
-/// toggle (see `minimap_3d_bar_controls`).
-pub fn minimap_bar_controls(show_reset: bool, collapsible: bool) -> Vec<MinimapBarItem> {
-    let mut items = Vec::new();
+/// The bar's START seat, in Vue's DOM order inside `.hk-mm-bar-start`: the
+/// reset (when wired) — the restore-the-original-camera control pinned to
+/// the inline-start edge (user ruling 2026-12-21). The 3D card extends the
+/// same seat with its mode toggle (see `minimap_3d_bar_items`).
+pub fn minimap_bar_start(show_reset: bool) -> Vec<MinimapBarItem> {
     if show_reset {
-        items.push(MinimapBarItem::Reset);
+        vec![MinimapBarItem::Reset]
+    } else {
+        Vec::new()
     }
-    if collapsible {
-        items.push(MinimapBarItem::Collapse);
-    }
-    items
 }
 
-/// The bar's END seat, in Vue's DOM order inside `.hk-mm-bar-zoom`: the ±
-/// zoom pair alone (user ruling 2026-12-20).
-pub fn minimap_bar_zoom() -> Vec<MinimapBarItem> {
-    vec![MinimapBarItem::StepOut, MinimapBarItem::StepIn]
+/// The bar's CENTRE seat, in Vue's DOM order inside `.hk-mm-bar-center`:
+/// the ± zoom pair flanking the percent label as one centred cluster
+/// (user ruling 2026-12-21).
+pub fn minimap_bar_center() -> Vec<MinimapBarItem> {
+    vec![
+        MinimapBarItem::StepOut,
+        MinimapBarItem::Label,
+        MinimapBarItem::StepIn,
+    ]
+}
+
+/// The bar's END seat, in Vue's DOM order inside `.hk-mm-bar-end`: the
+/// collapse (hide) toggle, when collapsible (user ruling 2026-12-21).
+pub fn minimap_bar_end(collapsible: bool) -> Vec<MinimapBarItem> {
+    if collapsible {
+        vec![MinimapBarItem::Collapse]
+    } else {
+        Vec::new()
+    }
 }
 
 /// The bar's children flattened across its three seats in Vue's DOM order:
-/// start controls → the percent label → the ± zoom pair (user ruling
-/// 2026-12-20: controls at the inline-start edge, the percent centred, the
-/// zoom pair alone at the inline-end edge). The component nests them in
-/// the two seat wrappers.
+/// start reset → the centred [− percent +] cluster → the end collapse
+/// (user ruling 2026-12-21). The component nests them in the three seat
+/// wrappers.
 pub fn minimap_bar_items(show_reset: bool, collapsible: bool) -> Vec<MinimapBarItem> {
-    let mut items = minimap_bar_controls(show_reset, collapsible);
-    items.push(MinimapBarItem::Label);
-    items.extend(minimap_bar_zoom());
+    let mut items = minimap_bar_start(show_reset);
+    items.extend(minimap_bar_center());
+    items.extend(minimap_bar_end(collapsible));
     items
 }
 
@@ -594,7 +606,7 @@ pub fn minimap_bar_item_label(item: MinimapBarItem) -> String {
         MinimapBarItem::StepOut => t("components.hk.minimap.zoomOut", "Zoom out"),
         MinimapBarItem::StepIn => t("components.hk.minimap.zoomIn", "Zoom in"),
         MinimapBarItem::Label => t("components.hk.minimap.zoomSlider", "Zoom level"),
-        MinimapBarItem::Reset => t("components.hk.minimap.reset", "Reset zoom"),
+        MinimapBarItem::Reset => t("components.hk.zoomToolbar.resetView", "Reset view"),
         MinimapBarItem::Collapse => t("components.hk.minimap.collapseMap", "Hide minimap"),
         // The 2D card has no controller; the 3D card resolves its own
         // wording (`minimap_3d_bar_item_label`).
@@ -1184,54 +1196,60 @@ pub fn Minimap(props: MinimapProps) -> Element {
         }
     };
 
-    // The bar's three seats (user ruling 2026-12-20): controls at the
-    // inline-start edge, the percent label centred, the ± zoom pair alone
-    // at the inline-end edge. Each seat is one grid cell in the shared
-    // sheet, so a missing side never shifts the label off centre.
-    let mut control_nodes: Vec<VNode> = Vec::with_capacity(2);
-    for item in minimap_bar_controls(props.show_reset, props.collapsible) {
-        let disabled = minimap_bar_item_disabled(
-            item,
-            can_zoom_in,
-            can_zoom_out,
-            zoom_percent,
-            min_zoom,
-            max_zoom,
-        );
+    // The bar's three seats (user ruling 2026-12-21): the reset at the
+    // inline-start edge, the [− percent +] cluster centred as one group,
+    // the collapse (hide) toggle at the inline-end edge. Each seat is one
+    // grid cell in the shared sheet, so a missing side never shifts the
+    // cluster off centre.
+    let mut start_nodes: Vec<VNode> = Vec::with_capacity(1);
+    for item in minimap_bar_start(props.show_reset) {
         let node = match item {
             MinimapBarItem::Reset => {
-                minimap_bar_button(item, disabled, EventHandler::new(reset_handler.clone()))
+                minimap_bar_button(item, false, EventHandler::new(reset_handler.clone()))
             }
-            MinimapBarItem::Collapse => {
-                minimap_bar_button(item, disabled, EventHandler::new(collapse_handler.clone()))
-            }
-            // `minimap_bar_controls` only yields the two control buttons
-            // (this card has no controller mode).
-            MinimapBarItem::Mode => continue,
-            MinimapBarItem::Label | MinimapBarItem::StepOut | MinimapBarItem::StepIn => continue,
+            _ => continue,
         };
-        control_nodes.push(node);
+        start_nodes.push(node);
     }
-    let mut zoom_nodes: Vec<VNode> = Vec::with_capacity(2);
-    for item in minimap_bar_zoom() {
-        let disabled = minimap_bar_item_disabled(
-            item,
-            can_zoom_in,
-            can_zoom_out,
-            zoom_percent,
-            min_zoom,
-            max_zoom,
-        );
+    let mut center_nodes: Vec<VNode> = Vec::with_capacity(3);
+    for item in minimap_bar_center() {
         let node = match item {
+            MinimapBarItem::Label => label_node.clone(),
             MinimapBarItem::StepOut => {
+                let disabled = minimap_bar_item_disabled(
+                    item,
+                    can_zoom_in,
+                    can_zoom_out,
+                    zoom_percent,
+                    min_zoom,
+                    max_zoom,
+                );
                 minimap_bar_button(item, disabled, EventHandler::new(step_out_handler.clone()))
             }
             MinimapBarItem::StepIn => {
+                let disabled = minimap_bar_item_disabled(
+                    item,
+                    can_zoom_in,
+                    can_zoom_out,
+                    zoom_percent,
+                    min_zoom,
+                    max_zoom,
+                );
                 minimap_bar_button(item, disabled, EventHandler::new(step_in_handler.clone()))
             }
             _ => continue,
         };
-        zoom_nodes.push(node);
+        center_nodes.push(node);
+    }
+    let mut end_nodes: Vec<VNode> = Vec::with_capacity(1);
+    for item in minimap_bar_end(props.collapsible) {
+        let node = match item {
+            MinimapBarItem::Collapse => {
+                minimap_bar_button(item, false, EventHandler::new(collapse_handler.clone()))
+            }
+            _ => continue,
+        };
+        end_nodes.push(node);
     }
     let bar_node = rsx! {
         div {
@@ -1240,13 +1258,16 @@ pub fn Minimap(props: MinimapProps) -> Element {
             // by the card's own pointerdown, which runs after this one).
             onpointerdown: move |_event: PointerEvent| minimap_mark_chrome_press(),
             div {
-                class: "hk-mm-bar-controls",
-                {VNode::Fragment(control_nodes)}
+                class: "hk-mm-bar-start",
+                {VNode::Fragment(start_nodes)}
             }
-            {label_node}
             div {
-                class: "hk-mm-bar-zoom",
-                {VNode::Fragment(zoom_nodes)}
+                class: "hk-mm-bar-center",
+                {VNode::Fragment(center_nodes)}
+            }
+            div {
+                class: "hk-mm-bar-end",
+                {VNode::Fragment(end_nodes)}
             }
         }
     };
@@ -1476,22 +1497,25 @@ mod tests {
 
     #[test]
     fn minimap_bar_items_follow_the_vue_render_order_and_gates() {
-        // Three seats, flattened in DOM order (user ruling 2026-12-20):
-        // start controls → the percent label → the ± zoom pair.
-        assert_eq!(minimap_bar_controls(false, false), Vec::new());
+        // Three seats, flattened in DOM order (user ruling 2026-12-21):
+        // start reset → the centred [− percent +] cluster → the end collapse.
+        assert_eq!(minimap_bar_start(false), Vec::new());
+        assert_eq!(minimap_bar_start(true), vec![MinimapBarItem::Reset]);
         assert_eq!(
-            minimap_bar_controls(true, true),
-            vec![MinimapBarItem::Reset, MinimapBarItem::Collapse]
+            minimap_bar_center(),
+            vec![
+                MinimapBarItem::StepOut,
+                MinimapBarItem::Label,
+                MinimapBarItem::StepIn
+            ]
         );
-        assert_eq!(
-            minimap_bar_zoom(),
-            vec![MinimapBarItem::StepOut, MinimapBarItem::StepIn]
-        );
+        assert_eq!(minimap_bar_end(false), Vec::new());
+        assert_eq!(minimap_bar_end(true), vec![MinimapBarItem::Collapse]);
         assert_eq!(
             minimap_bar_items(false, false),
             vec![
-                MinimapBarItem::Label,
                 MinimapBarItem::StepOut,
+                MinimapBarItem::Label,
                 MinimapBarItem::StepIn
             ]
         );
@@ -1499,17 +1523,17 @@ mod tests {
             minimap_bar_items(true, true),
             vec![
                 MinimapBarItem::Reset,
-                MinimapBarItem::Collapse,
-                MinimapBarItem::Label,
                 MinimapBarItem::StepOut,
-                MinimapBarItem::StepIn
+                MinimapBarItem::Label,
+                MinimapBarItem::StepIn,
+                MinimapBarItem::Collapse
             ]
         );
         // Labels are the i18n fallbacks Vue hard-codes.
         assert_eq!(minimap_bar_item_label(MinimapBarItem::StepOut), "Zoom out");
         assert_eq!(minimap_bar_item_label(MinimapBarItem::StepIn), "Zoom in");
         assert_eq!(minimap_bar_item_label(MinimapBarItem::Label), "Zoom level");
-        assert_eq!(minimap_bar_item_label(MinimapBarItem::Reset), "Reset zoom");
+        assert_eq!(minimap_bar_item_label(MinimapBarItem::Reset), "Reset view");
         assert_eq!(
             minimap_bar_item_label(MinimapBarItem::Collapse),
             "Hide minimap"
@@ -1865,27 +1889,25 @@ mod tests {
         assert!(html.contains(r#"class="hk-minimap-svg""#), "{html}");
 
         // The bar's three seats, in Vue's DOM order (user ruling
-        // 2026-12-20): controls at the start, the percent label as a
-        // BUTTON in the middle, the ± pair alone at the end.
+        // 2026-12-21): the reset at the start, the [− percent +] cluster
+        // centred in the middle, the collapse (hide) toggle at the end.
         let bar = html.find(r#"class="hk-mm-zoom-bar""#).expect("zoom bar");
-        let controls = html
-            .find(r#"class="hk-mm-bar-controls""#)
-            .expect("controls seat");
+        let start = html.find(r#"class="hk-mm-bar-start""#).expect("start seat");
+        let reset = html.find(r#"aria-label="Reset view""#).expect("reset");
         let out = html.find(r#"aria-label="Zoom out""#).expect("zoom out");
         let label = html.find(r#"class="hk-mm-zoom-label""#).expect("label");
         let into = html.find(r#"aria-label="Zoom in""#).expect("zoom in");
-        let reset = html.find(r#"aria-label="Reset zoom""#).expect("reset");
+        let end = html.find(r#"class="hk-mm-bar-end""#).expect("end seat");
         let collapse = html.find(r#"aria-label="Hide minimap""#).expect("collapse");
-        let zoom = html.find(r#"class="hk-mm-bar-zoom""#).expect("zoom seat");
         assert!(
-            bar < controls
-                && controls < reset
-                && reset < collapse
-                && collapse < label
-                && label < zoom
-                && zoom < out
-                && out < into,
-            "Vue's bar order is bar → controls (reset, collapse) → label → zoom (out, in): {html}"
+            bar < start
+                && start < reset
+                && reset < out
+                && out < label
+                && label < into
+                && into < end
+                && end < collapse,
+            "Vue's bar order is bar → start (reset) → centre (out, label, in) → end (collapse): {html}"
         );
         assert!(
             html.contains(">125%<"),
@@ -1971,8 +1993,9 @@ mod tests {
             ".hk-minimap",
             ".hk-minimap-svg",
             ".hk-mm-zoom-bar",
-            ".hk-mm-bar-controls",
-            ".hk-mm-bar-zoom",
+            ".hk-mm-bar-start",
+            ".hk-mm-bar-center",
+            ".hk-mm-bar-end",
             ".hk-mm-zoom-btn",
             ".hk-mm-zoom-label",
             ".hk-mm-zoom-pop",

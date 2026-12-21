@@ -1379,20 +1379,21 @@ export default defineComponent({
             <canvas ref={canvasRef} class="hk-minimap3d-canvas" width={MAP_W} height={MAP_H} />
           )}
           {/* Both modes carry the SAME three-seat bar (user ruling
-              2026-12-20): the control / toggle buttons (reset, mode,
-              collapse) at the inline-start edge, the map's percent label
-              centred (with zoomControls), and the ± zoom pair alone at
-              the inline-end edge (with zoomControls). The controller's
-              roll triple retired with the roll arc (2026-12-20), so the
-              two bars are identical and the card height matches. */}
+              2026-12-21): the reset (restore the original camera) first
+              with the mode toggle beside it at the inline-start edge, the
+              map's ± zoom pair flanking the percent label as one centred
+              cluster (with zoomControls), and the collapse (hide) toggle
+              at the inline-end edge — both modes. The controller's roll
+              triple retired with the roll arc (2026-12-20), so the two
+              bars are identical and the card height matches. */}
           <div class="hk-mm-zoom-bar">
-            <div class="hk-mm-bar-controls">
+            <div class="hk-mm-bar-start">
               <button
                 class="hk-mm-zoom-btn hk-mm-zoom-reset-btn"
                 type="button"
                 onClick={resetView}
-                aria-label={t("hikari::board3d.resetView", "Reset view")}
-                title={t("hikari::board3d.resetView", "Reset view")}
+                aria-label={t("hikari::zoomToolbar.resetView", "Reset view")}
+                title={t("hikari::zoomToolbar.resetView", "Reset view")}
               >
                 <RotateCcw size={11} />
               </button>
@@ -1413,34 +1414,9 @@ export default defineComponent({
               >
                 {gizmo ? <MapIcon size={12} /> : <Axis3D size={12} />}
               </button>
-              {props.collapsible && (
-                <button
-                  class="hk-mm-zoom-btn hk-mm-collapse-btn"
-                  type="button"
-                  onClick={() => toggleCollapsed(true)}
-                  aria-label={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
-                  title={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
-                >
-                  <Minimize2 size={11} />
-                </button>
-              )}
             </div>
             {!gizmo && props.zoomControls && (
-              <button
-                class="hk-mm-zoom-label"
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={sliderOpen.value ? "true" : "false"}
-                onClick={() => {
-                  sliderOpen.value = !sliderOpen.value;
-                }}
-                title={t("hikari::zoomToolbar.zoomSlider", "Zoom level")}
-              >
-                {`${zoomPercent.value}%`}
-              </button>
-            )}
-            {!gizmo && props.zoomControls && (
-              <div class="hk-mm-bar-zoom">
+              <div class="hk-mm-bar-center">
                 <button
                   class="hk-mm-zoom-btn"
                   type="button"
@@ -1450,6 +1426,18 @@ export default defineComponent({
                   title={t("hikari::zoomToolbar.zoomOut", "Zoom out")}
                 >
                   <ZoomOut size={12} />
+                </button>
+                <button
+                  class="hk-mm-zoom-label"
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-expanded={sliderOpen.value ? "true" : "false"}
+                  onClick={() => {
+                    sliderOpen.value = !sliderOpen.value;
+                  }}
+                  title={t("hikari::zoomToolbar.zoomSlider", "Zoom level")}
+                >
+                  {`${zoomPercent.value}%`}
                 </button>
                 <button
                   class="hk-mm-zoom-btn"
@@ -1463,6 +1451,19 @@ export default defineComponent({
                 </button>
               </div>
             )}
+            <div class="hk-mm-bar-end">
+              {props.collapsible && (
+                <button
+                  class="hk-mm-zoom-btn hk-mm-collapse-btn"
+                  type="button"
+                  onClick={() => toggleCollapsed(true)}
+                  aria-label={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
+                  title={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
+                >
+                  <Minimize2 size={11} />
+                </button>
+              )}
+            </div>
           </div>
           {sliderOpen.value && !gizmo && (
             <div class="hk-mm-zoom-pop">

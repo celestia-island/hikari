@@ -138,7 +138,7 @@ rsx! {
 
 ## 縮放條與它的滑桿
 
-條上分三個席位：重設與折疊按鈕（各 props 允許時）在最左端，百分比標籤置中，± 縮放對單獨在最右端。`zoomStepPercent` 步進按鈕，夾限進 `[minZoomPercent, maxZoomPercent]`；按鈕在範圍端經由 `canZoomIn` / `canZoomOut` 停用自己，那是宿主在攝影機地板是動態時所算的。
+條上分三個席位：重設按鈕（prop 允許時）在最左端，± 縮放對分列置中的百分比標籤兩側、構成一組，折疊按鈕（prop 允許時）在最右端。`zoomStepPercent` 步進按鈕，夾限進 `[minZoomPercent, maxZoomPercent]`；按鈕在範圍端經由 `canZoomIn` / `canZoomOut` 停用自己，那是宿主在攝影機地板是動態時所算的。
 
 標籤是從條往上開啟滑桿彈出的按鈕。`zoomTo` 帶 `source`：`"step"` 給 ± 按鈕，一個**相對**的一階請求，消費者可以方向性地套用；`"slider"` 給彈出，一個**絕對**目標，消費者必須落上、永不推過。滑桿本身只由 min/max 界定——閘控按鈕的端點刻意不閘控它，所以地板是動態的宿主在自己 `zoomTo` 處理器裡夾限。
 

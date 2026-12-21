@@ -40,10 +40,11 @@ export interface MinimapRect {
  * bounds/step follow `minZoomPercent`/`maxZoomPercent`/`zoomStepPercent`.
  * Dragging the slider emits `zoomTo` continuously so consumers animate
  * their camera toward each target. The panel dismisses on Escape, on a
- * pointerdown outside the minimap, and when a real map drag starts; the
- * bar is split into three seats (user ruling 2026-12-20): the control /
- * toggle buttons (reset, collapse) at the inline-start edge, the percent
- * label centred in the card, and the ± zoom pair alone at the
+ * pointerdown outside the minimap, and when a real map drag starts. The
+ * bar is split into three seats (user ruling 2026-12-21): the reset
+ * (`showReset` — restore the original camera) alone at the inline-start
+ * edge, the ± zoom pair flanking the percent label as one centred cluster,
+ * and the collapse (`collapsible` — hide the card) alone at the
  * inline-end edge.
  *
  * `zoomTo` carries a `source`: `"step"` (the ± buttons — a RELATIVE
@@ -372,43 +373,23 @@ export default defineComponent({
             </svg>
           )}
           <div class="hk-mm-zoom-bar">
-            <div class="hk-mm-bar-controls">
+            <div class="hk-mm-bar-start">
               {props.showReset && (
                 <button
                   class="hk-mm-zoom-btn hk-mm-zoom-reset-btn"
                   type="button"
                   onClick={() => emit("reset")}
-                  aria-label={t("hikari::zoomToolbar.reset", "Reset zoom")}
-                  title={t("hikari::zoomToolbar.reset", "Reset zoom")}
+                  aria-label={t("hikari::zoomToolbar.resetView", "Reset view")}
+                  title={t("hikari::zoomToolbar.resetView", "Reset view")}
                 >
                   <RotateCcw size={11} />
                 </button>
               )}
-              {props.collapsible && (
-                <button
-                  class="hk-mm-zoom-btn hk-mm-collapse-btn"
-                  type="button"
-                  onClick={() => toggleCollapsed(true)}
-                  aria-label={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
-                  title={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
-                >
-                  <Minimize2 size={11} />
-                </button>
-              )}
             </div>
-            <button
-              class="hk-mm-zoom-label"
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={sliderOpen.value ? "true" : "false"}
-              onClick={() => {
-                sliderOpen.value = !sliderOpen.value;
-              }}
-              title={t("hikari::zoomToolbar.zoomSlider", "Zoom level")}
-            >
-              {props.zoomPercent}%
-            </button>
-            <div class="hk-mm-bar-zoom">
+            {/* The centred cluster (user ruling 2026-12-21): the ± pair
+                flanks the percent label instead of sitting alone at the
+                end edge, so the whole cluster reads as one control. */}
+            <div class="hk-mm-bar-center">
               <button
                 class="hk-mm-zoom-btn"
                 type="button"
@@ -420,6 +401,18 @@ export default defineComponent({
                 <ZoomOut size={12} />
               </button>
               <button
+                class="hk-mm-zoom-label"
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={sliderOpen.value ? "true" : "false"}
+                onClick={() => {
+                  sliderOpen.value = !sliderOpen.value;
+                }}
+                title={t("hikari::zoomToolbar.zoomSlider", "Zoom level")}
+              >
+                {props.zoomPercent}%
+              </button>
+              <button
                 class="hk-mm-zoom-btn"
                 type="button"
                 onClick={() => stepZoom(1)}
@@ -429,6 +422,19 @@ export default defineComponent({
               >
                 <ZoomIn size={12} />
               </button>
+            </div>
+            <div class="hk-mm-bar-end">
+              {props.collapsible && (
+                <button
+                  class="hk-mm-zoom-btn hk-mm-collapse-btn"
+                  type="button"
+                  onClick={() => toggleCollapsed(true)}
+                  aria-label={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
+                  title={t("hikari::zoomToolbar.collapseMap", "Hide minimap")}
+                >
+                  <Minimize2 size={11} />
+                </button>
+              )}
             </div>
           </div>
           {sliderOpen.value && (

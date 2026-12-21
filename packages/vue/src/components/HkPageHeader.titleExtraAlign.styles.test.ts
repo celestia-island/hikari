@@ -91,11 +91,47 @@ function ruleFor(sheetCss: string, selector: string): string {
   return sheetCss.slice(start, sheetCss.indexOf("}", start) + 1);
 }
 
-/** `0.15em` -> 0.15; throws when the declaration is missing or not an em. */
+/** `0.28em` -> 0.28 (a unitless `0` is legal CSS and counts as zero). */
 function emOf(body: string, prop: string): number {
-  const found = new RegExp(`(?:^|[;{\\s])${prop}\\s*:\\s*([\\d.]+)em`).exec(body);
-  expect(found, `${prop} declared in em`).not.toBeNull();
-  return parseFloat(found![1]!);
+  const found = new RegExp(`(?:^|[;{\\s])${prop}\\s*:\\s*([\\d.]+)(em)?`).exec(body);
+  expect(found, `${prop} declared in the rule`).not.toBeNull();
+  const value = parseFloat(found![1]!);
+  if (!found![2] && value !== 0) {
+    throw new Error(`${prop} must be declared in em, got a unitless ${value}`);
+  }
+  return value;
+}
+
+/** Every declaration of a rule body as `[property, value]` (no nesting). */
+function declarations(body: string): Array<[string, string]> {
+  return body
+    .slice(body.indexOf("{") + 1, body.lastIndexOf("}"))
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const at = part.indexOf(":");
+      return [part.slice(0, at).trim().toLowerCase(), part.slice(at + 1).trim()] as [string, string];
+    });
+}
+
+/** Every `@supports` block in a compiled sheet: prelude, body, and its span. */
+function supportsBlocks(sheetCss: string): Array<{ prelude: string; body: string; start: number; end: number }> {
+  const blocks: Array<{ prelude: string; body: string; start: number; end: number }> = [];
+  const opener = /@supports[^{]*\{/g;
+  let match: RegExpExecArray | null;
+  while ((match = opener.exec(sheetCss)) !== null) {
+    const prelude = match[0].slice(0, -1).trim();
+    let depth = 1;
+    let at = match.index + match[0].length;
+    const start = at;
+    for (; at < sheetCss.length && depth > 0; at += 1) {
+      if (sheetCss[at] === "{") depth += 1;
+      else if (sheetCss[at] === "}") depth -= 1;
+    }
+    blocks.push({ prelude, body: sheetCss.slice(start, at - 1), start: match.index, end: at });
+  }
+  return blocks;
 }
 
 const PREAMBLE = "@supports (text-box: trim-both cap alphabetic)";
@@ -151,17 +187,57 @@ describe("page-header titleExtra alignment (title text trimmed to the cap band)"
     expect(base).toContain("white-space: nowrap");
   });
 
-  it("titleExtra items are NOT nudged: chips and buttons stay on the box centre", () => {
-    // MUT:phx-chip-nudge — the rejected design. Moving the slot itself
-    // (align-self / vertical-align / transform / inset) would shift every
-    // status badge and mono id in the family, and no single offset can fix a
-    // font-dependent drift: the measured offset ranged from −0.59 to
-    // +2.03px across the three stacks. The title is the side that moves.
-    const extra = ruleFor(compiled, ".hk-page-header-title-extra");
-    expect(extra).toContain("align-items: center");
-    for (const rejected of ["vertical-align", "transform", "align-self", "inset-block", "translate", "margin-block"]) {
-      expect(extra, `${rejected} must stay off the titleExtra row`).not.toContain(rejected);
+  it("the text box is trimmed by ONE guarded @supports condition, and nothing else", () => {
+    // MUT:phx-supports-extra — `@supports (text-box: …) or (color: red)` makes
+    // the guard true in every engine and silently changes what ships, so the
+    // prelude is compared EXACTLY, not by prefix.
+    // MUT:phx-unguarded-trim — a second, unguarded `text-box` rule would ship
+    // the trim to engines that cannot render it; the scan below looks at the
+    // whole compiled sheet, not just at the guarded block.
+    const blocks = supportsBlocks(compiled);
+    const guarded = blocks.filter((block) => block.prelude.includes("text-box"));
+    expect(guarded, "exactly one @supports block mentions text-box").toHaveLength(1);
+    expect(guarded[0]!.prelude, "the guard is the single trim condition, verbatim").toBe(PREAMBLE);
+    expect(blocks.length, "no other @supports block in the sheet").toBe(guarded.length);
+    // Every trim declaration in the sheet lives inside that block: nothing
+    // before it, nothing after it (the prelude is removed with it — it spells
+    // the property name too).
+    const block = guarded[0]!;
+    const outside = compiled.slice(0, block.start) + compiled.slice(block.end);
+    expect(outside, "no text-box declaration outside the guarded block").not.toContain("text-box:");
+    // The compensation is part of the same rule: it reads the trimmed box, so
+    // it must not be hoisted into an unguarded rule of its own.
+    const guardedRule = ruleFor(guarded[0]!.body, ".hk-page-header-title-text");
+    for (const prop of ["padding-block-start", "padding-block-end", "margin-block-start"]) {
+      expect(guardedRule, `${prop} rides inside the guard`).toContain(prop);
     }
+    // Unrelated rules legitimately carry these names (`.hk-page-header-actions`
+    // has its own padding-block-end nudge), so the check is per-rule on the
+    // element under test, not a substring scan of the whole sheet.
+    const otherTitleRules = [...outside.matchAll(/\.hk-page-header-title-text\s*\{[^}]*\}/g)].map((m) => m[0]);
+    for (const rule of otherTitleRules) {
+      for (const prop of ["text-box", "padding-block-start", "padding-block-end", "margin-block-start"]) {
+        expect(rule, `${prop} must not live in an unguarded title-text rule`).not.toContain(`${prop}:`);
+      }
+    }
+  });
+
+  it("titleExtra items are NOT nudged: the slot's declaration set is pinned", () => {
+    // MUT:phx-chip-nudge — the rejected design. Moving the slot itself would
+    // shift every status badge and mono id in the family, and no single offset
+    // can cancel a font-dependent one (measured −0.59 … +2.03px across the
+    // stacks). The title is the side that moves, so the slot is pinned by an
+    // ALLOW-LIST of declarations rather than by a deny-list of six property
+    // names: `position: relative; top: -0.5px` is a vertical displacement the
+    // name list never saw, and any new property now reddens by default.
+    const extra = ruleFor(compiled, ".hk-page-header-title-extra");
+    const ALLOWED = new Set(["display", "align-items", "gap", "font-size", "font-weight", "min-width"]);
+    const found = declarations(extra).map(([prop]) => prop);
+    expect(found.length, "the slot rule declares something").toBeGreaterThan(0);
+    expect(found.filter((prop) => !ALLOWED.has(prop)), "only layout-neutral declarations on the slot").toEqual([]);
+    // A relative-positioned slot is the shape the deny-list missed; name it so
+    // the failure reads clearly when someone reaches for it.
+    expect(extra).not.toMatch(/position\s*:/);
   });
 
   it("the vendored Rust mirror carries the same guard", () => {

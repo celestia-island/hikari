@@ -132,20 +132,25 @@
  * The trim takes away the space text needs to paint outside that band, and
  * this element is a scroll container (overflow: hidden carries the ellipsis
  * for long titles), so its padding box is the clip rect: the padding pair
- * buys the room back — descenders below (~0.22em), CJK ink above the cap
- * line (~0.11em) — and the margin restores the centring the padding would
- * otherwise shift: the h1 centres the MARGIN box, so keeping
+ * buys the room back. The measured needs at 18px are 0.235em below the
+ * baseline (descenders), 0.11em above the cap line (CJK ink) and 0.203em
+ * above it (precomposed accents) — all covered by this pair — plus 0.359em
+ * for STACKED accents (Vietnamese), which no rule that keeps the row under
+ * the icon step can cover: those stay clipped no worse than the untrimmed
+ * sheet clipped them, which is what the probe's reference-arm check enforces.
+ * The h1 centres the MARGIN box, so the padding is paid back by
+ * margin-block-start: keeping
  * margin-block-start + padding-block-start == padding-block-end leaves the
- * cap band exactly on the row centre. The compensated margin box stays
- * under the 24px icon step at both 18px and the dense 16px title, so the
- * row's height still comes from the tallest item, not from the title.
+ * cap band exactly on the row centre. The compensated margin box is
+ * 0.28 + 0.28 + ~0.75 = 1.31em, still under the 24px icon step at 18px, so
+ * the row's height still comes from the tallest item, not from the title.
  * Engines without text-box keep the untrimmed line box — the pre-fix
  * behaviour, not a broken one. */
 @supports (text-box: trim-both cap alphabetic) {
   .hk-page-header-title-text {
     text-box: trim-both cap alphabetic;
-    padding-block-start: 0.15em;
-    padding-block-end: 0.25em;
-    margin-block-start: 0.1em;
+    padding-block-start: 0.28em;
+    padding-block-end: 0.28em;
+    margin-block-start: 0;
   }
 }

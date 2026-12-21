@@ -104,7 +104,7 @@ FIX_BLOCK_BEGIN = "@supports (text-box: trim-both cap alphabetic)"
 # Compensation pair, in em: padding buys the clip room the trim takes away
 # (descenders below, CJK above), and the margin restores the centring that
 # the padding would otherwise move (mt + pt == pb + mb). Selftest pins both.
-COMP_EM = {"padding-block-start": 0.15, "padding-block-end": 0.25, "margin-block-start": 0.1}
+COMP_EM = {"padding-block-start": 0.28, "padding-block-end": 0.28, "margin-block-start": 0.0}
 
 # Mirror of the consumer override that shipped with the report (chest
 # GatewayDashboard.scss: '.node-dashboard-header .hk-page-header-title' and
@@ -124,7 +124,16 @@ FIXTURE_CHROME = (
     ".probe-baseline{display:inline-block;width:0;height:0;padding:0;margin:0;vertical-align:baseline}",
 )
 
-TITLES = {"latin": "Gateway", "cjk": "网关节点"}
+# Title strings the row must survive. `accents` and `stacked` are the
+# glyph-inventory cases: a precomposed accent reaches ~0.20em above the cap
+# line and a STACKED one (Vietnamese) ~0.36em, both ABOVE the cap band the
+# trim keeps - so they are what the top clip room has to cover.
+TITLES = {
+    "latin": "Gateway",
+    "cjk": "网关节点",
+    "accents": "ÁÉÍÓÚ",
+    "stacked": "ẤẦẾỐỠ",
+}
 FONT_STACKS = {
     "default": "",  # the component's own stack (reset.scss body rule)
     "notocjk": "'Noto Sans CJK SC', sans-serif",
@@ -169,6 +178,12 @@ def matrix() -> list[dict[str, Any]]:
         cells.append(dict(title="latin", font=font, lh="1.3", dense=True, content="icon24"))
     for lh in ("1.3", "1"):
         cells.append(dict(title="cjk", font="notocjk", lh=lh, dense=False, content="icon24"))
+    # Accent inventory: every stack, both line-heights - the trim's top clip
+    # room has to cover what the line box used to protect for free.
+    for title in ("accents", "stacked"):
+        for font in FONT_STACKS:
+            for lh in ("1.3", "1"):
+                cells.append(dict(title=title, font=font, lh=lh, dense=False, content="icon24"))
     return cells
 
 
@@ -407,11 +422,41 @@ def clip_problems(rows: list[dict[str, Any]]) -> list[str]:
     return out
 
 
-def exit_code(problems: list[str], clips: list[str], allow_clip: bool) -> int:
+def clip_regressions(rows: list[dict[str, Any]], reference: dict[str, dict[str, Any]]) -> list[str]:
+    """Cells whose clip got WORSE than the reference arm (the pristine sheet).
+
+    This is the check the accent/inventory cases need: the trim can never give
+    a stacked accent (Vietnamese) the ~0.36em of room above the cap line that a
+    full line box did, so a fixed rule cannot be clip-free there - what it can
+    be, and must be, is never worse than the sheet it replaces.
+    """
+    out: list[str] = []
+    for row in rows:
+        ref = reference.get(row["k"])
+        if ref is None:
+            continue
+        # Negative means "this much headroom left" - clamp at zero, otherwise a
+        # cell that simply has less headroom than before reads as a regression.
+        now = max(0.0, row["clip"]["above"], row["clip"]["below"])
+        before = max(0.0, float(ref["clip"]["above"]), float(ref["clip"]["below"]))
+        if now - before > 0.05:  # sub-pixel measurement noise, not a regression
+            out.append(f"{row['k']}: clips {now:.2f}px, reference {before:.2f}px (+{now - before:.2f})")
+    return out
+
+
+def exit_code(problems: list[str], clips: list[str], allow_clip: bool,
+              regressions: list[str] | None = None) -> int:
     """The run's verdict: 0 only when the instrument is sound AND nothing
-    clips (or the arm under test declared up front that it clips)."""
+    clips - unless the arm under test declared up front that it clips, or a
+    reference arm proves nothing got worse.
+
+    `regressions` overrides `clips` when present: with a reference sheet the
+    question is no longer "does anything clip" (the pristine sheet does) but
+    "did THIS change make any cell clip more than it used to"."""
     if problems:
         return 2
+    if regressions is not None:
+        return 2 if regressions else 0
     if clips and not allow_clip:
         return 2
     return 0
@@ -597,7 +642,7 @@ def _serve(directory: Path) -> ThreadingHTTPServer:
 
 
 def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | None,
-              allow_clip: bool = False) -> int:
+              allow_clip: bool = False, reference: Path | None = None) -> int:
     css = compile_sheets(header_sheet)
     page = build_page(css)
     tmp = Path(tempfile.mkdtemp(prefix="hk-title-extra-probe-"))
@@ -637,6 +682,11 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
         )
     problems = instrument_problems(rows)
     clips = clip_problems(rows)
+    reference_rows: dict[str, dict[str, Any]] | None = None
+    regressions: list[str] | None = None
+    if reference is not None:
+        reference_rows = {row["k"]: row for row in json.loads(reference.read_text(encoding="utf-8"))["rows"]}
+        regressions = clip_regressions(rows, reference_rows)
     if quirks:
         # Informational: Chrome's own text rect disagrees with the font box on
         # these cells while the glyph pixels follow the font box (adjudicated
@@ -652,7 +702,17 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
             print(f"  - {problem}")
     else:
         print("instrument check: baseline probe, font metrics and resolved face all sound")
-    if clips:
+    if regressions is not None:
+        if regressions:
+            print(f"clip REGRESSION against {reference} - {len(regressions)} cell(s) clip more than before:")
+            for entry in regressions:
+                print(f"  - {entry}")
+        else:
+            print(
+                f"clip check: no cell clips more than the reference arm ({reference.name}); "
+                f"{len(clips)} cell(s) still clip (the inventory cases a line-height-trim cannot protect)"
+            )
+    elif clips:
         verdict = "announced (--allow-clip)" if allow_clip else "FAILING"
         print(f"clip check {verdict} - glyph ink escapes the overflow:hidden box in {len(clips)} cell(s):")
         for clip in clips:
@@ -683,10 +743,12 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
     if json_out is not None:
         json_out.parent.mkdir(parents=True, exist_ok=True)
         json_out.write_text(
-            json.dumps({"arm": arm, "instrumentProblems": problems, "clipProblems": clips, "rows": rows},
-                       indent=1), encoding="utf-8")
+            json.dumps(
+                {"arm": arm, "instrumentProblems": problems, "clipProblems": clips,
+                 "clipRegressions": regressions, "rows": rows},
+                indent=1), encoding="utf-8")
         print(f"json written: {json_out}")
-    return exit_code(problems, clips, allow_clip)
+    return exit_code(problems, clips, allow_clip, regressions)
 
 
 # --------------------------------------------------------------------------
@@ -746,7 +808,9 @@ def selftest() -> int:
     text_bearing = (len(CONTENTS) - 1) * len(FONT_STACKS) * 2
     ok(page.count('class="probe-baseline"') == len(matrix()) + text_bearing,
        "one baseline probe per title + one per text-bearing chip (icon cells carry none)")
-    ok(len(matrix()) == len(CONTENTS) * len(FONT_STACKS) * 2 + len(FONT_STACKS) + 2, "matrix size")
+    ok(len(matrix()) == len(CONTENTS) * len(FONT_STACKS) * 2 + len(FONT_STACKS) + 2
+       + 2 * len(FONT_STACKS) * 2,
+       "matrix size (4 contents + dense + cjk + accent inventory)")
     ok(len({cell_key(c) for c in matrix()}) == len(matrix()), "cell keys are unique")
     ok(all(build_cell(c) in page for c in matrix()), "every matrix cell is on the page")
 
@@ -772,8 +836,10 @@ def selftest() -> int:
     ok("chip_dy_cap" not in deltas(title, 12.0, None), "no chip text, no chip delta")
 
     # MUT:instrument - the Range rect is REPORTED, and the gated checks are the
-    # ones the numbers actually rest on. Removing any gated check, or letting a
-    # problem through to exit code 0, reddens here.
+    # ones the numbers actually rest on: every clause below is a case
+    # instrument_problems() has to refuse, and exit_code() has to turn into a
+    # non-zero verdict. (The slot-nudge and @supports pins are in the vitest
+    # sheet test, not here - this file never reads the stylesheet's guards.)
     # ascent 20.88 / descent 5.76 at 18px -> a matching rect runs 102.12 .. 128.64.
     exact = _raw(123.0, 18, 1160, 320, 733, 522, 760, 240, range_top=123.0 - 20.88, range_h=26.64)
     dev = range_deviation(exact)
@@ -816,26 +882,59 @@ def selftest() -> int:
     ok(exit_code([], clip_problems(clipping), False) == 2, "clipping fails the run by default")
     ok(exit_code([], clip_problems(clipping), True) == 0, "--allow-clip announces it and passes")
 
+    # MUT:clip-regression - with a reference arm the question becomes "did any
+    # cell get worse", which is the only clip promise the trim can keep for the
+    # accent inventory.
+    clipped = {"k": "c1", "clip": {"above": 0.06, "below": -1.0}}
+    reference = {"c1": {"clip": {"above": 0.28, "below": -1.0}}}
+    ok(clip_regressions([clipped], reference) == [], "clipping less than the reference is not a regression")
+    worse = {"c1": {"clip": {"above": 0.42, "below": -1.0}}}
+    flagged = clip_regressions([{"k": "c1", "clip": {"above": 0.42, "below": -1.0}}], reference)
+    ok(len(flagged) == 1 and "c1" in flagged[0], "clipping more than the reference is reported by key")
+    ok(exit_code([], ["c1 clips"], False, []) == 0,
+       "a reference arm with no regression passes even though cells still clip")
+    ok(exit_code([], ["c1 clips"], False, flagged) == 2, "a regression still fails")
+    ok(clip_regressions([{"k": "c1", "clip": {"above": 0, "below": -1}}], worse) == [],
+       "a cell that stopped clipping has no regression")
+
     # MUT:trim - the fix must still be the guarded line-box trim, and the
     # compensation must still satisfy the centring invariant. Anything else
-    # (a nudge on the extra, an unguarded trim) reddens here, because the
-    # PR's claims are about THIS mechanism.
+    # (a missing trim, an unguarded trim, or a broken compensation) reddens
+    # here; the slot-nudge and @supports-containment pins live in the vitest
+    # sheet test, which is where the compiled CSS is read.
     sheet = (VUE_SRC / "components" / "HkPageHeader.scss").read_text(encoding="utf-8")
     ok(FIX_BLOCK_BEGIN in sheet, f"the fix lives under {FIX_BLOCK_BEGIN}")
     ok(TRIM_ENTRY in sheet, "the sheet declares the trim")
     ok(re.search(r"\.hk-page-header-title-text\s*\{[^}]*overflow:\s*hidden", sheet, re.S) is not None,
        "the title text keeps its ellipsis container (overflow: hidden)")
+    def em_decl(text: str, name: str) -> float | None:
+        """A block-start/end declaration in em, or a unitless 0 (legal CSS)."""
+        found = re.search(rf"\b{name}:\s*([\d.]+)(em)?", text)
+        if not found:
+            return None
+        value = float(found.group(1))
+        if found.group(2) is None and value != 0:
+            raise ValueError(f"{name} must be declared in em, got a unitless {value}")
+        return value
+
     comp: dict[str, float] = {}
     for name in COMP_EM:
-        found = re.search(rf"\b{name}:\s*([\d.]+)em", sheet)
-        if found:
-            comp[name] = float(found.group(1))
+        value = em_decl(sheet, name)
+        if value is not None:
+            comp[name] = value
+    ok(all(abs(comp[name] - COMP_EM[name]) < 1e-9 for name in comp if name in COMP_EM),
+       f"the sheet's values match the documented COMP_EM {COMP_EM}")
     ok(set(comp) == set(COMP_EM), f"the compensation pair is declared in em: {sorted(comp)}")
     if set(comp) == set(COMP_EM):
         ok(abs(comp["margin-block-start"] + comp["padding-block-start"] - comp["padding-block-end"]) < 1e-9,
            "mt + pt == pb + mb keeps the trimmed cap band on the row centre")
-        ok(comp["padding-block-end"] >= 0.2, "bottom clip room covers a UI-font descender (~0.22em)")
-        ok(comp["padding-block-start"] >= 0.1, "top clip room covers CJK ink above the cap line (~0.11em)")
+        # Measured needs (probe matrix, 18px): descenders reach 0.235em below
+        # the baseline; CJK ink 0.11em and precomposed accents 0.203em above the
+        # cap line; stacked Vietnamese accents reach 0.359em, which no rule that
+        # keeps the row under the icon step can cover - those are held to "no
+        # worse than the sheet it replaces" instead (clip_regressions).
+        ok(comp["padding-block-end"] >= 0.235, "bottom clip room covers a UI-font descender (0.235em)")
+        ok(comp["padding-block-start"] >= 0.26, "top clip room covers CJK ink and precomposed accents (0.203em)")
         row_em = comp["padding-block-start"] + comp["padding-block-end"] + comp["margin-block-start"] + 0.75
         ok(row_em <= 24 / 18, f"compensated margin box {row_em:.2f}em stays under the 24px/18px icon box")
 
@@ -857,6 +956,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--probe", action="store_true", help="headless Chrome matrix")
     ap.add_argument("--sheet", metavar="PATH", type=Path, help="measure another HkPageHeader.scss copy (before arm)")
     ap.add_argument("--json", metavar="PATH", type=Path, help="write the rows as JSON")
+    ap.add_argument(
+        "--reference-json",
+        metavar="PATH",
+        type=Path,
+        help="a previous --json run to compare clip amounts against; only cells that got worse fail",
+    )
     ap.add_argument("--png", metavar="PATH", type=Path, help="full-page screenshot + pixel cross-check")
     ap.add_argument(
         "--allow-clip",
@@ -868,7 +973,7 @@ def main(argv: list[str]) -> int:
         if args.selftest:
             return selftest()
         if args.probe:
-            return run_probe(args.sheet, args.json, args.png, args.allow_clip)
+            return run_probe(args.sheet, args.json, args.png, args.allow_clip, args.reference_json)
     except (RuntimeError, ImportError, OSError) as exc:
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         return 2

@@ -1727,6 +1727,7 @@ export { default as HkVirtualCursor, default as HVirtualCursor } from "./compone
 export { default as HkVirtualKeyboard, default as HVirtualKeyboard } from "./components/HkVirtualKeyboard";
 export type { VirtualKeyboardLayout } from "./components/HkVirtualKeyboard";
 export { default as HkVirtualMousePad, default as HVirtualMousePad } from "./components/HkVirtualMousePad";
+export type { HkVirtualMousePadButtonsSlot } from "./components/HkVirtualMousePad";
 export {
   MASK_LEFT,
   MASK_MIDDLE,

@@ -2,7 +2,7 @@
 
 import { ChevronDown, ChevronUp } from "lucide-vue-next";
 
-import { defineComponent, onBeforeUnmount, ref, watch, type PropType } from "vue";
+import { defineComponent, onBeforeUnmount, onMounted, ref, watch, type PropType } from "vue";
 
 import { useI18n } from "../i18n/context";
 import "./HkVirtualKeyboard.scss";
@@ -57,7 +57,8 @@ const FUNCTION_ROW: VirtualKey[] = [
   ...Array.from({ length: 12 }, (_unused, i) => key(`F${i + 1}`, `F${i + 1}`)),
 ];
 
-/** The physical 104-key zones, split the way hands meet a keyboard:
+/** The physical 104-key board's zones (98 keys rendered), split the way
+ *  hands meet a keyboard:
  *  left-hand letters and their modifiers, right-hand letters, digits,
  *  punctuation and their modifiers, the function row, the navigation
  *  cluster and the number pad. Every cluster collapses on its own. */
@@ -178,9 +179,11 @@ let keyboardSeq = 0;
  *   exists. Keystrokes typed into that input are reported through
  *   `onKey`, so the host gets the same `(code, down)` stream the other
  *   layouts emit.
- * - `ergonomic` — the physical 104-key zones: function row, left-hand
- *   block, right-hand block, navigation cluster and number pad. Each
- *   cluster collapses on its own. Shift / Ctrl / Alt / Meta are
+ * - `ergonomic` — the physical 104-key board's zones, rendering 98 of
+ *   its keys: function row, left-hand block, right-hand block, navigation
+ *   cluster and number pad (the six control keys outside those groups are
+ *   not part of the study). Each cluster collapses on its own.
+ *   Shift / Ctrl / Alt / Meta are
  *   TOGGLE-LOCK modifiers with a visible latch (`aria-pressed`): the
  *   first tap emits `down` once, the second emits `up` — a phone's
  *   missing shift key, without requiring a second finger.
@@ -327,7 +330,11 @@ export default defineComponent({
       () => props.layout,
       () => releaseEverything(),
     );
-    window.addEventListener("keyup", onWindowKeyup, true);
+    // Registered on MOUNT, not in setup: the component must render on the
+    // server (renderToString), where `window` does not exist.
+    onMounted(() => {
+      window.addEventListener("keyup", onWindowKeyup, true);
+    });
     onBeforeUnmount(() => {
       window.removeEventListener("keyup", onWindowKeyup, true);
       releaseEverything();

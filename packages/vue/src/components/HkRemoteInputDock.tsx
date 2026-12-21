@@ -68,10 +68,15 @@ let dockSeq = 0;
  * a hidden dock swallows nothing). A seat's open popover is a layer of
  * the dock: the dock closes it on Escape itself (the anchored popover
  * only listens on its own panel, which the pointer-open flow never
- * focuses), so closing a panel never also collapses the dock. The dock
- * SWALLOWS Escape only when the key is aimed at the dock (focus inside
- * it); a key pressed elsewhere is delegated onward — a hover grab is not
- * modal and must not steal Esc from the focused remote.
+ * focuses), so closing a panel never also collapses the dock.
+ *
+ * The dock-aimed Escape is decided on the dock ROOT's bubble handler, so
+ * an ancestor layer cannot run first (its bubble handler is outside the
+ * root), while a seat panel and any popover nested in it live in the
+ * teleport root and win by never reaching the dock handler. An Escape
+ * pressed elsewhere is delegated: the seat closes and the grab re-mills
+ * WITHOUT swallowing — a hover grab is not modal and must not steal Esc
+ * from the focused remote.
  */
 export default defineComponent({
   name: "HkRemoteInputDock",
@@ -156,8 +161,10 @@ export default defineComponent({
     }
 
     // ------------------------------------------------------------------
-    // Dismissal: one document listener pair, armed while the v1 card, a
-    // grabbed mill OR an open seat panel is live.
+    // ------------------------------------------------------------------
+    // Dismissal: document listeners (armed while the v1 card, a grabbed
+    // mill OR an open seat panel is live) plus a keydown handler on the
+    // dock ROOT itself.
     // ------------------------------------------------------------------
     let docArmed = false;
 
@@ -167,9 +174,11 @@ export default defineComponent({
       docArmed = want;
       if (want) {
         document.addEventListener("keydown", onDocKeydown, true);
+        document.addEventListener("keydown", onDocKeydownDelegated);
         document.addEventListener("pointerdown", onDocPointerdown, true);
       } else {
         document.removeEventListener("keydown", onDocKeydown, true);
+        document.removeEventListener("keydown", onDocKeydownDelegated);
         document.removeEventListener("pointerdown", onDocPointerdown, true);
       }
     }
@@ -177,90 +186,61 @@ export default defineComponent({
     function unbind() {
       docArmed = false;
       document.removeEventListener("keydown", onDocKeydown, true);
+      document.removeEventListener("keydown", onDocKeydownDelegated);
       document.removeEventListener("pointerdown", onDocPointerdown, true);
-      stopSeatEscapeWait();
     }
 
-    // The seat-panel Escape is decided in the BUBBLE phase, after every
-    // popover layer on the path had its turn: a popover NESTED inside a
-    // seat panel consumes Escape on its own panel (HkPopover preventDefaults
-    // there), and an inner layer must win. Deciding in capture would close
-    // the seat underneath it.
-    let pendingSeatEscape: KeyboardEvent | null = null;
-    let seatEscapeListening = false;
-
-    function armSeatEscapeWait(e: KeyboardEvent) {
-      pendingSeatEscape = e;
-      if (seatEscapeListening) return;
-      seatEscapeListening = true;
-      document.addEventListener("keydown", onSeatEscapeBubble);
-    }
-
-    function stopSeatEscapeWait() {
-      pendingSeatEscape = null;
-      if (!seatEscapeListening) return;
-      seatEscapeListening = false;
-      document.removeEventListener("keydown", onSeatEscapeBubble);
-    }
-
-    function onSeatEscapeBubble(e: KeyboardEvent) {
-      if (e !== pendingSeatEscape) return;
-      stopSeatEscapeWait();
-      // A nested layer (or the seat panel itself) consumed it: its close
-      // is the one the user asked for, so the seat survives.
-      if (e.defaultPrevented) return;
-      const swallow = aimedAtDockOrPanel(e);
-      openKey.value = null;
-      syncDocListeners();
-      if (swallow) {
+    /**
+     * ESCAPE AIMED AT THE DOCK — decided on the dock root's own BUBBLE
+     * handler. The seat panel and any popover nested inside it live in the
+     * teleport root, so their Escape never bubbles through the dock root:
+     * an inner layer always wins by never reaching this handler.
+     *
+     * Deciding here (instead of on document) also keeps an ancestor layer
+     * from winning first: an ancestor that handles Escape in its own bubble
+     * phase and stops propagation is OUTSIDE the dock root, so the dock
+     * closes its seat and swallows before that ancestor is reached.
+     */
+    function onRootKeydown(e: KeyboardEvent) {
+      if (e.key !== "Escape" || props.hidden) return;
+      if (openKey.value !== null) {
+        // No inner layer can reach this handler, so the key is the dock's.
+        openKey.value = null;
+        syncDocListeners();
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (grabbed.value) {
+        collapseDock();
         e.preventDefault();
         e.stopPropagation();
       }
     }
 
-    /** Is this event aimed at the dock itself (focus on a seat, the bulb,
-     *  or the handle) or at its OPEN SEAT PANEL? Only then may the dock
-     *  SWALLOW the key. The panel is teleported into the overlay root, so
-     *  a containment check against the dock root alone reads panel focus
-     *  as "elsewhere" — the panel id closes that gap. */
-    function aimedAtDockOrPanel(e: Event): boolean {
-      const target = e.target;
-      if (!(target instanceof Node)) return false;
-      const root = rootRef.value;
-      if (root !== undefined && root !== null && root.contains(target)) return true;
-      if (openKey.value === null) return false;
-      const panel = document.getElementById(popoverPanelId(openKey.value));
-      return panel !== null && panel.contains(target);
-    }
-
+    /** The v1 card keeps its document-CAPTURE dismissal (Escape closes it
+     *  and is swallowed so an ancestor modal does not also react). */
     function onDocKeydown(e: KeyboardEvent) {
       if (e.key !== "Escape" || props.hidden) return;
-      // A seat's panel is a layer of THIS dock. The anchored HkPopover
-      // only listens on its own panel, and the pointer-open flow leaves
-      // focus on the trigger — so the dock closes the panel here. It
-      // swallows the key only when the key was aimed at the dock; a key
-      // pressed elsewhere is delegated onward after the panel closes.
-      if (openKey.value !== null) {
-        armSeatEscapeWait(e);
-        return;
-      }
       if (open.value) {
         e.preventDefault();
         e.stopPropagation();
         setOpen(false);
+      }
+    }
+
+    /** Escape pressed OUTSIDE the dock: close the seat / re-mill the grab
+     *  WITHOUT swallowing the key — the focused remote (or another layer)
+     *  keeps its Esc. A key an inner layer already consumed is left alone. */
+    function onDocKeydownDelegated(e: KeyboardEvent) {
+      if (e.key !== "Escape" || props.hidden) return;
+      if (e.defaultPrevented) return;
+      if (openKey.value !== null) {
+        openKey.value = null;
+        syncDocListeners();
         return;
       }
-      if (grabbed.value) {
-        // A grab is not modal (hovering the bottom edge expands it): the
-        // Escape collapses the grab, but only a dock-focused Escape is
-        // swallowed — a focused remote surface keeps its own Esc.
-        const swallow = aimedAtDockOrPanel(e);
-        collapseDock();
-        if (swallow) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      }
+      if (grabbed.value) collapseDock();
     }
 
     function onDocPointerdown(e: PointerEvent) {
@@ -304,7 +284,7 @@ export default defineComponent({
       // The interaction is over: a pointer-driven expansion must not leave
       // its flag behind, or the NEXT keyboard focus on the handle takes the
       // pointer early-return and silently does nothing.
-      expandByPointer = false;
+      resetPointerExpansion();
       releaseAll();
       syncDocListeners();
       emit("update:collapsed", true);
@@ -339,10 +319,17 @@ export default defineComponent({
       expandDock();
     }
 
-    /** The pointer interaction ended without a focus event: drop the flag
-     *  so the next keyboard focus takes the keyboard path. */
-    function onHandlePointerEnd() {
+    /** Drop the pointer-expansion flag. Every path that ends or cancels
+     *  the interaction goes through here — collapse, pointer end, and the
+     *  host-driven watches — so the NEXT keyboard focus always takes the
+     *  keyboard path (a hover expansion is followed by no focus event, so
+     *  a flag that outlives its interaction silently kills that path). */
+    function resetPointerExpansion() {
       expandByPointer = false;
+    }
+
+    function onHandlePointerEnd() {
+      resetPointerExpansion();
     }
 
     /** The handle got FOCUS: the keyboard/programmatic expansion path.
@@ -400,6 +387,7 @@ export default defineComponent({
         if (!h) return;
         if (open.value) setOpen(false);
         grabbed.value = false;
+        resetPointerExpansion();
         openKey.value = null;
         syncDocListeners();
       },
@@ -412,6 +400,7 @@ export default defineComponent({
         if (!collapsed) return;
         if (open.value) setOpen(false);
         grabbed.value = false;
+        resetPointerExpansion();
         openKey.value = null;
         syncDocListeners();
       },
@@ -464,7 +453,7 @@ export default defineComponent({
     /** The milled dock: a thin full-width handle on the host bottom edge. */
     function renderHandle() {
       return (
-        <div class="hk-remote-input-dock" data-collapsed="" ref={rootRef}>
+        <div class="hk-remote-input-dock" data-collapsed="" ref={rootRef} onKeydown={onRootKeydown}>
           <button
             type="button"
             class="hk-remote-input-dock__handle"
@@ -485,7 +474,7 @@ export default defineComponent({
      *  each with its own anchored popover. */
     function renderBar() {
       return (
-        <div class="hk-remote-input-dock" data-dock="" ref={rootRef}>
+        <div class="hk-remote-input-dock" data-dock="" ref={rootRef} onKeydown={onRootKeydown}>
           <div
             class="hk-remote-input-dock__bar"
             role="group"
@@ -537,7 +526,7 @@ export default defineComponent({
     /** The v1 dial + card, unchanged for existing consumers. */
     function renderDial() {
       return (
-        <div class="hk-remote-input-dock" ref={rootRef}>
+        <div class="hk-remote-input-dock" ref={rootRef} onKeydown={onRootKeydown}>
           <button
             type="button"
             class="hk-remote-input-dock__dial"

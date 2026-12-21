@@ -441,16 +441,124 @@ describe("HkRemoteInputDock delta regressions", () => {
   });
 
   it("a pointer expansion does not steal focus", async () => {
-    const outside = document.createElement("button");
-    outside.className = "outside-control";
-    document.body.appendChild(outside);
-    containers.push(outside);
-    outside.focus();
-    const mounted = mountDock({ collapsed: true, items: [seat("mouse")] });
-    need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle")
-      .dispatchEvent(new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }));
+    const mounted = mountDock({ collapsed: true, items: [seat("mouse"), seat("keys")] });
+    const handle = need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle");
+    // The real pointer flow: pointerdown expands; a browser may then focus
+    // the (still-mounted, render is async) handle. That focus must NOT run
+    // the keyboard path — it would jump focus into the bar the pointer
+    // user never asked for.
+    handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 5 }));
+    handle.focus();
+    await nextTick();
     await nextTick();
     expect(mounted.container.querySelector(".hk-remote-input-dock__bar")).not.toBeNull();
-    expect(document.activeElement, "the hover expansion leaves focus alone").toBe(outside);
+    const first = need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__item-btn");
+    expect(document.activeElement, "the pointer flow keeps focus out of the bar").not.toBe(first);
+  });
+});
+
+describe("HkRemoteInputDock escape ownership (delta-2)", () => {
+  async function settle(): Promise<void> {
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    await nextTick();
+  }
+
+  it("closes the seat before an ancestor layer can claim the Escape", async () => {
+    // The regression: a document-level decision loses to an ancestor that
+    // handles Escape in its own bubble phase and stops propagation.
+    const wrapper = document.createElement("div");
+    wrapper.className = "ancestor-modal";
+    document.body.appendChild(wrapper);
+    containers.push(wrapper);
+    let ancestorSaw = 0;
+    wrapper.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      ancestorSaw += 1;
+      e.stopPropagation();
+    });
+    const container = document.createElement("div");
+    wrapper.appendChild(container);
+    const app = createApp({
+      render: () =>
+        h(
+          HkRemoteInputDock,
+          { items: [seat("mouse")] },
+          { "mouse-panel": () => h("div", { "data-probe": "mouse" }, "mouse panel") },
+        ),
+    });
+    mounts.push(app);
+    app.mount(container);
+    const trigger = need<HTMLButtonElement>(container, ".hk-remote-input-dock__item-btn");
+    trigger.click();
+    await nextTick();
+    expect(panel("mouse")).not.toBeNull();
+    trigger.focus();
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await settle();
+    expect(panel("mouse"), "the dock wins before the ancestor").toBeNull();
+    expect(ancestorSaw, "the ancestor never sees a dock-aimed Escape").toBe(0);
+  });
+
+  it("clears the pointer-expansion flag when the HOST re-mills the dock", async () => {
+    const collapsed = ref(true);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const app = createApp({
+      render: () =>
+        h(HkRemoteInputDock, {
+          collapsed: collapsed.value,
+          items: [seat("mouse"), seat("keys")],
+        }),
+    });
+    mounts.push(app);
+    app.mount(container);
+    need<HTMLButtonElement>(container, ".hk-remote-input-dock__handle").dispatchEvent(
+      new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }),
+    );
+    await nextTick();
+    expect(container.querySelector(".hk-remote-input-dock__bar"), "hover expanded").not.toBeNull();
+    // The host drives the mill closed and open again without any Escape.
+    collapsed.value = false;
+    await nextTick();
+    collapsed.value = true;
+    await nextTick();
+    const handle = need<HTMLButtonElement>(container, ".hk-remote-input-dock__handle");
+    handle.focus();
+    await nextTick();
+    await nextTick();
+    expect(container.querySelector(".hk-remote-input-dock__bar"), "the keyboard opener survives a host re-mill").not.toBeNull();
+    expect(document.activeElement?.className, "and hands focus on").toContain("item-btn");
+  });
+
+  it("clears the pointer-expansion flag when hidden drops the grab", async () => {
+    const hidden = ref(false);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const app = createApp({
+      render: () =>
+        h(HkRemoteInputDock, {
+          hidden: hidden.value,
+          collapsed: true,
+          items: [seat("mouse"), seat("keys")],
+        }),
+    });
+    mounts.push(app);
+    app.mount(container);
+    need<HTMLButtonElement>(container, ".hk-remote-input-dock__handle").dispatchEvent(
+      new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }),
+    );
+    await nextTick();
+    hidden.value = true;
+    await nextTick();
+    expect(container.querySelector(".hk-remote-input-dock"), "hidden renders nothing").toBeNull();
+    hidden.value = false;
+    await nextTick();
+    need<HTMLButtonElement>(container, ".hk-remote-input-dock__handle").focus();
+    await nextTick();
+    await nextTick();
+    expect(container.querySelector(".hk-remote-input-dock__bar"), "the keyboard opener survives a hidden cycle").not.toBeNull();
   });
 });

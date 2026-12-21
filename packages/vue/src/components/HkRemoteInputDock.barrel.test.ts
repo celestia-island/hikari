@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as barrel from "../index";
+import type { HkVirtualMousePadButtonsSlot } from "../index";
 import { asIndexable } from "../utils/typing";
 
 /**
@@ -28,6 +29,20 @@ describe("the public barrel", () => {
     expect(mousePad, "HkVirtualMousePad must be re-exported").toBeTruthy();
     expect(mousePad.name).toBe("HkVirtualMousePad");
     expect(barrel.HVirtualMousePad).toBe(barrel.HkVirtualMousePad);
+  });
+
+  it("exports the mouse pad seat-slot payload TYPE from the barrel", () => {
+    // A TYPE-ONLY export has no runtime symbol, so the runtime assertions
+    // above cannot see it. This pin is the COMPILER: the named import above
+    // is TS2305 the moment index.ts stops re-exporting the type, which is
+    // how the docs sample's import of it would break.
+    const payload: HkVirtualMousePadButtonsSlot = {
+      press: (_mask: number, _down: boolean, _pointerId?: number) => {},
+      held: 0,
+      pressed: 0,
+    };
+    expect(typeof payload.press).toBe("function");
+    expect(payload.held).toBe(0);
   });
 
   it("exports the composables and the mask vocabulary", () => {

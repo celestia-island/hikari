@@ -1,0 +1,106 @@
+---
+title: VirtualKeyboard
+icon: keyboard
+component:
+  layer: layer3
+  group: window-desktop
+  order: 160
+  vue: HkVirtualKeyboard
+---
+
+# VirtualKeyboard
+
+`HkVirtualKeyboard` is the on-screen keyboard of a remote session: three layouts over one key contract, and no transport of its own. A host renders it under a session surface and forwards `key` events into whatever carries them to the machine — the component never owns a connection, a session, or the meaning of a modifier.
+
+- Reach for it when the operator's device cannot type into the machine any other way: a phone, a tablet, a kiosk.
+- It is a key **source**, not a keyboard emulator: every key reports a DOM `KeyboardEvent.code` down/up pair, and what the remote does with it is the host's decision.
+- This component is **Vue only** — the Rust crate has no remote-input surface.
+
+## Import
+
+```tsx
+import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/hikari";
+```
+
+`HkVirtualKeyboard` takes two props and one event:
+
+- `layout` (`"native"`, `"ergonomic"` or `"gaming"`, default `"native"`) picks the keyboard shape;
+- `disabled` (default `false`) mutes every key;
+- `key` reports `(code: string, down: boolean)` with DOM `code` names — `KeyW`, `ShiftLeft`, `Digit1`, `Numpad7`, …
+
+## The three layouts
+
+**native** is one row: a button that focuses a hidden `<input>` — what every mobile browser needs before it will show the OS keyboard — and calls `navigator.virtualKeyboard.show()` where the Virtual Keyboard API exists. Keystrokes typed into that input are reported through `key` like any other press, so the host consumes one stream whatever the layout.
+
+**ergonomic** is the physical 104-key board split into five zones: the function row, the left-hand block, the right-hand block, the navigation cluster and the number pad. Each zone collapses on its own. Shift, ctrl, alt and meta are toggle-lock modifiers with a visible latch (`aria-pressed`): the first tap emits `down` once and the second emits `up`, which is how a phone gets a shift key that stays down.
+
+**gaming** is the pad a game needs: WASD under the left hand, a wide Space under the thumb, Shift and Ctrl beside it, and digits 1–6 above them. Its modifiers are **held** while pressed instead of latched, because a game consumes a held shift — releasing the key releases the modifier.
+
+```hikari tsx
+import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const layouts: VirtualKeyboardLayout[] = ["native", "ergonomic", "gaming"];
+const current = ref<VirtualKeyboardLayout>("gaming");
+const log = ref<string[]>([]);
+
+export default () => (
+  <div>
+    <div style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
+      {layouts.map((layout) => (
+        <button type="button" key={layout} onClick={() => { current.value = layout; }}>
+          {layout}
+        </button>
+      ))}
+    </div>
+    <HkVirtualKeyboard
+      layout={current.value}
+      onKey={(code: string, down: boolean) => {
+        log.value = [...log.value, `${code} ${down ? "down" : "up"}`].slice(-8);
+      }}
+    />
+    <p>{log.value.join(" · ") || "no keys yet"}</p>
+  </div>
+);
+```
+
+## The key contract
+
+Every key is a real `<button>`: it is focusable, it is announced with the key's own name, and a keyboard user can activate it. A momentary key (letters, digits, space, the arrows) presses on `pointerdown` and releases on `pointerup`, `pointerleave` and `pointercancel`, so dragging off a key releases it instead of stranding it. Multiple presses of the same key while it is held report nothing — the down/up pair is balanced.
+
+A latched modifier is the exception: it has no hold path at all. A tap emits `down` once and latches visibly; a second tap emits `up`. `aria-pressed` carries the latch state, so assistive technology reads it as a toggle.
+
+`disabled` mutes the keyboard: every key is refused, no `key` event leaves the component, and the cluster headers still fold (collapsing a zone emits nothing). Turning `disabled` on — or unmounting the component — releases whatever was held or latched, because a removed keyboard must never leave the remote's modifier stuck down.
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Props**
+
+| Name | Type | Default | Required |
+| --- | --- | --- | --- |
+| `layout` | `String as PropType<VirtualKeyboardLayout>` | `"native"` | — |
+| `disabled` | `Boolean` | `false` | — |
+
+**Emits**
+
+| Event | Payload |
+| --- | --- |
+| `key` | `string, boolean` |
+
+<!-- api:end -->
+
+## Accessibility
+
+- The whole keyboard is a labelled `group` ("Virtual keyboard"); each cluster is a labelled `group` inside it, and each cluster header is a `<button>` with `aria-expanded`.
+- Keys are buttons with an accessible name: single-character keys use their legend, named keys their localized name (`Escape`, `Page Up`, `Num Lock`, …).
+- A latched modifier exposes `aria-pressed`; a held key does not, because a hold is not a toggle.
+- The native layout's hidden input is the only focus target that summons the OS keyboard; it is visually hidden but focusable (`display: none` would refuse focus). Screen-reader users get the labelled summon button, not the hidden input.
+- Honest limits: there are no dead keys, no compose sequences and no international layouts in the ergonomic and gaming study — the keyboard sends plain DOM codes, and the remote's own layout decides what they print.
+
+## Related components
+
+- [RemoteInputDock](./remote-input-dock.md) — the dock bar that usually hosts this keyboard in a popover.
+- [VirtualMousePad](./virtual-mouse-pad.md) — the pointer half of the same remote-control surface.

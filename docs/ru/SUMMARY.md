@@ -300,6 +300,8 @@
 - [Угловой текст](./components/corner-text.md)
 - [Док удалённого ввода](./components/remote-input-dock.md)
 - [Виртуальный курсор](./components/virtual-cursor.md)
+- [Виртуальная клавиатура](./components/virtual-keyboard.md)
+- [Виртуальная сенсорная панель](./components/virtual-mouse-pad.md)
 - [Декор темы](./components/theme-decor.md)
 - [Фон обоев](./components/wallpaper-backdrop.md)
 - [Заголовок окна](./components/title-bar.md)

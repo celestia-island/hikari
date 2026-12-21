@@ -163,6 +163,7 @@ The sample is the interactive one: hold a lobe and the mask round-trips through 
 | `viewport` | `Object as PropType<RemoteViewport>` | — | ✓ |
 | `buttons` | `Number` | `0` | — |
 | `label` | `String` | `""` | — |
+| `middle` | `Boolean` | `false` | — |
 
 **Emits**
 

@@ -1,0 +1,102 @@
+---
+title: VirtualMousePad
+icon: mouse
+component:
+  layer: layer3
+  group: window-desktop
+  order: 170
+  vue: HkVirtualMousePad
+---
+
+# VirtualMousePad
+
+`HkVirtualMousePad` is the touch plane of the virtual mouse: a drag across its surface moves the pointer the host already owns, and the three mouse buttons either ride beside that pointer or sit in the host's dock. It never creates pointer state of its own — the host passes the one `useVirtualPointer` instance it already drives, and the pad turns gestures into that state's transitions.
+
+- Reach for it when the remote screen is driven by a pointer that MOVES with the finger instead of BEING the finger (the virtual-mouse model, not direct touch).
+- It is a gesture surface and a button seat, nothing else: no session, no transport, no frame.
+- This component is **Vue only** — the Rust crate has no remote-input surface.
+
+## Import
+
+```tsx
+import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+```
+
+`HkVirtualMousePad` takes four props and no events:
+
+- `mode` (`"follow"` or `"planar"`, required) picks the interaction model;
+- `pointer` (a `UseVirtualPointer`, required) is the host's ONE pointer state machine;
+- `viewport` (a `RemoteViewport`, required) is the remote pixel space the pointer lives in;
+- `buttonsTarget` (an `HTMLElement`, optional) is where a planar pad's three-button seat renders — typically a seat in the dock bar.
+
+## The two models
+
+**follow** composes `HkVirtualCursor` and turns its optional middle lobe on: the three buttons ride right beside the pointer, where the thumb already is.
+
+**planar** is move-only everywhere: the whole surface drags the pointer and the buttons are exposed through the `buttons` named slot. Pass `buttonsTarget` — the element of the seat the host keeps in its dock bar — and the seat is teleported there; without a target the buttons render inline and a standalone demo stays usable.
+
+```hikari tsx
+import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { defineComponent, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+export default defineComponent({
+  name: "VirtualMousePadDemo",
+  setup() {
+    const viewport = ref({ width: 1280, height: 720 });
+    const readout = ref("no frames yet");
+    const pointer = useVirtualPointer(viewport, {
+      pointer: (x: number, y: number, buttons: number) => {
+        readout.value = `${x}, ${y} · buttons ${buttons}`;
+      },
+      wheel: () => {},
+    });
+    const surface: CSSProperties = { position: "relative", height: "280px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+    return () => (
+      <div>
+        <div style={surface}>
+          <HkVirtualMousePad mode="follow" pointer={pointer} viewport={viewport.value} />
+        </div>
+        <p>{readout.value}</p>
+      </div>
+    );
+  },
+});
+```
+
+The example paints a dimensionless "session surface" with `position: relative` because the pad is an absolute overlay: it covers its containing block, and that box is what every drag is scaled from.
+
+## One pointer state, one holder per bit
+
+The pad produces three kinds of transition, all through the pointer the host passes in: `state` is read (the cursor position and the held bits), `nudge` is called from a drag, and `press` is called from a button lobe. The host's sinks therefore see every frame — a partial second state machine would fork the truth, which is why the pad takes `pointer` as a prop instead of calling the composable itself.
+
+The pad never takes over a bit another surface already holds: a press is emitted only while the pad's own `pressedHere` set is empty for that bit (another surface holds it), and a release is emitted only for a bit this pad actually pressed. The `RemoteButtonActions` contract on the host side unions every holder before it sends a wire frame — one holder per bit.
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Props**
+
+| Name | Type | Default | Required |
+| --- | --- | --- | --- |
+| `mode` | <code>String as PropType&lt;"follow" &#124; "planar"&gt;</code> | — | ✓ |
+| `pointer` | `Object as PropType<UseVirtualPointer>` | — | ✓ |
+| `viewport` | `Object as PropType<RemoteViewport>` | — | ✓ |
+| `buttonsTarget` | <code>Object as PropType&lt;HTMLElement &#124; null&gt;</code> | `null` | — |
+
+<!-- api:end -->
+
+## Accessibility
+
+- The pad root is a labelled `group` ("Virtual mouse pad").
+- A drag is pointer-only, and that is honest: keyboard users drive the remote pointer through the host's own focusable controls, not through a touch plane.
+- The three seat buttons are real buttons with localized accessible names, and a held button exposes `data-held` so the pressed state is visible without relying on color alone.
+- In `planar` mode the buttons are the host's dock seat, so their focus order follows the dock's, not the pad's.
+
+## Related components
+
+- [VirtualCursor](./virtual-cursor.md) — the rendered pointer this pad's follow mode composes.
+- [RemoteInputDock](./remote-input-dock.md) — the dock bar whose seat hosts the planar buttons.
+- [VirtualKeyboard](./virtual-keyboard.md) — the key half of the same remote-control surface.

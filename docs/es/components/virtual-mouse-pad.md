@@ -1,0 +1,102 @@
+---
+title: Panel táctil virtual
+icon: mouse
+component:
+  layer: layer3
+  group: window-desktop
+  order: 170
+  vue: HkVirtualMousePad
+---
+
+# VirtualMousePad
+
+`HkVirtualMousePad` es la superficie táctil del ratón virtual: arrastrar sobre ella mueve el puntero que el host ya posee, y los tres botones del ratón viajan junto al puntero o se sientan en el dock del host. Nunca crea estado de puntero propio: el host pasa la única instancia de `useVirtualPointer` que ya maneja, y el pad convierte los gestos en transiciones de ese estado.
+
+- Úsalo cuando la pantalla remota la maneja un puntero que SE MUEVE con el dedo en lugar de SER el dedo (el modelo de ratón virtual, no el toque directo).
+- Es una superficie de gestos y un asiento de botones, nada más: sin sesión, sin transporte, sin trama.
+- Este componente es **solo Vue** — la crate de Rust no tiene superficie de entrada remota.
+
+## Importación
+
+```tsx
+import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+```
+
+`HkVirtualMousePad` toma cuatro props y ningún evento:
+
+- `mode` (`"follow"` o `"planar"`, requerido) elige el modelo de interacción;
+- `pointer` (un `UseVirtualPointer`, requerido) es la ÚNICA máquina de estado de puntero del host;
+- `viewport` (un `RemoteViewport`, requerido) es el espacio en píxeles remotos donde vive el puntero;
+- `buttonsTarget` (un `HTMLElement`, opcional) es donde se renderiza el asiento de tres botones de un pad planar — típicamente un asiento de la barra del dock.
+
+## Los dos modelos
+
+**follow** compone `HkVirtualCursor` y activa su lóbulo central opcional: los tres botones viajan justo al lado del puntero, donde el pulgar ya está.
+
+**planar** es solo movimiento en todas partes: toda la superficie arrastra el puntero y los botones se exponen por el slot nombrado `buttons`. Pasa `buttonsTarget` — el elemento del asiento que el host mantiene en su barra del dock — y el asiento se teletransporta allí; sin destino los botones se renderizan en línea y una demo autónoma sigue siendo usable.
+
+```hikari tsx
+import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { defineComponent, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+export default defineComponent({
+  name: "VirtualMousePadDemo",
+  setup() {
+    const viewport = ref({ width: 1280, height: 720 });
+    const readout = ref("no frames yet");
+    const pointer = useVirtualPointer(viewport, {
+      pointer: (x: number, y: number, buttons: number) => {
+        readout.value = `${x}, ${y} · buttons ${buttons}`;
+      },
+      wheel: () => {},
+    });
+    const surface: CSSProperties = { position: "relative", height: "280px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+    return () => (
+      <div>
+        <div style={surface}>
+          <HkVirtualMousePad mode="follow" pointer={pointer} viewport={viewport.value} />
+        </div>
+        <p>{readout.value}</p>
+      </div>
+    );
+  },
+});
+```
+
+El ejemplo pinta una «superficie de sesión» sin dimensiones con `position: relative` porque el pad es una capa absoluta: cubre su bloque contenedor, y esa caja es la que escala cada arrastre.
+
+## Un solo estado de puntero, un solo titular por bit
+
+El pad produce tres tipos de transición, todas por el puntero que el host pasa: se lee `state` (posición y bits pulsados), se llama `nudge` desde un arrastre y `press` desde un lóbulo. Así los sinks del host ven cada fotograma — una segunda máquina de estado parcial dividiría la verdad, y por eso el pad recibe `pointer` como prop en lugar de llamar él mismo al composable.
+
+El pad nunca toma un bit que otra superficie ya mantiene: una pulsación solo se emite mientras el conjunto `pressedHere` del pad está vacío para ese bit (otra superficie lo mantiene), y una liberación solo se emite para un bit que este pad realmente pulsó. El contrato `RemoteButtonActions` del host une todos los titulares antes de enviar una trama — un titular por bit.
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Propiedades**
+
+| Nombre | Tipo | Predeterminado | Obligatorio |
+| --- | --- | --- | --- |
+| `mode` | <code>String as PropType&lt;"follow" &#124; "planar"&gt;</code> | — | ✓ |
+| `pointer` | `Object as PropType<UseVirtualPointer>` | — | ✓ |
+| `viewport` | `Object as PropType<RemoteViewport>` | — | ✓ |
+| `buttonsTarget` | <code>Object as PropType&lt;HTMLElement &#124; null&gt;</code> | `null` | — |
+
+<!-- api:end -->
+
+## Accesibilidad
+
+- La raíz del pad es un `group` etiquetado ("Virtual mouse pad").
+- Un arrastre es solo para puntero, y eso es honesto: los usuarios de teclado mueven el puntero remoto con los controles enfocables del host, no con una superficie táctil.
+- Los tres botones del asiento son botones reales con nombres accesibles localizados, y un botón mantenido expone `data-held`, así que el estado pulsado no depende solo del color.
+- En modo `planar` los botones son el asiento del dock del host, así que su orden de foco sigue al del dock, no al del pad.
+
+## Componentes relacionados
+
+- [VirtualCursor](./virtual-cursor.md) — el puntero renderizado que compone el modo follow.
+- [RemoteInputDock](./remote-input-dock.md) — la barra del dock cuyo asiento alberga los botones planares.
+- [VirtualKeyboard](./virtual-keyboard.md) — la mitad de teclas de la misma superficie de control remoto.

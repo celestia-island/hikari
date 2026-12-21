@@ -143,6 +143,19 @@ export default () => (
 );
 ```
 
+## Dock バー（`items`）と収納ハンドル（`collapsed`）
+
+ドックバーの座席はホストの語彙です。ドックはドックである方法を知っていますが、座席が何をするかは知りません:
+
+- `key` — 座席の安定した識別子。
+- `icon` — コンポーネント（lucide-vue-next が一式を提供します）。
+- `label` — 座席のアクセシブルな名前とポップオーバーのタイトル（ホストがローカライズします）。
+- `disabled` — 任意。座席はポップオーバーを開けません。
+- `popover` — ドックがその座席のポップオーバー内に描く**スロット名**。
+
+ドックは座席ごとに `HkPopover` を 1 つ、ボタンの上にアンカーして（`placement="top"`）描画し、同時に開くのは 1 つだけです。コンポーネント自身はパネルを一切持ちません。モード選択、クリップボード履歴、ファイルブラウザー——どのパネルもホストの内容で、こうしたポップオーバー内のモード選択の標準は `HkTabs variant="segmented"`（セグメント化されたラジオグループ）であり、新しいコントロールを作ってはいけません。
+
+`collapsed` はどちらの形も、ホストの下端に幅いっぱいの約 6px の細い帯（ラベル「Show remote tools」）へ収納します。ポインターがその下端に入る（またはタッチする）とドックが展開し `update:collapsed(false)` を出します。Escape か外側の pointerdown はそのグラブを再び収納し `update:collapsed(true)` を出します。収納されたドックは無関係な操作では決して展開しません。下端だけがそれを開けます。開いているポップオーバーは自分の Escape と背景を先に所有するので、パネルを閉じてもドックは収納されません。
 <!-- api:start -->
 ## API
 
@@ -155,12 +168,15 @@ export default () => (
 | `mode` | <code>String as PropType&lt;"direct" &#124; "virtual"&gt;</code> | `"direct"` | — |
 | `actions` | <code>Object as PropType&lt;RemoteButtonActions &#124; null&gt;</code> | `null` | — |
 | `hidden` | `Boolean` | `false` | — |
+| `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
+| `collapsed` | `Boolean` | `false` | — |
 
 **イベント**
 
 | イベント | ペイロード |
 | --- | --- |
 | `update:mode` | <code>"direct" &#124; "virtual"</code> |
+| `update:collapsed` | `boolean` |
 
 <!-- api:end -->
 

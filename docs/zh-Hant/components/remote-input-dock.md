@@ -143,6 +143,19 @@ export default () => (
 );
 ```
 
+## Dock 列（`items`）與收起把手（`collapsed`）
+
+Dock 列的座席是宿主的詞彙——Dock 知道如何成為 Dock，卻不知道座席做什麼：
+
+- `key`——座席的穩定識別；
+- `icon`——一個元件（lucide-vue-next 提供整組）；
+- `label`——座席的可存取名稱與彈出層標題（由宿主在地化）；
+- `disabled`——選用；座席無法開啟彈出層；
+- `popover`——Dock 在該座席彈出層裡渲染的**插槽名稱**。
+
+Dock 為每個座席渲染一個 `HkPopover`，錨定在按鈕上方（`placement="top"`），而且同時只開一個。元件不帶任何面板：模式選擇器、剪貼簿歷史、檔案瀏覽器——每個面板都是宿主內容，而這些彈出層裡模式選擇器的標準做法是 `HkTabs variant="segmented"`（分段單選群組），絕不要新造控制項。
+
+`collapsed` 會把任一種形態收成宿主底邊約 6px 的細條（整寬，標籤為 “Show remote tools”）。指標進入底邊（或輕點它）會展開 Dock 並送出 `update:collapsed(false)`；Escape 或外部 pointerdown 會把這次抓取重新收起並送出 `update:collapsed(true)`。收起的 Dock 絕不會因為無關互動展開——底邊是唯一能打開它的邊；已開啟的彈出層先擁有自己的 Escape 與背景，所以關閉面板不會同時收起 Dock。
 <!-- api:start -->
 ## API
 
@@ -155,12 +168,15 @@ export default () => (
 | `mode` | <code>String as PropType&lt;"direct" &#124; "virtual"&gt;</code> | `"direct"` | — |
 | `actions` | <code>Object as PropType&lt;RemoteButtonActions &#124; null&gt;</code> | `null` | — |
 | `hidden` | `Boolean` | `false` | — |
+| `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
+| `collapsed` | `Boolean` | `false` | — |
 
 **事件**
 
 | 事件 | 負載 |
 | --- | --- |
 | `update:mode` | <code>"direct" &#124; "virtual"</code> |
+| `update:collapsed` | `boolean` |
 
 <!-- api:end -->
 

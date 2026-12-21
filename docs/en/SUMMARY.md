@@ -302,6 +302,8 @@
 - [CornerText](./components/corner-text.md)
 - [RemoteInputDock](./components/remote-input-dock.md)
 - [VirtualCursor](./components/virtual-cursor.md)
+- [VirtualKeyboard](./components/virtual-keyboard.md)
+- [VirtualMousePad](./components/virtual-mouse-pad.md)
 - [ThemeDecor](./components/theme-decor.md)
 - [WallpaperBackdrop](./components/wallpaper-backdrop.md)
 - [TitleBar](./components/title-bar.md)

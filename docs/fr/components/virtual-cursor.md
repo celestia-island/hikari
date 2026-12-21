@@ -163,6 +163,7 @@ L'échantillon est l'interactif : maintenez un lobe et le masque fait l'aller-re
 | `viewport` | `Object as PropType<RemoteViewport>` | — | ✓ |
 | `buttons` | `Number` | `0` | — |
 | `label` | `String` | `""` | — |
+| `middle` | `Boolean` | `false` | — |
 
 **Événements**
 

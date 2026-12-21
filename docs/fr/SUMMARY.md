@@ -300,6 +300,8 @@
 - [Texte d'angle](./components/corner-text.md)
 - [Ancrage de saisie distante](./components/remote-input-dock.md)
 - [Curseur virtuel](./components/virtual-cursor.md)
+- [Clavier virtuel](./components/virtual-keyboard.md)
+- [Pavé tactile virtuel](./components/virtual-mouse-pad.md)
 - [Décor de thème](./components/theme-decor.md)
 - [Fond d'écran](./components/wallpaper-backdrop.md)
 - [Barre de titre](./components/title-bar.md)

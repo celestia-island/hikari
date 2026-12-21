@@ -300,6 +300,8 @@
 - [نص ركني](./components/corner-text.md)
 - [ميناء الإدخال البعيد](./components/remote-input-dock.md)
 - [مؤشر افتراضي](./components/virtual-cursor.md)
+- [لوحة مفاتيح افتراضية](./components/virtual-keyboard.md)
+- [لوحة لمس افتراضية](./components/virtual-mouse-pad.md)
 - [زخرفة السمة](./components/theme-decor.md)
 - [خلفية جدارية](./components/wallpaper-backdrop.md)
 - [شريط العنوان](./components/title-bar.md)

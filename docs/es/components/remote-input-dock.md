@@ -143,6 +143,19 @@ export default () => (
 );
 ```
 
+## La barra del dock (`items`) y el asa plegada (`collapsed`)
+
+Los asientos de la barra del dock son vocabulario del host: el dock sabe CÓMO ser un dock y nada de lo que hace un asiento:
+
+- `key` — la identidad estable del asiento;
+- `icon` — un componente (lucide-vue-next trae el juego);
+- `label` — el nombre accesible del asiento y el título de su popover (lo localiza el host);
+- `disabled` — opcional; el asiento no puede abrir su popover;
+- `popover` — el NOMBRE DEL SLOT que el dock renderiza dentro del popover de ese asiento.
+
+El dock renderiza un `HkPopover` por asiento, anclado sobre el botón (`placement="top"`), y mantiene exactamente uno abierto. El componente no incluye ningún panel: selector de modo, historial del portapapeles, explorador de archivos — cada panel es contenido del host, y el patrón de la casa para un selector de modo dentro de estos popovers es `HkTabs variant="segmented"` (un radiogroup segmentado), nunca un control nuevo.
+
+`collapsed` pliega cualquiera de las dos formas en una franja de ~6px pegada al borde inferior del host, de ancho completo, etiquetada « Show remote tools ». Un puntero que entra en ese borde (o un toque sobre él) despliega el dock y emite `update:collapsed(false)`; Escape o un pointerdown exterior vuelve a plegar la toma y emite `update:collapsed(true)`. Un dock plegado nunca se despliega por una interacción ajena: el borde inferior es el único borde que lo abre; un popover abierto posee primero su propio Escape y fondo, así que cerrar un panel no pliega el dock.
 <!-- api:start -->
 ## API
 
@@ -155,12 +168,15 @@ export default () => (
 | `mode` | <code>String as PropType&lt;"direct" &#124; "virtual"&gt;</code> | `"direct"` | — |
 | `actions` | <code>Object as PropType&lt;RemoteButtonActions &#124; null&gt;</code> | `null` | — |
 | `hidden` | `Boolean` | `false` | — |
+| `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
+| `collapsed` | `Boolean` | `false` | — |
 
 **Eventos**
 
 | Evento | Argumento |
 | --- | --- |
 | `update:mode` | <code>"direct" &#124; "virtual"</code> |
+| `update:collapsed` | `boolean` |
 
 <!-- api:end -->
 

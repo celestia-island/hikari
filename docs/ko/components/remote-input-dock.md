@@ -143,6 +143,19 @@ export default () => (
 );
 ```
 
+## 독 바(`items`)와 접힌 손잡이(`collapsed`)
+
+독 바의 좌석은 호스트의 어휘입니다. 독은 독인 방법을 알지만 좌석이 무엇을 하는지는 모릅니다.
+
+- `key` — 좌석의 안정적인 식별자.
+- `icon` — 컴포넌트(lucide-vue-next가 전체 세트 제공).
+- `label` — 좌석의 접근 가능한 이름과 팝오버 제목(호스트가 번역).
+- `disabled` — 선택. 좌석이 팝오버를 열 수 없습니다.
+- `popover` — 독이 그 좌석의 팝오버 안에 렌더하는 **슬롯 이름**.
+
+독은 좌석마다 `HkPopover` 하나를 버튼 위에 앵커해(`placement="top"`) 렌더하고, 한 번에 하나만 엽니다. 컴포넌트 자체는 패널을 갖지 않습니다. 모드 선택기, 클립보드 기록, 파일 탐색기 — 모든 패널은 호스트 콘텐츠이며, 이런 팝오버 안 모드 선택기의 표준은 `HkTabs variant="segmented"`(세그먼트 라디오 그룹)이고 새 컨트롤을 만들지 않습니다.
+
+`collapsed`는 어느 형태든 호스트 아래쪽 가장자리의 약 6px 띠(전체 너비, 레이블 “Show remote tools”)로 접습니다. 포인터가 그 아래쪽 가장자리에 들어오거나(또는 터치하면) 도크가 펼쳐지며 `update:collapsed(false)`를 내고, Escape나 바깥 pointerdown이 잡은 상태를 다시 접으며 `update:collapsed(true)`를 냅니다. 접힌 도크는 무관한 상호작용으로 절대 펼쳐지지 않습니다. 아래쪽 가장자리만이 그것을 엽니다. 열린 팝오버는 자기 Escape와 배경을 먼저 소유하므로 패널을 닫아도 도크가 함께 접히지 않습니다.
 <!-- api:start -->
 ## API
 
@@ -155,12 +168,15 @@ export default () => (
 | `mode` | <code>String as PropType&lt;"direct" &#124; "virtual"&gt;</code> | `"direct"` | — |
 | `actions` | <code>Object as PropType&lt;RemoteButtonActions &#124; null&gt;</code> | `null` | — |
 | `hidden` | `Boolean` | `false` | — |
+| `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
+| `collapsed` | `Boolean` | `false` | — |
 
 **이벤트**
 
 | 이벤트 | 페이로드 |
 | --- | --- |
 | `update:mode` | <code>"direct" &#124; "virtual"</code> |
+| `update:collapsed` | `boolean` |
 
 <!-- api:end -->
 

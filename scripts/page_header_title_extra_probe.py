@@ -1,0 +1,713 @@
+#!/usr/bin/env python3
+"""Page-header titleExtra optical-centring probe.
+
+    python3 scripts/page_header_title_extra_probe.py --selftest          # offline, stdlib only
+    python3 scripts/page_header_title_extra_probe.py --probe [--sheet P] [--json P] [--png P]
+
+WHY THIS EXISTS
+===============
+User report 2026-12-21 (chest node dashboard): the 24px HkIconButton in
+HkPageHeader's titleExtra slot "sits high" next to the title text. The
+flex row already centres every item on ONE axis, so the offset is not a
+flex bug: a line box - and the Range.getBoundingClientRect() of the text,
+which is the font's content area, not the glyph ink - is centred
+(ascent - descent) / 2 above the baseline, while the cap band the eye
+reads as "the text" is centred cap-height / 2 above it. On the UI fonts
+with a CJK-flavoured vertical metrics table the two centres differ by
+a few hundredths of an em - 0.5-1.3px at the 18px title step - enough to
+read as "the button is riding high" next to a 14px glyph.
+
+This probe renders the REAL compiled sheets (styles/index.scss + the page
+header, icon button and badge sheets) with the exact markup the components
+emit, in headless Chrome, and measures for every cell:
+
+  dy_range    box centre - Range-rect centre   (the content area; ~the line box)
+  dy_content  box centre - (ascent..descent) centre
+  dy_cap      box centre - cap-band centre     (the number the fix targets)
+  dy_x        box centre - x-band centre       (reported, not targeted)
+  dy_ink      box centre - string ink bbox centre (descenders included)
+
+Sign: NEGATIVE = the box (button / chip) sits ABOVE the title band, which
+is the reported defect. --sheet points the probe at another copy of
+HkPageHeader.scss, which is how the BEFORE column is produced from the
+pristine sheet (git show <base>:packages/vue/src/components/HkPageHeader.scss):
+the two runs then differ in that one file and nothing else.
+
+MANUAL lane (like avatar_ink_probe): needs google-chrome + websocket-client
+(+ pillow for --png) + the repo sass shim. Record the table in the PR that
+touches .hk-page-header-title-extra.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+VUE_SRC = REPO_ROOT / "packages" / "vue" / "src"
+SASS_BIN = Path(os.environ.get(
+    "SASS_BIN", str(REPO_ROOT / "packages" / "vue" / "node_modules" / ".bin" / "sass"),
+))
+
+# Fixed port + fixed profile: the sanctioned headless pattern (an already
+# running instance on this port is reused, never a second one spawned).
+CHROME_PORT = 9333
+CHROME_PROFILE = Path(tempfile.gettempdir()) / "hikari-ink-probe-profile"
+
+SHEETS = (
+    "styles/index.scss",
+    "components/HkPageHeader.scss",
+    "components/HkIconButton.scss",
+    "components/HkBadge.scss",
+)
+
+HEADER_SHEET = "components/HkPageHeader.scss"
+
+# The fix every measurement in the PR is about: the title text's own line box
+# is trimmed to the cap band (under an engine guard), so the row centre the
+# h1 centres everything on IS the band the eye reads as the title.
+TRIM_ENTRY = "text-box: trim-both cap alphabetic;"
+FIX_BLOCK_BEGIN = "@supports (text-box: trim-both cap alphabetic)"
+# Compensation pair, in em: padding buys the clip room the trim takes away
+# (descenders below, CJK above), and the margin restores the centring that
+# the padding would otherwise move (mt + pt == pb + mb). Selftest pins both.
+COMP_EM = {"padding-block-start": 0.15, "padding-block-end": 0.25, "margin-block-start": 0.1}
+
+# Mirror of the consumer override that shipped with the report (chest
+# GatewayDashboard.scss: '.node-dashboard-header .hk-page-header-title' and
+# its '-title-text', both line-height: 1). Wrapper class renamed to the fixture.
+CONSUMER_LH1_CSS = (
+    ".consumer-lh1 .hk-page-header-title { line-height: 1; }",
+    ".consumer-lh1 .hk-page-header-title-text { line-height: 1; }",
+)
+
+FIXTURE_CHROME = (
+    "html{font-size:16px}",
+    "body{margin:0;padding:24px;background:#fff}",
+    ".cell{width:480px;margin:0 0 16px}",
+    # Zero-size inline-block: its bottom margin edge IS the baseline it sits
+    # on, so its rect gives the title baseline at subpixel precision (canvas
+    # TextMetrics are integer-rounded at 18px - see MEASURE_JS).
+    ".probe-baseline{display:inline-block;width:0;height:0;padding:0;margin:0;vertical-align:baseline}",
+)
+
+TITLES = {"latin": "Gateway", "cjk": "网关节点"}
+FONT_STACKS = {
+    "default": "",  # the component's own stack (reset.scss body rule)
+    "notocjk": "'Noto Sans CJK SC', sans-serif",
+    "dejavu": "'DejaVu Sans', sans-serif",
+    "liberation": "'Liberation Sans', sans-serif",
+}
+
+# lucide 'Pencil' (the glyph the reporting consumer renders), 14px, with the
+# utility classes the consumer puts on it (inert here: no utility sheet).
+PENCIL = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"'
+    ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"'
+    ' stroke-linejoin="round" class="h-3.5 w-3.5">'
+    '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>'
+    '<path d="m15 5 4 4"/></svg>'
+)
+
+# Each entry is the DOM the real component emits (HkIconButton.tsx at
+# size=24 ghost; HkBadge.tsx default and data-size="sm" data-mono; the
+# plain-text chip of docs/en/components/page-header.md). The chip texts also
+# carry the baseline probe so their own bands are readable.
+CONTENTS = {
+    "icon24": (
+        '<button type="button" class="hk-icon-button hk-icon-button-24 hk-icon-button-ghost" aria-label="Rename">'
+        f'<span class="hk-icon-button-icon">{PENCIL}</span></button>'
+    ),
+    "badge-md": f'<span class="hk-badge hk-badge-success"><span data-el="dot"></span>stable<span class="probe-baseline"></span></span>',
+    "badge-sm": f'<span class="hk-badge hk-badge-muted" data-size="sm" data-mono>7f3a9c<span class="probe-baseline"></span></span>',
+    "text": f'<span style="font-size:12px">running<span class="probe-baseline"></span></span>',
+}
+
+
+def matrix() -> list[dict[str, Any]]:
+    """The measured cells: 4 contents x 4 stacks x 2 line-heights, plus the
+    dense variant and a CJK title for the icon button."""
+    cells: list[dict[str, Any]] = []
+    for content in CONTENTS:
+        for font in FONT_STACKS:
+            for lh in ("1.3", "1"):
+                cells.append(dict(title="latin", font=font, lh=lh, dense=False, content=content))
+    for font in FONT_STACKS:
+        cells.append(dict(title="latin", font=font, lh="1.3", dense=True, content="icon24"))
+    for lh in ("1.3", "1"):
+        cells.append(dict(title="cjk", font="notocjk", lh=lh, dense=False, content="icon24"))
+    return cells
+
+
+def cell_key(c: dict[str, Any]) -> str:
+    return "|".join((
+        str(c["content"]), str(c["font"]), f"lh{c['lh']}", "dense" if c["dense"] else "plain", str(c["title"]),
+    ))
+
+
+def build_cell(c: dict[str, Any]) -> str:
+    """One fixture cell: EXACTLY the markup HkPageHeader.tsx renders (the
+    anatomy is pinned by selftest against the TSX source) plus the zero-size
+    baseline probe after the title text."""
+    root = ["hk-page-header"]
+    if c["dense"]:
+        root.append("hk-page-header-dense")
+    if c["lh"] == "1":
+        root.append("consumer-lh1")
+    stack = FONT_STACKS[str(c["font"])]
+    style = f' style="font-family:{stack}"' if stack else ""
+    return (
+        f'<div class="cell" data-k="{cell_key(c)}" data-font="{c["font"]}" data-lh="{c["lh"]}"'
+        f' data-dense="{int(bool(c["dense"]))}" data-content="{c["content"]}" data-title="{c["title"]}"{style}>'
+        f'<div class="{" ".join(root)}"><div class="hk-page-header-main">'
+        '<h1 class="hk-page-header-title">'
+        f'<span class="hk-page-header-title-text">{TITLES[str(c["title"])]}<span class="probe-baseline"></span></span>'
+        f'<span class="hk-page-header-title-extra">{CONTENTS[str(c["content"])]}</span>'
+        "</h1></div></div></div>"
+    )
+
+
+def build_page(css: str) -> str:
+    """The fixture page: compiled sheets, fixture chrome, the consumer's
+    line-height override, then every matrix cell."""
+    extra = FIXTURE_CHROME + CONSUMER_LH1_CSS
+    return (
+        '<!doctype html><html><head><meta charset="utf-8"><style>'
+        + css
+        + '</style><style>'
+        + "".join(extra)
+        + "</style></head><body>"
+        + "".join(build_cell(c) for c in matrix())
+        + "</body></html>"
+    )
+
+
+MEASURE_JS = r"""
+(() => {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const fontOf = (cs) => cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+  const center = (r) => r.top + r.height / 2;
+  const firstText = (el) => {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) { if (n.textContent.trim()) return n; }
+    return null;
+  };
+  // Raw geometry of one text node. Chrome rounds canvas TextMetrics to whole
+  // pixels, so the font metrics are read at 1000px (0.5/1000 em precision) and
+  // scaled offline. The baseline comes from the zero-size inline-block probe
+  // that follows the text (its bottom margin edge is the baseline).
+  const rawOf = (node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const rr = range.getBoundingClientRect();
+    const host = node.parentElement;
+    const cs = getComputedStyle(host);
+    const size = parseFloat(cs.fontSize);
+    ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' 1000px ' + cs.fontFamily;
+    const m = ctx.measureText(node.textContent.trim());
+    const mH = ctx.measureText('H');
+    const mX = ctx.measureText('x');
+    const probe = host.querySelector('.probe-baseline');
+    return {
+      text: node.textContent.trim(), font: fontOf(cs), fontSize: size, lineHeight: cs.lineHeight,
+      rangeTop: rr.top, rangeH: rr.height, rangeLeft: rr.left, rangeRight: rr.right,
+      baseline: probe ? probe.getBoundingClientRect().bottom : null,
+      metrics1000: {
+        fontAsc: m.fontBoundingBoxAscent, fontDesc: m.fontBoundingBoxDescent,
+        capH: mH.actualBoundingBoxAscent, xH: mX.actualBoundingBoxAscent,
+        inkAsc: m.actualBoundingBoxAscent, inkDesc: m.actualBoundingBoxDescent,
+      },
+    };
+  };
+  const out = [];
+  for (const cell of document.querySelectorAll('.cell[data-k]')) {
+    const h1 = cell.querySelector('.hk-page-header-title');
+    const text = cell.querySelector('.hk-page-header-title-text');
+    const extra = cell.querySelector('.hk-page-header-title-extra');
+    const box = extra.firstElementChild;
+    const h1r = h1.getBoundingClientRect();
+    const br = box.getBoundingClientRect();
+    const er = extra.getBoundingClientRect();
+    const ecs = getComputedStyle(extra);
+    const chipNode = firstText(box);
+    out.push({
+      k: cell.dataset.k, font: cell.dataset.font, lh: cell.dataset.lh, dense: cell.dataset.dense,
+      content: cell.dataset.content, titleKind: cell.dataset.title,
+      title: rawOf(firstText(text)),
+      // The clip rect the ellipsis container imposes: overflow: hidden clips
+      // the glyph ink at the padding box, so the ink of every measured string
+      // must fit inside it (that is what the trim's padding pair buys).
+      titleBox: (() => { const r = text.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: r.height }; })(),
+      boxH: br.height, boxCenter: center(br), boxTop: br.top, boxLeft: br.left, boxRight: br.right,
+      h1Top: h1r.top, h1H: h1r.height, extraH: er.height, extraTop: er.top - h1r.top,
+      extraPosition: ecs.position, extraInsetBlockStart: ecs.insetBlockStart,
+      chip: chipNode ? rawOf(chipNode) : null,
+    });
+  }
+  return out;
+})()
+"""
+
+
+def derive(t: dict[str, Any]) -> dict[str, float]:
+    """Px geometry of one text node from its RAW readings (every value is a
+    viewport y; the metrics are scaled from the 1000px canvas readings)."""
+    em = float(t["fontSize"]) / 1000.0
+    m = t["metrics1000"]
+    font_asc = float(m["fontAsc"]) * em
+    font_desc = float(m["fontDesc"]) * em
+    cap = float(m["capH"]) * em
+    xh = float(m["xH"]) * em
+    ink_asc = float(m["inkAsc"]) * em
+    ink_desc = float(m["inkDesc"]) * em
+    baseline = float(t["baseline"])
+    return {
+        "baseline": baseline,
+        "rangeTop": float(t["rangeTop"]), "rangeH": float(t["rangeH"]),
+        "rangeCenter": float(t["rangeTop"]) + float(t["rangeH"]) / 2,
+        "fontAsc": font_asc, "fontDesc": font_desc, "capH": cap, "xH": xh,
+        "contentTop": baseline - font_asc, "contentBottom": baseline + font_desc,
+        "contentCenter": baseline + (font_desc - font_asc) / 2,
+        "capCenter": baseline - cap / 2,
+        "xCenter": baseline - xh / 2,
+        "inkTop": baseline - ink_asc, "inkBottom": baseline + ink_desc,
+        "inkCenter": baseline + (ink_desc - ink_asc) / 2,
+    }
+
+
+def deltas(title: dict[str, Any], box_center: float, chip: dict[str, Any] | None) -> dict[str, float]:
+    """Box centre minus each title band centre (negative = box ABOVE)."""
+    d = {
+        "dy_range": box_center - title["rangeCenter"],
+        "dy_content": box_center - title["contentCenter"],
+        "dy_cap": box_center - title["capCenter"],
+        "dy_x": box_center - title["xCenter"],
+        "dy_ink": box_center - title["inkCenter"],
+    }
+    if chip:
+        d["chip_dy_cap"] = chip["capCenter"] - title["capCenter"]
+        d["chip_dy_baseline"] = chip["baseline"] - title["baseline"]
+    return d
+
+
+def clip_overflow(row: dict[str, Any]) -> dict[str, float]:
+    """How far the title's glyph ink escapes its clip rect, in px (0 = the
+    trimmed box still has room for the ink it renders)."""
+    g = derive(row["title"])
+    box = row["titleBox"]
+    return {"above": float(box["top"]) - g["inkTop"], "below": g["inkBottom"] - float(box["bottom"])}
+
+
+def range_consistent(t: dict[str, Any]) -> bool:
+    """Instrument check: the Range rect must span [baseline - ascent,
+    baseline + descent] (Chrome rounds both to whole px), otherwise the
+    baseline probe or the scaled metrics are unsound."""
+    g = derive(t)
+    return (
+        abs(g["rangeTop"] - g["contentTop"]) <= 1.01
+        and abs(g["rangeH"] - (g["fontAsc"] + g["fontDesc"])) <= 1.01
+    )
+
+
+def nudge_px(row: dict[str, Any]) -> str:
+    v = str(row.get("extraInsetBlockStart", ""))
+    return v if v else "?"
+
+
+def compile_sheets(header_sheet: Path | None = None) -> str:
+    """Compile the canonical entry plus the three component sheets with the
+    repo sass (SASS_BIN may point at any sass-capable shim). `header_sheet`
+    swaps in another copy of HkPageHeader.scss - that is the before arm."""
+    if not SASS_BIN.exists():
+        raise RuntimeError(f"sass binary missing: {SASS_BIN} (pnpm install in packages/vue)")
+    names = [(header_sheet if (header_sheet and rel == HEADER_SHEET) else VUE_SRC / rel) for rel in SHEETS]
+    uses = "".join(f'@use "{name}" as m{i};\n' for i, name in enumerate(names))
+    entry = tempfile.NamedTemporaryFile("w", suffix=".scss", delete=False)
+    entry.write(uses)
+    entry.close()
+    try:
+        res = subprocess.run(
+            [str(SASS_BIN), "--no-source-map", "--load-path", str(VUE_SRC), entry.name],
+            capture_output=True, text=True, timeout=180,
+        )
+    finally:
+        Path(entry.name).unlink(missing_ok=True)
+    if res.returncode != 0:
+        raise RuntimeError(
+            f"sass failed ({SASS_BIN}): " + res.stderr[:400].replace("\n", " | ")
+            + " | hint: set SASS_BIN=/path/to/.bin/sass to any working shim"
+        )
+    return res.stdout
+
+
+def _chrome_running(port: int) -> bool:
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=1)
+        return True
+    except Exception:
+        return False
+
+
+def _ensure_chrome() -> None:
+    if _chrome_running(CHROME_PORT):
+        return
+    subprocess.Popen(
+        [
+            "google-chrome", "--headless=new", "--no-sandbox", "--disable-gpu",
+            "--hide-scrollbars", f"--remote-debugging-port={CHROME_PORT}",
+            f"--user-data-dir={CHROME_PROFILE}", "--remote-allow-origins=*",
+            "about:blank",
+        ],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    deadline = time.time() + 20
+    while time.time() < deadline and not _chrome_running(CHROME_PORT):
+        time.sleep(0.2)
+    if not _chrome_running(CHROME_PORT):
+        raise RuntimeError(f"headless chrome did not come up on port {CHROME_PORT}")
+
+
+def capture(url: str, width: int, height: int, dpr: float, png_path: Path | None = None):
+    """Measure every cell + identify the platform fonts that actually
+    rendered each title + optional full-page screenshot, in one CDP pass on
+    a FRESH tab (pages[0] may be another probe's leftover page)."""
+    import websocket
+
+    _ensure_chrome()
+    req = urllib.request.Request(f"http://127.0.0.1:{CHROME_PORT}/json/new?about:blank", method="PUT")
+    target = json.load(urllib.request.urlopen(req, timeout=5))
+    ws = websocket.create_connection(target["webSocketDebuggerUrl"], timeout=60, suppress_origin=True)
+    seq = [0]
+
+    def call(method: str, params: dict | None = None):
+        seq[0] += 1
+        ws.send(json.dumps({"id": seq[0], "method": method, "params": params or {}}))
+        while True:
+            msg = json.loads(ws.recv())
+            if msg.get("id") == seq[0]:
+                if "error" in msg:
+                    raise RuntimeError(str(msg["error"]))
+                return msg.get("result", {})
+
+    try:
+        call("Page.enable")
+        call("Emulation.setDeviceMetricsOverride",
+             {"width": width, "height": height, "deviceScaleFactor": dpr, "mobile": False})
+        call("Page.navigate", {"url": url})
+        time.sleep(0.9)
+        call("Runtime.evaluate", {"expression": "document.fonts.ready.then(() => 1)", "awaitPromise": True})
+        # returnByValue hands the array back already deserialized.
+        rows = call(
+            "Runtime.evaluate", {"expression": MEASURE_JS, "returnByValue": True})["result"]["value"]
+        if not isinstance(rows, list) or not rows:
+            raise RuntimeError("the fixture page yielded no cells - the measure JS did not run")
+        # The honest face identification: CSS.getPlatformFontsForNode names
+        # the families that really drew the title glyphs.
+        call("DOM.enable")
+        call("CSS.enable")
+        doc = call("DOM.getDocument", {"depth": -1})
+        nodes = call("DOM.querySelectorAll",
+                     {"nodeId": doc["root"]["nodeId"], "selector": ".hk-page-header-title-text"})
+        for row, node_id in zip(rows, nodes["nodeIds"]):
+            res = call("CSS.getPlatformFontsForNode", {"nodeId": node_id})
+            row["resolvedFont"] = ", ".join(
+                f"{f['familyName']} ({f['glyphCount']} glyph{'s' if f['glyphCount'] != 1 else ''})"
+                for f in res.get("fonts", [])
+            ) or "none"
+        if png_path is not None:
+            shot = call("Page.captureScreenshot", {"format": "png", "captureBeyondViewport": True})
+            png_path.parent.mkdir(parents=True, exist_ok=True)
+            png_path.write_bytes(base64.b64decode(shot["data"]))
+        return rows
+    finally:
+        ws.close()
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{CHROME_PORT}/json/close/{target['id']}", timeout=5)
+        except Exception:
+            pass
+
+
+def pixel_check(png_path: Path, row: dict[str, Any], dpr: float = 2.0) -> dict[str, Any]:
+    """Cross-check the derived geometry against PIXELS for one icon cell
+    (white background, ghost button): the title ink bbox top/bottom must
+    match inkTop/inkBottom, and the pencil glyph's ink centre must sit on
+    the button box centre (so "box centre" IS the glyph centre)."""
+    from PIL import Image  # manual lane only
+
+    im = Image.open(png_path).convert("L")
+
+    def ink_bbox(x0: float, y0: float, x1: float, y1: float, thresh: int = 200):
+        crop = im.crop((int(x0 * dpr), int(y0 * dpr), int(x1 * dpr), int(y1 * dpr)))
+        px = crop.load()
+        w, h = crop.size
+        xs: list[int] = []
+        ys: list[int] = []
+        for yy in range(h):
+            for xx in range(w):
+                if px[xx, yy] < thresh:
+                    xs.append(xx)
+                    ys.append(yy)
+        if not xs:
+            return None
+        return (x0 + min(xs) / dpr, y0 + min(ys) / dpr,
+                x0 + (max(xs) + 1) / dpr, y0 + (max(ys) + 1) / dpr)
+
+    g = derive(row["title"])
+    text_box = ink_bbox(float(row["title"]["rangeLeft"]) - 2, g["inkTop"] - 6,
+                        float(row["title"]["rangeRight"]) + 2, g["inkBottom"] + 6)
+    btn_box = ink_bbox(float(row["boxLeft"]), float(row["boxTop"]),
+                       float(row["boxRight"]), float(row["boxTop"]) + float(row["boxH"]))
+    out: dict[str, Any] = {"cell": row["k"]}
+    if text_box:
+        out["textInkTopMinusInkTop"] = text_box[1] - g["inkTop"]
+        out["textInkBottomMinusInkBottom"] = text_box[3] - g["inkBottom"]
+    else:
+        out["textInk"] = "no ink found"
+    if btn_box:
+        glyph_center = (btn_box[1] + btn_box[3]) / 2
+        out["glyphCentreMinusBoxCentre"] = glyph_center - float(row["boxCenter"])
+    else:
+        out["glyphInk"] = "no ink found"
+    return out
+
+
+def _free_port() -> int:
+    import socket
+
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+def _serve(directory: Path) -> ThreadingHTTPServer:
+    handler = partial(SimpleHTTPRequestHandler, directory=str(directory))
+    srv = ThreadingHTTPServer(("127.0.0.1", _free_port()), handler)  # type: ignore[arg-type]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | None) -> int:
+    css = compile_sheets(header_sheet)
+    page = build_page(css)
+    tmp = Path(tempfile.mkdtemp(prefix="hk-title-extra-probe-"))
+    try:
+        (tmp / "index.html").write_text(page, encoding="utf-8")
+        srv = _serve(tmp)
+        try:
+            rows = capture(f"http://127.0.0.1:{srv.server_address[1]}/index.html", 1280, 2600, 2.0, png_out)
+        finally:
+            srv.shutdown()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    arm = f"sheet={header_sheet}" if header_sheet is not None else f"sheet=repo ({HEADER_SHEET})"
+    print(f"page-header titleExtra probe - {arm} - sign: negative = box ABOVE the title band")
+    print(f"{'cell':44} {'resolved font':28} {'box':>5} {'nudge':>8} {'dy_range':>9} {'dy_content':>10} {'dy_cap':>7}"
+          f" {'dy_x':>7} {'dy_ink':>7} {'chip_cap':>8} {'chip_base':>9} {'h1h':>6}")
+    bad = 0
+    clips: list[str] = []
+    for row in rows:
+        title = derive(row["title"])
+        chip = derive(row["chip"]) if row.get("chip") else None
+        row["geometry"] = {"title": title, "chip": chip}
+        row["rangeConsistent"] = range_consistent(row["title"])
+        row["clip"] = clip_overflow(row)
+        bad += 0 if row["rangeConsistent"] else 1
+        if max(row["clip"]["above"], row["clip"]["below"]) > 0:
+            clips.append(f"{row['k']} (above {row['clip']['above']:.2f}px, below {row['clip']['below']:.2f}px)")
+        d = deltas(title, float(row["boxCenter"]), chip)
+        row["deltas"] = d
+        chip_cap = f"{d['chip_dy_cap']:+.2f}" if chip else "-"
+        chip_base = f"{d['chip_dy_baseline']:+.2f}" if chip else "-"
+        print(
+            f"{row['k']:44} {row['resolvedFont'].split(' (')[0][:28]:28} {float(row['boxH']):5.1f} {nudge_px(row):>8}"
+            f" {d['dy_range']:+9.2f} {d['dy_content']:+10.2f} {d['dy_cap']:+7.2f} {d['dy_x']:+7.2f} {d['dy_ink']:+7.2f}"
+            f" {chip_cap:>8} {chip_base:>9} {float(row['h1H']):6.1f}"
+        )
+    if bad:
+        print(f"WARNING: {bad} cell(s) had a Range rect that disagrees with the baseline probe + metrics; their numbers are suspect.")
+    if clips:
+        print(f"WARNING: the ellipsis container clips rendered ink in {len(clips)} cell(s): " + "; ".join(clips))
+    else:
+        print("clip check: every measured title's glyph ink fits inside its overflow:hidden box")
+    icon = [r for r in rows if r["content"] == "icon24"]
+    worst = max(icon, key=lambda r: abs(r["deltas"]["dy_cap"]))
+    caps = [r["deltas"]["dy_cap"] for r in icon]
+    print(
+        f"icon button: worst |dy_cap| = {abs(worst['deltas']['dy_cap']):.2f}px at {worst['k']} ({worst['resolvedFont']});"
+        f" dy_cap range [{min(caps):+.2f}, {max(caps):+.2f}]"
+    )
+    if png_out is not None:
+        for key in ("icon24|notocjk|lh1.3|plain|latin", "icon24|liberation|lh1.3|plain|latin", "icon24|notocjk|lh1|plain|latin"):
+            pick = next((r for r in rows if r["k"] == key), None)
+            if pick is not None:
+                print("pixel cross-check (" + key + "): " + json.dumps(pixel_check(png_out, pick)))
+    if json_out is not None:
+        json_out.parent.mkdir(parents=True, exist_ok=True)
+        json_out.write_text(json.dumps({"arm": arm, "rows": rows}, indent=1), encoding="utf-8")
+        print(f"json written: {json_out}")
+    return 0
+
+
+# --------------------------------------------------------------------------
+# offline selftest
+# --------------------------------------------------------------------------
+
+def _tsx_classes(path: Path) -> list[str]:
+    """Every static hk-page-header class the component source renders."""
+    src = path.read_text(encoding="utf-8")
+    return sorted(set(re.findall(r'"(hk-page-header[a-z-]*)"', src)))
+
+
+MEASURED_PATH_CLASSES = (
+    "hk-page-header", "hk-page-header-dense", "hk-page-header-main", "hk-page-header-title",
+    "hk-page-header-title-text", "hk-page-header-title-extra",
+)
+
+
+def _raw(baseline: float, size: float, asc: int, desc: int, cap: int, xh: int, ink_asc: int, ink_desc: int,
+         range_top: float, range_h: float) -> dict[str, Any]:
+    return {
+        "baseline": baseline, "fontSize": size, "rangeTop": range_top, "rangeH": range_h,
+        "metrics1000": {"fontAsc": asc, "fontDesc": desc, "capH": cap, "xH": xh, "inkAsc": ink_asc, "inkDesc": ink_desc},
+    }
+
+
+def selftest() -> int:
+    checks = 0
+    failures: list[str] = []
+
+    def ok(cond: bool, what: str) -> None:
+        nonlocal checks
+        checks += 1
+        if not cond:
+            failures.append(what)
+
+    # MUT:anatomy - the fixture must render the markup the components emit.
+    header_tsx = VUE_SRC / "components" / "HkPageHeader.tsx"
+    page = build_page("/*css*/")
+    rendered = _tsx_classes(header_tsx)
+    for cls in MEASURED_PATH_CLASSES:
+        ok(cls in rendered, f"component still renders the measured class {cls}")
+        ok(cls in page, f"fixture carries the component class {cls}")
+    icon_cell = build_cell(dict(title="latin", font="notocjk", lh="1.3", dense=False, content="icon24"))
+    ok('class="hk-icon-button hk-icon-button-24 hk-icon-button-ghost"' in icon_cell,
+       "icon cell mirrors HkIconButton size=24 ghost")
+    ok('<span class="hk-icon-button-icon">' in icon_cell and "</button>" in icon_cell,
+       "icon cell mirrors the icon wrapper")
+    ok(re.search(r'class="hk-page-header-title-text">[^<]+<span class="probe-baseline"></span></span>'
+                 r'<span class="hk-page-header-title-extra">', icon_cell) is not None,
+       "title text (+ baseline probe) precedes titleExtra inside the h1, adjacent")
+    ok('class="hk-page-header hk-page-header-dense consumer-lh1"' in build_cell(
+        dict(title="latin", font="default", lh="1", dense=True, content="text")),
+       "dense + consumer variants ride the root")
+    for cls in _tsx_classes(VUE_SRC / "components" / "HkBadge.tsx"):
+        ok(cls in page, f"fixture carries the badge class {cls}")
+    text_bearing = (len(CONTENTS) - 1) * len(FONT_STACKS) * 2
+    ok(page.count('class="probe-baseline"') == len(matrix()) + text_bearing,
+       "one baseline probe per title + one per text-bearing chip (icon cells carry none)")
+    ok(len(matrix()) == len(CONTENTS) * len(FONT_STACKS) * 2 + len(FONT_STACKS) + 2, "matrix size")
+    ok(len({cell_key(c) for c in matrix()}) == len(matrix()), "cell keys are unique")
+    ok(all(build_cell(c) in page for c in matrix()), "every matrix cell is on the page")
+
+    # MUT:derive - the scaled metrics: 1000px readings x (size/1000), and the
+    # band centres hang off the probed baseline.
+    raw = _raw(baseline=123.0, size=18, asc=1160, desc=320, cap=733, xh=522, ink_asc=760, ink_desc=240,
+               range_top=102.0, range_h=27.0)
+    g = derive(raw)
+    ok(abs(g["fontAsc"] - 20.88) < 1e-9 and abs(g["fontDesc"] - 5.76) < 1e-9, "ascent/descent scale with the em")
+    ok(abs(g["capCenter"] - (123.0 - 733 * 0.018 / 2)) < 1e-9, "cap centre = baseline - cap/2")
+    ok(abs(g["contentCenter"] - (123.0 + (5.76 - 20.88) / 2)) < 1e-9, "content centre = baseline + (d - a)/2")
+    ok(abs(g["inkCenter"] - (123.0 + (240 - 760) * 0.018 / 2)) < 1e-9, "ink centre")
+    ok(abs(g["rangeCenter"] - 115.5) < 1e-9, "range centre from the rect")
+
+    # MUT:delta - the sign convention: box ABOVE the band is negative.
+    title = {"rangeCenter": 12.0, "contentCenter": 12.0, "capCenter": 13.25, "xCenter": 14.6, "inkCenter": 13.5,
+             "baseline": 19.85}
+    d = deltas(title, 12.0, {"capCenter": 12.4, "baseline": 17.3})
+    ok(abs(d["dy_range"]) < 1e-9 and abs(d["dy_cap"] + 1.25) < 1e-9,
+       "dy_range ~0 / dy_cap -1.25 for the reported geometry")
+    ok(abs(d["dy_x"] + 2.6) < 1e-9 and abs(d["dy_ink"] + 1.5) < 1e-9, "dy_x / dy_ink")
+    ok(abs(d["chip_dy_cap"] + 0.85) < 1e-9 and abs(d["chip_dy_baseline"] + 2.55) < 1e-9, "chip deltas")
+    ok("chip_dy_cap" not in deltas(title, 12.0, None), "no chip text, no chip delta")
+
+    # MUT:instrument - a Range rect that disagrees with the probe is flagged.
+    ok(range_consistent(raw), "Range rect within 1px of [baseline-ascent, baseline+descent] passes")
+    ok(not range_consistent(_raw(123.0, 18, 1160, 320, 733, 522, 760, 240, range_top=95.0, range_h=27.0)),
+       "a Range rect 5px off the content area is flagged")
+
+    # MUT:trim - the fix must still be the guarded line-box trim, and the
+    # compensation must still satisfy the centring invariant. Anything else
+    # (a nudge on the extra, an unguarded trim) reddens here, because the
+    # PR's claims are about THIS mechanism.
+    sheet = (VUE_SRC / "components" / "HkPageHeader.scss").read_text(encoding="utf-8")
+    ok(FIX_BLOCK_BEGIN in sheet, f"the fix lives under {FIX_BLOCK_BEGIN}")
+    ok(TRIM_ENTRY in sheet, "the sheet declares the trim")
+    ok(re.search(r"\.hk-page-header-title-text\s*\{[^}]*overflow:\s*hidden", sheet, re.S) is not None,
+       "the title text keeps its ellipsis container (overflow: hidden)")
+    comp: dict[str, float] = {}
+    for name in COMP_EM:
+        found = re.search(rf"\b{name}:\s*([\d.]+)em", sheet)
+        if found:
+            comp[name] = float(found.group(1))
+    ok(set(comp) == set(COMP_EM), f"the compensation pair is declared in em: {sorted(comp)}")
+    if set(comp) == set(COMP_EM):
+        ok(abs(comp["margin-block-start"] + comp["padding-block-start"] - comp["padding-block-end"]) < 1e-9,
+           "mt + pt == pb + mb keeps the trimmed cap band on the row centre")
+        ok(comp["padding-block-end"] >= 0.2, "bottom clip room covers a UI-font descender (~0.22em)")
+        ok(comp["padding-block-start"] >= 0.1, "top clip room covers CJK ink above the cap line (~0.11em)")
+        row_em = comp["padding-block-start"] + comp["padding-block-end"] + comp["margin-block-start"] + 0.75
+        ok(row_em <= 24 / 18, f"compensated margin box {row_em:.2f}em stays under the 24px/18px icon box")
+
+    # MUT:consumer - the line-height override mirrors the reporting consumer.
+    consumer_css = "".join(CONSUMER_LH1_CSS)
+    ok(".hk-page-header-title { line-height: 1; }" in consumer_css
+       and ".hk-page-header-title-text { line-height: 1; }" in consumer_css,
+       "consumer override shape")
+
+    print(f"page-header-title-extra selftest: {'OK' if not failures else 'FAIL'} ({checks} checks)")
+    for f in failures:
+        print("  - " + f)
+    return 1 if failures else 0
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--selftest", action="store_true", help="offline, stdlib only")
+    ap.add_argument("--probe", action="store_true", help="headless Chrome matrix")
+    ap.add_argument("--sheet", metavar="PATH", type=Path, help="measure another HkPageHeader.scss copy (before arm)")
+    ap.add_argument("--json", metavar="PATH", type=Path, help="write the rows as JSON")
+    ap.add_argument("--png", metavar="PATH", type=Path, help="full-page screenshot + pixel cross-check")
+    args = ap.parse_args(argv)
+    try:
+        if args.selftest:
+            return selftest()
+        if args.probe:
+            return run_probe(args.sheet, args.json, args.png)
+    except (RuntimeError, ImportError, OSError) as exc:
+        print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+    ap.print_help()
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

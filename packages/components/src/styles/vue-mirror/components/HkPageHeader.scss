@@ -100,7 +100,11 @@
 }
 
 /* titleExtra — inline chips (status badges, mono ids) after the title
- * text; baseline-aligned with the title, wrapping with it. */
+ * text, wrapping with it. Items are centred on the h1's single cross axis,
+ * which is each item's BOX: a pill for a badge, its square for a button.
+ * Leaving the box where flex puts it is what keeps chips and buttons stable
+ * whatever the title's line-height is; the title text is the side that has
+ * to move, and it does — see the trim below. */
 .hk-page-header-title-extra {
   display: inline-flex;
   align-items: center;
@@ -108,4 +112,40 @@
   font-size: var(--text-xs, 0.75rem);
   font-weight: 400;
   min-width: 0;
+}
+
+/* The title text is a line box, and a line box is NOT centred on its ink:
+ * its baseline sits at half-leading + ascent below the line box top, i.e. at
+ * (line-height − ascent − descent) / 2 + ascent, which leaves the cap band
+ * the eye reads as "the title" off the row centre by
+ * (ascent − descent) / 2 − cap / 2. That is a property of the FONT, so it
+ * changes with the platform stack, and it changes again when a page sets its
+ * own line-height (chest's node dashboard sets line-height: 1 on this very
+ * row — 2026-12-21 report: the 24px icon button in titleExtra "sits high").
+ * Measured in headless Chrome at the 18px step, the same button ran from
+ * 0.6px above to 2.0px below the cap band depending on the stack and the
+ * line-height. No length unit exposes ascent or descent, so the offset is
+ * not expressible in CSS. text-box does know them — it trims the line box to
+ * [cap top, baseline], so the box the h1 centres IS the optical band, for
+ * every font and every line-height.
+ *
+ * The trim takes away the space text needs to paint outside that band, and
+ * this element is a scroll container (overflow: hidden carries the ellipsis
+ * for long titles), so its padding box is the clip rect: the padding pair
+ * buys the room back — descenders below (~0.22em), CJK ink above the cap
+ * line (~0.11em) — and the margin restores the centring the padding would
+ * otherwise shift: the h1 centres the MARGIN box, so keeping
+ * margin-block-start + padding-block-start == padding-block-end leaves the
+ * cap band exactly on the row centre. The compensated margin box stays
+ * under the 24px icon step at both 18px and the dense 16px title, so the
+ * row's height still comes from the tallest item, not from the title.
+ * Engines without text-box keep the untrimmed line box — the pre-fix
+ * behaviour, not a broken one. */
+@supports (text-box: trim-both cap alphabetic) {
+  .hk-page-header-title-text {
+    text-box: trim-both cap alphabetic;
+    padding-block-start: 0.15em;
+    padding-block-end: 0.25em;
+    margin-block-start: 0.1em;
+  }
 }

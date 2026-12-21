@@ -331,6 +331,17 @@ avatar-ink-probe:
     {{py}} scripts/avatar_ink_probe.py --selftest
     {{py}} scripts/avatar_ink_probe.py --probe
 
+# The page-header titleExtra probe: renders the real compiled sheets with the
+# markup the components emit and measures where a slot item (24px icon button,
+# badge, plain chip) sits against the title's cap / x / ink bands, across font
+# stacks, both title line-heights, the dense variant and a CJK title. MANUAL
+# lane for the same reason as avatar-ink-probe. The before column comes from
+# another copy of the sheet (--sheet), so the two runs differ in one file.
+title-extra-probe:
+    @echo "  →  Probing page-header titleExtra centring (negative = slot sits above the title band)..."
+    {{py}} scripts/page_header_title_extra_probe.py --selftest
+    {{py}} scripts/page_header_title_extra_probe.py --probe
+
 # Formatting CHECK (the non-destructive twin of `just fmt`).
 fmt-check:
     @echo "  →  Checking formatting..."

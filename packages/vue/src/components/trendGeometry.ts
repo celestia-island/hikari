@@ -123,6 +123,16 @@ export interface TrendYDomain {
   floorAtZero?: boolean;
 }
 
+/** Plot-box insets in viewBox px. Omitting any side keeps the original
+ *  50/20/30/40 frame; compact cards can spend their height on the plot
+ *  instead of inheriting a full-size chart's 70px vertical gutters. */
+export interface TrendPlotPadding {
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
+}
+
 /** One labelled series. */
 export interface TrendPen {
   label: string;
@@ -248,9 +258,14 @@ export interface TrendGeometryExtras {
   yAxisClearancePx?: number;
   xTickCount?: number;
   xTickFormat?: (timeMs: number) => string;
+  /** `data` keeps the legacy sample-span ticks; `window` labels the whole
+   *  rolling window even when only one sample has arrived. */
+  xTickDomain?: "data" | "window";
   /** Faint background grid lines riding the tick positions; the lines
    *  exist only where the ticks exist (the axis extras define them). */
   grid?: boolean;
+  /** Optional per-side plot insets; absent sides keep the mirror defaults. */
+  plotPadding?: TrendPlotPadding;
 }
 
 /**
@@ -408,10 +423,12 @@ export function trendGeometry(
   // collapses to an instant; the divisor guard keeps the projection finite.
   const timeDenom = windowSpan > 0 ? windowSpan : 1;
 
-  const plotLeft = TREND_CHART_GRID_LEFT;
-  const plotRight = Math.max(width - TREND_CHART_GRID_RIGHT, plotLeft);
-  const plotTop = TREND_CHART_GRID_TOP;
-  const plotBottom = Math.max(height - TREND_CHART_GRID_BOTTOM, plotTop);
+  const inset = (value: number | undefined, fallback: number): number =>
+    value !== undefined && Number.isFinite(value) ? Math.max(0, value) : fallback;
+  const plotLeft = inset(extras.plotPadding?.left, TREND_CHART_GRID_LEFT);
+  const plotRight = Math.max(width - inset(extras.plotPadding?.right, TREND_CHART_GRID_RIGHT), plotLeft);
+  const plotTop = inset(extras.plotPadding?.top, TREND_CHART_GRID_TOP);
+  const plotBottom = Math.max(height - inset(extras.plotPadding?.bottom, TREND_CHART_GRID_BOTTOM), plotTop);
   const plotW = plotRight - plotLeft;
   const plotH = plotBottom - plotTop;
 
@@ -549,14 +566,18 @@ export function trendGeometry(
 
   const xTicks: TrendXTick[] = [];
   if (extras.xTickFormat !== undefined && extras.xTickCount !== undefined) {
-    // Evenly spaced ticks across the SHOWN data's time span; the count
-    // clamps to the sample count (a lone tick sits at the span's start).
-    const count = Math.min(Math.max(0, Math.floor(extras.xTickCount)), shownTimes.length);
-    let timeMin = Infinity;
-    let timeMax = -Infinity;
-    for (const time of shownTimes) {
-      if (time < timeMin) timeMin = time;
-      if (time > timeMax) timeMax = time;
+    const requested = Math.max(0, Math.floor(extras.xTickCount));
+    const windowTicks = extras.xTickDomain === "window";
+    // Data mode keeps the legacy sample-count clamp. Window mode labels the
+    // rolling time frame itself, so a first sample does not collapse the axis.
+    const count = windowTicks ? requested : Math.min(requested, shownTimes.length);
+    let timeMin = windowTicks ? windowStart : Infinity;
+    let timeMax = windowTicks ? windowEnd : -Infinity;
+    if (!windowTicks) {
+      for (const time of shownTimes) {
+        if (time < timeMin) timeMin = time;
+        if (time > timeMax) timeMax = time;
+      }
     }
     if (count >= 1 && Number.isFinite(timeMin)) {
       for (let index = 0; index < count; index += 1) {
@@ -633,9 +654,11 @@ function trendChartSvg(geometry: TrendGeometry, preserveAspectRatio: string): st
   for (const tick of geometry.yTicks) {
     svg += `<text class="hk-trend-chart__y-tick" x="${frame.plotLeft - TREND_Y_TICK_INSET}" y="${tick.y}" fill="currentColor" font-size="${TREND_CHART_AXIS_FONT_SIZE}" text-anchor="end">${escapeSvgText(tick.text)}</text>`;
   }
-  for (const tick of geometry.xTicks) {
-    svg += `<text class="hk-trend-chart__x-tick" x="${tick.x}" y="${tick.y}" fill="currentColor" font-size="${TREND_CHART_AXIS_FONT_SIZE}" text-anchor="middle">${escapeSvgText(tick.text)}</text>`;
-  }
+    for (let index = 0; index < geometry.xTicks.length; index += 1) {
+      const tick = geometry.xTicks[index]!;
+      const anchor = index === 0 ? "start" : index === geometry.xTicks.length - 1 ? "end" : "middle";
+      svg += `<text class="hk-trend-chart__x-tick" x="${tick.x}" y="${tick.y}" fill="currentColor" font-size="${TREND_CHART_AXIS_FONT_SIZE}" text-anchor="${anchor}">${escapeSvgText(tick.text)}</text>`;
+    }
   for (const pen of geometry.pens) {
     if (pen.area !== "") {
       svg += `<path class="hk-trend-chart__area" d="${pen.area}" fill="${pen.color}" fill-opacity="${TREND_CHART_AREA_OPACITY}" stroke="none"/>`;
@@ -682,9 +705,13 @@ export interface RenderTrendChartOptions {
   xTickCount?: number;
   /** Formats each tick's epoch ms; needs `xTickCount`. */
   xTickFormat?: (timeMs: number) => string;
+  /** Sample-span ticks (default) or full rolling-window ticks. */
+  xTickDomain?: "data" | "window";
   /** Faint background grid lines riding the tick positions; the lines exist
    *  only where the axis extras define ticks. Default false. */
   grid?: boolean;
+  /** Plot-box insets; omitted sides keep the original full-size frame. */
+  plotPadding?: TrendPlotPadding;
   /** The stepped y extent rule; absent → the raw extent flat-pad. */
   yDomain?: TrendYDomain;
   /** The SVG fit; default "none" (the mirror's stretch-to-box). */
@@ -722,7 +749,9 @@ export function renderTrendChartSvg(
       yAxisClearancePx: options.yAxisClearancePx,
       xTickCount: options.xTickCount,
       xTickFormat: options.xTickFormat,
+      xTickDomain: options.xTickDomain,
       grid: options.grid,
+      plotPadding: options.plotPadding,
     },
   );
   return trendChartSvg(geometry, options.preserveAspectRatio ?? "none");

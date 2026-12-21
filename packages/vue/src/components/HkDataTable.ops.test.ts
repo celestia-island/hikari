@@ -18,6 +18,7 @@ import {
   reverseRelationCounts,
   searchRecords,
   sortRecords,
+  sortRecordsBy,
   summarizeColumns,
   summarizeField,
   tableToCsv,
@@ -56,6 +57,64 @@ describe("sortRecords", () => {
     expect(out).not.toBe(rows);
     sortRecords(rows, "n", "desc", { key: "n", type: "number" });
     expect(rows.map((r) => r.id)).toEqual(before);
+  });
+});
+
+describe("sortRecordsBy", () => {
+  const rows = [
+    rec("r1", { name: "b", cpu: 10, mem: 100 }),
+    rec("r2", { name: "a", cpu: 50, mem: 100 }),
+    rec("r3", { name: "c", cpu: 1, mem: 200 }),
+  ];
+
+  it("compares the stack in order: priority decides, ties fall through", () => {
+    // mem desc decides first; only its tie reaches cpu desc
+    const out = sortRecordsBy(rows, [
+      { fieldKey: "mem", direction: "desc", descriptor: { key: "mem", type: "number" } },
+      { fieldKey: "cpu", direction: "desc", descriptor: { key: "cpu", type: "number" } },
+    ]);
+    expect(out.map((r) => r.id)).toEqual(["r3", "r2", "r1"]);
+  });
+
+  it("keeps the input order on a full tie and never mutates the input", () => {
+    const tied = [rec("a", { n: 1 }), rec("b", { n: 1 }), rec("c", { n: 1 })];
+    const sorted = sortRecordsBy(tied, [{ fieldKey: "n", direction: "asc" }]);
+    expect(sorted.map((r) => r.id)).toEqual(["a", "b", "c"]);
+    expect(sorted).not.toBe(tied);
+    expect(tied.map((r) => r.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("honours each entry's own direction (asc primary, desc secondary)", () => {
+    const out = sortRecordsBy(rows, [
+      { fieldKey: "mem", direction: "asc", descriptor: { key: "mem", type: "number" } },
+      { fieldKey: "cpu", direction: "desc", descriptor: { key: "cpu", type: "number" } },
+    ]);
+    expect(out.map((r) => r.id)).toEqual(["r2", "r1", "r3"]);
+  });
+
+  it("uses the descriptor's type, not the raw JS value", () => {
+    // a text column compares numeric-aware as strings ("2" before "10")
+    const items = [rec("x", { v: "10" }), rec("y", { v: "2" })];
+    expect(sortRecordsBy(items, [{ fieldKey: "v", direction: "asc", descriptor: { key: "v", type: "text" } }]).map((r) => r.id)).toEqual([
+      "y",
+      "x",
+    ]);
+    expect(sortRecordsBy(items, [{ fieldKey: "v", direction: "asc", descriptor: { key: "v", type: "number" } }]).map((r) => r.id)).toEqual([
+      "y",
+      "x",
+    ]);
+    // numeric strings sort numerically under the number descriptor
+    const mixed = [rec("p", { v: "2" }), rec("q", { v: "10" })];
+    expect(sortRecordsBy(mixed, [{ fieldKey: "v", direction: "asc", descriptor: { key: "v", type: "number" } }]).map((r) => r.id)).toEqual([
+      "p",
+      "q",
+    ]);
+  });
+
+  it("returns a copy unchanged for an empty stack", () => {
+    const out = sortRecordsBy(rows, []);
+    expect(out).toEqual(rows);
+    expect(out).not.toBe(rows);
   });
 });
 

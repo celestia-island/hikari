@@ -188,11 +188,17 @@ rsx! {
 
 ## الإضافات التي يحملها شكل Vue
 
-يقبل `HkTrendChart` ثماني خصائص اختيارية لا يملكها النظير: `guides` مسمّاة على مستوى المخطط (خطوط طبقات متقطّعة بتسميات على الحافة اليسرى)، وحبر نقطة لكل عينة (`TrendPoint.fill` / `.hint`)، وأرقام خطوط شبكة المحور y (`yAxisFormat` مع قاعدة تصادم `yAxisClearancePx`)، وعلامات x الأساسية (`xTickCount` + `xTickFormat`)، ومدى y مدرَّجاً (`yDomain` مع `padToMultiple` / `minSpan` / `floorAtZero`) وتجاوزاً لـ `preserveAspectRatio`. **ومع غيابها كلها يكون الترميز متطابقاً بايتاً مع نظير Rust** — ولهذا تبدو الأمثلة المزدوجة أعلاه واحدة على الجانبين.
+يقبل `HkTrendChart` خصائص اختيارية تتجاوز إطار نظير Rust: `guides` مسمّاة على مستوى المخطط (خطوط طبقات متقطّعة بتسميات على الحافة اليسرى)، وحبر نقطة لكل عينة (`TrendPoint.fill` / `.hint`)، وأرقام خطوط شبكة المحور y (`yAxisFormat` مع قاعدة تصادم `yAxisClearancePx`)، وعلامات x الأساسية (`xTickCount` + `xTickFormat` + `xTickDomain`)، و`grid` خلفية باهتة، وإطار `plotPadding` قابل للضبط، ومدى y مدرَّجاً (`yDomain` مع `padToMultiple` / `minSpan` / `floorAtZero`) وتجاوزاً لـ `preserveAspectRatio`. **ومع غيابها كلها يكون الترميز متطابقاً بايتاً مع نظير Rust** — ولهذا تبدو الأمثلة المزدوجة أعلاه واحدة على الجانبين.
+
+`grid` (خطأ افتراضيًا) يرسم الحبر الباهت **فقط** عند مواضع العلامات التي تحددها إضافات المحاور: تحتاج الخطوط الأفقية إلى `yAxisFormat` (ثلاثة — الأسفل والوسط والأعلى)، وتحتاج العمودية إلى `xTickCount` مع `xTickFormat`. لا علامات فلا شبكة.
+
+`plotPadding` خريطة هوامش جزئية `{ top?, right?, bottom?, left? }` بوحدة px للـ viewBox: الجانب المُغفَل يحتفظ بهامش الإطار كامل الحجم (30 أعلى / 20 يمين / 40 أسفل / 50 يسار)، فيستطيع بطاق مركّز أن ينفق ارتفاعه على الرسم بدل أن يرث ممرات مخطط كامل الحجم — و`HkMetricCard` يمرر `{ top: 4, right: 8, bottom: 20, left: 32 }`.
+
+`xTickDomain` (`"data"` افتراضيًا) يختار ما تغطيه علامات المحور x. `"data"` يحفظ القاعدة القديمة: تتوزع العلامات على العينات **المعروضة** ويُقص عددها إلى عدد العينات الموجود، فصفحة بعينة واحدة تُسطّح المحور. أما `"window"` فيوسم نافذة `timeWindowMs` المتدحرجة كاملة، فتبقى العلامات في مواضعها بينما تصل العينات واحدة واحدة — وكل تسمية تنسَّق بـ `xTickFormat` كما هي.
 
 والترميز نفسه متاح أيضاً سلسلة خالصة بلا تركيب Vue: فـ `renderTrendChartSvg(pens, options)` مصدَّرة من جذر الحزمة، فيستطيع المضيف تضمين تصدير ساكن أو ضبطه عنوان `data:`. و`trendGeometry`، و`trendPenColor`، و`trendWindowEnd` وثوابت `TREND_CHART_*` مصدَّرة إلى جانبها.
 
-**[D]** ونظير Rust يتوقف عند ذلك الإطار المشترك. فليس لديه `guides` ولا نقاط ولا نص محور ولا `yDomain` ولا `preserveAspectRatio`، ويرسم دائماً ملء المساحة تحت كل خط — وإطار Vue الافتراضي يفعل ذلك أيضاً، فالصورتان الأساسيتان تتطابقان، لكن الإضافات موجودة على جانب Vue وحده. وتمرير سمات المضيف (`class` / `style` على `<HkTrendChart>`) لـ Vue وحده أيضاً؛ فغلّف مخطط Rust في `div` عندما يحتاج توضيعاً.
+**[D]** ونظير Rust يتوقف عند ذلك الإطار المشترك: يسجّل `grid` و`plotPadding` و`xTickDomain` في خصائصه دون تنفيذها، وليس لديه `guides` ولا نقاط ولا نص محور ولا `yDomain` ولا `preserveAspectRatio`، ويرسم دائماً ملء المساحة تحت كل خط — وإطار Vue الافتراضي يفعل ذلك أيضاً، فالصورتان الأساسيتان تتطابقان، لكن الإضافات موجودة على جانب Vue وحده. وتمرير سمات المضيف (`class` / `style` على `<HkTrendChart>`) لـ Vue وحده أيضاً؛ فغلّف مخطط Rust في `div` عندما يحتاج توضيعاً.
 
 ```hikari tsx
 import { HkTrendChart, type TrendPen } from "@celestia-island/hikari";
@@ -248,7 +254,9 @@ export default () => (
 | `yAxisClearancePx` | `Number` | `0` | — |
 | `xTickCount` | `Number` | `undefined` | — |
 | `xTickFormat` | `Function as PropType<(timeMs: number) => string>` | `undefined` | — |
+| `xTickDomain` | <code>String as PropType&lt;"data" &#124; "window"&gt;</code> | `"data"` | — |
 | `grid` | `Boolean` | `false` | — |
+| `plotPadding` | `Object as PropType<TrendPlotPadding>` | `undefined` | — |
 | `yDomain` | `Object as PropType<TrendYDomain>` | `undefined` | — |
 | `preserveAspectRatio` | <code>String as PropType&lt;"none" &#124; "xMidYMid meet"&gt;</code> | `"none"` | — |
 
@@ -265,6 +273,8 @@ export default () => (
 | `now` | `Option<f64>` | `None` | The window's "now" in epoch ms. |
 | `width` | `f64` | `TREND_CHART_WIDTH (640.0)` | The viewBox width (the mirror's frame; Vue let ECharts measure the container instead). |
 | `grid` | `bool` | `false` | Vue-only visual ink: this mirror records the prop without drawing it. |
+| `x_tick_domain` | `String` | `"data".to_string()` | Vue-only axis rule: this mirror records the prop without implementing it. |
+| `plot_padding` | `TrendPlotPadding` | `Default::default()` | Vue-only plot frame: this mirror records the prop without implementing it. |
 
 <!-- api:end -->
 

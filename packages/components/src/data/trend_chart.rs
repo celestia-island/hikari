@@ -124,6 +124,17 @@ pub struct TrendPen {
     pub thresholds: Option<AlarmThresholds>,
 }
 
+/// Vue-only plot inset map (`plotPadding`): the Rust mirror records the
+/// prop without implementing it. `None` is an omitted side, which on the
+/// Vue side keeps the full-size frame's own gutter constant.
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct TrendPlotPadding {
+    pub top: Option<f64>,
+    pub right: Option<f64>,
+    pub bottom: Option<f64>,
+    pub left: Option<f64>,
+}
+
 /// One projected sample in viewBox units.
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct TrendCoord {
@@ -449,6 +460,21 @@ pub struct TrendChartProps {
     /// (`yAxisFormat` / `xTickCount`).
     #[default(false)]
     pub grid: bool,
+
+    /// Vue-only axis rule: this mirror records the prop without
+    /// implementing it. `xTickDomain` selects whether the baseline x ticks
+    /// span the shown samples (`"data"`, Vue's default) or the whole rolling
+    /// window (`"window"`); both are Vue-side wowsp extras
+    /// (`xTickCount` / `xTickFormat`), which this mirror never draws.
+    #[default("data".to_string())]
+    pub x_tick_domain: String,
+
+    /// Vue-only plot frame: this mirror records the prop without
+    /// implementing it. `plotPadding` is the partial inset map whose
+    /// omitted sides keep this module's 50 / 20 / 30 / 40 gutter constants
+    /// (Vue: `plotPadding`, default every side `None`).
+    #[default]
+    pub plot_padding: TrendPlotPadding,
 }
 
 #[component]

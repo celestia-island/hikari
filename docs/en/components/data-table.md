@@ -58,13 +58,17 @@ The three sections below describe the **Vue** component. The Rust mirror renders
 - `formula` renders the computed value and is never editable.
 - `relation` renders through the host hook or the raw target ids; under `editable` it edits as plain text (target ids, comma-separated) — a host that wants a picker supplies its own `cell-<key>` slot.
 
+A field may also carry `width` (any CSS length) and `align` (`"left" | "center" | "right"`). Both go straight to the table's column model, so a numeric column can be narrow and right-aligned without a consumer stylesheet; an omitted `width` sizes the column to its content.
+
 ## Sorting, search and filters
 
-Every header cell carries a sort control that cycles ascending → descending → off and emits `sort-change`. `search` is a cross-cell substring match; `filters` maps field keys to expected values (exact for select / status / boolean, case-insensitive substring otherwise). Both are props — the component does not own a toolbar.
+Every header cell carries a sort control that cycles ascending → descending → off and emits `sort-change`, which reports the stack's primary column. With neither sort prop the table stays single-column: a new column REPLACES the active one.
+
+`defaultSort` seeds an uncontrolled priority stack of `{ field, direction }` (`index 0` = primary) and switches the table to multi-column sort; `multiSort` is the controlled form (`v-model:multiSort`), so the host owns the array and receives `update:multiSort`. The whole stack sorts lexicographically: each header keeps its own asc → desc → off state without clearing the other columns, and `sorts-change` reports the full stack after every toggle. `search` is a cross-cell substring match; `filters` maps field keys to expected values (exact for select / status / boolean, case-insensitive substring otherwise). All of them are props — the component does not own a toolbar.
 
 ## Grouping, pages and large tables
 
-`groupBy` puts the rows under band rows keyed by that field (grouped by the DISPLAY value — a formula result, a relation's text, the same value search, filters and the sort read; the band's label is that value, in order of first appearance). `pageSize` with `page` (`v-model:page`) renders a pager under the grid; the host owns the page and receives `update:page`. `virtual` takes `{ height, rowHeight, overscan }`: the table becomes its own scrollport and renders only the visible slice, with spacers keeping the scroll height — grouping turns the window off so every row of the page renders. `summaries` maps number fields to a mode and renders a footer row over every row the search and filters let through (all pages); a `footer-<key>` slot overrides one cell.
+`groupBy` puts the rows under band rows keyed by that field (grouped by the DISPLAY value — a formula result, a relation's text, the same value search, filters and the sort read; the band's label is that value, in order of first appearance). `pageSize` with `page` (`v-model:page`) renders a pager under the grid; the host owns the page and receives `update:page`. `virtual` takes `{ height, rowHeight, overscan }`: a positive height makes the table its own fixed-height scrollport, and only the visible slice renders between spacers. `groupBy` turns off only that WINDOW, not the scrollport: a grouped table keeps the same fixed-height viewport and renders every grouped row, because a section band must stay attached to its rows. `scrollDock` mounts [HkScrollProgressDock](./scroll-progress-dock.md) over that viewport (its pill counts the loaded rows) and lets it take over the table's own subtree even under a document-shell dock. `summaries` maps number fields to a mode and renders a footer row over every row the search and filters let through (all pages); a `footer-<key>` slot overrides one cell.
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -149,11 +153,11 @@ Fully **controlled**: double-click a cell (or focus it and press Enter / F2), En
 
 ## Slots and payloads
 
-A consumer `header-<key>` slot replaces the default sort control and receives `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — THIS table's live sort state (HkTable's own sort is never on here). `colIndex` is the index in `fields`. A consumer `cell-<key>` slot receives HkTable's `{ row, value, index }`, where `row` is the record's cells plus an internal `__id` key (the row identity); a field literally named `__id` is therefore reserved and gets overwritten. Record ids must be unique and non-empty — they are the row keys. A `footer-<key>` slot overrides one summary cell (payload `{ col, colIndex }`) and — as on HkTable — a footer row renders whenever ANY footer slot exists, with or without `summaries`.
+A consumer `header-<key>` slot replaces the default sort control and receives `{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }` — THIS table's live sort state (HkTable's own sort is never on here). `colIndex` is the index in `fields`; `sortKey`/`sortDirection` speak for that column, while `sorts` is the whole priority stack and `sortIndex` its 0-based position (-1 when the column is inactive). A consumer `cell-<key>` slot receives HkTable's `{ row, value, index }`, where `row` is the record's cells plus an internal `__id` key (the row identity); a field literally named `__id` is therefore reserved and gets overwritten. Record ids must be unique and non-empty — they are the row keys. A `footer-<key>` slot overrides one summary cell (payload `{ col, colIndex }`) and — as on HkTable — a footer row renders whenever ANY footer slot exists, with or without `summaries`.
 
 ## Accessibility
 
-The sort control's name is localized and carries its state (sorted ascending / descending). A true boolean cell is an icon with hidden text; an editable cell is focusable and opens the editor from the keyboard; the editor has a name. A formula error is shown as a warning glyph with `code: detail` in the cell's title (hover only).
+The sort control's name is localized and carries its state (sorted ascending / descending); with several columns sorting, every active header names its own direction and the priority rank glyph is decorative. A true boolean cell is an icon with hidden text; an editable cell is focusable and opens the editor from the keyboard; the editor has a name. A formula error is shown as a warning glyph with `code: detail` in the cell's title (hover only).
 
 <!-- api:start -->
 ## API
@@ -183,6 +187,9 @@ The sort control's name is localized and carries its state (sorted ascending / d
 | `page` | `Number` | `1` | — |
 | `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
 | `summaries` | `Object as PropType<Record<string, HkDataSummaryMode>>` | `undefined` | — |
+| `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
+| `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
+| `scrollDock` | `Boolean` | `false` | — |
 
 **Emits**
 
@@ -191,6 +198,8 @@ The sort control's name is localized and carries its state (sorted ascending / d
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `update:multiSort` | `HkDataSort[]` |
+| `sorts-change` | `HkDataSort[]` |
 | `update:page` | `number` |
 
 ### Rust

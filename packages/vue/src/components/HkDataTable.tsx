@@ -1,6 +1,17 @@
 import { Check } from "lucide-vue-next";
 
-import { computed, defineComponent, h, nextTick, ref, watch, type PropType, type Slot, type Slots } from "vue";
+import {
+  computed,
+  defineComponent,
+  h,
+  nextTick,
+  provide,
+  ref,
+  watch,
+  type PropType,
+  type Slot,
+  type Slots,
+} from "vue";
 
 import { evalFormulaBatch, type FormulaCell, type FormulaResult } from "../composables/useFormula";
 import { useI18n } from "../i18n/context";
@@ -8,13 +19,14 @@ import HkTable from "./HkTable";
 import type { HkTableRow } from "./HkTable";
 import type { HkTableSection } from "./HkTable";
 import HkPagination from "./HkPagination";
+import HkScrollProgressDock, { HK_SCROLL_PROGRESS_HOST, HK_SCROLL_PROGRESS_VIEWPORT } from "./HkScrollProgressDock";
 import {
   coerceCellValue,
   filterRecords,
   paginateRecords,
   relationCellIds,
   searchRecords,
-  sortRecords,
+  sortRecordsBy,
   summarizeColumns,
   toFormulaCells,
   virtualizeRecords,
@@ -22,6 +34,7 @@ import {
   type HkDataFieldType,
   type HkDataFilter,
   type HkDataRecord,
+  type HkDataSort,
   type HkDataSummaryMode,
 } from "./HkDataTable.ops";
 import "./HkDataTable.scss";
@@ -92,7 +105,8 @@ export default defineComponent({
      *  null, undefined, "" and a literal dash share one band, so the
      *  section keys stay unique. Groups keep the order of first appearance.
      *  Ungrouped is the default. Grouping renders every row of the page, so
-     *  it turns `virtual` off. */
+     *  it turns the virtual WINDOW off; a `virtual.height` still gives the
+     *  grouped rows the fixed-height scroll viewport (see `virtual`). */
     groupBy: { type: String as PropType<string | null>, default: null },
     /** Rows per page; `0` disables pagination. The host owns `page`. */
     pageSize: { type: Number, default: 0 },
@@ -102,7 +116,16 @@ export default defineComponent({
     page: { type: Number, default: 1 },
     /** A fixed-row-height window: only the visible slice renders, with
      *  spacers above and below keeping the scroll height. `height` is the
-     *  viewport's height in px. Ignored while `groupBy` is set. */
+     *  viewport's height in px.
+     *
+     *  Two cases render EVERY row inside the same fixed-height
+     *  `.hk-data-table__viewport` instead of a window: `groupBy` (a section
+     *  band must stay attached to its rows, and a sectioned table's rows are
+     *  not the page's flat index space) and `scrollDock` (the range pill
+     *  counts rows in the DOM, so a windowed table would report the window,
+     *  not the list). A non-positive `height` falls back to the plain table;
+     *  a non-positive `rowHeight` only turns the WINDOW off — a grouped or
+     *  docked table still renders every row inside the fixed-height viewport. */
     virtual: {
       type: Object as PropType<{ height: number; rowHeight: number; overscan?: number }>,
       default: undefined,
@@ -115,19 +138,68 @@ export default defineComponent({
      *  overrides one cell, and any footer slot renders the footer row even
      *  without `summaries`. */
     summaries: { type: Object as PropType<Record<string, HkDataSummaryMode>>, default: undefined },
+    /** A CONTROLLED multi-column sort stack (v-model:multiSort), highest
+     *  priority first: the table sorts by the whole stack, and a header click
+     *  cycles THAT column's own asc -> desc -> off state WITHOUT clearing the
+     *  others. Omit both `multiSort` and `defaultSort` for the legacy
+     *  single-column contract (a header click replaces the active column).
+     *  The host owns the array: the component emits `update:multiSort` and
+     *  never mutates what it was handed. */
+    multiSort: { type: Array as PropType<HkDataSort[]>, default: undefined },
+    /** The initial sort stack for an UNCONTROLLED table (the same shape and
+     *  priority order as `multiSort`). Providing it switches the table into
+     *  multi-column mode from the first render (a dashboard can open sorted
+     *  memory-desc then cpu-desc with no click). Ignored while `multiSort` is
+     *  passed — the controlled stack wins. */
+    defaultSort: { type: Array as PropType<HkDataSort[]>, default: undefined },
+    /** Mount a HkScrollProgressDock over this table's own fixed-height
+     *  viewport (`virtual.height`): scrolling then floats the standard
+     *  transient "Rows 11 -> 20 of 40" pill over the table, with HkTable's
+     *  `total` set to the LOADED rows. Requires `virtual`; wired once at
+     *  setup like the dock's own gates.
+     *
+     *  The dock explicitly takes over this bounded viewport, so the
+     *  document shell's page-level fallback dock cannot stand it down. */
+    scrollDock: { type: Boolean, default: false },
   },
   emits: {
     "update:records": (_records: HkDataRecord[]) => true,
     /** One cell changed (after coercion). Carries the record as it now is. */
     "cell-change": (_payload: { record: HkDataRecord; field: HkDataField; value: unknown }) => true,
     "sort-change": (_payload: { field: string | null; direction: "asc" | "desc" }) => true,
+    /** The whole sort stack after a header toggle, priority first. */
+    "update:multiSort": (_sorts: HkDataSort[]) => true,
+    /** The whole sort stack after a header toggle, priority first. Emitted in
+     *  both the controlled and the uncontrolled multi-sort mode. */
+    "sorts-change": (_sorts: HkDataSort[]) => true,
     /** The pager asked for a page (v-model:page); the host applies it. */
     "update:page": (_page: number) => true,
   },
   setup(props, { emit, slots }) {
-    const sortField = ref<string | null>(null);
-    const sortDirection = ref<"asc" | "desc">("asc");
+    /** The UNCONTROLLED sort stack (priority first). A `defaultSort` seeds
+     *  it once; while `multiSort` is passed the controlled stack wins and
+     *  this ref is never written. */
+    const internalSorts = ref<HkDataSort[]>(props.defaultSort ? props.defaultSort.map(copySort) : []);
+    /** Vue admits `null` for an optional Array prop, so `null` means the
+     *  prop was not really passed — a bare `!== undefined` guard would hand
+     *  `null` to `.filter` and throw the whole render. */
+    const hasSort = (value: unknown): boolean => value !== undefined && value !== null;
+    /** Multi-column mode is opted into by EITHER sort prop: with neither, the
+     *  legacy single-column tri-state contract (a new column replaces the
+     *  active one) is untouched. */
+    const multiSortMode = computed(() => hasSort(props.multiSort) || hasSort(props.defaultSort));
+    /** The controlled stack, only when the host really passed an array. */
+    const activeSorts = computed<HkDataSort[]>(() =>
+      Array.isArray(props.multiSort) ? props.multiSort : internalSorts.value,
+    );
     const editing = ref<{ id: string; key: string } | null>(null);
+
+    /** Copy so neither the host's array nor the emitted payload aliases our
+     *  own state (a consumer that mutates what it was handed must not move a
+     *  sort the table still holds). */
+    function copySort(sort: HkDataSort): HkDataSort {
+      return { field: sort.field, direction: sort.direction };
+    }
 
     /** Formula results, keyed by `recordId NUL fieldKey`. */
     const formulaResults = ref<Record<string, FormulaResult>>({});
@@ -183,8 +255,22 @@ export default defineComponent({
       return { id: record.id, cells };
     };
 
+    /** The sort stack actually applied: entries whose column no longer exists
+     *  are dropped (a controlled stack the host has not pruned yet must not
+     *  keep ordering rows invisibly), and a duplicated field keeps its FIRST
+     *  (higher-priority) entry only. */
+    const sortsInEffect = computed<HkDataSort[]>(() => {
+      const seen = new Set<string>();
+      return activeSorts.value.filter((sort) => {
+        if (seen.has(sort.field) || !fieldFor(sort.field)) return false;
+        seen.add(sort.field);
+        return true;
+      });
+    });
+
     /** What the table actually shows: search -> filters -> typed sort, all
-    *  over the displayed values. */
+    *  over the displayed values. The whole sort STACK runs lexicographically:
+    *  index 0 compares first and only a tie reaches the next entry. */
     const visibleRecords = computed<HkDataRecord[]>(() => {
       const shown = (props.records as HkDataRecord[]).map((record) => ({ record, view: displayRecord(record) }));
       const views = shown.map((pair) => pair.view);
@@ -192,14 +278,20 @@ export default defineComponent({
       const filtered = new Set(filterRecords(views, props.filters, props.fields).map((view) => view.id));
       const kept = shown.filter((pair) => searched.has(pair.view.id) && filtered.has(pair.view.id)).map((pair) => pair.record);
       const decorated = kept.map((record) => ({ record, view: displayRecord(record) }));
-      if (!sortField.value) return decorated.map((pair) => pair.record);
+      const sorts = sortsInEffect.value;
+      if (sorts.length === 0) return decorated.map((pair) => pair.record);
       // A formula or relation column is compared by what its DISPLAYED value
       // is (a numeric result numerically, a boolean as 0/1), not by the
       // field's declared type — `formula` would otherwise fall to a string
       // collation and put -1 before -2.
-      const field = fieldFor(sortField.value);
-      const sortAs = displayedSortType(field, decorated.map((pair) => pair.view.cells[sortField.value!]));
-      const order = sortRecords(decorated.map((pair) => pair.view), sortField.value, sortDirection.value, sortAs).map((view) => view.id);
+      const order = sortRecordsBy(
+        decorated.map((pair) => pair.view),
+        sorts.map((sort) => ({
+          fieldKey: sort.field,
+          direction: sort.direction,
+          descriptor: displayedSortType(fieldFor(sort.field), decorated.map((pair) => pair.view.cells[sort.field])),
+        })),
+      ).map((view) => view.id);
       const byId = new Map(decorated.map((pair) => [pair.view.id, pair.record]));
       return order.map((id) => byId.get(id)!).filter((r): r is HkDataRecord => r !== undefined);
     });
@@ -216,32 +308,75 @@ export default defineComponent({
       return { key: field.key, type: "text" };
     }
 
-    function toggleSort(key: string): void {
-      if (sortField.value !== key) {
-        sortField.value = key;
-        sortDirection.value = "asc";
-      } else if (sortDirection.value === "asc") {
-        sortDirection.value = "desc";
-      } else {
-        sortField.value = null;
-        sortDirection.value = "asc";
-      }
-      emit("sort-change", { field: sortField.value, direction: sortDirection.value });
+    /** Position of a field in the EFFECTIVE stack (-1 when inactive): a
+     *  controlled entry whose column no longer exists, or a duplicate, is
+     *  dropped before sorting — so the header must not badge it as sorting. */
+    function sortIndexFor(key: string): number {
+      return sortsInEffect.value.findIndex((sort) => sort.field === key);
     }
 
-    // A sort whose column disappeared must not keep ordering rows invisibly.
+    /** Cycle ONE column's tri-state: absent -> asc -> desc -> absent.
+     *  In multi-column mode the other active columns are RETAINED and a new
+     *  column joins at the END of the stack (lowest priority); in the legacy
+     *  single-column mode a new column REPLACES the active one, exactly as
+     *  the table always behaved. */
+    function toggleSort(key: string): void {
+      const current = activeSorts.value;
+      const index = current.findIndex((sort) => sort.field === key);
+      let next: HkDataSort[];
+      if (index < 0) {
+        next = multiSortMode.value
+          ? [...current.map(copySort), { field: key, direction: "asc" }]
+          : [{ field: key, direction: "asc" }];
+      } else if (current[index]!.direction === "asc") {
+        next = current.map((sort, position) =>
+          position === index ? { field: key, direction: "desc" } : copySort(sort),
+        );
+      } else {
+        next = current.filter((_, position) => position !== index).map(copySort);
+      }
+      commitSorts(next);
+    }
+
+    /** Write the next stack back (uncontrolled only) and tell the host.
+     *  `sort-change` keeps its historic single-field shape by reporting the
+     *  stack's PRIMARY entry — identical to the old event in single-column
+     *  mode, and stable ("the file, then the size") for a multi-column host. */
+    function commitSorts(next: HkDataSort[]): void {
+      if (!Array.isArray(props.multiSort)) internalSorts.value = next;
+      if (multiSortMode.value) {
+        emit("update:multiSort", next.map(copySort));
+        emit("sorts-change", next.map(copySort));
+      }
+      emit("sort-change", {
+        field: next[0]?.field ?? null,
+        direction: next[0]?.direction ?? "asc",
+      });
+    }
+
+    // A sort whose column disappeared must not keep ordering rows invisibly:
+    // an uncontrolled stack drops the departed entries (the applied stack
+    // already ignores them, controlled ones included).
     watch(
       () => props.fields,
       (fields) => {
-        if (sortField.value !== null && !fields.some((f) => f.key === sortField.value)) {
-          sortField.value = null;
-          sortDirection.value = "asc";
-        }
+        if (Array.isArray(props.multiSort)) return;
+        const kept = internalSorts.value.filter((sort) => fields.some((field) => field.key === sort.field));
+        if (kept.length !== internalSorts.value.length) internalSorts.value = kept;
       },
       { deep: true },
     );
 
-    const columns = computed(() => props.fields.map((field) => ({ key: field.key, title: field.label ?? field.key })));
+    // Field geometry (width / align) is HkTable's column model; the typed
+    // field only carries it when the call site wants one.
+    const columns = computed(() =>
+      props.fields.map((field) => ({
+        key: field.key,
+        title: field.label ?? field.key,
+        width: field.width,
+        align: field.align,
+      })),
+    );
 
     /** The page count for the pager (1 when pagination is off). */
     const pageCount = computed(() =>
@@ -257,11 +392,31 @@ export default defineComponent({
 
     /** The scrolled window over the current page (null unless virtual is set). */
     const scrollTop = ref(0);
+
+    /** Does this table own a fixed-height scroll viewport? A positive
+     *  `virtual.height` is the only source (the degenerate-input rule the
+     *  component always had). */
+    const virtualActive = computed(() => Boolean(props.virtual && props.virtual.height > 0));
+
+    /** Is the viewport WINDOWED? Grouping keeps every row rendered (a band
+     *  must span its rows), and `scrollDock`'s range pill counts the DOM
+     *  rows, so it too needs the whole list in the document. */
+    const windowOn = computed(() => {
+      const virtual = props.virtual;
+      return Boolean(
+        virtual &&
+          virtual.height > 0 &&
+          virtual.rowHeight > 0 &&
+          !props.groupBy &&
+          !props.scrollDock,
+      );
+    });
+
     const virtualWindow = computed(() =>
       // A non-positive height or row height cannot produce a window: fall back
       // to the plain table (the same degenerate-input rule as
       // `virtualizeRecords`, which the component must not even reach).
-      props.virtual && !props.groupBy && props.virtual.rowHeight > 0 && props.virtual.height > 0
+      windowOn.value && props.virtual
         ? virtualizeRecords(
             pagedRecords.value,
             scrollTop.value,
@@ -277,8 +432,35 @@ export default defineComponent({
       virtualWindow.value ? virtualWindow.value.rows : pagedRecords.value,
     );
 
-    /** The scrolling viewport element (virtual mode only). */
+    /** The scrolling viewport element (fixed-height mode only). */
     const viewportRef = ref<HTMLElement | null>(null);
+    /** The positioned host the range pill teleports to (dock mode only). */
+    const dockHostRef = ref<HTMLElement | null>(null);
+
+    /** Dock wiring is resolved ONCE, at setup — the dock's own gates are
+     *  static too (see HkScrollProgressDock's `disabled` doc). The provider
+     *  keys are its vocabulary: the viewport ref it should sense and the
+     *  positioned host its pill teleports into. */
+    const dockWired = Boolean(props.scrollDock && props.virtual && props.virtual.height > 0);
+    if (dockWired) {
+      provide(HK_SCROLL_PROGRESS_VIEWPORT, viewportRef);
+      provide(HK_SCROLL_PROGRESS_HOST, dockHostRef);
+    }
+
+    /** Does the render wrap the table in the fixed-height viewport? The
+     *  windowed case, the grouped case (all rows, still one scrollport) and
+     *  the dock case all use it. */
+    const viewportOn = computed(
+      () => virtualActive.value && (windowOn.value || Boolean(props.groupBy) || dockWired),
+    );
+
+    /** HkTable's authoritative total: the LOADED rows of this viewport. A
+     *  windowed table keeps its total undefined (its DOM rows ARE the window,
+     *  and the pill's band must agree with the denominator); the full-render
+     *  viewport names the count explicitly so the pill's paging is stable. */
+    const viewportTotal = computed(() =>
+      viewportOn.value && !windowOn.value ? pagedRecords.value.length : undefined,
+    );
 
     // A new page / filter set / grouping starts at the TOP: a kept scroll
     // offset would slice the next page from its tail (measured).
@@ -475,8 +657,9 @@ export default defineComponent({
     /** The sort control's accessible name: the column, and its state. */
     function sortLabel(field: HkDataField): string {
       const name = field.label ?? field.key;
-      if (sortField.value !== field.key) return interpolate(t("hikari::dataTable.sortBy", "Sort by {name}"), name);
-      return sortDirection.value === "asc"
+      const index = sortIndexFor(field.key);
+      if (index < 0) return interpolate(t("hikari::dataTable.sortBy", "Sort by {name}"), name);
+      return sortsInEffect.value[index]!.direction === "asc"
         ? interpolate(t("hikari::dataTable.sortedAsc", "{name}, sorted ascending"), name)
         : interpolate(t("hikari::dataTable.sortedDesc", "{name}, sorted descending"), name);
     }
@@ -490,18 +673,27 @@ export default defineComponent({
 
     /** What a consumer's `header-<key>` slot receives: HkTable's own payload
      *  carries a sort state that is dead here (this table never turns
-     *  HkTable's sort on), so the live state is THIS table's. */
-    /** colIndex is the index in `fields`, i.e. column order (not a DOM column
-     *  position: utility columns can precede the data ones). */
-    const headerPayload = (field: HkDataField, colIndex: number) => ({
-      col: { key: field.key, title: field.label ?? field.key },
-      colIndex,
-      canSort: true,
-      field,
-      sortKey: sortField.value,
-      sortDirection: sortDirection.value,
-      toggleSort: () => toggleSort(field.key),
-    });
+     *  HkTable's sort on), so the live state is THIS table's.
+     *
+     *  colIndex is the index in `fields`, i.e. column order (not a DOM column
+     *  position: utility columns can precede the data ones). `sortKey` /
+     *  `sortDirection` speak for THIS column (the historic single-column
+     *  shape, unchanged); `sorts` is the whole stack in priority order and
+     *  `sortIndex` its 0-based position (-1 when this column is inactive). */
+    const headerPayload = (field: HkDataField, colIndex: number) => {
+      const index = sortIndexFor(field.key);
+      return {
+        col: { key: field.key, title: field.label ?? field.key },
+        colIndex,
+        canSort: true,
+        field,
+        sortKey: index < 0 ? null : field.key,
+      sortDirection: index < 0 ? ("asc" as const) : sortsInEffect.value[index]!.direction,
+      sortIndex: index,
+      sorts: sortsInEffect.value.map(copySort),
+        toggleSort: () => toggleSort(field.key),
+      };
+    };
 
     /** The slot set handed to HkTable: a header sort control per column and a
      *  typed cell renderer (double-click opens the editor). Consumer slots
@@ -518,8 +710,12 @@ export default defineComponent({
           ? () => consumerHeader(headerPayload(field, colIndex))
           : (payload: { col: { key: string; title?: string } }) => {
              void payload;
-              const active = sortField.value === field.key;
-              const ascending = sortDirection.value === "asc";
+              const index = sortIndexFor(field.key);
+              const active = index >= 0;
+              const ascending = active && sortsInEffect.value[index]!.direction === "asc";
+              // The rank badge only appears while MORE THAN ONE column sorts:
+              // a single active column reads as the plain arrow it always was.
+              const rank = active && sortsInEffect.value.length > 1 ? index + 1 : null;
               return (
                 <button
                   type="button"
@@ -532,6 +728,11 @@ export default defineComponent({
                   {active && (
                     <span class="hk-data-table__arrow" aria-hidden="true">
                       {ascending ? "↑" : "↓"}
+                    </span>
+                  )}
+                  {rank !== null && (
+                    <span class="hk-data-table__sort-rank" aria-hidden="true">
+                      {rank}
                     </span>
                   )}
                 </button>
@@ -631,37 +832,50 @@ export default defineComponent({
           copyCells: props.copyCells,
           caption: props.caption,
           emptyText: props.emptyText,
+          total: viewportTotal.value,
         },
         tableSlots() as Slots,
       );
       const window = virtualWindow.value;
+      const viewport = viewportOn.value
+        ? h(
+            "div",
+            {
+              ref: viewportRef,
+              class: "hk-data-table__viewport",
+              style: { maxHeight: props.virtual ? props.virtual.height + "px" : undefined },
+              onScroll: (event: Event) => {
+                scrollTop.value = (event.target as HTMLElement).scrollTop;
+              },
+            },
+            window
+              ? [
+                  h("div", {
+                    class: "hk-data-table__pad",
+                    style: { height: window.padTop + "px" },
+                    "aria-hidden": "true",
+                  }),
+                  table,
+                  h("div", {
+                    class: "hk-data-table__pad",
+                    style: { height: window.padBottom + "px" },
+                    "aria-hidden": "true",
+                  }),
+                ]
+              : // Grouped / docked viewports render EVERY row: the section
+                // bands must stay attached, and the range pill counts the
+                // document's rows, not a window's.
+                [table],
+          )
+        : null;
       const body =
-        props.virtual && window
+        viewport && dockWired
           ? h(
               "div",
-              {
-                ref: viewportRef,
-                class: "hk-data-table__viewport",
-                style: { maxHeight: props.virtual.height + "px" },
-                onScroll: (event: Event) => {
-                  scrollTop.value = (event.target as HTMLElement).scrollTop;
-                },
-              },
-              [
-                h("div", {
-                  class: "hk-data-table__pad",
-                  style: { height: window.padTop + "px" },
-                  "aria-hidden": "true",
-                }),
-                table,
-                h("div", {
-                  class: "hk-data-table__pad",
-                  style: { height: window.padBottom + "px" },
-                  "aria-hidden": "true",
-                }),
-              ],
+              { ref: dockHostRef, class: "hk-data-table__dock-host" },
+              [h(HkScrollProgressDock, { takeover: true }, { default: () => viewport })],
             )
-          : table;
+          : (viewport ?? table);
       if (props.pageSize <= 0) return body;
       return h("div", { class: "hk-data-table" }, [
         body,

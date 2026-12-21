@@ -188,11 +188,17 @@ rsx! {
 
 ## The extras the Vue form carries
 
-`HkTrendChart` accepts eight optional props the mirror does not have: chart-level named `guides` (dashed tier lines with left-edge labels), per-sample dot ink (`TrendPoint.fill` / `.hint`), y-axis gridline numbers (`yAxisFormat` plus the `yAxisClearancePx` collision rule), baseline x ticks (`xTickCount` + `xTickFormat`), a stepped y extent (`yDomain` with `padToMultiple` / `minSpan` / `floorAtZero`) and a `preserveAspectRatio` override. **With all of them absent the markup is byte-identical to the Rust mirror's** — which is why the paired examples above look the same on both sides.
+`HkTrendChart` accepts optional props beyond the Rust mirror's frame: chart-level named `guides` (dashed tier lines with left-edge labels), per-sample dot ink (`TrendPoint.fill` / `.hint`), y-axis gridline numbers (`yAxisFormat` plus the `yAxisClearancePx` collision rule), baseline x ticks (`xTickCount` + `xTickFormat` + `xTickDomain`), a faint background `grid`, a resizable `plotPadding` frame, a stepped y extent (`yDomain` with `padToMultiple` / `minSpan` / `floorAtZero`) and a `preserveAspectRatio` override. **With all of them absent the markup is byte-identical to the Rust mirror's** — which is why the paired examples above look the same on both sides.
+
+`grid` (default `false`) draws faint plot ink ONLY on the tick positions the axis extras define: horizontal lines need `yAxisFormat` (three of them — floor, mid, ceiling), vertical lines need `xTickCount` with `xTickFormat`. No ticks, no grid.
+
+`plotPadding` is a partial inset map, `{ top?, right?, bottom?, left? }`, in viewBox px: an omitted side keeps the full-size frame's own gutter (30 top / 20 right / 40 bottom / 50 left), so a compact card can spend its height on the plot instead of inheriting a full-size chart's gutters — `HkMetricCard` passes `{ top: 4, right: 8, bottom: 20, left: 32 }`.
+
+`xTickDomain` (default `"data"`) selects what the x ticks span. `"data"` keeps the legacy rule: ticks spread over the samples shown and the count clamps to how many exist, so a page with one sample collapses the axis. `"window"` labels the whole rolling `timeWindowMs` frame instead, so ticks stay put while samples arrive one at a time — each label is still formatted by `xTickFormat`.
 
 The same markup is also available as a pure string without mounting Vue: `renderTrendChartSvg(pens, options)` is exported from the package root, so a host can inline a static export or set it as a `data:` URL. `trendGeometry`, `trendPenColor`, `trendWindowEnd` and the `TREND_CHART_*` constants are exported alongside it.
 
-**[D]** The Rust mirror stops at that shared frame. It has no `guides`, no dots, no axis text, no `yDomain` and no `preserveAspectRatio`, and it always renders the area fill under each line — Vue's default frame does too, so the base pictures match, but the extras exist only on the Vue side. Host attribute fallthrough (`class` / `style` on `<HkTrendChart>`) is also Vue-only; wrap the Rust chart in a `div` when it needs placement.
+**[D]** The Rust mirror stops at that shared frame: it records `grid`, `plotPadding` and `xTickDomain` on its props without implementing them, and it has no `guides`, no dots, no axis text, no `yDomain` and no `preserveAspectRatio`, and it always renders the area fill under each line — Vue's default frame does too, so the base pictures match, but the extras exist only on the Vue side. Host attribute fallthrough (`class` / `style` on `<HkTrendChart>`) is also Vue-only; wrap the Rust chart in a `div` when it needs placement.
 
 ```hikari tsx
 import { HkTrendChart, type TrendPen } from "@celestia-island/hikari";
@@ -251,7 +257,9 @@ The `guides` entries above are written inline rather than through a `TrendGuide[
 | `yAxisClearancePx` | `Number` | `0` | — |
 | `xTickCount` | `Number` | `undefined` | — |
 | `xTickFormat` | `Function as PropType<(timeMs: number) => string>` | `undefined` | — |
+| `xTickDomain` | <code>String as PropType&lt;"data" &#124; "window"&gt;</code> | `"data"` | — |
 | `grid` | `Boolean` | `false` | — |
+| `plotPadding` | `Object as PropType<TrendPlotPadding>` | `undefined` | — |
 | `yDomain` | `Object as PropType<TrendYDomain>` | `undefined` | — |
 | `preserveAspectRatio` | <code>String as PropType&lt;"none" &#124; "xMidYMid meet"&gt;</code> | `"none"` | — |
 
@@ -268,6 +276,8 @@ The `guides` entries above are written inline rather than through a `TrendGuide[
 | `now` | `Option<f64>` | `None` | The window's "now" in epoch ms. |
 | `width` | `f64` | `TREND_CHART_WIDTH (640.0)` | The viewBox width (the mirror's frame; Vue let ECharts measure the container instead). |
 | `grid` | `bool` | `false` | Vue-only visual ink: this mirror records the prop without drawing it. |
+| `x_tick_domain` | `String` | `"data".to_string()` | Vue-only axis rule: this mirror records the prop without implementing it. |
+| `plot_padding` | `TrendPlotPadding` | `Default::default()` | Vue-only plot frame: this mirror records the prop without implementing it. |
 
 <!-- api:end -->
 

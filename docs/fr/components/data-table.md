@@ -58,13 +58,17 @@ Les trois sections ci-dessous décrivent le composant **Vue**. Le miroir Rust re
 - `formula` affiche la valeur calculée et n'est jamais éditable.
 - `relation` s'affiche via le hook hôte ou les ids cibles bruts ; sous `editable` elle s'édite en texte brut (ids cibles séparés par des virgules) — un hôte qui veut un sélecteur fournit son propre slot `cell-<key>` .
 
+Un champ peut aussi porter `width` (une longueur CSS quelconque) et `align` (`"left" | "center" | "right"`). Les deux vont directement au modèle de colonnes de la table, si bien qu'une colonne numérique peut être étroite et alignée à droite sans feuille de style côté client ; un `width` omis laisse la colonne s'ajuster à son contenu.
+
 ## Tri, recherche et filtres
 
-Chaque cellule d'en-tête porte un contrôle de tri qui boucle croissant → décroissant → désactivé et émet `sort-change`. `search` est une correspondance de sous-chaîne transversale ; `filters` associe les clés de champ à des valeurs attendues (exact pour select / status / boolean, sous-chaîne insensible à la casse sinon). Ce sont des props — le composant ne possède pas de barre d'outils.
+Chaque cellule d'en-tête porte un contrôle de tri qui boucle croissant → décroissant → désactivé et émet `sort-change` (qui rapporte la colonne primaire de la pile). Sans l'une ni l'autre des props de tri, la table reste mono-colonne : une nouvelle colonne REMPLACE la colonne active.
+
+`defaultSort` amorce une pile de priorité non contrôlée de `{ field, direction }` (`index 0` = primaire) et bascule la table en tri multi-colonnes ; `multiSort` en est la forme contrôlée (`v-model:multiSort`), l'hôte possède donc le tableau et reçoit `update:multiSort`. Toute la pile s'applique lexicographiquement : chaque en-tête garde son propre croissant → décroissant → désactivé sans effacer les autres colonnes, et `sorts-change` rapporte la pile entière après chaque bascule. `search` est une correspondance de sous-chaîne transversale ; `filters` associe les clés de champ à des valeurs attendues (exact pour select / status / boolean, sous-chaîne insensible à la casse sinon). Ce sont des props — le composant ne possède pas de barre d'outils.
 
 ## Regroupement, pages et grandes tables
 
-`groupBy` place les lignes sous des bandes nommées par ce champ (regroupées par la valeur AFFICHÉE — le résultat d'une formule, le texte d'une relation, la même valeur que lisent la recherche, les filtres et le tri ; le libellé de la bande est cette valeur, dans l'ordre de première apparition). `pageSize` avec `page` (`v-model:page`) rend une pagination sous la grille ; l'hôte possède la page et reçoit `update:page`. `virtual` prend `{ height, rowHeight, overscan }` : la table devient sa propre zone de défilement et ne rend que la tranche visible, des espaceurs conservant la hauteur — le regroupement coupe la fenêtre pour que toutes les lignes de la page soient rendues. `summaries` associe les champs numériques à un mode et rend une ligne de pied de tableau sur toutes les lignes laissées par la recherche et les filtres (toutes les pages) ; un slot `footer-<key>` en remplace une cellule.
+`groupBy` place les lignes sous des bandes nommées par ce champ (regroupées par la valeur AFFICHÉE — le résultat d'une formule, le texte d'une relation, la même valeur que lisent la recherche, les filtres et le tri ; le libellé de la bande est cette valeur, dans l'ordre de première apparition). `pageSize` avec `page` (`v-model:page`) rend une pagination sous la grille ; l'hôte possède la page et reçoit `update:page`. `virtual` prend `{ height, rowHeight, overscan }` : une hauteur positive fait de la table sa propre zone de défilement à hauteur fixe, et seule la tranche visible est rendue entre des espaceurs. `groupBy` ne coupe que cette FENÊTRE, pas la zone de défilement : une table regroupée garde la même fenêtre à hauteur fixe et rend toutes les lignes regroupées, car une bande de section doit rester attachée à ses lignes. `scrollDock` monte [HkScrollProgressDock](./scroll-progress-dock.md) au-dessus de cette fenêtre (sa pastille compte les lignes chargées) et le laisse prendre en charge le sous-arbre de la table même sous un ancrage de coque de document. `summaries` associe les champs numériques à un mode et rend une ligne de pied de tableau sur toutes les lignes laissées par la recherche et les filtres (toutes les pages) ; un slot `footer-<key>` en remplace une cellule.
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -149,11 +153,11 @@ Entièrement **contrôlé** : double-cliquez une cellule (ou focalisez-la et pre
 
 ## Slots et charge utile
 
-Un slot `header-<key>` du consommateur remplace le contrôle de tri par défaut et reçoit `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` — l'état de tri **vivant de CE tableau** (le tri propre de HkTable n'est jamais activé ici). Un slot `cell-<key>` reçoit le `{ row, value, index }` de HkTable, où `row` est les cellules de l'enregistrement plus une clé interne `__id` (l'identité de la ligne) ; un champ littéralement nommé `__id` est donc réservé et écrasé. Les ids d'enregistrement doivent être uniques et non vides — ce sont les clés de ligne. `colIndex` est l'indice dans `fields`. Un slot `footer-<key>` du consommateur remplace une cellule de résumé (charge utile `{ col, colIndex }`) et — comme sur HkTable — une ligne de pied est rendue dès qu'UN slot de pied existe, avec ou sans `summaries`.
+Un slot `header-<key>` du consommateur remplace le contrôle de tri par défaut et reçoit `{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }` — l'état de tri **vivant de CE tableau** (le tri propre de HkTable n'est jamais activé ici) : `sortKey`/`sortDirection` parlent pour cette colonne, tandis que `sorts` est la pile de priorité entière et `sortIndex` sa position à partir de 0 (-1 quand la colonne est inactive). Un slot `cell-<key>` reçoit le `{ row, value, index }` de HkTable, où `row` est les cellules de l'enregistrement plus une clé interne `__id` (l'identité de la ligne) ; un champ littéralement nommé `__id` est donc réservé et écrasé. Les ids d'enregistrement doivent être uniques et non vides — ce sont les clés de ligne. `colIndex` est l'indice dans `fields`. Un slot `footer-<key>` du consommateur remplace une cellule de résumé (charge utile `{ col, colIndex }`) et — comme sur HkTable — une ligne de pied est rendue dès qu'UN slot de pied existe, avec ou sans `summaries`.
 
 ## Accessibilité
 
-Le nom du contrôle de tri est localisé et porte son état (tri croissant / décroissant). Une cellule booléenne vraie est une icône avec du texte caché ; une cellule éditable est focalisable et ouvre l'éditeur au clavier ; l'éditeur a un nom. Une erreur de formule s'affiche en glyphe d'avertissement avec `code: detail` dans le titre de la cellule (survol uniquement).
+Le nom du contrôle de tri est localisé et porte son état (tri croissant / décroissant) ; quand plusieurs colonnes trient, chaque en-tête actif nomme sa propre direction et le glyphe de rang de priorité est décoratif. Une cellule booléenne vraie est une icône avec du texte caché ; une cellule éditable est focalisable et ouvre l'éditeur au clavier ; l'éditeur a un nom. Une erreur de formule s'affiche en glyphe d'avertissement avec `code: detail` dans le titre de la cellule (survol uniquement).
 
 <!-- api:start -->
 ## API
@@ -183,6 +187,9 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `page` | `Number` | `1` | — |
 | `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
 | `summaries` | `Object as PropType<Record<string, HkDataSummaryMode>>` | `undefined` | — |
+| `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
+| `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
+| `scrollDock` | `Boolean` | `false` | — |
 
 **Événements**
 
@@ -191,6 +198,8 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `update:multiSort` | `HkDataSort[]` |
+| `sorts-change` | `HkDataSort[]` |
 | `update:page` | `number` |
 
 ### Rust

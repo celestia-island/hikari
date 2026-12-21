@@ -88,6 +88,20 @@
   "crossfade": [
     "appear"
   ],
+  "data-table": [
+    "defaultSort",
+    "editable",
+    "filters",
+    "groupBy",
+    "multiSort",
+    "page",
+    "pageSize",
+    "relationDisplay",
+    "scrollDock",
+    "search",
+    "summaries",
+    "virtual"
+  ],
   "date-tag": [
     "seconds"
   ],
@@ -344,16 +358,5 @@
   ],
   "windowed-item": [
     "as"
-  ],
-  "data-table": [
-    "editable",
-    "filters",
-    "groupBy",
-    "page",
-    "pageSize",
-    "relationDisplay",
-    "search",
-    "summaries",
-    "virtual"
   ]
 }

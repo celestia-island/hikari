@@ -58,13 +58,17 @@ export default {
 - `formula` は計算値を描画し、編集不可。
 - `relation` はホストのフックまたは生の対象 id を描画します。`editable` ではプレーンテキストとして編集します（対象 id をカンマ区切り）— ピッカーが要るホストは自分の `cell-<key>` スロットを用意します。
 
+フィールドには `width`（任意の CSS 長さ）と `align`（`"left" | "center" | "right"`）も付けられます。どちらもそのままテーブルの列モデルに渡るので、数値列を利用側のスタイルシートなしで細く右寄せにできます。`width` を省略した列は内容に合わせて自動サイズになります。
+
 ## ソート、検索、フィルタ
 
-列ヘッダーごとにソート制御を持ち、昇順 → 降順 → 解除を巡回して `sort-change` を発します。`search` はセル横断の部分一致、`filters` はフィールドキーから期待値への対応（select / status / boolean は完全一致、それ以外は大文字小文字を無視した部分一致）。どちらも props で、コンポーネントはツールバーを持ちません。
+列ヘッダーごとにソート制御を持ち、昇順 → 降順 → 解除を巡回して `sort-change` を発します（並びスタックの主列を報告します）。どちらのソート prop も渡さない場合は単一列のままで、別の列を押すと現在の列を**置き換え**ます。
+
+`defaultSort` は非制御のテーブルに `{ field, direction }` の優先順スタック（`index 0` が主列）を初期値として与え、複数列ソートに切り替えます。`multiSort` は制御形態（`v-model:multiSort`）で、配列はホストが所有し、切り替えは `update:multiSort` で通知されます。スタック全体が辞書順に効き、各ヘッダーはそれぞれ 昇順 → 降順 → 解除 を保ち、他の列を**消しません**。切り替えのたびに `sorts-change` がスタック全体を報告します。`search` はセル横断の部分一致、`filters` はフィールドキーから期待値への対応（select / status / boolean は完全一致、それ以外は大文字小文字を無視した部分一致）。すべて props で、コンポーネントはツールバーを持ちません。
 
 ## グループ、ページ、大きな表
 
-`groupBy` はそのフィールドをキーにした帯の下へ行を置きます（**表示値**でグループ化 — 数式の結果、リレーションのテキスト。検索・フィルタ・ソートが読むのと同じ値です。帯のラベルはその値、初出順）。`pageSize` と `page`（`v-model:page`）はグリッドの下にページャーを描画します。ページはホストが所有し、`update:page` を受け取ります。`virtual` は `{ height, rowHeight, overscan }` を取り、テーブル自身がスクロールポートになって可視スライスだけを描画し、上下のスペーサーがスクロール高さを保ちます — グループ化するとウィンドウは無効になり、ページの全行が描画されます。`summaries` は数値フィールドをモードに割り当て、検索とフィルタを通ったすべての行（全ページ）に対してフッター行を描画します。`footer-<key>` スロットで 1 セルを上書きできます。
+`groupBy` はそのフィールドをキーにした帯の下へ行を置きます（**表示値**でグループ化 — 数式の結果、リレーションのテキスト。検索・フィルタ・ソートが読むのと同じ値です。帯のラベルはその値、初出順）。`pageSize` と `page`（`v-model:page`）はグリッドの下にページャーを描画します。ページはホストが所有し、`update:page` を受け取ります。`virtual` は `{ height, rowHeight, overscan }` を取り、正の height でテーブル自身が固定高さのスクロールポートになり、可視スライスだけを上下のスペーサー付きで描画します。`groupBy` が無効にするのはその**ウィンドウ**だけで、スクロールポートは残ります。グループ化したテーブルは同じ固定高さのビューポートを保ち、グループの全行を描画します（帯はその行と一緒にいる必要があるためです）。`scrollDock` はそのビューポートに [HkScrollProgressDock](./scroll-progress-dock.md) を載せ（ピルは読み込み済みの行数で数えます）、ドキュメントシェルのドックの下でもテーブル自身の部分木を引き受けます。`summaries` は数値フィールドをモードに割り当て、検索とフィルタを通ったすべての行（全ページ）に対してフッター行を描画します。`footer-<key>` スロットで 1 セルを上書きできます。
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -149,11 +153,11 @@ rsx! {
 
 ## スロットとペイロード
 
-利用側の `header-<key>` スロットは既定のソート制御を置き換え、`{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }` を受け取ります — これは **このテーブル** のライブなソート状態です（ここでは HkTable 自身のソートを決して有効にしません）。利用側の `cell-<key>` スロットは HkTable の `{ row, value, index }` を受け取ります。`row` はレコードの cells に内部キー `__id`（行の識別）を加えたものです。したがって `__id` という名前のフィールドは予約され、上書きされます。レコード id は一意かつ空であってはなりません — それらが行キーです。`colIndex` は `fields` 内のインデックスです。 利用側の `footer-<key>` スロットは 1 つの集計セルを上書きします（ペイロード `{ col, colIndex }`）。HkTable と同様、**いずれか**のフッタースロットがあればフッター行は描画されます（`summaries` の有無によらず）。
+利用側の `header-<key>` スロットは既定のソート制御を置き換え、`{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }` を受け取ります — これは **このテーブル** のライブなソート状態です（ここでは HkTable 自身のソートを決して有効にしません）。`sortKey` / `sortDirection` はその列自身の状態を語り、`sorts` は優先順スタック全体、`sortIndex` はその 0 始まりの位置です（その列が無効なら -1）。利用側の `cell-<key>` スロットは HkTable の `{ row, value, index }` を受け取ります。`row` はレコードの cells に内部キー `__id`（行の識別）を加えたものです。したがって `__id` という名前のフィールドは予約され、上書きされます。レコード id は一意かつ空であってはなりません — それらが行キーです。`colIndex` は `fields` 内のインデックスです。 利用側の `footer-<key>` スロットは 1 つの集計セルを上書きします（ペイロード `{ col, colIndex }`）。HkTable と同様、**いずれか**のフッタースロットがあればフッター行は描画されます（`summaries` の有無によらず）。
 
 ## アクセシビリティ
 
-ソート制御の名前はローカライズされ、状態を反映します（昇順 / 降順）。真のブールセルはアイコンと非表示テキストです。編集可能なセルはフォーカス可能で、キーボードからエディタを開けます。エディタには名前があります。数式エラーは警告グリフで表示され、セルの title に `code: detail` が入ります（ホバーのみ）。
+ソート制御の名前はローカライズされ、状態を反映します（昇順 / 降順）。複数列ソートでは有効なヘッダーがそれぞれ自分の向きを名乗り、優先順位の番号グリフは装飾です。真のブールセルはアイコンと非表示テキストです。編集可能なセルはフォーカス可能で、キーボードからエディタを開けます。エディタには名前があります。数式エラーは警告グリフで表示され、セルの title に `code: detail` が入ります（ホバーのみ）。
 
 <!-- api:start -->
 ## API
@@ -183,6 +187,9 @@ rsx! {
 | `page` | `Number` | `1` | — |
 | `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
 | `summaries` | `Object as PropType<Record<string, HkDataSummaryMode>>` | `undefined` | — |
+| `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
+| `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
+| `scrollDock` | `Boolean` | `false` | — |
 
 **イベント**
 
@@ -191,6 +198,8 @@ rsx! {
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `update:multiSort` | `HkDataSort[]` |
+| `sorts-change` | `HkDataSort[]` |
 | `update:page` | `number` |
 
 ### Rust

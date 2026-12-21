@@ -58,13 +58,17 @@ export default {
 - `formula`는 계산된 값을 렌더링하며 편집할 수 없습니다.
 - `relation`은 호스트 훅 또는 원시 대상 id를 렌더링합니다. `editable`에서는 플레인 텍스트로 편집합니다(대상 id를 쉼표로 구분) — 선택기가 필요한 호스트는 자체 `cell-<key>` 슬롯을 제공합니다.
 
+필드는 `width`(임의의 CSS 길이)와 `align`(`"left" | "center" | "right"`)도 가질 수 있습니다. 둘 다 그대로 표의 컬럼 모델로 전달되므로, 소비자 스타일시트 없이 숫자 컬럼을 좁고 오른쪽 정렬로 만들 수 있습니다. `width`를 생략한 컬럼은 내용에 맞춰 자동 크기입니다.
+
 ## 정렬, 검색, 필터
 
-모든 헤더 셀은 오름차순 → 내림차순 → 해제를 순환하는 정렬 컨트롤을 가지며 `sort-change`를 발신합니다. `search`는 셀을 가로지른 부분 문자열 일치이고 `filters`는 필드 키를 기대값으로 매핑합니다(select / status / boolean은 정확 일치, 그 외는 대소문자 무시 부분 문자열). 둘 다 prop이며 컴포넌트는 도구 모음을 소유하지 않습니다.
+모든 헤더 셀은 오름차순 → 내림차순 → 해제를 순환하는 정렬 컨트롤을 가지며 `sort-change`를 발신합니다(정렬 스택의 주 컬럼을 보고). 두 정렬 prop을 모두 전달하지 않으면 단일 컬럼으로 유지되며, 다른 컬럼을 누르면 현재 컬럼을 **교체**합니다.
+
+`defaultSort`는 비제어 표에 `{ field, direction }` 우선순위 스택(`index 0`이 주 컬럼)을 초기값으로 주고 다중 컬럼 정렬로 전환합니다. `multiSort`는 제어 형태(`v-model:multiSort`)로 배열은 호스트가 소유하고 변경은 `update:multiSort`로 통보됩니다. 스택 전체가 사전식으로 적용되며 각 헤더는 각자의 오름차순 → 내림차순 → 해제를 유지하고 다른 컬럼을 **지우지 않습니다**. 전환마다 `sorts-change`가 전체 스택을 보고합니다. `search`는 셀을 가로지른 부분 문자열 일치이고 `filters`는 필드 키를 기대값으로 매핑합니다(select / status / boolean은 정확 일치, 그 외는 대소문자 무시 부분 문자열). 모두 prop이며 컴포넌트는 도구 모음을 소유하지 않습니다.
 
 ## 그룹, 페이지, 큰 표
 
-`groupBy`는 그 필드를 키로 한 밴드 아래에 행을 둡니다(**표시 값**으로 그룹화합니다 — 수식 결과, 관계 텍스트. 검색·필터·정렬이 읽는 것과 같은 값입니다. 밴드 라벨은 그 값, 처음 나타난 순서). `pageSize`와 `page`(`v-model:page`)는 표 아래에 페이지어를 렌더링합니다. 페이지는 호스트가 소유하고 `update:page`를 받습니다. `virtual`은 `{ height, rowHeight, overscan }`을 받습니다. 표 자체가 스크롤포트가 되어 보이는 슬라이스만 렌더링하고 위아래 스페이서가 스크롤 높이를 유지합니다 — 그룹화하면 윈도가 꺼져 페이지의 모든 행이 렌더링됩니다. `summaries`는 숫자 필드를 모드로 매핑하고 검색과 필터를 통과한 모든 행(전체 페이지) 위에 푸터 행을 렌더링합니다. `footer-<key>` 슬롯이 개별 셀을 덮어씁니다.
+`groupBy`는 그 필드를 키로 한 밴드 아래에 행을 둡니다(**표시 값**으로 그룹화합니다 — 수식 결과, 관계 텍스트. 검색·필터·정렬이 읽는 것과 같은 값입니다. 밴드 라벨은 그 값, 처음 나타난 순서). `pageSize`와 `page`(`v-model:page`)는 표 아래에 페이지어를 렌더링합니다. 페이지는 호스트가 소유하고 `update:page`를 받습니다. `virtual`은 `{ height, rowHeight, overscan }`을 받습니다. 양수 height는 표 자체를 고정 높이 스크롤포트로 만들고 보이는 슬라이스만 위아래 스페이서와 함께 렌더링합니다. `groupBy`가 끄는 것은 그 **윈도**일 뿐 스크롤포트가 아닙니다. 그룹화한 표는 같은 고정 높이 뷰포트를 유지하고 그룹의 모든 행을 렌더링합니다(밴드는 그 행과 붙어 있어야 하니까요). `scrollDock`은 그 뷰포트 위에 [HkScrollProgressDock](./scroll-progress-dock.md)을 올리고(필은 로드된 행 수로 셉니다), 문서 껍데기의 도크 아래에서도 표 자신의 하위 트리를 넘겨받습니다. `summaries`는 숫자 필드를 모드로 매핑하고 검색과 필터를 통과한 모든 행(전체 페이지) 위에 푸터 행을 렌더링합니다. `footer-<key>` 슬롯이 개별 셀을 덮어씁니다.
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -149,11 +153,11 @@ rsx! {
 
 ## 슬롯과 페이로드
 
-소비자의 `header-<key>` 슬롯은 기본 정렬 컨트롤을 대체하고 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`를 받습니다 — 이것은 **이 표**의 라이브 정렬 상태입니다(여기서는 HkTable 자체 정렬을 켜지지 않습니다). 소비자의 `cell-<key>` 슬롯은 HkTable의 `{ row, value, index }`를 받으며 `row`는 레코드의 cells에 내부 키 `__id`(행 식별)를 더한 것입니다. 따라서 `__id`라는 이름의 필드는 예약되어 덮어쓰여집니다. 레코드 id는 고유하고 비어 있지 않아야 합니다 — 그것들이 행 키입니다. `colIndex`는 `fields` 안의 인덱스입니다. 소비자의 `footer-<key>` 슬롯은 요약 셀 하나를 덮어씁니다(페이로드 `{ col, colIndex }`). HkTable과 마찬가지로 **어느** footer 슬롯이든 있으면 푸터 행이 렌더링됩니다(`summaries` 유무와 무관).
+소비자의 `header-<key>` 슬롯은 기본 정렬 컨트롤을 대체하고 `{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }`를 받습니다 — 이것은 **이 표**의 라이브 정렬 상태입니다(여기서는 HkTable 자체 정렬을 켜지지 않습니다). `sortKey` / `sortDirection`은 그 컬럼 자체의 상태를 말하고, `sorts`는 전체 우선순위 스택이며 `sortIndex`는 0부터 시작하는 그 위치입니다(해당 컬럼이 비활성이면 -1). 소비자의 `cell-<key>` 슬롯은 HkTable의 `{ row, value, index }`를 받으며 `row`는 레코드의 cells에 내부 키 `__id`(행 식별)를 더한 것입니다. 따라서 `__id`라는 이름의 필드는 예약되어 덮어쓰여집니다. 레코드 id는 고유하고 비어 있지 않아야 합니다 — 그것들이 행 키입니다. `colIndex`는 `fields` 안의 인덱스입니다. 소비자의 `footer-<key>` 슬롯은 요약 셀 하나를 덮어씁니다(페이로드 `{ col, colIndex }`). HkTable과 마찬가지로 **어느** footer 슬롯이든 있으면 푸터 행이 렌더링됩니다(`summaries` 유무와 무관).
 
 ## 접근성
 
-정렬 컨트롤의 이름은 현지화되고 상태를 반영합니다(오름차순 / 내림차순). 참인 불리언 셀은 아이콘과 숨김 텍스트입니다. 편집 가능한 셀은 포커스 가능하고 키보드에서 편집기를 열 수 있으며 편집기에는 이름이 있습니다. 수식 오류는 경고 글리프로 표시되고 셀의 title에 `code: detail`이 들어갑니다(호버 전용).
+정렬 컨트롤의 이름은 현지화되고 상태를 반영합니다(오름차순 / 내림차순). 여러 컬럼이 정렬할 때는 활성 헤더마다 자기 방향을 밝히고, 우선순위 번호 글리프는 장식입니다. 참인 불리언 셀은 아이콘과 숨김 텍스트입니다. 편집 가능한 셀은 포커스 가능하고 키보드에서 편집기를 열 수 있으며 편집기에는 이름이 있습니다. 수식 오류는 경고 글리프로 표시되고 셀의 title에 `code: detail`이 들어갑니다(호버 전용).
 
 <!-- api:start -->
 ## API
@@ -183,6 +187,9 @@ rsx! {
 | `page` | `Number` | `1` | — |
 | `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
 | `summaries` | `Object as PropType<Record<string, HkDataSummaryMode>>` | `undefined` | — |
+| `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
+| `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
+| `scrollDock` | `Boolean` | `false` | — |
 
 **이벤트**
 
@@ -191,6 +198,8 @@ rsx! {
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `update:multiSort` | `HkDataSort[]` |
+| `sorts-change` | `HkDataSort[]` |
 | `update:page` | `number` |
 
 ### Rust

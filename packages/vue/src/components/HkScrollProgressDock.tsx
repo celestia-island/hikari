@@ -130,7 +130,9 @@ export const HK_SCROLL_PROGRESS_ALLOWED: InjectionKey<boolean> =
  *  precedent). Statically resolvable anti-double-pill: of a chain of
  *  docks the topmost enabled one serves the subtree, every deeper dock
  *  goes inert and provides nothing, so lists fall through to the top
- *  dock's registrar and exactly ONE pill can ever exist. (An ancestor
+ *  dock's registrar and exactly ONE pill exists BY DEFAULT. A bounded
+ *  inner scroller can explicitly `takeover` its subtree (a data table
+ *  inside the document shell); that is the deliberate exception. (An ancestor
  *  cannot see a descendant, so the reverse priority is not expressible
  *  with static inject — and behaviorally irrelevant: competing docks
  *  resolve the same injected viewport and host, so either owner paints
@@ -552,6 +554,10 @@ export const HkScrollProgressDock = defineComponent({
      *  passes them statically (the HkScrollContainer prop precedent), so
      *  a runtime flip needs a remount and is not sensed. */
     disabled: { type: Boolean, default: false },
+    /** Let this bounded inner scroller serve its own subtree even when the
+     *  document shell's fallback dock is active. Default false preserves the
+     *  one-pill rule; HkDataTable uses it for its own fixed-height viewport. */
+    takeover: { type: Boolean, default: false },
     /** The element to sense when the dock is used STANDALONE. A NON-NULL
      *  element wins over the injected `HK_SCROLL_PROGRESS_VIEWPORT`
      *  (HkScrollContainer provides it unconditionally); an explicit
@@ -578,7 +584,7 @@ export const HkScrollProgressDock = defineComponent({
     const nestedDockActive = inject(HK_SCROLL_PROGRESS_DOCK_ACTIVE, false);
     const viewportSource = inject(HK_SCROLL_PROGRESS_VIEWPORT, null);
     const hostSource = inject(HK_SCROLL_PROGRESS_HOST, null);
-    const enabled = !props.disabled && shellAllowed && !nestedDockActive;
+    const enabled = !props.disabled && shellAllowed && (props.takeover || !nestedDockActive);
 
     // Standalone with NOTHING to sense (no `viewport` prop, no container
     // above providing the key): fully lazy. Providing a registrar here

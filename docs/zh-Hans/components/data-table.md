@@ -58,13 +58,17 @@ export default {
 - `formula` 渲染计算值，永不可编辑。
 - `relation` 走宿主钩子或原始目标 id，；`editable` 下按纯文本编辑（目标 id 逗号分隔）——想要选择器的宿主自备 `cell-<key>` 插槽。
 
+字段还可以带 `width`（任意 CSS 长度）与 `align`（`"left" | "center" | "right"`）。两者直接落到表格的列模型上，所以数值列无需消费方样式表就能又窄又右对齐；省略 `width` 时列按内容自适应。
+
 ## 排序、搜索与过滤
 
-每个表头格都带排序控件，依次循环 升序 → 降序 → 关闭，并发出 `sort-change`。`search` 是跨格子串匹配；`filters` 把字段键映射到期望值（select / status / boolean 精确，其余大小写不敏感子串）。两者都是 prop——组件不拥有工具栏。
+每个表头格都带排序控件，依次循环 升序 → 降序 → 关闭，并发出 `sort-change`（上报排序栈的主列）。两个排序 prop 都不传时保持单列：点另一列会**替换**当前列。
+
+`defaultSort` 给不受控表格预置一个 `{ field, direction }` 优先级栈（`index 0` 为主列）并切到多列排序；`multiSort` 是受控形态（`v-model:multiSort`），数组归宿主所有，切换通过 `update:multiSort` 上报。整栈按字典序生效：每个表头各自维护 升序 → 降序 → 关闭，且**不会**清掉其他列；切换后 `sorts-change` 上报完整栈。`search` 是跨格子串匹配；`filters` 把字段键映射到期望值（select / status / boolean 精确，其余大小写不敏感子串）。这些都是 prop——组件不拥有工具栏。
 
 ## 分组、分页与大表
 
-`groupBy` 把行放在以该字段为键的分组带下（按**显示值**分组——公式结果、关联文本，与搜索、过滤、排序读的是同一个值；带的标签就是该值，按首次出现顺序）。`pageSize` 配 `page`（`v-model:page`）在表格下方渲染分页器；页码归宿主所有，宿主收到 `update:page`。`virtual` 接受 `{ height, rowHeight, overscan }`：表格成为自己的滚动容器，只渲染可见切片，上下占位保持滚动高度——分组会关闭该窗口，让本页所有行都渲染。`summaries` 把数字字段映射到汇总模式，并在搜索与过滤放行的所有行（全部页）上渲染一行页脚；`footer-<key>` 插槽可覆盖单个单元格。
+`groupBy` 把行放在以该字段为键的分组带下（按**显示值**分组——公式结果、关联文本，与搜索、过滤、排序读的是同一个值；带的标签就是该值，按首次出现顺序）。`pageSize` 配 `page`（`v-model:page`）在表格下方渲染分页器；页码归宿主所有，宿主收到 `update:page`。`virtual` 接受 `{ height, rowHeight, overscan }`：正的 height 让表格成为自己的固定高度滚动容器，只渲染可见切片、以上下占位保持滚动高度。`groupBy` 只关闭这个**窗口**、不关闭滚动容器：分组后的表格仍保有同一个固定高度视口，并渲染全部分组行——分组带必须和它的行待在一起。`scrollDock` 在该视口上挂载 [HkScrollProgressDock](./scroll-progress-dock.md)（药丸按已加载行计数），并让它在文档外壳停靠之下也接管表格自己的滚动区。`summaries` 把数字字段映射到汇总模式，并在搜索与过滤放行的所有行（全部页）上渲染一行页脚；`footer-<key>` 插槽可覆盖单个单元格。
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -149,11 +153,11 @@ rsx! {
 
 ## 插槽与载荷
 
-消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。`colIndex` 是它在 `fields` 中的下标。 消费方的 `footer-<key>` 插槽可覆盖单个汇总单元格（载荷 `{ col, colIndex }`）；与 HkTable 一样，只要有**任一** footer 插槽，页脚行就会渲染——有没有 `summaries` 都一样。
+消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）：`sortKey`/`sortDirection` 说的是该列自己的状态，`sorts` 是整个优先级栈，`sortIndex` 是它的 0 起位置（该列未激活时为 -1）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。`colIndex` 是它在 `fields` 中的下标。 消费方的 `footer-<key>` 插槽可覆盖单个汇总单元格（载荷 `{ col, colIndex }`）；与 HkTable 一样，只要有**任一** footer 插槽，页脚行就会渲染——有没有 `summaries` 都一样。
 
 ## 无障碍
 
-排序控件的名字已本地化并带状态（升序 / 降序）。为真的布尔单元格是图标加隐藏文本；可编辑单元格可聚焦并能从键盘打开编辑器；编辑器有名字。公式错误显示为警示字形，单元格 title 带 `code: detail`（仅悬停）。
+排序控件的名字已本地化并带状态（升序 / 降序）；多列排序时每个激活表头各自说明方向，优先级序号字形只是装饰。为真的布尔单元格是图标加隐藏文本；可编辑单元格可聚焦并能从键盘打开编辑器；编辑器有名字。公式错误显示为警示字形，单元格 title 带 `code: detail`（仅悬停）。
 
 <!-- api:start -->
 ## API
@@ -183,6 +187,9 @@ rsx! {
 | `page` | `Number` | `1` | — |
 | `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
 | `summaries` | `Object as PropType<Record<string, HkDataSummaryMode>>` | `undefined` | — |
+| `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
+| `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
+| `scrollDock` | `Boolean` | `false` | — |
 
 **事件**
 
@@ -191,6 +198,8 @@ rsx! {
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `update:multiSort` | `HkDataSort[]` |
+| `sorts-change` | `HkDataSort[]` |
 | `update:page` | `number` |
 
 ### Rust

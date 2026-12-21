@@ -18,10 +18,11 @@
 // The formula composable is mocked (the real wasm needs the gitignored
 // bindings); its own suite owns that seam.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createApp, h, nextTick, ref, type App, type VNode } from "vue";
+import { createApp, defineComponent, h, nextTick, provide, ref, type App, type VNode } from "vue";
 
 import { HkDataTable } from "../index";
-import type { HkDataField, HkDataRecord, HkDataSummaryMode } from "./HkDataTable.ops";
+import type { HkDataField, HkDataRecord, HkDataSort, HkDataSummaryMode } from "./HkDataTable.ops";
+import { HK_SCROLL_PROGRESS_DOCK_ACTIVE } from "./HkScrollProgressDock";
 
 type BatchItem = { formula: string; cells: Record<string, unknown> };
 type BatchOut = { ok: boolean; value: unknown; code: string; detail: string };
@@ -800,7 +801,7 @@ describe("HkDataTable", () => {
     expect(foot("max")).toBe("4");
   });
 
-  it("turns the virtual window off while grouping", () => {
+  it("keeps a fixed-height viewport but renders every grouped row", () => {
     const fields: HkDataField[] = [
       { key: "name", label: "Name", type: "text" },
       { key: "g", label: "G", type: "text" },
@@ -809,10 +810,16 @@ describe("HkDataTable", () => {
     const root = mount(() =>
       h(HkDataTable, { fields, records, groupBy: "g", virtual: { height: 60, rowHeight: 20, overscan: 2 } }),
     );
-    // no viewport: every row of the page renders under its band
-    expect(root.querySelector(".hk-data-table__viewport")).toBeNull();
+    // MUT:datatable-group-viewport — dropping the viewport leaves the grouped
+    // list unscrollable (the band grid grows the page instead of scrolling).
+    const viewport = root.querySelector(".hk-data-table__viewport") as HTMLElement;
+    expect(viewport).not.toBeNull();
+    expect(viewport.style.maxHeight).toBe("60px");
+    // grouping renders EVERY row under its band (a window would cut the
+    // sections), and the spacers a window needs must not appear.
     expect(root.querySelectorAll("tbody.hk-table-section-body")).toHaveLength(2);
     expect(root.querySelectorAll("tbody.hk-table-section-body tr.hk-table-row")).toHaveLength(40);
+    expect(root.querySelectorAll(".hk-data-table__pad")).toHaveLength(0);
   });
 
   it("defaults the overscan to six rows", () => {
@@ -950,5 +957,237 @@ describe("HkDataTable", () => {
     filters.value = { name: "" };
     await nextTick();
     expect(padTop()).toBe("200px");
+  });
+
+  // ── multi-column sort ───────────────────────────────────────────────
+
+  it("applies a default multi-column sort in declared priority order", () => {
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "cpu", label: "CPU", type: "number" },
+      { key: "mem", label: "Memory", type: "number" },
+    ];
+    const records: HkDataRecord[] = [
+      { id: "p1", cells: { name: "a", cpu: 10, mem: 100 } },
+      { id: "p2", cells: { name: "b", cpu: 50, mem: 100 } },
+      { id: "p3", cells: { name: "c", cpu: 1, mem: 200 } },
+    ];
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields,
+        records,
+        defaultSort: [
+          { field: "mem", direction: "desc" },
+          { field: "cpu", direction: "desc" },
+        ],
+      }),
+    );
+    const firstCell = () =>
+      [...root.querySelectorAll("tbody tr")].map((tr) => tr.querySelector("td")!.textContent?.trim());
+    // MUT:datatable-default-multisort — sorting by the stack means the memory
+    // tie (100 MB) falls through to CPU desc: b (50) before a (10). Sorting by
+    // one column only (or re-sorting) loses that order.
+    expect(firstCell()).toEqual(["c", "b", "a"]);
+    // both columns report their own state, and the rank says which leads
+    const active = [...root.querySelectorAll(".hk-data-table__sort-active")];
+    expect(active.map((button) => button.querySelector(".hk-data-table__label")!.textContent)).toEqual([
+      "CPU",
+      "Memory",
+    ]);
+    expect(active.map((button) => button.getAttribute("aria-label"))).toEqual([
+      "CPU, sorted descending",
+      "Memory, sorted descending",
+    ]);
+    // the badge is the column's STACK position: Memory leads (1), CPU follows (2)
+    expect([...root.querySelectorAll(".hk-data-table__sort-rank")].map((el) => el.textContent)).toEqual([
+      "2",
+      "1",
+    ]);
+  });
+
+  it("cycles each column between asc, desc and off without clearing the others", async () => {
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "size", label: "Size", type: "number" },
+    ];
+    const records: HkDataRecord[] = [
+      { id: "r1", cells: { name: "b", size: 5 } },
+      { id: "r2", cells: { name: "a", size: 5 } },
+      { id: "r3", cells: { name: "c", size: 1 } },
+    ];
+    const stacks: Array<Array<{ field: string; direction: string }>> = [];
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields,
+        records,
+        defaultSort: [],
+        "onSorts-change": (next: Array<{ field: string; direction: string }>) => stacks.push(next),
+      }),
+    );
+    const button = (index: number) =>
+      root.querySelectorAll("thead th")[index]!.querySelector(".hk-data-table__sort") as HTMLElement;
+    const firstCell = () =>
+      [...root.querySelectorAll("tbody tr")].map((tr) => tr.querySelector("td")!.textContent?.trim());
+    const ranks = () => [...root.querySelectorAll(".hk-data-table__sort-rank")].map((el) => el.textContent);
+    // size asc: r3 (1) leads, the 5-tie keeps the fixture order
+    button(1).click();
+    await nextTick();
+    expect(stacks.at(-1)).toEqual([{ field: "size", direction: "asc" }]);
+    expect(firstCell()).toEqual(["c", "b", "a"]);
+    expect(ranks()).toEqual([]);
+    // MUT:datatable-multisort-retain — clicking name ADDS it (asc) instead of
+    // replacing size; the rows now sort by size then name.
+    button(0).click();
+    await nextTick();
+    expect(stacks.at(-1)).toEqual([
+      { field: "size", direction: "asc" },
+      { field: "name", direction: "asc" },
+    ]);
+    expect(firstCell()).toEqual(["c", "a", "b"]);
+    expect(ranks()).toEqual(["2", "1"]);
+    // second click on the same column: it flips to desc, others stay
+    button(0).click();
+    await nextTick();
+    expect(stacks.at(-1)).toEqual([
+      { field: "size", direction: "asc" },
+      { field: "name", direction: "desc" },
+    ]);
+    expect(firstCell()).toEqual(["c", "b", "a"]);
+    // third click: that column goes away, the retained sort still applies
+    button(0).click();
+    await nextTick();
+    expect(stacks.at(-1)).toEqual([{ field: "size", direction: "asc" }]);
+    expect(firstCell()).toEqual(["c", "b", "a"]);
+    expect(ranks()).toEqual([]);
+  });
+
+  it("sorts by a controlled multiSort stack and only asks the host to change it", async () => {
+    const records: HkDataRecord[] = [
+      { id: "r1", cells: { name: "b", size: 5 } },
+      { id: "r2", cells: { name: "a", size: 5 } },
+    ];
+    const stack = ref<Array<{ field: string; direction: "asc" | "desc" }>>([{ field: "size", direction: "asc" }]);
+    const updates: Array<Array<{ field: string; direction: string }>> = [];
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields: columnsTwo,
+        records,
+        multiSort: stack.value,
+        "onUpdate:multiSort": (next: Array<{ field: string; direction: string }>) => updates.push(next),
+      }),
+    );
+    const firstCell = () =>
+      [...root.querySelectorAll("tbody tr")].map((tr) => tr.querySelector("td")!.textContent?.trim());
+    // the tie keeps the fixture order until a secondary key exists
+    expect(firstCell()).toEqual(["b", "a"]);
+    root.querySelectorAll("thead th")[0]!.querySelector(".hk-data-table__sort")!.dispatchEvent(new Event("click"));
+    await nextTick();
+    expect(updates.at(-1)).toEqual([
+      { field: "size", direction: "asc" },
+      { field: "name", direction: "asc" },
+    ]);
+    // the host owns the stack: an ignored emit leaves the arrangement alone
+    expect(firstCell()).toEqual(["b", "a"]);
+    stack.value = updates.at(-1) as Array<{ field: string; direction: "asc" | "desc" }>;
+    await nextTick();
+    expect(firstCell()).toEqual(["a", "b"]);
+  });
+
+  it("treats a null sort prop as omitted instead of throwing the render", async () => {
+    // MUT:datatable-multisort-null — Vue admits null for an optional Array
+    // prop; a `!== undefined` guard hands null to `.filter` and the render
+    // throws. A null stack must behave like no stack at all.
+    const mountNull = (props: Record<string, unknown>) =>
+      mount(() => h(HkDataTable, { fields: columnsTwo, records: [{ id: "r1", cells: { name: "a", size: 1 } }], ...props }));
+    const controlled = mountNull({ multiSort: null as unknown as HkDataSort[] });
+    expect(tbodyText(controlled)).toHaveLength(1);
+    const uncontrolled = mountNull({ defaultSort: null as unknown as HkDataSort[] });
+    expect(tbodyText(uncontrolled)).toHaveLength(1);
+    // A null stack is not a controlled one: a header click still sorts
+    // internally (the legacy single-column contract), without emitting the
+    // multi-column events.
+    const stacks: unknown[] = [];
+    const clickable = mount(() =>
+      h(HkDataTable, {
+        fields: columnsTwo,
+        records: [
+          { id: "r1", cells: { name: "b", size: 5 } },
+          { id: "r2", cells: { name: "a", size: 1 } },
+        ],
+        multiSort: null as unknown as HkDataSort[],
+        onSortsChange: (next: unknown) => stacks.push(next),
+      }),
+    );
+    clickable.querySelectorAll("thead th")[1]!.querySelector(".hk-data-table__sort")!.dispatchEvent(new Event("click"));
+    await nextTick();
+    // size ascending: a (1) before b (5) — the row text is name + size.
+    expect(tbodyText(clickable)).toEqual(["a1", "b5"]);
+    expect(stacks).toEqual([]);
+  });
+
+  it("hands field width and align through to the table columns", () => {
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "pid", label: "PID", type: "number", width: "84px", align: "right" },
+    ];
+    const records: HkDataRecord[] = [{ id: "r1", cells: { name: "a", pid: 42 } }];
+    const root = mount(() => h(HkDataTable, { fields, records }));
+    const th = root.querySelectorAll("thead th")[1] as HTMLElement;
+    expect(th.style.width).toBe("84px");
+    expect(th.classList.contains("hk-text-right")).toBe(true);
+    expect((root.querySelectorAll("tbody td")[1] as HTMLElement).classList.contains("hk-text-right")).toBe(true);
+    // an unset width leaves the column to size itself
+    expect((root.querySelectorAll("thead th")[0] as HTMLElement).style.width).toBe("");
+  });
+
+  it("mounts the scroll-range dock over a grouped fixed-height viewport", async () => {
+    const originalResizeObserver = globalThis.ResizeObserver;
+    class StubResizeObserver {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+    globalThis.ResizeObserver = StubResizeObserver as unknown as typeof ResizeObserver;
+    try {
+      const fields: HkDataField[] = [
+        { key: "name", label: "Name", type: "text" },
+        { key: "g", label: "G", type: "text" },
+      ];
+      const records = Array.from({ length: 40 }, (_, i) => ({
+        id: `r${i}`,
+        cells: { name: `n${i}`, g: i % 2 ? "B" : "A" },
+      }));
+      const Shell = defineComponent({
+        setup() {
+          // Document-mode HkFaceShell provides this marker to its fallback
+          // dock's subtree. The table's bounded viewport must still activate.
+          provide(HK_SCROLL_PROGRESS_DOCK_ACTIVE, true);
+          return () => h(HkDataTable, {
+            fields,
+            records,
+            groupBy: "g",
+            virtual: { height: 80, rowHeight: 20 },
+            scrollDock: true,
+          });
+        },
+      });
+      const root = mount(() => h(Shell));
+      await nextTick();
+      const host = root.querySelector(".hk-data-table__dock-host") as HTMLElement;
+      expect(host).not.toBeNull();
+      // the table sits INSIDE the dock slot, so HkTable registers with THIS
+      // dock's registrar (no wrapper needed) and the pill knows the list.
+      const scope = host.querySelector(".hk-scroll-progress-dock-scope") as HTMLElement;
+      expect(scope).not.toBeNull();
+      expect(scope.querySelector(".hk-data-table__viewport")).not.toBeNull();
+      // the standard pill is mounted, teleported onto the positioned host
+      expect(host.querySelector(".hk-scroll-progress-dock")).not.toBeNull();
+      // the dock counts DOM rows, so the whole list renders (no window pads)
+      expect(scope.querySelectorAll(".hk-data-table__pad")).toHaveLength(0);
+      expect(root.querySelectorAll("tbody.hk-table-section-body tr.hk-table-row")).toHaveLength(40);
+    } finally {
+      if (originalResizeObserver) globalThis.ResizeObserver = originalResizeObserver;
+      else delete (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+    }
   });
 });

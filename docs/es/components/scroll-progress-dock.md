@@ -94,7 +94,9 @@ export default () => (
 
 `selector` es todo el opt-in para un slot desnudo: apúntelo al elemento que es una fila, y el acople cuenta, hace bandas y salta sobre esos elementos; la píldora solo aparece una vez que una lista se registra, así que empareje esto con un componente de lista que registre, o con un asa propia.
 
-El acople también se aparta en lugar de competir con otro: `disabled` lo apaga, un shell que cerró el interruptor permitido apaga todos los acoples de la cara, y un acople anidado bajo uno habilitado renderiza su slot como un fragmento desnudo, sin aportar nada y sin instalar escucha alguna. De una cadena de acoples, el más externo habilitado sirve el subárbol, así que puede existir exactamente una píldora; y una composición hecha a mano mantiene un acople por subárbol por la misma razón.
+El acople también se aparta en lugar de competir con otro: `disabled` lo apaga, un shell que cerró el interruptor permitido apaga todos los acoples de la cara, y un acople anidado bajo uno habilitado renderiza su slot como un fragmento desnudo, sin aportar nada y sin instalar escucha alguna. De una cadena de acoples, el más externo habilitado sirve el subárbol, así que por defecto existe exactamente una píldora; y una composición hecha a mano mantiene un acople por subárbol por la misma razón.
+
+`takeover` es la única excepción autorizada, para una zona de desplazamiento INTERNA y ACOTADA. Con `takeover: true`, un acople sirve su propio subárbol incluso cuando un acople exterior está activo: el acople de respaldo del armazón de documento sigue describiendo la página, este describe la región de altura fija que envuelve, y cada uno pinta su propia píldora. Es opt-in y está limitado al subárbol — [`HkDataTable`](./data-table.md) lo pone para una ventana `scrollDock` — y nunca omite el interruptor permitido ni el `disabled` del armazón: una cara que apagó el acople sigue sin mostrar ninguno.
 
 ## La superficie de salto
 
@@ -150,6 +152,7 @@ export default () => {
 | Nombre | Tipo | Predeterminado | Obligatorio |
 | --- | --- | --- | --- |
 | `disabled` | `Boolean` | `false` | — |
+| `takeover` | `Boolean` | `false` | — |
 | `viewport` | <code>Object as PropType&lt;HTMLElement &#124; null&gt;</code> | `undefined` | — |
 | `idle` | `Number` | `900` | — |
 | `selector` | `String` | `"tbody tr"` | — |

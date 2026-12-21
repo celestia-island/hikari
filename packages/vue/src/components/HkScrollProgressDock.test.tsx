@@ -811,6 +811,69 @@ describe("HkScrollProgressDock laziness levers", () => {
     // And exactly one scope (the inner dock left no wrapper behind).
     expect(scroller.scopes().length).toBe(1);
   });
+
+  it("lets an explicit bounded inner dock take over its subtree", async () => {
+    const seen: unknown[] = [];
+    const Probe = defineComponent({
+      setup() {
+        const registrar = inject(HK_SCROLL_PROGRESS_REGISTRAR, null);
+        onMounted(() => seen.push(registrar));
+        return () => h("div", "probe");
+      },
+    });
+    const scroller = mountScroller(() =>
+      h("div", [
+        h(Probe),
+        h(HkScrollProgressDock, { takeover: true }, { default: () => h(Probe) }),
+      ]),
+    );
+    await nextTick();
+    expect(seen).toHaveLength(2);
+    expect(seen[0]).not.toBeNull();
+    expect(seen[1]).not.toBeNull();
+    // The inner list no longer falls through to the document/page registrar.
+    expect(seen[1]).not.toBe(seen[0]);
+    expect(scroller.scopes()).toHaveLength(2);
+    expect(scroller.pills()).toHaveLength(2);
+  });
+
+  it("never lets takeover bypass the shell master switch", async () => {
+    // MUT:takeover-shell-switch — `takeover` only overrides the NESTED dock
+    // rule; the face-level allowed switch stays absolute. Dropping the
+    // `shellAllowed &&` term would light a pill in a shell that forbade it.
+    const seen: unknown[] = [];
+    const Probe = defineComponent({
+      setup() {
+        const registrar = inject(HK_SCROLL_PROGRESS_REGISTRAR, null);
+        const nested = inject(HK_SCROLL_PROGRESS_DOCK_ACTIVE, false);
+        onMounted(() => seen.push({ registrar, nested }));
+        return () => h("div", "probe");
+      },
+    });
+    const Forbidden = defineComponent({
+      setup() {
+        provide(HK_SCROLL_PROGRESS_ALLOWED, false);
+        return () =>
+          // Inside a container so the dock HAS a viewport to sense: without
+          // one it goes lazy before the switch is even read, which would
+          // mask the mutation.
+          h(HkScrollContainer, {}, {
+            default: () =>
+              h("div", [h(Probe), h(HkScrollProgressDock, { takeover: true }, { default: () => h(Probe) })]),
+          });
+      },
+    });
+    const container = mountTree(h(Forbidden));
+    await nextTick();
+    expect(seen).toHaveLength(2);
+    // Neither the outer dock nor the takeover dock provides anything.
+    for (const entry of seen) {
+      expect((entry as { registrar: unknown }).registrar).toBeNull();
+      expect((entry as { nested: unknown }).nested).toBe(false);
+    }
+    expect(container.querySelector(".hk-scroll-progress-dock")).toBeNull();
+    expect(container.querySelector(".hk-scroll-progress-dock-scope")).toBeNull();
+  });
 });
 
 describe("HkAdminTablePage scroll-progress dock", () => {

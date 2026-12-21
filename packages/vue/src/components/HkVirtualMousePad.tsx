@@ -1,6 +1,16 @@
 // AI-generated: developed with the DeepSeek Harness agent (model GLM-5.3 Flash); human-directed.
 
-import { defineComponent, h, onBeforeUnmount, ref, Teleport, watch, type PropType } from "vue";
+import {
+  defineComponent,
+  h,
+  onBeforeUnmount,
+  ref,
+  Teleport,
+  watch,
+  type PropType,
+  type SlotsType,
+  type VNode,
+} from "vue";
 
 import { useI18n } from "../i18n/context";
 import HkVirtualCursor from "./HkVirtualCursor";
@@ -19,6 +29,23 @@ const PAD_BUTTONS = [
   { key: "middle", mask: MASK_MIDDLE },
   { key: "right", mask: MASK_RIGHT },
 ] as const;
+
+/** The scoped payload of the pad's `buttons` slot. A host that styles the
+ *  seat through the slot presses through `press`, which runs the pad's own
+ *  one-holder-per-bit path; `held` is the live UI mask and `pressed` the
+ *  bits this pad pressed. `press` accepts ONLY the three exported mask
+ *  constants — any other bit is ignored (the pad's release paths cover
+ *  exactly those three). */
+export interface HkVirtualMousePadButtonsSlot {
+  press: (mask: number, down: boolean, pointerId?: number) => void;
+  held: number;
+  pressed: number;
+}
+
+/** Is this one of the pad's three button bits? */
+function isPadMask(mask: number): boolean {
+  return mask === MASK_LEFT || mask === MASK_MIDDLE || mask === MASK_RIGHT;
+}
 
 /**
  * HkVirtualMousePad — the touch plane of the virtual mouse.
@@ -70,6 +97,7 @@ export default defineComponent({
      *  the host's dock bar). Unset renders the seat inline. */
     buttonsTarget: { type: Object as PropType<HTMLElement | null>, default: null },
   },
+  slots: Object as SlotsType<{ buttons?: (props: HkVirtualMousePadButtonsSlot) => VNode[] }>,
   setup(props, { slots }) {
     const { t } = useI18n();
     const rootRef = ref<HTMLElement>();
@@ -157,6 +185,9 @@ export default defineComponent({
 
     /** One holder per bit: never take over a bit another surface holds. */
     function lobeDown(mask: number, pointerId?: number) {
+      // Only the three pad bits exist here: the slot cannot smuggle in a
+      // mask the release paths would never walk.
+      if (!isPadMask(mask)) return;
       if ((props.pointer.state.buttons & mask) !== 0 && (pressedHere.value & mask) === 0) return;
       if ((pressedHere.value & mask) !== 0) return;
       if (pointerId !== undefined) lobePointers.set(mask, pointerId);
@@ -167,6 +198,7 @@ export default defineComponent({
 
     /** Release ONLY what this pad pressed (the ownership rule). */
     function lobeUp(mask: number) {
+      if (!isPadMask(mask)) return;
       lobePointers.delete(mask);
       if ((pressedHere.value & mask) === 0) return;
       pressedHere.value &= ~mask;
@@ -204,8 +236,12 @@ export default defineComponent({
     /** The three-button seat — the pad's own pills, or the `buttons` slot
      *  when the host wants to style them. The slot is SCOPED and wired to
      *  the pad's own press path, so a host button is never dead: pressing
-     *  through `press` keeps the one-holder-per-bit law, feeds the same
-     *  pointer state and is covered by the pad's release paths. */
+     *  through `press` keeps the one-holder-per-bit law and feeds the same
+     *  pointer state. Pass the originating `pointerId` as the third
+     *  argument and the pad's window-level pointerup/cancel also releases a
+     *  host button that unmounts mid-press; without one, that particular
+     *  release stays the host's job (the pad still releases its bits on
+     *  mode/target change and unmount). */
     function renderButtons() {
       return (
         <div
@@ -216,8 +252,8 @@ export default defineComponent({
         >
           {slots.buttons
             ? slots.buttons({
-                press: (mask: number, down: boolean) => {
-                  if (down) lobeDown(mask);
+                press: (mask: number, down: boolean, pointerId?: number) => {
+                  if (down) lobeDown(mask, pointerId);
                   else lobeUp(mask);
                 },
                 held: props.pointer.state.buttons,

@@ -14,7 +14,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, h, nextTick, ref, type Ref } from "vue";
 
-import HkVirtualMousePad from "./HkVirtualMousePad";
+import HkVirtualMousePad, { type HkVirtualMousePadButtonsSlot } from "./HkVirtualMousePad";
 import { MASK_LEFT, MASK_MIDDLE, MASK_RIGHT } from "./remoteInputTypes";
 import { useVirtualPointer, type VirtualPointerSinks } from "../composables/useVirtualPointer";
 
@@ -68,18 +68,12 @@ interface ControlledFixture extends Fixture {
   target: Ref<HTMLElement | null>;
 }
 
-interface PadSlotProps {
-  press: (mask: number, down: boolean) => void;
-  held: number;
-  pressed: number;
-}
-
 /** Mount with host-controlled mode/target and an optional seat slot, so a
  *  shape switch can happen while a lobe is actually held. */
 function mountControlledPad(initial: {
   mode: "follow" | "planar";
   target?: HTMLElement | null;
-  slot?: (slotProps: PadSlotProps) => ReturnType<typeof h>;
+  slot?: (slotProps: HkVirtualMousePadButtonsSlot) => ReturnType<typeof h> | null;
 }): ControlledFixture {
   const { viewport, frames, pointer } = makePointer();
   const mode = ref<"follow" | "planar">(initial.mode);
@@ -329,6 +323,81 @@ describe("HkVirtualMousePad seat teardown", () => {
     );
     expect(mounted.pointer.state.buttons).toBe(MASK_LEFT);
     while (apps.length) apps.pop()?.unmount();
+    expect(mounted.pointer.state.buttons).toBe(0);
+  });
+});
+
+describe("HkVirtualMousePad slot contract", () => {
+  function seatTarget(): HTMLElement {
+    const target = document.createElement("div");
+    document.body.appendChild(target);
+    containers.push(target);
+    return target;
+  }
+
+  it("releases a slot press through the window when the host drops the button", async () => {
+    const target = seatTarget();
+    const show = ref(true);
+    const mounted = mountControlledPad({
+      mode: "planar",
+      target,
+      slot: (slotProps) =>
+        show.value
+          ? h("button", {
+              class: "host-lobe",
+              onPointerdown: () => slotProps.press(MASK_LEFT, true, 21),
+            })
+          : null,
+    });
+    need<HTMLButtonElement>(target, ".host-lobe").dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, pointerId: 21 }),
+    );
+    expect(mounted.pointer.state.buttons).toBe(MASK_LEFT);
+    // The host v-if-drops the button before the pointerup can reach it.
+    show.value = false;
+    await nextTick();
+    window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 21 }));
+    expect(mounted.pointer.state.buttons, "the window release owns the stranded bit").toBe(0);
+  });
+
+  it("ignores masks outside the three pad bits", () => {
+    const target = seatTarget();
+    const mounted = mountControlledPad({
+      mode: "planar",
+      target,
+      slot: (slotProps) =>
+        h("button", {
+          class: "host-lobe",
+          onPointerdown: () => slotProps.press(0b1000, true, 22),
+        }),
+    });
+    need<HTMLButtonElement>(target, ".host-lobe").dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, pointerId: 22 }),
+    );
+    expect(mounted.pointer.state.buttons, "a foreign mask is refused").toBe(0);
+    while (apps.length) apps.pop()?.unmount();
+    expect(mounted.pointer.state.buttons, "nothing strands on unmount").toBe(0);
+  });
+
+  it("a plain planar pill press on a connected target releases on pointerup", () => {
+    const target = seatTarget();
+    const mounted = mountControlledPad({ mode: "planar", target });
+    const left = need<HTMLButtonElement>(target, '[data-lobe="left"]');
+    left.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 31 }));
+    expect(mounted.pointer.state.buttons).toBe(MASK_LEFT);
+    window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 31 }));
+    expect(mounted.pointer.state.buttons).toBe(0);
+  });
+
+  it("releases a held seat bit when the target is disconnected (no pointerup match)", () => {
+    const target = seatTarget();
+    const mounted = mountControlledPad({ mode: "planar", target });
+    need<HTMLButtonElement>(target, '[data-lobe="right"]').dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, pointerId: 41 }),
+    );
+    target.remove();
+    // A different pointer id: only the disconnected-target arm can release.
+    window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 99 }));
     expect(mounted.pointer.state.buttons).toBe(0);
   });
 });

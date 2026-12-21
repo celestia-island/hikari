@@ -32,7 +32,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 
 **native** 只有一行：一个按钮聚焦隐藏的 `<input>`——这是每个移动浏览器在显示系统键盘之前都需要的——并在 Virtual Keyboard API 存在时调用 `navigator.virtualKeyboard.show()`。在该输入框中键入的击键会像其他按压一样通过 `key` 上报，因此无论哪种布局，宿主都消费同一条流。
 
-**ergonomic** 把实体 104 键键盘拆成五个分区：功能键区、左手键区、右手键区、导航键区与数字小键盘。每个分区可独立折叠；导航键区与数字小键盘默认折叠，只开三个主分区时仍能放进手机弹出层。Shift、ctrl、alt、meta 是锁定式修饰键，锁存状态可见（`aria-pressed`）：第一次轻点发出一次 `down`，第二次发出 `up`。
+**ergonomic** 把实体 104 键键盘拆成五个分区：功能键区、左手键区、右手键区、导航键区与数字小键盘。每个分区可独立折叠；导航键区与数字小键盘默认折叠，只开三个主分区时仍能放进手机弹出层。Shift、ctrl、alt、meta 是锁定式修饰键，锁存状态可见（`aria-pressed`）：第一次轻点发出一次 `down`，第二次发出 `up`。 本文的键盘渲染的是这块 104 键键盘中的 98 个键；五个分区之外的六个控制键不在其中。
 
 **gaming** 是游戏需要的按键板：左手下的 WASD、拇指下的宽空格、旁边的 Shift 与 Ctrl，以及上方的数字 1–6。它的修饰键在按住时**保持**，而不是锁存，因为游戏消费的是按住的 shift——松开按键即松开修饰键。
 

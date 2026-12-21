@@ -35,6 +35,8 @@ import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 
 **planar** is move-only everywhere: the whole surface drags the pointer and the buttons are exposed through the scoped `buttons` slot. The slot hands the host `press(mask, down, pointerId?)`, `held` (the live mask) and `pressed` (the bits this pad pressed); `press` runs the pad's own one-holder-per-bit path and accepts only `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT` — any other bit is ignored. Pass `buttonsTarget` — the element of the seat the host keeps in its dock bar — and the seat is teleported there; without a target the buttons render inline and a standalone demo stays usable. A shape switch back to `follow`, a cleared target, or a target that left the document releases the bits this pad still holds, so a seat that disappears cannot strand a remote button. With the origin `pointerId`, the pad's window pointerup/cancel also releases a host button that unmounts mid-press; without one, that release is the host's.
 
+The slot payload is the exported `HkVirtualMousePadButtonsSlot`: `press(mask, down, pointerId?)` runs the pad's own one-holder-per-bit path and feeds the same pointer state; `held` is the live mask and `pressed` the bits this pad pressed. `press` accepts only the three key constants, and a press carrying the origin `pointerId` is also released by the pad's window pointerup/cancel when the host unmounts its button mid-press. Without a `pointerId`, that particular release is the host's; a mode switch, a changed or removed target, and unmount still release the pad's own bits.
+
 ```tsx
 import { MASK_LEFT, type HkVirtualMousePadButtonsSlot } from "@celestia-island/hikari";
 

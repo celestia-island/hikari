@@ -81,4 +81,23 @@ describe("HkPageHeader", () => {
       c.querySelector(".hk-page-header-title-extra");
     expect(extra?.textContent).toContain("stable");
   });
+
+  it("leaves the titleExtra slot un-nudged inside the title row", () => {
+    // The optical centring of this row is the TITLE TEXT's job (its line box
+    // is trimmed to the cap band — see HkPageHeader.titleExtraAlign.styles
+    // .test.ts). The slot itself must stay a plain flex item: any vertical
+    // offset here would move every status badge and mono id in the family,
+    // and no single offset can cancel a font-dependent one. MUT:phx-chip-nudge
+    // puts `transform` on the slot and reddens the compiled-sheet pin.
+    const c = mountHeader({ title: "T" }, {
+      titleExtra: () => h("span", { class: "probe-chip" }, "stable"),
+    });
+    const extra = c.querySelector(".hk-page-header-title-extra") as HTMLElement;
+    expect(extra.style.transform, "no inline transform on the slot").toBe("");
+    expect(extra.style.marginBlockStart || extra.style.marginTop, "no inline vertical margin").toBe("");
+    // The slot stays a DIRECT child of the h1, right after the text, so the
+    // trim rule and the row's single cross axis both keep applying.
+    expect(extra.parentElement?.classList.contains("hk-page-header-title")).toBe(true);
+    expect(extra.previousElementSibling?.classList.contains("hk-page-header-title-text")).toBe(true);
+  });
 });

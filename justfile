@@ -331,6 +331,28 @@ avatar-ink-probe:
     {{py}} scripts/avatar_ink_probe.py --selftest
     {{py}} scripts/avatar_ink_probe.py --probe
 
+# The page-header titleExtra probe: renders the real compiled sheets with the
+# markup the components emit and measures where a slot item (24px icon button,
+# badge, plain chip) sits against the title's cap / x / ink bands, across font
+# stacks, both title line-heights, the dense variant and every script the
+# family ships (Latin + accents, Cyrillic, Greek, Hangul, Thai, Arabic, CJK).
+# MANUAL lane for the same reason as avatar-ink-probe. Override BASE=<ref> to
+# compare against something other than the merge base.
+#
+# Two arms, one file different: the REFERENCE arm is the sheet from the merge
+# base, the shipped arm is measured against it cell by cell and fails if any
+# cell clips more than the reference. The shipped sheet itself is held to zero
+# clipping by the coordinator, so both checks should pass on a clean tree.
+title-extra-probe:
+    @echo "  →  Probing page-header titleExtra centring (negative = slot sits above the title band)..."
+    {{py}} scripts/page_header_title_extra_probe.py --selftest
+    @ref=$(mktemp -d); \
+    trap '[ -n "$ref" ] && rm -rf "$ref"' EXIT; \
+    git show "${BASE:-origin/master}:packages/vue/src/components/HkPageHeader.scss" > "$ref/HkPageHeader.scss" || { \
+        echo "  ✗ cannot read HkPageHeader.scss from ${BASE:-origin/master}" >&2; exit 1; }; \
+    {{py}} scripts/page_header_title_extra_probe.py --probe --sheet "$ref/HkPageHeader.scss" --allow-clip --json "$ref/before.json"; \
+    {{py}} scripts/page_header_title_extra_probe.py --probe --json "$ref/after.json" --reference-json "$ref/before.json"
+
 # Formatting CHECK (the non-destructive twin of `just fmt`).
 fmt-check:
     @echo "  →  Checking formatting..."
@@ -398,4 +420,3 @@ island-contract:
             rm -f "$$out"; exit 1; }; \
         rm -f "$$out"; \
     fi
-

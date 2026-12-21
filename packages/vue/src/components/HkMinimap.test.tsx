@@ -177,7 +177,8 @@ describe("HkMinimap zoom bar", () => {
     expect(reset).toHaveBeenCalledTimes(1);
 
     // MUT:bar-start-empty — without showReset the start seat renders empty
-    // but the three-seat grid stays (the centred cluster must not shift).
+    // but the three-seat grid stays: a seat that moved or a step button that
+    // appeared reddens here (the centred cluster must not shift).
     const bare = mount(() => h(HkMinimap, { boxes: [box] }));
     const bareBar = bare.querySelector(".hk-mm-zoom-bar") as HTMLElement;
     expect(Array.from(bareBar.children).map((el) => el.className)).toEqual([

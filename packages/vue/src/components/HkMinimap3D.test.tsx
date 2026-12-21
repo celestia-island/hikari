@@ -419,8 +419,9 @@ describe("HkMinimap3D zoomControls (2026-12-18: a 3D consumer hides the bar)", (
     expect(container.querySelector(".hk-mm-zoom-label"), "no percentage label").toBeNull();
     expect(container.querySelector(".hk-mm-bar-center"), "no zoom cluster").toBeNull();
     expect(container.querySelector(".hk-mm-zoom-reset-btn"), "the reset button stays").toBeTruthy();
-    // MUT:collapse-end-seat — the hide toggle is the END seat's only child
-    // (user ruling 2026-12-21), not a member of the start seat.
+    // MUT:collapse-end-seat — the hide toggle sits in the end seat only when
+    // collapsible (user ruling 2026-12-21); a collapse button in the start
+    // seat reddens this, and a stray button beside it always will.
     const endBtns = Array.from(
       container.querySelector(".hk-mm-bar-end")!.querySelectorAll("button"),
     ).map((b) => b.className);

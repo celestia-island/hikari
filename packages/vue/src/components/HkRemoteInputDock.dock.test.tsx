@@ -13,6 +13,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
 
+import HkPopover from "./HkPopover";
 import HkRemoteInputDock from "./HkRemoteInputDock";
 import type { HkRemoteDockItem } from "./remoteInputTypes";
 
@@ -363,5 +364,93 @@ describe("HkRemoteInputDock keyboard accessibility", () => {
     await nextTick();
     const first = need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__item-btn");
     expect(document.activeElement, "focus follows the dock into its first control").toBe(first);
+  });
+});
+
+describe("HkRemoteInputDock delta regressions", () => {
+  async function settle(): Promise<void> {
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    await nextTick();
+  }
+
+  it("closes the seat with Escape on an UNMILLED dock bar", async () => {
+    // The default shape: items set, collapsed at its default false, no grab.
+    const mounted = mountDock(
+      { items: [seat("mouse")] },
+      { "mouse-panel": () => h("div", { "data-probe": "mouse" }, "mouse panel") },
+    );
+    const trigger = need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__item-btn");
+    trigger.click();
+    await nextTick();
+    expect(panel("mouse")).not.toBeNull();
+    trigger.focus();
+    const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    trigger.dispatchEvent(esc);
+    await settle();
+    expect(panel("mouse"), "the panel must close without any mill/grab").toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(mounted.container.querySelector(".hk-remote-input-dock__bar")).not.toBeNull();
+  });
+
+  it("keeps the seat panel when a NESTED popover consumes the Escape", async () => {
+    const nestedOpen = ref(true);
+    const mounted = mountDock(
+      { items: [seat("mouse")] },
+      {
+        "mouse-panel": () =>
+          h(
+            HkPopover,
+            {
+              modelValue: nestedOpen.value,
+              "onUpdate:modelValue": (open: boolean) => { nestedOpen.value = open; },
+              title: "nested",
+            },
+            () => h("button", { class: "nested-control", "data-probe": "nested" }, "nested"),
+          ),
+      },
+    );
+    need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__item-btn").click();
+    await nextTick();
+    const nested = need<HTMLButtonElement>(document.body, ".nested-control");
+    nested.focus();
+    const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    nested.dispatchEvent(esc);
+    await settle();
+    expect(panel("nested"), "the inner layer closes").toBeNull();
+    expect(
+      need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__item-btn").getAttribute("aria-expanded"),
+      "the seat panel survives an inner Escape",
+    ).toBe("true");
+  });
+
+  it("keyboard focus expands after a hover grab collapsed again", async () => {
+    const mounted = mountDock({ collapsed: true, items: [seat("mouse"), seat("keys")] });
+    let handle = need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle");
+    handle.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }));
+    await nextTick();
+    expect(mounted.container.querySelector(".hk-remote-input-dock__bar"), "hover expanded").not.toBeNull();
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await nextTick();
+    handle = need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle");
+    handle.focus();
+    await nextTick();
+    await nextTick();
+    expect(mounted.container.querySelector(".hk-remote-input-dock__bar"), "the keyboard path still works").not.toBeNull();
+    expect(document.activeElement?.className, "and still hands focus on").toContain("item-btn");
+  });
+
+  it("a pointer expansion does not steal focus", async () => {
+    const outside = document.createElement("button");
+    outside.className = "outside-control";
+    document.body.appendChild(outside);
+    containers.push(outside);
+    outside.focus();
+    const mounted = mountDock({ collapsed: true, items: [seat("mouse")] });
+    need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle")
+      .dispatchEvent(new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }));
+    await nextTick();
+    expect(mounted.container.querySelector(".hk-remote-input-dock__bar")).not.toBeNull();
+    expect(document.activeElement, "the hover expansion leaves focus alone").toBe(outside);
   });
 });

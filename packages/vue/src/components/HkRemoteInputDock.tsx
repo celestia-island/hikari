@@ -112,6 +112,11 @@ export default defineComponent({
      *  LOCAL open that a handle interaction buys, so a host that only
      *  binds `collapsed` still gets a usable dock. */
     const grabbed = ref(false);
+    /** Set while a POINTER interaction is expanding the mill, so the focus
+     *  a click may trigger does not also move the focus. Cleared when the
+     *  interaction ends (collapse, leave, up) — a hover expansion is
+     *  followed by no focus event, so the flag must not outlive it. */
+    let expandByPointer = false;
     const rootRef = ref<HTMLElement>();
 
     /** Hold-buttons: pointerdown presses, pointerup/leave/cancel
@@ -151,13 +156,13 @@ export default defineComponent({
     }
 
     // ------------------------------------------------------------------
-    // Dismissal: one document listener pair, armed while EITHER the v1
-    // card or a grabbed mill is open.
+    // Dismissal: one document listener pair, armed while the v1 card, a
+    // grabbed mill OR an open seat panel is live.
     // ------------------------------------------------------------------
     let docArmed = false;
 
     function syncDocListeners() {
-      const want = open.value || grabbed.value;
+      const want = open.value || grabbed.value || openKey.value !== null;
       if (want === docArmed) return;
       docArmed = want;
       if (want) {
@@ -173,14 +178,59 @@ export default defineComponent({
       docArmed = false;
       document.removeEventListener("keydown", onDocKeydown, true);
       document.removeEventListener("pointerdown", onDocPointerdown, true);
+      stopSeatEscapeWait();
+    }
+
+    // The seat-panel Escape is decided in the BUBBLE phase, after every
+    // popover layer on the path had its turn: a popover NESTED inside a
+    // seat panel consumes Escape on its own panel (HkPopover preventDefaults
+    // there), and an inner layer must win. Deciding in capture would close
+    // the seat underneath it.
+    let pendingSeatEscape: KeyboardEvent | null = null;
+    let seatEscapeListening = false;
+
+    function armSeatEscapeWait(e: KeyboardEvent) {
+      pendingSeatEscape = e;
+      if (seatEscapeListening) return;
+      seatEscapeListening = true;
+      document.addEventListener("keydown", onSeatEscapeBubble);
+    }
+
+    function stopSeatEscapeWait() {
+      pendingSeatEscape = null;
+      if (!seatEscapeListening) return;
+      seatEscapeListening = false;
+      document.removeEventListener("keydown", onSeatEscapeBubble);
+    }
+
+    function onSeatEscapeBubble(e: KeyboardEvent) {
+      if (e !== pendingSeatEscape) return;
+      stopSeatEscapeWait();
+      // A nested layer (or the seat panel itself) consumed it: its close
+      // is the one the user asked for, so the seat survives.
+      if (e.defaultPrevented) return;
+      const swallow = aimedAtDockOrPanel(e);
+      openKey.value = null;
+      syncDocListeners();
+      if (swallow) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
     }
 
     /** Is this event aimed at the dock itself (focus on a seat, the bulb,
-     *  or the handle)? Only then may the dock SWALLOW the key. */
-    function aimedAtDock(e: Event): boolean {
+     *  or the handle) or at its OPEN SEAT PANEL? Only then may the dock
+     *  SWALLOW the key. The panel is teleported into the overlay root, so
+     *  a containment check against the dock root alone reads panel focus
+     *  as "elsewhere" — the panel id closes that gap. */
+    function aimedAtDockOrPanel(e: Event): boolean {
+      const target = e.target;
+      if (!(target instanceof Node)) return false;
       const root = rootRef.value;
-      if (root === undefined || root === null) return false;
-      return e.target instanceof Node && root.contains(e.target);
+      if (root !== undefined && root !== null && root.contains(target)) return true;
+      if (openKey.value === null) return false;
+      const panel = document.getElementById(popoverPanelId(openKey.value));
+      return panel !== null && panel.contains(target);
     }
 
     function onDocKeydown(e: KeyboardEvent) {
@@ -191,12 +241,7 @@ export default defineComponent({
       // swallows the key only when the key was aimed at the dock; a key
       // pressed elsewhere is delegated onward after the panel closes.
       if (openKey.value !== null) {
-        const swallow = aimedAtDock(e);
-        openKey.value = null;
-        if (swallow) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
+        armSeatEscapeWait(e);
         return;
       }
       if (open.value) {
@@ -209,7 +254,7 @@ export default defineComponent({
         // A grab is not modal (hovering the bottom edge expands it): the
         // Escape collapses the grab, but only a dock-focused Escape is
         // swallowed — a focused remote surface keeps its own Esc.
-        const swallow = aimedAtDock(e);
+        const swallow = aimedAtDockOrPanel(e);
         collapseDock();
         if (swallow) {
           e.preventDefault();
@@ -256,14 +301,14 @@ export default defineComponent({
       if (!grabbed.value) return;
       grabbed.value = false;
       openKey.value = null;
+      // The interaction is over: a pointer-driven expansion must not leave
+      // its flag behind, or the NEXT keyboard focus on the handle takes the
+      // pointer early-return and silently does nothing.
+      expandByPointer = false;
       releaseAll();
       syncDocListeners();
       emit("update:collapsed", true);
     }
-
-    /** Set while a POINTER interaction is expanding the mill, so the
-     *  focus that a click may trigger does not also move the focus. */
-    let expandByPointer = false;
 
     /** Focus the first control of the freshly expanded dock. A keyboard
      *  expansion unmounts the handle that had focus; without this the
@@ -294,6 +339,12 @@ export default defineComponent({
       expandDock();
     }
 
+    /** The pointer interaction ended without a focus event: drop the flag
+     *  so the next keyboard focus takes the keyboard path. */
+    function onHandlePointerEnd() {
+      expandByPointer = false;
+    }
+
     /** The handle got FOCUS: the keyboard/programmatic expansion path.
      *  It is a first-class way to open the mill, so the focus follows the
      *  dock into its first control. */
@@ -307,10 +358,14 @@ export default defineComponent({
       nextTick(focusFirstControl);
     }
 
-    /** One seat's popover, by call. */
+    /** One seat's popover, by call. An open seat arms the document
+     *  listeners by itself: the unmilled dock bar renders with
+     *  `collapsed` false and no grab, so the Escape handler must be live
+     *  for the panel alone. */
     function setItemOpen(item: HkRemoteDockItem, next: boolean) {
       if (next && item.disabled) return;
       openKey.value = next ? item.key : null;
+      syncDocListeners();
     }
     function toggleItem(item: HkRemoteDockItem) {
       if (item.disabled) return;
@@ -369,6 +424,7 @@ export default defineComponent({
         if (items.length > 0 && open.value) setOpen(false);
         if (openKey.value !== null && !items.some((item) => item.key === openKey.value)) {
           openKey.value = null;
+          syncDocListeners();
         }
       },
     );
@@ -416,6 +472,9 @@ export default defineComponent({
             aria-expanded={false}
             onPointerenter={onHandleEnter}
             onPointerdown={onHandleDown}
+            onPointerleave={onHandlePointerEnd}
+            onPointerup={onHandlePointerEnd}
+            onPointercancel={onHandlePointerEnd}
             onFocus={onHandleFocus}
           />
         </div>

@@ -188,17 +188,17 @@ rsx! {
 
 ## Vue 形式が備える追加機能
 
-`HkTrendChart` はミラーにはない任意プロップを受け付けます。チャート単位の名前付き `guides`（左端にラベルを持つ破線の段階線）、サンプルごとのドットの色（`TrendPoint.fill` / `.hint`）、y 軸の目盛り数値（`yAxisFormat` と衝突回避の `yAxisClearancePx`）、ベースラインの x 目盛り（`xTickCount` + `xTickFormat` + `xTickDomain`）、淡い背景 `grid`、調整可能な `plotPadding` の画枠、段階的な y 範囲（`yDomain` と `padToMultiple` / `minSpan` / `floorAtZero`）、`preserveAspectRatio` の上書きです。**これらすべてを省略するとマークアップは Rust ミラーとバイト単位で同一になります**。上の対になる例が両側で同じ見た目なのはそのためです。
+`HkTrendChart` は Rust ミラーの枠を超える任意プロップを受け付けます。チャート単位の名前付き `guides`（左端にラベルを持つ破線の段階線）、サンプルごとのドットの色（`TrendPoint.fill` / `.hint`）、y 軸の目盛り数値（`yAxisFormat` と衝突回避の `yAxisClearancePx`）、ベースラインの x 目盛り（`xTickCount` + `xTickFormat` + `xTickDomain`）、淡い背景 `grid`、調整可能な `plotPadding` の画枠、段階的な y 範囲（`yDomain` と `padToMultiple` / `minSpan` / `floorAtZero`）、`preserveAspectRatio` の上書きです。**これらすべてを省略するとマークアップは Rust ミラーとバイト単位で同一になります**。上の対になる例が両側で同じ見た目なのはそのためです。
 
 `grid`（既定 `false`）は軸の追加機能が定義する目盛りの位置にだけ淡いインクを描きます。横線には `yAxisFormat`（下・中・上の 3 本）が要り、縦線には `xTickCount` と `xTickFormat` が要ります。目盛りがなければグリッドもありません。
 
-`plotPadding` は viewBox px の内側余白マップ `{ top?, right?, bottom?, left? }` です。省略した辺はフルサイズの画枠の余白（上 50 / 右 20 / 下 30 / 左 40）を引き継ぐので、コンパクトなカードはフルサイズの余白を継承せず高さをプロットに使えます。`HkMetricCard` は `{ top: 4, right: 8, bottom: 20, left: 32 }` を渡します。
+`plotPadding` は viewBox px の内側余白マップ `{ top?, right?, bottom?, left? }` です。省略した辺はフルサイズの画枠の余白（上 30 / 右 20 / 下 40 / 左 50）を引き継ぐので、コンパクトなカードはフルサイズの余白を継承せず高さをプロットに使えます。`HkMetricCard` は `{ top: 4, right: 8, bottom: 20, left: 32 }` を渡します。
 
 `xTickDomain`（既定 `"data"`）は x 目盛りが覆う範囲を選びます。`"data"` は従来どおりで、目盛りは**表示中の**サンプルに均等配置され、本数は存在するサンプル数に切り詰められるため、サンプルが 1 つだけだと軸は潰れます。`"window"` は代わりにローリングする `timeWindowMs` の窓全体をラベル付けし、サンプルが 1 つずつ届いても目盛りは動きません。各ラベルは引き続き `xTickFormat` で整形されます。
 
 同じマークアップは Vue をマウントせずに純粋な文字列としても取得できます。`renderTrendChartSvg(pens, options)` がパッケージのルートからエクスポートされており、ホストは静的なエクスポートをインライン化したり `data:` URL として設定したりできます。`trendGeometry`、`trendPenColor`、`trendWindowEnd`、`TREND_CHART_*` 定数も一緒にエクスポートされています。
 
-**[D]** Rust ミラーはこの共有フレームまでです。`guides` もドットも軸テキストも `yDomain` も `preserveAspectRatio` もなく、各線の下の面塗りだけは常に描画します。Vue の既定のフレームも同じなので基本の絵は一致しますが、追加機能は Vue 側にしかありません。ホスト属性のフォールスルー（`<HkTrendChart>` への `class` / `style`）も Vue 専用です。Rust のチャートを配置したい場合は `div` で包んでください。
+**[D]** Rust ミラーはこの共有フレームまでです。`grid`、`plotPadding`、`xTickDomain` は prop として記録するだけで実装せず、`guides` もドットも軸テキストも `yDomain` も `preserveAspectRatio` もなく、各線の下の面塗りだけは常に描画します。Vue の既定のフレームも同じなので基本の絵は一致しますが、追加機能は Vue 側にしかありません。ホスト属性のフォールスルー（`<HkTrendChart>` への `class` / `style`）も Vue 専用です。Rust のチャートを配置したい場合は `div` で包んでください。
 
 ```hikari tsx
 import { HkTrendChart, type TrendPen } from "@celestia-island/hikari";
@@ -276,6 +276,8 @@ export default () => (
 | `now` | `Option<f64>` | `None` | The window's "now" in epoch ms. |
 | `width` | `f64` | `TREND_CHART_WIDTH (640.0)` | The viewBox width (the mirror's frame; Vue let ECharts measure the container instead). |
 | `grid` | `bool` | `false` | Vue-only visual ink: this mirror records the prop without drawing it. |
+| `x_tick_domain` | `String` | `"data".to_string()` | Vue-only axis rule: this mirror records the prop without implementing it. |
+| `plot_padding` | `TrendPlotPadding` | `Default::default()` | Vue-only plot frame: this mirror records the prop without implementing it. |
 
 <!-- api:end -->
 

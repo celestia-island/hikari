@@ -188,17 +188,17 @@ rsx! {
 
 ## Дополнения, которые несёт форма Vue
 
-`HkTrendChart` принимает необязательные свойства, которых нет у зеркала: именованные направляющие уровня графика (`guides`, пунктирные линии уровней с подписями у левого края), заливку точек на выборку (`TrendPoint.fill` / `.hint`), номера линий сетки оси y (`yAxisFormat` плюс правило коллизий `yAxisClearancePx`), базовые деления оси x (`xTickCount` + `xTickFormat` + `xTickDomain`), бледную фоновую `grid`, настраиваемую рамку `plotPadding`, ступенчатую протяжённость по y (`yDomain` с `padToMultiple` / `minSpan` / `floorAtZero`) и переопределение `preserveAspectRatio`. **Когда все они отсутствуют, разметка побайтово идентична разметке Rust-зеркала** — поэтому парные примеры выше выглядят одинаково на обеих сторонах.
+`HkTrendChart` принимает необязательные свойства за пределами рамки Rust-зеркала: именованные направляющие уровня графика (`guides`, пунктирные линии уровней с подписями у левого края), заливку точек на выборку (`TrendPoint.fill` / `.hint`), номера линий сетки оси y (`yAxisFormat` плюс правило коллизий `yAxisClearancePx`), базовые деления оси x (`xTickCount` + `xTickFormat` + `xTickDomain`), бледную фоновую `grid`, настраиваемую рамку `plotPadding`, ступенчатую протяжённость по y (`yDomain` с `padToMultiple` / `minSpan` / `floorAtZero`) и переопределение `preserveAspectRatio`. **Когда все они отсутствуют, разметка побайтово идентична разметке Rust-зеркала** — поэтому парные примеры выше выглядят одинаково на обеих сторонах.
 
 `grid` (по умолчанию `false`) рисует бледную краску ТОЛЬКО на позициях делений, заданных дополнениями осей: горизонтальные линии требуют `yAxisFormat` (три — низ, середина, верх), вертикальные — `xTickCount` и `xTickFormat`. Нет делений — нет сетки.
 
-`plotPadding` — частичная карта отступов `{ top?, right?, bottom?, left? }` в px viewBox: опущенная сторона сохраняет отступ рамки полного размера (50 сверху / 20 справа / 30 снизу / 40 слева), поэтому компактная карточка может потратить высоту на график, а не наследовать желоба полноразмерного графика — `HkMetricCard` передаёт `{ top: 4, right: 8, bottom: 20, left: 32 }`.
+`plotPadding` — частичная карта отступов `{ top?, right?, bottom?, left? }` в px viewBox: опущенная сторона сохраняет отступ рамки полного размера (30 сверху / 20 справа / 40 снизу / 50 слева), поэтому компактная карточка может потратить высоту на график, а не наследовать желоба полноразмерного графика — `HkMetricCard` передаёт `{ top: 4, right: 8, bottom: 20, left: 32 }`.
 
 `xTickDomain` (по умолчанию `"data"`) выбирает, что охватывают деления оси x. `"data"` сохраняет прежнее правило: деления распределяются по ПОКАЗАННЫМ выборкам, а их число урезается до количества существующих выборок, поэтому страница с одной выборкой схлопывает ось. `"window"` вместо этого подписывает всё скользящее окно `timeWindowMs`, так что деления стоят на месте, пока выборки приходят по одной; каждая подпись по-прежнему форматируется `xTickFormat`.
 
 Та же разметка доступна и как чистая строка без монтирования Vue: `renderTrendChartSvg(pens, options)` экспортируется из корня пакета, поэтому хост может вставить статичный экспорт инлайном или задать его как URL `data:`. Рядом экспортируются `trendGeometry`, `trendPenColor`, `trendWindowEnd` и константы `TREND_CHART_*`.
 
-**[D]** Rust-зеркало останавливается на этой общей рамке. У него нет `guides`, нет точек, нет текста осей, нет `yDomain` и нет `preserveAspectRatio`, и оно всегда рисует заливку области под каждой линией — рамка Vue по умолчанию тоже, поэтому базовые картинки совпадают, но дополнения существуют только на стороне Vue. Проброс атрибутов хоста (`class` / `style` на `<HkTrendChart>`) тоже только во Vue; оберни график Rust в `div`, когда ему нужно размещение.
+**[D]** Rust-зеркало останавливается на этой общей рамке: оно лишь записывает `grid`, `plotPadding` и `xTickDomain` в своих props, не реализуя их, и у него нет `guides`, нет точек, нет текста осей, нет `yDomain` и нет `preserveAspectRatio`, и оно всегда рисует заливку области под каждой линией — рамка Vue по умолчанию тоже, поэтому базовые картинки совпадают, но дополнения существуют только на стороне Vue. Проброс атрибутов хоста (`class` / `style` на `<HkTrendChart>`) тоже только во Vue; оберни график Rust в `div`, когда ему нужно размещение.
 
 ```hikari tsx
 import { HkTrendChart, type TrendPen } from "@celestia-island/hikari";
@@ -276,6 +276,8 @@ export default () => (
 | `now` | `Option<f64>` | `None` | The window's "now" in epoch ms. |
 | `width` | `f64` | `TREND_CHART_WIDTH (640.0)` | The viewBox width (the mirror's frame; Vue let ECharts measure the container instead). |
 | `grid` | `bool` | `false` | Vue-only visual ink: this mirror records the prop without drawing it. |
+| `x_tick_domain` | `String` | `"data".to_string()` | Vue-only axis rule: this mirror records the prop without implementing it. |
+| `plot_padding` | `TrendPlotPadding` | `Default::default()` | Vue-only plot frame: this mirror records the prop without implementing it. |
 
 <!-- api:end -->
 

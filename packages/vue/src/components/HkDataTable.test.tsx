@@ -21,7 +21,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, provide, ref, type App, type VNode } from "vue";
 
 import { HkDataTable } from "../index";
-import type { HkDataField, HkDataRecord, HkDataSummaryMode } from "./HkDataTable.ops";
+import type { HkDataField, HkDataRecord, HkDataSort, HkDataSummaryMode } from "./HkDataTable.ops";
 import { HK_SCROLL_PROGRESS_DOCK_ACTIVE } from "./HkScrollProgressDock";
 
 type BatchItem = { formula: string; cells: Record<string, unknown> };
@@ -1091,6 +1091,38 @@ describe("HkDataTable", () => {
     stack.value = updates.at(-1) as Array<{ field: string; direction: "asc" | "desc" }>;
     await nextTick();
     expect(firstCell()).toEqual(["a", "b"]);
+  });
+
+  it("treats a null sort prop as omitted instead of throwing the render", async () => {
+    // MUT:datatable-multisort-null — Vue admits null for an optional Array
+    // prop; a `!== undefined` guard hands null to `.filter` and the render
+    // throws. A null stack must behave like no stack at all.
+    const mountNull = (props: Record<string, unknown>) =>
+      mount(() => h(HkDataTable, { fields: columnsTwo, records: [{ id: "r1", cells: { name: "a", size: 1 } }], ...props }));
+    const controlled = mountNull({ multiSort: null as unknown as HkDataSort[] });
+    expect(tbodyText(controlled)).toHaveLength(1);
+    const uncontrolled = mountNull({ defaultSort: null as unknown as HkDataSort[] });
+    expect(tbodyText(uncontrolled)).toHaveLength(1);
+    // A null stack is not a controlled one: a header click still sorts
+    // internally (the legacy single-column contract), without emitting the
+    // multi-column events.
+    const stacks: unknown[] = [];
+    const clickable = mount(() =>
+      h(HkDataTable, {
+        fields: columnsTwo,
+        records: [
+          { id: "r1", cells: { name: "b", size: 5 } },
+          { id: "r2", cells: { name: "a", size: 1 } },
+        ],
+        multiSort: null as unknown as HkDataSort[],
+        onSortsChange: (next: unknown) => stacks.push(next),
+      }),
+    );
+    clickable.querySelectorAll("thead th")[1]!.querySelector(".hk-data-table__sort")!.dispatchEvent(new Event("click"));
+    await nextTick();
+    // size ascending: a (1) before b (5) — the row text is name + size.
+    expect(tbodyText(clickable)).toEqual(["a1", "b5"]);
+    expect(stacks).toEqual([]);
   });
 
   it("hands field width and align through to the table columns", () => {

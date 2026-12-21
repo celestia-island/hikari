@@ -188,17 +188,17 @@ rsx! {
 
 ## Los extras que lleva la forma de Vue
 
-`HkTrendChart` acepta props opcionales que el espejo no tiene: `guides` con nombre a nivel de gráfico (líneas de nivel discontinuas con etiquetas en el borde izquierdo), tinta por muestra (`TrendPoint.fill` / `.hint`), números de rejilla del eje y (`yAxisFormat` más la regla de colisión `yAxisClearancePx`), marcas x de línea base (`xTickCount` + `xTickFormat` + `xTickDomain`), una `grid` de fondo tenue, un marco `plotPadding` redimensionable, una extensión y escalonada (`yDomain` con `padToMultiple` / `minSpan` / `floorAtZero`) y una anulación de `preserveAspectRatio`. **Con todas ellas ausentes el marcado es idéntico byte a byte al del espejo de Rust**, y por eso los ejemplos emparejados de arriba se ven igual en ambos lados.
+`HkTrendChart` acepta props opcionales más allá del marco del espejo de Rust: `guides` con nombre a nivel de gráfico (líneas de nivel discontinuas con etiquetas en el borde izquierdo), tinta por muestra (`TrendPoint.fill` / `.hint`), números de rejilla del eje y (`yAxisFormat` más la regla de colisión `yAxisClearancePx`), marcas x de línea base (`xTickCount` + `xTickFormat` + `xTickDomain`), una `grid` de fondo tenue, un marco `plotPadding` redimensionable, una extensión y escalonada (`yDomain` con `padToMultiple` / `minSpan` / `floorAtZero`) y una anulación de `preserveAspectRatio`. **Con todas ellas ausentes el marcado es idéntico byte a byte al del espejo de Rust**, y por eso los ejemplos emparejados de arriba se ven igual en ambos lados.
 
 `grid` (falso por defecto) dibuja la tinta tenue SOLO en las posiciones de marca que definen los extras de eje: las líneas horizontales exigen `yAxisFormat` (tres: inferior, media, superior) y las verticales exigen `xTickCount` con `xTickFormat`. Sin marcas no hay rejilla.
 
-`plotPadding` es un mapa parcial de márgenes, `{ top?, right?, bottom?, left? }`, en px de viewBox: un lado omitido conserva el margen del marco de tamaño completo (50 arriba / 20 derecha / 30 abajo / 40 izquierda), así que una tarjeta compacta puede gastar su altura en el trazado en lugar de heredar los canales de un gráfico de tamaño completo — `HkMetricCard` pasa `{ top: 4, right: 8, bottom: 20, left: 32 }`.
+`plotPadding` es un mapa parcial de márgenes, `{ top?, right?, bottom?, left? }`, en px de viewBox: un lado omitido conserva el margen del marco de tamaño completo (30 arriba / 20 derecha / 40 abajo / 50 izquierda), así que una tarjeta compacta puede gastar su altura en el trazado en lugar de heredar los canales de un gráfico de tamaño completo — `HkMetricCard` pasa `{ top: 4, right: 8, bottom: 20, left: 32 }`.
 
 `xTickDomain` (`"data"` por defecto) elige qué abarcan las marcas x. `"data"` mantiene la regla heredada: las marcas se reparten sobre las muestras mostradas y su número se recorta al de muestras existentes, así que una página con una sola muestra aplana el eje. `"window"` etiqueta en cambio toda la ventana móvil `timeWindowMs`, de modo que las marcas se quedan quietas mientras las muestras llegan una a una; cada etiqueta sigue formateándose con `xTickFormat`.
 
 El mismo marcado está también disponible como cadena pura sin montar Vue: `renderTrendChartSvg(pens, options)` se exporta desde la raíz del paquete, así que un host puede incorporar una exportación estática o fijarla como URL `data:`. `trendGeometry`, `trendPenColor`, `trendWindowEnd` y las constantes `TREND_CHART_*` se exportan junto a ella.
 
-**[D]** El espejo de Rust se detiene en ese marco compartido. No tiene `guides`, ni puntos, ni texto de ejes, ni `yDomain`, ni `preserveAspectRatio`, y siempre renderiza el relleno de área bajo cada línea: el marco predeterminado de Vue también lo hace, así que las imágenes base coinciden, pero los extras solo existen en el lado de Vue. La caída de atributos del host (`class` / `style` en `<HkTrendChart>`) también es solo de Vue; envuelva el gráfico de Rust en un `div` cuando necesite colocación.
+**[D]** El espejo de Rust se detiene en ese marco compartido: registra `grid`, `plotPadding` y `xTickDomain` en sus props sin implementarlos, y no tiene `guides`, ni puntos, ni texto de ejes, ni `yDomain`, ni `preserveAspectRatio`, y siempre renderiza el relleno de área bajo cada línea: el marco predeterminado de Vue también lo hace, así que las imágenes base coinciden, pero los extras solo existen en el lado de Vue. La caída de atributos del host (`class` / `style` en `<HkTrendChart>`) también es solo de Vue; envuelva el gráfico de Rust en un `div` cuando necesite colocación.
 
 ```hikari tsx
 import { HkTrendChart, type TrendPen } from "@celestia-island/hikari";
@@ -276,6 +276,8 @@ Las entradas `guides` de arriba están escritas en línea y no mediante una anot
 | `now` | `Option<f64>` | `None` | The window's "now" in epoch ms. |
 | `width` | `f64` | `TREND_CHART_WIDTH (640.0)` | The viewBox width (the mirror's frame; Vue let ECharts measure the container instead). |
 | `grid` | `bool` | `false` | Vue-only visual ink: this mirror records the prop without drawing it. |
+| `x_tick_domain` | `String` | `"data".to_string()` | Vue-only axis rule: this mirror records the prop without implementing it. |
+| `plot_padding` | `TrendPlotPadding` | `Default::default()` | Vue-only plot frame: this mirror records the prop without implementing it. |
 
 <!-- api:end -->
 

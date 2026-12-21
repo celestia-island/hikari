@@ -123,8 +123,9 @@ export default defineComponent({
      *  band must stay attached to its rows, and a sectioned table's rows are
      *  not the page's flat index space) and `scrollDock` (the range pill
      *  counts rows in the DOM, so a windowed table would report the window,
-     *  not the list). A non-positive `height` or `rowHeight` still falls
-     *  back to the plain table. */
+     *  not the list). A non-positive `height` falls back to the plain table;
+     *  a non-positive `rowHeight` only turns the WINDOW off — a grouped or
+     *  docked table still renders every row inside the fixed-height viewport. */
     virtual: {
       type: Object as PropType<{ height: number; rowHeight: number; overscan?: number }>,
       default: undefined,
@@ -179,12 +180,17 @@ export default defineComponent({
      *  it once; while `multiSort` is passed the controlled stack wins and
      *  this ref is never written. */
     const internalSorts = ref<HkDataSort[]>(props.defaultSort ? props.defaultSort.map(copySort) : []);
+    /** Vue admits `null` for an optional Array prop, so `null` means the
+     *  prop was not really passed — a bare `!== undefined` guard would hand
+     *  `null` to `.filter` and throw the whole render. */
+    const hasSort = (value: unknown): boolean => value !== undefined && value !== null;
     /** Multi-column mode is opted into by EITHER sort prop: with neither, the
      *  legacy single-column tri-state contract (a new column replaces the
      *  active one) is untouched. */
-    const multiSortMode = computed(() => props.multiSort !== undefined || props.defaultSort !== undefined);
+    const multiSortMode = computed(() => hasSort(props.multiSort) || hasSort(props.defaultSort));
+    /** The controlled stack, only when the host really passed an array. */
     const activeSorts = computed<HkDataSort[]>(() =>
-      props.multiSort !== undefined ? props.multiSort : internalSorts.value,
+      Array.isArray(props.multiSort) ? props.multiSort : internalSorts.value,
     );
     const editing = ref<{ id: string; key: string } | null>(null);
 
@@ -302,9 +308,11 @@ export default defineComponent({
       return { key: field.key, type: "text" };
     }
 
-    /** Position of a field in the active stack (-1 when inactive). */
+    /** Position of a field in the EFFECTIVE stack (-1 when inactive): a
+     *  controlled entry whose column no longer exists, or a duplicate, is
+     *  dropped before sorting — so the header must not badge it as sorting. */
     function sortIndexFor(key: string): number {
-      return activeSorts.value.findIndex((sort) => sort.field === key);
+      return sortsInEffect.value.findIndex((sort) => sort.field === key);
     }
 
     /** Cycle ONE column's tri-state: absent -> asc -> desc -> absent.
@@ -335,7 +343,7 @@ export default defineComponent({
      *  stack's PRIMARY entry — identical to the old event in single-column
      *  mode, and stable ("the file, then the size") for a multi-column host. */
     function commitSorts(next: HkDataSort[]): void {
-      if (props.multiSort === undefined) internalSorts.value = next;
+      if (!Array.isArray(props.multiSort)) internalSorts.value = next;
       if (multiSortMode.value) {
         emit("update:multiSort", next.map(copySort));
         emit("sorts-change", next.map(copySort));
@@ -352,7 +360,7 @@ export default defineComponent({
     watch(
       () => props.fields,
       (fields) => {
-        if (props.multiSort !== undefined) return;
+        if (Array.isArray(props.multiSort)) return;
         const kept = internalSorts.value.filter((sort) => fields.some((field) => field.key === sort.field));
         if (kept.length !== internalSorts.value.length) internalSorts.value = kept;
       },
@@ -651,7 +659,7 @@ export default defineComponent({
       const name = field.label ?? field.key;
       const index = sortIndexFor(field.key);
       if (index < 0) return interpolate(t("hikari::dataTable.sortBy", "Sort by {name}"), name);
-      return activeSorts.value[index]!.direction === "asc"
+      return sortsInEffect.value[index]!.direction === "asc"
         ? interpolate(t("hikari::dataTable.sortedAsc", "{name}, sorted ascending"), name)
         : interpolate(t("hikari::dataTable.sortedDesc", "{name}, sorted descending"), name);
     }
@@ -680,9 +688,9 @@ export default defineComponent({
         canSort: true,
         field,
         sortKey: index < 0 ? null : field.key,
-        sortDirection: index < 0 ? ("asc" as const) : activeSorts.value[index]!.direction,
-        sortIndex: index,
-        sorts: activeSorts.value.map(copySort),
+      sortDirection: index < 0 ? ("asc" as const) : sortsInEffect.value[index]!.direction,
+      sortIndex: index,
+      sorts: sortsInEffect.value.map(copySort),
         toggleSort: () => toggleSort(field.key),
       };
     };
@@ -704,10 +712,10 @@ export default defineComponent({
              void payload;
               const index = sortIndexFor(field.key);
               const active = index >= 0;
-              const ascending = active && activeSorts.value[index]!.direction === "asc";
+              const ascending = active && sortsInEffect.value[index]!.direction === "asc";
               // The rank badge only appears while MORE THAN ONE column sorts:
               // a single active column reads as the plain arrow it always was.
-              const rank = active && activeSorts.value.length > 1 ? index + 1 : null;
+              const rank = active && sortsInEffect.value.length > 1 ? index + 1 : null;
               return (
                 <button
                   type="button"

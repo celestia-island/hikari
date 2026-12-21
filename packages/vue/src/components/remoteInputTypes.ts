@@ -1,5 +1,7 @@
 // AI-generated: developed with the DeepSeek Harness agent (model GLM-5.3 Flash); human-directed.
 
+import type { Component } from "vue";
+
 /**
  * Remote-input shared vocabulary — the types and pure helpers the
  * remote-control components (HkRemoteInputDock, HkVirtualCursor, the
@@ -93,3 +95,27 @@ export const LONG_PRESS_MIN_MS = 500;
 
 /** Two-finger scroll: 53 display px of averaged travel per notch. */
 export const TWO_FINGER_PX_PER_NOTCH = 53;
+
+/**
+ * One seat of the remote dock's bar (HkRemoteInputDock `items`).
+ *
+ * A seat is an icon button plus the popover it opens: the dock knows how
+ * to BE a dock (a row of buttons, a milled edge handle, one popover open
+ * at a time) and knows nothing about what the seats DO. The content of
+ * each popover is the named slot `popover` — the host fills it with the
+ * panel it wants (a mode picker, a clipboard history, a file browser),
+ * so the dock never grows a per-feature branch.
+ */
+export interface HkRemoteDockItem {
+  /** Stable identity of the seat. */
+  key: string;
+  /** The seat's icon — a component; lucide-vue-next carries the standard set. */
+  icon: Component;
+  /** The accessible name of the seat and the title of its popover. The
+   *  host localizes it (the dock does not own host vocabulary). */
+  label: string;
+  /** Disable the seat: it cannot open its popover. */
+  disabled?: boolean;
+  /** The named slot the dock renders inside this seat's popover. */
+  popover: string;
+}

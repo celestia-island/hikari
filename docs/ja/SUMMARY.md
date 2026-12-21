@@ -300,6 +300,8 @@
 - [コーナーテキスト](./components/corner-text.md)
 - [リモート入力ドック](./components/remote-input-dock.md)
 - [仮想カーソル](./components/virtual-cursor.md)
+- [仮想キーボード](./components/virtual-keyboard.md)
+- [仮想マウスパッド](./components/virtual-mouse-pad.md)
 - [テーマ装飾](./components/theme-decor.md)
 - [壁紙バックドロップ](./components/wallpaper-backdrop.md)
 - [タイトルバー](./components/title-bar.md)

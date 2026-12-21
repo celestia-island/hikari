@@ -300,6 +300,8 @@
 - [Texto de esquina](./components/corner-text.md)
 - [Acople de entrada remota](./components/remote-input-dock.md)
 - [Cursor virtual](./components/virtual-cursor.md)
+- [Teclado virtual](./components/virtual-keyboard.md)
+- [Panel táctil virtual](./components/virtual-mouse-pad.md)
 - [Decoración de tema](./components/theme-decor.md)
 - [Fondo de pantalla](./components/wallpaper-backdrop.md)
 - [Barra de título](./components/title-bar.md)

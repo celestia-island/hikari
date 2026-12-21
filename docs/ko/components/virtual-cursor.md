@@ -163,6 +163,7 @@ export default () => (
 | `viewport` | `Object as PropType<RemoteViewport>` | — | ✓ |
 | `buttons` | `Number` | `0` | — |
 | `label` | `String` | `""` | — |
+| `middle` | `Boolean` | `false` | — |
 
 **이벤트**
 

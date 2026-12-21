@@ -300,6 +300,8 @@
 - [角標文字](./components/corner-text.md)
 - [遠端輸入撥號盤](./components/remote-input-dock.md)
 - [虛擬游標](./components/virtual-cursor.md)
+- [虛擬鍵盤](./components/virtual-keyboard.md)
+- [虛擬滑鼠觸控板](./components/virtual-mouse-pad.md)
 - [主題裝飾](./components/theme-decor.md)
 - [壁紙背景](./components/wallpaper-backdrop.md)
 - [標題列](./components/title-bar.md)

@@ -17,6 +17,7 @@ component:
 - 當撥號盤下方的表面是由工作階段驅動的遠端螢幕時用它：遠端桌面、節點主控台、帶指標的媒體面板。
 - 撥號盤是控制表面，不是工作階段本身：這裡沒有任何東西開啟連線或渲染一帧。
 - 這個元件**僅限 Vue**——Rust crate 沒有遠端輸入表面。
+- 同一個元件還穿第二種形態——Dock 列：傳入 `items`，浮動撥號盤就變成底部的一列圖示座席，每個座席開啟一個錨定彈出層，內容是具名插槽。傳入 `collapsed`，任一種形態都會收成宿主底邊的細把手——遠端接管後的狀態。
 
 ## 匯入
 
@@ -30,13 +31,15 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock` 取三個 props 與一個 v-model：
+`HkRemoteInputDock` 取五個 props 與兩個 v-model：
 
 - `mode`（`"direct"` 或 `"virtual"`，預設 `"direct"`）是 `v-model:mode`——元件發出 `update:mode`，自己從不改變它；
 - `actions`（`RemoteButtonActions | null`，預設 `null`）是宿主的傳輸閉包。它不在時鍵盤渲染成**停用**；
 - `hidden`（預設 `false`）藏起整個撥號盤，例如沒有活工作階段時。
+- `items`（`HkRemoteDockItem[]`，預設 `[]`）是 Dock 列的座席清單。空清單保持撥號盤形態，所以既有的呼叫端不受影響；
+- `collapsed`（預設 `false`）是 `v-model:collapsed`——收起狀態。從把手展開會送出 `false`；Escape 或外部 pointerdown 會送出 `true`。
 
-預設插槽是宿主自己的檢視控制（貼合／填滿、橫向鎖定），在卡片內鍵盤下方渲染成一列。
+預設插槽是宿主自己的檢視控制（貼合／填滿、橫向鎖定），在卡片內鍵盤下方渲染成一列——在 Dock 列形態裡則渲染成橫條的前導座席。
 
 ## 傳輸契約
 
@@ -143,6 +146,54 @@ export default () => (
 );
 ```
 
+## Dock 列（`items`）與收起把手（`collapsed`）
+
+Dock 列的座席是宿主的詞彙——Dock 知道如何成為 Dock，卻不知道座席做什麼：
+
+- `key`——座席的穩定識別；
+- `icon`——一個元件（lucide-vue-next 提供整組）；
+- `label`——座席的可存取名稱與彈出層標題（由宿主在地化）；
+- `disabled`——選用；座席無法開啟彈出層；
+- `popover`——Dock 在該座席彈出層裡渲染的**插槽名稱**。
+
+Dock 為每個座席渲染一個 `HkPopover`，錨定在按鈕上方（`placement="top"`），而且同時只開一個。元件不帶任何面板：模式選擇器、剪貼簿歷史、檔案瀏覽器——每個面板都是宿主內容，而這些彈出層裡模式選擇器的標準做法是 `HkTabs variant="segmented"`（分段單選群組），絕不要新造控制項。
+
+`collapsed` 會把任一種形態收成宿主底邊約 6px 的細條，整寬，標籤為 “Show remote tools”。指標進入底邊（或輕點它）會展開 Dock 並送出 `update:collapsed(false)`；Escape 或外部 pointerdown 會把這次抓取重新收起並送出 `update:collapsed(true)`。收起的 Dock 絕不會因為無關互動而展開——底邊是打開它的那條邊；把鍵盤焦點放到把手上是文件記載的第二條打開路徑，並把焦點移到第一個控制項。只有按鍵瞄準 Dock 或它打開的座席面板時，Dock 才會吞下 Escape；焦點在別處時按鍵繼續傳遞，所以懸停抓取不會偷走遠端的 Esc。
+
+下面的範例就是新形態的端到端用法：兩個座席各自帶插槽面板，以及一個可由讀者手動展開的收起把手。
+
+```hikari tsx
+import { HkRemoteInputDock, type HkRemoteDockItem } from "@celestia-island/hikari";
+import { Keyboard, Mouse } from "lucide-vue-next";
+import { h, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const items: HkRemoteDockItem[] = [
+  { key: "keyboard", icon: Keyboard, label: "Keyboard", popover: "keyboard-panel" },
+  { key: "pointer", icon: Mouse, label: "Pointer", popover: "pointer-panel" },
+];
+const collapsed = ref(true);
+const panel: CSSProperties = { display: "grid", gap: "6px", fontSize: "12px" };
+const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    {h(
+      HkRemoteInputDock,
+      {
+        items,
+        collapsed: collapsed.value,
+        "onUpdate:collapsed": (next: boolean) => { collapsed.value = next; },
+      },
+      {
+        "keyboard-panel": () => h("div", { style: panel }, "keyboard panel"),
+        "pointer-panel": () => h("div", { style: panel }, "pointer panel"),
+      },
+    )}
+  </div>
+);
+```
+
 <!-- api:start -->
 ## API
 
@@ -155,12 +206,15 @@ export default () => (
 | `mode` | <code>String as PropType&lt;"direct" &#124; "virtual"&gt;</code> | `"direct"` | — |
 | `actions` | <code>Object as PropType&lt;RemoteButtonActions &#124; null&gt;</code> | `null` | — |
 | `hidden` | `Boolean` | `false` | — |
+| `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
+| `collapsed` | `Boolean` | `false` | — |
 
 **事件**
 
 | 事件 | 負載 |
 | --- | --- |
 | `update:mode` | <code>"direct" &#124; "virtual"</code> |
+| `update:collapsed` | `boolean` |
 
 <!-- api:end -->
 
@@ -177,4 +231,6 @@ export default () => (
 ## 相關元件
 
 - [DockBar](./dock-bar.md) —— 工作階段表面的通用浮動工具列，當控制不是遠端輸入鍵盤時。
+- [VirtualKeyboard](./virtual-keyboard.md)——Dock 座席通常在其彈出層裡開啟螢幕鍵盤。
+- [VirtualMousePad](./virtual-mouse-pad.md)——其 planar 按鈕座席放在這個 Dock 列裡的指標面板。
 - [Fab](./fab.md) —— 這個撥號盤所遵循的浮動動作按鈕文法。

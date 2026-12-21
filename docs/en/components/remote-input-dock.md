@@ -17,6 +17,7 @@ It is the phone-and-desktop answer to one interaction: hold a pad button with on
 - Reach for it whenever the surface under the dock is a remote screen driven by a session: a remote desktop, a node console, a media panel with a pointer.
 - The dock is a control surface, not a session itself: nothing here opens a connection or renders a frame.
 - This component is **Vue only** — the Rust crate has no remote-input surface.
+- The same component also wears a SECOND shape, the dock bar: pass `items` and the floating dial becomes a bottom row of icon seats, each opening an anchored popover whose content is a named slot. Pass `collapsed` and either shape mills down to a thin bottom-edge handle — the takeover state of a remote session.
 
 ## Import
 
@@ -30,13 +31,15 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock` takes three props and one v-model:
+`HkRemoteInputDock` takes five props and two v-models:
 
 - `mode` (`"direct"` or `"virtual"`, default `"direct"`) is `v-model:mode` — the component emits `update:mode` and never changes it itself;
 - `actions` (`RemoteButtonActions | null`, default `null`) is the host's transport closure. When it is absent the pad renders **disabled**;
-- `hidden` (default `false`) hides the whole dial, e.g. when there is no live session.
+- `hidden` (default `false`) hides the whole dock, e.g. when there is no live session;
+- `items` (`HkRemoteDockItem[]`, default `[]`) is the dock-bar seat list. An empty list keeps the dial shape, so an existing consumer is untouched;
+- `collapsed` (default `false`) is `v-model:collapsed` — the milled state. Expanding from the handle emits `false`; Escape or an outside pointerdown emits `true`.
 
-The default slot is the host's own view controls (fit/fill, a landscape lock), rendered as a row inside the card under the pad.
+The default slot is the host's own view controls (fit/fill, a landscape lock), rendered as a row inside the card under the pad — or, in the dock-bar shape, as the bar's leading seat.
 
 ## The transport contract
 
@@ -120,6 +123,20 @@ The `Escape` and outside-`pointerdown` listeners are on `document` in the **capt
 
 The default slot renders inside the card's own row, under the pad — the place for fit/fill, a landscape lock or any other view control the owning surface adds.
 
+## The dock bar (`items`) and the milled handle (`collapsed`)
+
+A dock-bar seat is host vocabulary — the dock knows how to BE a dock and nothing about what a seat does:
+
+- `key` — the seat's stable identity;
+- `icon` — a component (lucide-vue-next carries the set);
+- `label` — the seat's accessible name and its popover title (the host localizes it);
+- `disabled` — optional; the seat cannot open its popover;
+- `popover` — the NAME OF THE SLOT the dock renders inside that seat's popover.
+
+The dock renders one `HkPopover` per seat, anchored above the button (`placement="top"`), and keeps exactly one open at a time. The component ships no panel of its own: a mode picker, a clipboard history, a file browser — every panel is host content, and the house pattern for a mode picker inside one of these popovers is `HkTabs variant="segmented"` (a segmented radiogroup), never a new control.
+
+`collapsed` mills either shape into a ~6px strip flush on the host's bottom edge, full host width, labelled "Show remote tools". A pointer entering that edge (or a touch on it) expands the dock and emits `update:collapsed(false)`; Escape or an outside pointerdown collapses the grab and emits `update:collapsed(true)`. A milled dock never expands from an unrelated interaction — the bottom edge is what opens it; keyboard focus on the handle is the documented second opener and moves focus to the first control. The dock swallows Escape only when the key is aimed at the dock or at its open seat panel; a key pressed elsewhere is delegated onward, so a hover grab never steals Esc from the focused remote.
+
 ```hikari tsx
 import { HkRemoteInputDock, type RemoteButtonActions } from "@celestia-island/hikari";
 import { ref } from "vue";
@@ -143,6 +160,40 @@ export default () => (
 );
 ```
 
+
+The bar example below is the new shape end to end: two seats with slot panels, and a collapsed mill the reader can expand by hand.
+
+```hikari tsx
+import { HkRemoteInputDock, type HkRemoteDockItem } from "@celestia-island/hikari";
+import { Keyboard, Mouse } from "lucide-vue-next";
+import { h, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const items: HkRemoteDockItem[] = [
+  { key: "keyboard", icon: Keyboard, label: "Keyboard", popover: "keyboard-panel" },
+  { key: "pointer", icon: Mouse, label: "Pointer", popover: "pointer-panel" },
+];
+const collapsed = ref(true);
+const panel: CSSProperties = { display: "grid", gap: "6px", fontSize: "12px" };
+const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    {h(
+      HkRemoteInputDock,
+      {
+        items,
+        collapsed: collapsed.value,
+        "onUpdate:collapsed": (next: boolean) => { collapsed.value = next; },
+      },
+      {
+        "keyboard-panel": () => h("div", { style: panel }, "keyboard panel"),
+        "pointer-panel": () => h("div", { style: panel }, "pointer panel"),
+      },
+    )}
+  </div>
+);
+```
 <!-- api:start -->
 ## API
 
@@ -155,12 +206,15 @@ export default () => (
 | `mode` | <code>String as PropType&lt;"direct" &#124; "virtual"&gt;</code> | `"direct"` | — |
 | `actions` | <code>Object as PropType&lt;RemoteButtonActions &#124; null&gt;</code> | `null` | — |
 | `hidden` | `Boolean` | `false` | — |
+| `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
+| `collapsed` | `Boolean` | `false` | — |
 
 **Emits**
 
 | Event | Payload |
 | --- | --- |
 | `update:mode` | <code>"direct" &#124; "virtual"</code> |
+| `update:collapsed` | `boolean` |
 
 <!-- api:end -->
 
@@ -176,5 +230,7 @@ export default () => (
 
 ## Related components
 
+- [VirtualKeyboard](./virtual-keyboard.md) — the on-screen keyboard a dock seat usually opens in its popover.
+- [VirtualMousePad](./virtual-mouse-pad.md) — the pointer plane whose planar buttons seat in this dock's bar.
 - [DockBar](./dock-bar.md) — the general floating tool bar for a session surface, when the controls are not a remote-input pad.
 - [Fab](./fab.md) — the floating action button grammar this dock's dial follows.

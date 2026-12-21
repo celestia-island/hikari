@@ -123,3 +123,121 @@
   padding-top: 0.35rem;
   border-top: 1px solid rgb(var(--color-border) / 60%);
 }
+
+/* ── the dock bar (items shape) ───────────────────────────────────────
+ * The v1 root is a corner stack; the dock bar spans the host bottom so
+ * the pill row can center itself, and the milled handle spans the full
+ * host width on the bottom edge. Both read the shared dock-gap chain.
+ */
+.hk-remote-input-dock[data-dock] {
+  left: var(--hk-dock-gap-left, var(--hk-dock-inset, var(--hk-dock-gap, var(--space-16, 1rem))));
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.hk-remote-input-dock__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-background) / 92%);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 32%);
+  @include backdrop-filter(blur(8px));
+}
+
+/* Host view controls (fit/fill, a seat the host fills with its own
+ * dock-level buttons): a plain row inside the pill, never its own card. */
+.hk-remote-input-dock__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.hk-remote-input-dock__item {
+  position: relative;
+  display: flex;
+}
+
+.hk-remote-input-dock__item-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-surface, var(--color-background)));
+  color: rgb(var(--color-text));
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-primary) / 70%);
+    outline-offset: 2px;
+  }
+}
+
+.hk-remote-input-dock__item[data-open] .hk-remote-input-dock__item-btn {
+  background: rgb(var(--color-primary) / 88%);
+  border-color: rgb(var(--color-primary));
+  color: rgb(var(--color-on-primary, 255 255 255));
+}
+
+.hk-remote-input-dock__pop {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* ── the milled handle (takeover state) ───────────────────────────────
+ * A ~6px strip flush on the host bottom edge, full host width. The
+ * visible strip IS the handle; a pseudo-element grows its hit area 8px
+ * upward so "pointer enters the bottom edge" is a real edge zone
+ * rather than a pixel hunt, without painting anything there.
+ */
+.hk-remote-input-dock[data-collapsed] {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  gap: 0;
+  align-items: stretch;
+}
+
+.hk-remote-input-dock__handle {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: rgb(var(--color-text) / 22%);
+  cursor: pointer;
+  touch-action: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: -8px;
+    height: 8px;
+  }
+
+  &:hover {
+    background: rgb(var(--color-primary) / 65%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-primary) / 70%);
+    outline-offset: -2px;
+  }
+}

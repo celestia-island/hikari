@@ -17,6 +17,7 @@ Es la respuesta para teléfono y escritorio a una interacción: mantener un bot�
 - Recurra a él siempre que la superficie bajo el acople sea una pantalla remota impulsada por una sesión: un escritorio remoto, una consola de nodo, un panel multimedia con un puntero.
 - El acople es una superficie de control, no una sesión: nada de aquí abre una conexión ni renderiza un fotograma.
 - Este componente es **solo de Vue**: el crate de Rust no tiene superficie de entrada remota.
+- El mismo componente lleva una SEGUNDA forma, la barra del dock: pasa `items` y el dial flotante se convierte en una fila de asientos de icono abajo, cada uno abriendo un popover anclado cuyo contenido es un slot nombrado. Pasa `collapsed` y cualquiera de las dos formas se pliega en un asa fina en el borde inferior del host — el estado de una sesión remota retomada.
 
 ## Importación
 
@@ -30,13 +31,15 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock` toma tres props y un v-model:
+`HkRemoteInputDock` toma cinco props y dos v-models:
 
 - `mode` (`"direct"` o `"virtual"`, `"direct"` por defecto) es `v-model:mode`: el componente emite `update:mode` y nunca lo cambia él mismo;
 - `actions` (`RemoteButtonActions | null`, `null` por defecto) es el cierre de transporte del host. Cuando falta, el pad se renderiza **deshabilitado**;
 - `hidden` (`false` por defecto) oculta el dial entero, por ejemplo cuando no hay sesión viva.
+- `items` (`HkRemoteDockItem[]`, `[]` por defecto) es la lista de asientos de la barra del dock. Una lista vacía conserva la forma de dial, así que un consumidor existente no se toca;
+- `collapsed` (`false` por defecto) es `v-model:collapsed` — el estado plegado. Desplegarse desde el asa emite `false`; Escape o un pointerdown exterior emite `true`.
 
-El slot predeterminado son los controles de vista del host (ajustar/llenar, un bloqueo de horizontal), renderizados como una fila dentro de la tarjeta bajo el pad.
+El slot predeterminado son los controles de vista del host (ajustar/rellenar, un bloqueo de horizontal), renderizados como una fila dentro de la tarjeta bajo el pad — y, en la forma de barra del dock, como el asiento de cabeza de la barra.
 
 ## El contrato de transporte
 
@@ -143,6 +146,54 @@ export default () => (
 );
 ```
 
+## La barra del dock (`items`) y el asa plegada (`collapsed`)
+
+Los asientos de la barra del dock son vocabulario del host: el dock sabe CÓMO ser un dock y nada de lo que hace un asiento:
+
+- `key` — la identidad estable del asiento;
+- `icon` — un componente (lucide-vue-next trae el juego);
+- `label` — el nombre accesible del asiento y el título de su popover (lo localiza el host);
+- `disabled` — opcional; el asiento no puede abrir su popover;
+- `popover` — el NOMBRE DEL SLOT que el dock renderiza dentro del popover de ese asiento.
+
+El dock renderiza un `HkPopover` por asiento, anclado sobre el botón (`placement="top"`), y mantiene exactamente uno abierto. El componente no incluye ningún panel: selector de modo, historial del portapapeles, explorador de archivos — cada panel es contenido del host, y el patrón de la casa para un selector de modo dentro de estos popovers es `HkTabs variant="segmented"` (un radiogroup segmentado), nunca un control nuevo.
+
+`collapsed` pliega cualquiera de las dos formas en una franja de ~6px en el borde inferior del host, de ancho completo, etiquetada « Show remote tools ». Un puntero que entra en ese borde (o un toque sobre él) despliega el dock y emite `update:collapsed(false)`; Escape o un pointerdown exterior pliega la captura y emite `update:collapsed(true)`. Un dock plegado nunca se despliega por una interacción ajena: el borde inferior es lo que lo abre; el foco de teclado en el asa es la segunda apertura documentada y mueve el foco al primer control. El dock solo se traga Escape cuando la tecla apunta al dock o a su panel de asiento abierto; una tecla pulsada en otro sitio sigue su camino, así que una captura por hover nunca le roba Escape al remoto enfocado.
+
+El ejemplo de abajo es la nueva forma de extremo a extremo: dos asientos con su panel en slot, y un asa plegada que el lector puede desplegar.
+
+```hikari tsx
+import { HkRemoteInputDock, type HkRemoteDockItem } from "@celestia-island/hikari";
+import { Keyboard, Mouse } from "lucide-vue-next";
+import { h, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const items: HkRemoteDockItem[] = [
+  { key: "keyboard", icon: Keyboard, label: "Keyboard", popover: "keyboard-panel" },
+  { key: "pointer", icon: Mouse, label: "Pointer", popover: "pointer-panel" },
+];
+const collapsed = ref(true);
+const panel: CSSProperties = { display: "grid", gap: "6px", fontSize: "12px" };
+const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    {h(
+      HkRemoteInputDock,
+      {
+        items,
+        collapsed: collapsed.value,
+        "onUpdate:collapsed": (next: boolean) => { collapsed.value = next; },
+      },
+      {
+        "keyboard-panel": () => h("div", { style: panel }, "keyboard panel"),
+        "pointer-panel": () => h("div", { style: panel }, "pointer panel"),
+      },
+    )}
+  </div>
+);
+```
+
 <!-- api:start -->
 ## API
 
@@ -155,12 +206,15 @@ export default () => (
 | `mode` | <code>String as PropType&lt;"direct" &#124; "virtual"&gt;</code> | `"direct"` | — |
 | `actions` | <code>Object as PropType&lt;RemoteButtonActions &#124; null&gt;</code> | `null` | — |
 | `hidden` | `Boolean` | `false` | — |
+| `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
+| `collapsed` | `Boolean` | `false` | — |
 
 **Eventos**
 
 | Evento | Argumento |
 | --- | --- |
 | `update:mode` | <code>"direct" &#124; "virtual"</code> |
+| `update:collapsed` | `boolean` |
 
 <!-- api:end -->
 
@@ -177,4 +231,6 @@ export default () => (
 ## Componentes relacionados
 
 - [DockBar](./dock-bar.md) — la barra de herramientas flotante general para una superficie de sesión, cuando los controles no son un pad de entrada remota.
+- [VirtualKeyboard](./virtual-keyboard.md) — el teclado en pantalla que un asiento del dock abre normalmente en su popover.
+- [VirtualMousePad](./virtual-mouse-pad.md) — la superficie de puntero cuyos botones planares se sientan en esta barra.
 - [Fab](./fab.md) — la gramática de botón de acción flotante que sigue el dial de este acople.

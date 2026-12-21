@@ -72,7 +72,13 @@
   &[data-lobe="right"] {
     border-bottom-left-radius: 2px;
   }
+  /* The optional middle lobe (opt-in `middle`): the same seat, squared
+     on both sides — it sits between the two outer lobes of one pill. */
+  &[data-lobe="middle"] {
+    border-radius: 2px;
+  }
   &[data-lobe="left"]::after,
+  &[data-lobe="middle"]::after,
   &[data-lobe="right"]::after {
     content: "";
     width: 10px;
@@ -98,7 +104,7 @@
   }
 }
 
-/* The two lobes sit side by side under the arrow (inline row). */
+/* The lobes sit side by side under the arrow (inline row). */
 .hk-virtual-cursor__lobe + .hk-virtual-cursor__lobe {
   margin-left: -1px; /* share the border, one pill */
 }

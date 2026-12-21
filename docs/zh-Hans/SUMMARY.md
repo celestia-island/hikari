@@ -301,6 +301,8 @@
 - [角标文本](./components/corner-text.md)
 - [远程输入拨号盘](./components/remote-input-dock.md)
 - [虚拟光标](./components/virtual-cursor.md)
+- [虚拟键盘](./components/virtual-keyboard.md)
+- [虚拟鼠标触控板](./components/virtual-mouse-pad.md)
 - [主题装饰](./components/theme-decor.md)
 - [壁纸背景](./components/wallpaper-backdrop.md)
 - [标题栏](./components/title-bar.md)

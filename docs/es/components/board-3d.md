@@ -208,6 +208,7 @@ rsx! {
 
 | Propiedad | Tipo | Predeterminado | Descripción |
 | --- | --- | --- | --- |
+| `class` | `String` | `""` | Extra classes the HOST composer carries onto the root (Vue: attr fallthrough onto the single root; Rust: rendered after the root classes). |
 | `interactive` | `bool` | `true` | Wire the orbit/zoom/pan gestures and the interactive distance window (Vue: `interactive`). |
 | `minimap` | `bool` | `true` | Dock the minimap in the corner (Vue: `minimap`). |
 | `minimap_collapsible` | `bool` | `false` | Give the minimap the collapse affordance (Vue: `minimapCollapsible`). |

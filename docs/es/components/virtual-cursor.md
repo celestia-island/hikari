@@ -163,6 +163,7 @@ El ejemplo es el interactivo: mantenga un lóbulo y la máscara viaja de ida y v
 | `viewport` | `Object as PropType<RemoteViewport>` | — | ✓ |
 | `buttons` | `Number` | `0` | — |
 | `label` | `String` | `""` | — |
+| `middle` | `Boolean` | `false` | — |
 
 **Eventos**
 

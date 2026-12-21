@@ -300,6 +300,8 @@
 - [모서리 텍스트](./components/corner-text.md)
 - [원격 입력 독](./components/remote-input-dock.md)
 - [가상 커서](./components/virtual-cursor.md)
+- [가상 키보드](./components/virtual-keyboard.md)
+- [가상 마우스 패드](./components/virtual-mouse-pad.md)
 - [테마 데코](./components/theme-decor.md)
 - [배경화면 백드롭](./components/wallpaper-backdrop.md)
 - [제목 표시줄](./components/title-bar.md)

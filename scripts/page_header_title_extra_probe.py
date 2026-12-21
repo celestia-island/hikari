@@ -21,17 +21,36 @@ This probe renders the REAL compiled sheets (styles/index.scss + the page
 header, icon button and badge sheets) with the exact markup the components
 emit, in headless Chrome, and measures for every cell:
 
-  dy_range    box centre - Range-rect centre   (the content area; ~the line box)
-  dy_content  box centre - (ascent..descent) centre
   dy_cap      box centre - cap-band centre     (the number the fix targets)
   dy_x        box centre - x-band centre       (reported, not targeted)
   dy_ink      box centre - string ink bbox centre (descenders included)
+  dy_content  box centre - (ascent..descent) centre
+  dy_range    box centre - Range-rect centre   (REPORTED ONLY - see below)
 
 Sign: NEGATIVE = the box (button / chip) sits ABOVE the title band, which
 is the reported defect. --sheet points the probe at another copy of
 HkPageHeader.scss, which is how the BEFORE column is produced from the
 pristine sheet (git show <base>:packages/vue/src/components/HkPageHeader.scss):
 the two runs then differ in that one file and nothing else.
+
+WHAT THE RUN REFUSES. The numbers rest on two things: the baseline (read
+from a zero-size inline-block sitting on it - exact by CSS, not an estimate)
+and the font's ratios (canvas TextMetrics read at 1000px and scaled, because
+Chrome rounds metrics to whole pixels at 18px). instrument_problems() checks
+exactly those, plus that a platform face actually resolved; anything wrong
+there is a hard exit code 2 with the cells named, so no bad measurement can
+be read as a clean one.
+
+The Range rect is deliberately NOT gated. Chrome's text rect and canvas
+TextMetrics disagree by ~1.5px on the dense 16px cells; the pixel
+cross-check on those cells shows the glyph ink following the baseline probe
+to 0.0-0.5px, so the rect is the outlier. The run prints those cells by name
+in a "range-rect quirk" line and carries the deviation in the JSON; only
+dy_range is affected, and dy_range is in neither the PR's claim nor any gate.
+
+--allow-clip exists for the BEFORE arm: the pristine sheet clips glyph ink at
+line-height: 1 (part of what this probe reports). Clipping is fatal by
+default, and even when allowed the run announces every cell by name.
 
 MANUAL lane (like avatar_ink_probe): needs google-chrome + websocket-client
 (+ pillow for --png) + the repo sass shim. Record the table in the PR that
@@ -314,15 +333,88 @@ def clip_overflow(row: dict[str, Any]) -> dict[str, float]:
     return {"above": float(box["top"]) - g["inkTop"], "below": g["inkBottom"] - float(box["bottom"])}
 
 
-def range_consistent(t: dict[str, Any]) -> bool:
-    """Instrument check: the Range rect must span [baseline - ascent,
-    baseline + descent] (Chrome rounds both to whole px), otherwise the
-    baseline probe or the scaled metrics are unsound."""
+def range_deviation(t: dict[str, Any]) -> dict[str, float]:
+    """What the browser's own text rect implies about ascent/descent, versus
+    what the font metrics say: `above` = (baseline - rangeTop) - ascent and
+    `below` = (rangeTop + rangeH - baseline) - descent.
+
+    This is REPORTED, not gated. Chrome's Range rect and canvas TextMetrics
+    disagree by ~1.5px on the dense 16px cells (same font, same size class);
+    the pixel cross-check on those very cells shows the glyph ink following
+    the baseline probe + font metrics to 0.0-0.5px, so the Range rect is the
+    outlier and neither of the gated metrics (dy_cap, dy_x, dy_ink, clip)
+    touches it. A gate built on it would fail two sound cells and pass a
+    broken one whenever the browser happens to agree with the bug."""
     g = derive(t)
-    return (
-        abs(g["rangeTop"] - g["contentTop"]) <= 1.01
-        and abs(g["rangeH"] - (g["fontAsc"] + g["fontDesc"])) <= 1.01
-    )
+    rng_bottom = g["rangeTop"] + g["rangeH"]
+    return {
+        "above": (g["baseline"] - g["rangeTop"]) - g["fontAsc"],
+        "below": (rng_bottom - g["baseline"]) - g["fontDesc"],
+    }
+
+
+#: How far the Range-derived ascent/descent may drift before the run calls it
+#: out by name in the closing report (still informational - see above).
+RANGE_QUIRK_PX = 1.0
+
+
+def instrument_problems(rows: list[dict[str, Any]]) -> list[str]:
+    """Everything that would make the numbers unsound, by row. An empty list
+    is the ONLY state in which the run may report; run_probe() turns a
+    non-empty list into exit code 2, so a broken measurement can never be
+    read as a clean one.
+
+    The checks deliberately do not include the Range rect (see
+    range_deviation): what they validate is the baseline probe the numbers are
+    actually derived from, the metrics they are scaled with, the face that
+    rendered, and the clip invariant the fix promises."""
+    problems: list[str] = []
+    for row in rows:
+        t = row["title"]
+        key = row["k"]
+        if t.get("baseline") is None:
+            problems.append(f"{key}: no baseline probe under the title text")
+            continue
+        g = derive(t)
+        size = float(t["fontSize"])
+        if float(t["metrics1000"]["capH"]) <= 0 or float(t["metrics1000"]["xH"]) <= 0:
+            problems.append(f"{key}: font reports a zero cap or x height")
+        if g["capH"] >= size:
+            problems.append(f"{key}: cap height {g['capH']:.2f}px >= font size {size:.0f}px")
+        ratio = (g["fontAsc"] + g["fontDesc"]) / size
+        if not 0.8 <= ratio <= 1.7:
+            problems.append(f"{key}: ascent+descent is {ratio:.2f}em, outside any UI font's band")
+        if not row.get("resolvedFont") or row["resolvedFont"] == "none":
+            problems.append(f"{key}: no platform font resolved")
+    return problems
+
+
+def clip_problems(rows: list[dict[str, Any]]) -> list[str]:
+    """Rows whose rendered glyph ink escapes the element's own clip box.
+
+    Separate from instrument_problems() because clipping is a FINDING about
+    the sheet under test, not a defect of the measuring: the pristine sheet
+    clips (measured at line-height: 1 - that is one of the things this probe
+    reports), while the shipped sheet must not. The run treats clipping as
+    fatal unless --allow-clip says the arm under test is expected to clip,
+    and even then it announces the count and names the cells."""
+    out: list[str] = []
+    for row in rows:
+        clip = clip_overflow(row)
+        worst = max(clip["above"], clip["below"])
+        if worst > 0:
+            out.append(f"{row['k']}: glyph ink escapes the clip box by {worst:.2f}px")
+    return out
+
+
+def exit_code(problems: list[str], clips: list[str], allow_clip: bool) -> int:
+    """The run's verdict: 0 only when the instrument is sound AND nothing
+    clips (or the arm under test declared up front that it clips)."""
+    if problems:
+        return 2
+    if clips and not allow_clip:
+        return 2
+    return 0
 
 
 def nudge_px(row: dict[str, Any]) -> str:
@@ -504,7 +596,8 @@ def _serve(directory: Path) -> ThreadingHTTPServer:
     return srv
 
 
-def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | None) -> int:
+def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | None,
+              allow_clip: bool = False) -> int:
     css = compile_sheets(header_sheet)
     page = build_page(css)
     tmp = Path(tempfile.mkdtemp(prefix="hk-title-extra-probe-"))
@@ -522,17 +615,17 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
     print(f"page-header titleExtra probe - {arm} - sign: negative = box ABOVE the title band")
     print(f"{'cell':44} {'resolved font':28} {'box':>5} {'nudge':>8} {'dy_range':>9} {'dy_content':>10} {'dy_cap':>7}"
           f" {'dy_x':>7} {'dy_ink':>7} {'chip_cap':>8} {'chip_base':>9} {'h1h':>6}")
-    bad = 0
-    clips: list[str] = []
+    quirks: list[str] = []
     for row in rows:
         title = derive(row["title"])
         chip = derive(row["chip"]) if row.get("chip") else None
         row["geometry"] = {"title": title, "chip": chip}
-        row["rangeConsistent"] = range_consistent(row["title"])
+        row["rangeDeviation"] = range_deviation(row["title"])
         row["clip"] = clip_overflow(row)
-        bad += 0 if row["rangeConsistent"] else 1
-        if max(row["clip"]["above"], row["clip"]["below"]) > 0:
-            clips.append(f"{row['k']} (above {row['clip']['above']:.2f}px, below {row['clip']['below']:.2f}px)")
+        quirk = max(abs(row["rangeDeviation"]["above"]), abs(row["rangeDeviation"]["below"]))
+        row["rangeQuirkPx"] = quirk
+        if quirk > RANGE_QUIRK_PX:
+            quirks.append(f"{row['k']} (ascent +{row['rangeDeviation']['above']:+.2f}px, descent {row['rangeDeviation']['below']:+.2f}px)")
         d = deltas(title, float(row["boxCenter"]), chip)
         row["deltas"] = d
         chip_cap = f"{d['chip_dy_cap']:+.2f}" if chip else "-"
@@ -542,10 +635,28 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
             f" {d['dy_range']:+9.2f} {d['dy_content']:+10.2f} {d['dy_cap']:+7.2f} {d['dy_x']:+7.2f} {d['dy_ink']:+7.2f}"
             f" {chip_cap:>8} {chip_base:>9} {float(row['h1H']):6.1f}"
         )
-    if bad:
-        print(f"WARNING: {bad} cell(s) had a Range rect that disagrees with the baseline probe + metrics; their numbers are suspect.")
+    problems = instrument_problems(rows)
+    clips = clip_problems(rows)
+    if quirks:
+        # Informational: Chrome's own text rect disagrees with the font box on
+        # these cells while the glyph pixels follow the font box (adjudicated
+        # by the pixel cross-check below). dy_range carries the deviation; no
+        # gated metric does.
+        print(
+            f"range-rect quirk (informational, dy_range only): {len(quirks)} cell(s) where Chrome's"
+            f" text rect implies a different ascent/descent than canvas TextMetrics: " + "; ".join(quirks)
+        )
+    if problems:
+        print(f"INSTRUMENT FAILED - {len(problems)} problem(s); these numbers must not be used:")
+        for problem in problems:
+            print(f"  - {problem}")
+    else:
+        print("instrument check: baseline probe, font metrics and resolved face all sound")
     if clips:
-        print(f"WARNING: the ellipsis container clips rendered ink in {len(clips)} cell(s): " + "; ".join(clips))
+        verdict = "announced (--allow-clip)" if allow_clip else "FAILING"
+        print(f"clip check {verdict} - glyph ink escapes the overflow:hidden box in {len(clips)} cell(s):")
+        for clip in clips:
+            print(f"  - {clip}")
     else:
         print("clip check: every measured title's glyph ink fits inside its overflow:hidden box")
     icon = [r for r in rows if r["content"] == "icon24"]
@@ -556,15 +667,26 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
         f" dy_cap range [{min(caps):+.2f}, {max(caps):+.2f}]"
     )
     if png_out is not None:
-        for key in ("icon24|notocjk|lh1.3|plain|latin", "icon24|liberation|lh1.3|plain|latin", "icon24|notocjk|lh1|plain|latin"):
+        # The dense cells are included on purpose: Chrome reports a text rect
+        # there that disagrees with the font box, and the pixel cross-check is
+        # what adjudicates which of the two the glyphs actually follow.
+        for key in (
+            "icon24|notocjk|lh1.3|plain|latin",
+            "icon24|liberation|lh1.3|plain|latin",
+            "icon24|notocjk|lh1|plain|latin",
+            "icon24|liberation|lh1.3|dense|latin",
+            "icon24|notocjk|lh1.3|dense|latin",
+        ):
             pick = next((r for r in rows if r["k"] == key), None)
             if pick is not None:
                 print("pixel cross-check (" + key + "): " + json.dumps(pixel_check(png_out, pick)))
     if json_out is not None:
         json_out.parent.mkdir(parents=True, exist_ok=True)
-        json_out.write_text(json.dumps({"arm": arm, "rows": rows}, indent=1), encoding="utf-8")
+        json_out.write_text(
+            json.dumps({"arm": arm, "instrumentProblems": problems, "clipProblems": clips, "rows": rows},
+                       indent=1), encoding="utf-8")
         print(f"json written: {json_out}")
-    return 0
+    return exit_code(problems, clips, allow_clip)
 
 
 # --------------------------------------------------------------------------
@@ -649,10 +771,50 @@ def selftest() -> int:
     ok(abs(d["chip_dy_cap"] + 0.85) < 1e-9 and abs(d["chip_dy_baseline"] + 2.55) < 1e-9, "chip deltas")
     ok("chip_dy_cap" not in deltas(title, 12.0, None), "no chip text, no chip delta")
 
-    # MUT:instrument - a Range rect that disagrees with the probe is flagged.
-    ok(range_consistent(raw), "Range rect within 1px of [baseline-ascent, baseline+descent] passes")
-    ok(not range_consistent(_raw(123.0, 18, 1160, 320, 733, 522, 760, 240, range_top=95.0, range_h=27.0)),
-       "a Range rect 5px off the content area is flagged")
+    # MUT:instrument - the Range rect is REPORTED, and the gated checks are the
+    # ones the numbers actually rest on. Removing any gated check, or letting a
+    # problem through to exit code 0, reddens here.
+    # ascent 20.88 / descent 5.76 at 18px -> a matching rect runs 102.12 .. 128.64.
+    exact = _raw(123.0, 18, 1160, 320, 733, 522, 760, 240, range_top=123.0 - 20.88, range_h=26.64)
+    dev = range_deviation(exact)
+    ok(abs(dev["above"]) < 1e-9 and abs(dev["below"]) < 1e-9,
+       "a Range rect that matches the font box shows zero deviation")
+    off = range_deviation(_raw(123.0, 18, 1160, 320, 733, 522, 760, 240, range_top=95.0, range_h=26.64))
+    ok(abs(off["above"] - 7.12) < 1e-9, "a Range rect 7px high is reported as +7.12px of ascent deviation")
+    ok(RANGE_QUIRK_PX == 1.0 and abs(off["above"]) > RANGE_QUIRK_PX, "the quirk threshold names such a cell")
+
+    # The clip box a sound row needs: it must contain the ink, i.e. 109.32 .. 127.32 here.
+    sound_boxes = {"top": 105.0, "bottom": 130.0, "h": 25.0}
+    sound = [{"k": "c1", "title": dict(raw, baseline=123.0), "resolvedFont": "Liberation Sans (3 glyphs)",
+              "titleBox": sound_boxes}]
+    ok(instrument_problems(sound) == [], "a sound row raises nothing")
+    ok(exit_code([], [], False) == 0, "sound + no clipping -> exit 0")
+    def _bad(**patch):
+        row = {"k": "c1", "title": dict(raw, baseline=123.0), "resolvedFont": "Liberation Sans (3 glyphs)",
+               "titleBox": sound_boxes}
+        row.update(patch)
+        return row
+    cases = {
+        "missing baseline probe": _bad(title=dict(raw, baseline=None)),
+        "zero cap height": _bad(title=dict(raw, metrics1000=dict(raw["metrics1000"], capH=0))),
+        "cap taller than the font": _bad(title=dict(raw, metrics1000=dict(raw["metrics1000"], capH=1000))),
+        "impossible ascent+descent": _bad(title=dict(raw, metrics1000=dict(raw["metrics1000"], fontAsc=2000))),
+        "no resolved face": _bad(resolvedFont="none"),
+    }
+    for label, row in cases.items():
+        ok(instrument_problems([row]) != [], f"{label} is refused")
+    ok(exit_code(instrument_problems(list(cases.values())), [], False) == 2,
+       "any instrument problem -> exit 2, never 0")
+
+    # Clipping is a finding, not a measuring defect: fatal on a sheet that
+    # promises not to clip, announced-but-allowed on the pristine arm.
+    clipping = [_bad(titleBox={"top": 999.0, "bottom": 1000.0, "h": 1.0})]
+    ok(clip_problems(sound) == [], "the sound row does not clip")
+    ok(clip_problems(clipping) and "c1" in clip_problems(clipping)[0],
+       "a row whose ink escapes is named in the clip list")
+    ok(instrument_problems(clipping) == [], "clipping alone is not an instrument problem")
+    ok(exit_code([], clip_problems(clipping), False) == 2, "clipping fails the run by default")
+    ok(exit_code([], clip_problems(clipping), True) == 0, "--allow-clip announces it and passes")
 
     # MUT:trim - the fix must still be the guarded line-box trim, and the
     # compensation must still satisfy the centring invariant. Anything else
@@ -696,12 +858,17 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--sheet", metavar="PATH", type=Path, help="measure another HkPageHeader.scss copy (before arm)")
     ap.add_argument("--json", metavar="PATH", type=Path, help="write the rows as JSON")
     ap.add_argument("--png", metavar="PATH", type=Path, help="full-page screenshot + pixel cross-check")
+    ap.add_argument(
+        "--allow-clip",
+        action="store_true",
+        help="the arm under test is expected to clip glyph ink (the pristine sheet does at line-height: 1); still announced",
+    )
     args = ap.parse_args(argv)
     try:
         if args.selftest:
             return selftest()
         if args.probe:
-            return run_probe(args.sheet, args.json, args.png)
+            return run_probe(args.sheet, args.json, args.png, args.allow_clip)
     except (RuntimeError, ImportError, OSError) as exc:
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         return 2

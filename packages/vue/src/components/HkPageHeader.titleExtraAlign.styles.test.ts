@@ -15,14 +15,21 @@ import { describe, expect, it } from "vitest";
  * a button that box is the thing the eye reads, so leaving it alone keeps
  * them stable. The title text is different: its box is a LINE BOX, and a
  * line box is not centred on its ink — its baseline sits at
- * `(line-height − ascent + descent) / 2`, which leaves the cap band off the
- * row centre by `(ascent − descent) / 2 − cap / 2`. That offset is a
- * property of the FONT, so it changes with the platform stack, and it
- * changes again when a page sets its own line-height (chest's node
- * dashboard sets `line-height: 1` on exactly this row). Measured in headless
- * Chrome over three font stacks, the 24px button ran from 0.59px above to
- * 2.03px below the title's cap band before this fix — and moved with
- * line-height on the same stack.
+ * `(line-height − ascent − descent) / 2 + ascent` below the line box top,
+ * which leaves the cap band off the row centre by
+ * `(ascent − descent) / 2 − cap / 2`. That offset is a property of the
+ * FONT, so it changes with the platform stack, and it changes again when a
+ * page sets its own line-height (chest's node dashboard sets
+ * `line-height: 1` on exactly this row). Measured in headless Chrome over
+ * three font stacks, the 24px button ran from 0.59px above to 2.03px below
+ * the title's cap band before this fix — and moved with line-height on the
+ * same stack. Both arms are re-runnable, and they are the two rows of this
+ * claim:
+ *
+ * - drop the fix (probe --sheet, pristine sheet) → dy_cap −0.59 … +2.03px
+ *   across the stacks, and it moves with line-height;
+ * - keep the fix (probe, default sheet) → dy_cap +0.05 … +0.17px on every
+ *   cell, identical for line-height 1.3 and 1.
  *
  * THE FIX THIS GUARDS. `text-box: trim-both cap alphabetic` on
  * `.hk-page-header-title-text` (under an engine guard) trims the line box
@@ -40,10 +47,12 @@ import { describe, expect, it } from "vitest";
  * height still comes from the tallest item rather than from the title.
  *
  * Vitest stubs CSS, so a behavioural suite cannot see any of this; the
- * assertions read the COMPILED sheet (a rule that fails to compile can
- * never count as present). The Rust crate compiles a byte-identical mirror
- * of this sheet — `packages/components/tests/vue_mirror_drift_tests.rs`
- * catches one-sided edits, and the mirror check below catches both sides
+ * assertions read the COMPILED sheet, so a rule that fails to compile cannot
+ * pass — MUT:phx-extractor renames the slot selector and reddens the positive
+ * control below, which is the proof these readers still see the sheet. The
+ * Rust crate compiles a byte-identical mirror of this sheet: the drift test
+ * `packages/components/tests/vue_mirror_drift_tests.rs` catches one-sided
+ * edits, and the mirror check below (MUT:phx-mirror) catches both sides
  * losing the guard at once.
  */
 
@@ -158,7 +167,8 @@ describe("page-header titleExtra alignment (title text trimmed to the cap band)"
   it("the vendored Rust mirror carries the same guard", () => {
     // The drift test compares the two copies byte-for-byte, so a one-sided
     // edit reddens there; this pins the both-sides-deleted case, where the
-    // drift test stays green.
+    // drift test stays green. MUT:phx-mirror deletes the guard from both
+    // copies and reddens exactly this expectation.
     expect(readFileSync(MIRROR, "utf8")).toContain(PREAMBLE);
     expect(readFileSync(MIRROR, "utf8")).toContain("text-box: trim-both cap alphabetic");
   });

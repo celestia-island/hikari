@@ -188,7 +188,13 @@ rsx! {
 
 ## Los extras que lleva la forma de Vue
 
-`HkTrendChart` acepta ocho props opcionales que el espejo no tiene: `guides` con nombre a nivel de gráfico (líneas de nivel discontinuas con etiquetas en el borde izquierdo), tinta por muestra (`TrendPoint.fill` / `.hint`), números de rejilla del eje y (`yAxisFormat` más la regla de colisión `yAxisClearancePx`), marcas x de línea base (`xTickCount` + `xTickFormat`), una extensión y escalonada (`yDomain` con `padToMultiple` / `minSpan` / `floorAtZero`) y una anulación de `preserveAspectRatio`. **Con todas ellas ausentes el marcado es idéntico byte a byte al del espejo de Rust**, y por eso los ejemplos emparejados de arriba se ven igual en ambos lados.
+`HkTrendChart` acepta props opcionales que el espejo no tiene: `guides` con nombre a nivel de gráfico (líneas de nivel discontinuas con etiquetas en el borde izquierdo), tinta por muestra (`TrendPoint.fill` / `.hint`), números de rejilla del eje y (`yAxisFormat` más la regla de colisión `yAxisClearancePx`), marcas x de línea base (`xTickCount` + `xTickFormat` + `xTickDomain`), una `grid` de fondo tenue, un marco `plotPadding` redimensionable, una extensión y escalonada (`yDomain` con `padToMultiple` / `minSpan` / `floorAtZero`) y una anulación de `preserveAspectRatio`. **Con todas ellas ausentes el marcado es idéntico byte a byte al del espejo de Rust**, y por eso los ejemplos emparejados de arriba se ven igual en ambos lados.
+
+`grid` (falso por defecto) dibuja la tinta tenue SOLO en las posiciones de marca que definen los extras de eje: las líneas horizontales exigen `yAxisFormat` (tres: inferior, media, superior) y las verticales exigen `xTickCount` con `xTickFormat`. Sin marcas no hay rejilla.
+
+`plotPadding` es un mapa parcial de márgenes, `{ top?, right?, bottom?, left? }`, en px de viewBox: un lado omitido conserva el margen del marco de tamaño completo (50 arriba / 20 derecha / 30 abajo / 40 izquierda), así que una tarjeta compacta puede gastar su altura en el trazado en lugar de heredar los canales de un gráfico de tamaño completo — `HkMetricCard` pasa `{ top: 4, right: 8, bottom: 20, left: 32 }`.
+
+`xTickDomain` (`"data"` por defecto) elige qué abarcan las marcas x. `"data"` mantiene la regla heredada: las marcas se reparten sobre las muestras mostradas y su número se recorta al de muestras existentes, así que una página con una sola muestra aplana el eje. `"window"` etiqueta en cambio toda la ventana móvil `timeWindowMs`, de modo que las marcas se quedan quietas mientras las muestras llegan una a una; cada etiqueta sigue formateándose con `xTickFormat`.
 
 El mismo marcado está también disponible como cadena pura sin montar Vue: `renderTrendChartSvg(pens, options)` se exporta desde la raíz del paquete, así que un host puede incorporar una exportación estática o fijarla como URL `data:`. `trendGeometry`, `trendPenColor`, `trendWindowEnd` y las constantes `TREND_CHART_*` se exportan junto a ella.
 
@@ -251,7 +257,9 @@ Las entradas `guides` de arriba están escritas en línea y no mediante una anot
 | `yAxisClearancePx` | `Number` | `0` | — |
 | `xTickCount` | `Number` | `undefined` | — |
 | `xTickFormat` | `Function as PropType<(timeMs: number) => string>` | `undefined` | — |
+| `xTickDomain` | <code>String as PropType&lt;"data" &#124; "window"&gt;</code> | `"data"` | — |
 | `grid` | `Boolean` | `false` | — |
+| `plotPadding` | `Object as PropType<TrendPlotPadding>` | `undefined` | — |
 | `yDomain` | `Object as PropType<TrendYDomain>` | `undefined` | — |
 | `preserveAspectRatio` | <code>String as PropType&lt;"none" &#124; "xMidYMid meet"&gt;</code> | `"none"` | — |
 

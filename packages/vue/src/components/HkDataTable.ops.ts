@@ -45,6 +45,11 @@ export interface HkDataField {
   /** Display label; falls back to `key`. */
   label?: string;
   type: HkDataFieldType;
+  /** Column width, as a CSS length ("8rem", "150px"); omitted = the column
+   *  sizes to its content (HkTable's own column model). */
+  width?: string;
+  /** Horizontal alignment of the header and every cell in this column. */
+  align?: "left" | "center" | "right";
   /** Allowed values for select / multi-select / status fields. */
   options?: string[];
   /** Formula expression for `formula` fields (`{{colKey}}` references). */
@@ -70,6 +75,24 @@ export interface HkDataRecord {
 export type HkDataFilter = Record<string, string>;
 
 export type HkDataSummaryMode = "sum" | "avg" | "count" | "min" | "max";
+
+/** One entry of a table's sort STACK: the field plus its direction. The
+ *  array order IS the priority order (index 0 = primary), which is what a
+ *  multi-column sort needs and what the component emits as
+ *  `update:multiSort` / `sorts-change`. */
+export interface HkDataSort {
+  field: string;
+  direction: "asc" | "desc";
+}
+
+/** A stack entry resolved for comparison: the field key, its direction and
+ *  the OPTIONAL field descriptor that makes the comparison type-aware (a
+ *  formula column passes the runtime type its displayed values have). */
+export interface HkDataSortColumn {
+  fieldKey: string;
+  direction: "asc" | "desc";
+  descriptor?: HkDataField;
+}
 
 export interface HkDataColumnSummary {
   key: string;
@@ -107,6 +130,28 @@ export function sortRecords(
   return [...records].sort(
     (a, b) => dir * compareValues(a.cells[fieldKey], b.cells[fieldKey], field?.type),
   );
+}
+
+/** Sort a copy of `records` by a whole STACK: entries are compared in array
+ *  order (index 0 = primary), each with its own direction and typed
+ *  comparison, and the first non-zero comparison decides the row. Ties fall
+ *  through to the next entry and finally to the input order (Array.sort is
+ *  stable), so a two-column sort is lexicographic, not a re-sort of the
+ *  first key only. An empty stack returns a copy unchanged. */
+export function sortRecordsBy(
+  records: HkDataRecord[],
+  sorts: readonly HkDataSortColumn[],
+): HkDataRecord[] {
+  if (sorts.length === 0) return [...records];
+  return [...records].sort((a, b) => {
+    for (const sort of sorts) {
+      const dir = sort.direction === "asc" ? 1 : -1;
+      const compared =
+        compareValues(a.cells[sort.fieldKey], b.cells[sort.fieldKey], sort.descriptor?.type) * dir;
+      if (compared !== 0) return compared;
+    }
+    return 0;
+  });
 }
 
 // ── filtering & search ────────────────────────────────────────────────────

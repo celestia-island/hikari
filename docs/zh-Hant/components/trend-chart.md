@@ -188,7 +188,13 @@ rsx! {
 
 ## Vue 形態額外攜帶的東西
 
-`HkTrendChart` 接受鏡像沒有的八個選填 props：圖表層級具名 `guides`（帶左緣標籤的虛線層級線）、逐樣本點墨（`TrendPoint.fill` / `.hint`）、y 軸格線數字（`yAxisFormat` 加 `yAxisClearancePx` 碰撞規則）、基線 x 刻（`xTickCount` + `xTickFormat`）、階梯式 y 範圍（`yDomain` 配 `padToMultiple` / `minSpan` / `floorAtZero`）與 `preserveAspectRatio` 覆寫。**全部缺席時標記與 Rust 鏡像逐位元相同**——那就是為什麼上面成對的範例兩側看起來一樣。
+`HkTrendChart` 接受鏡像沒有的選填 props：圖表層級具名 `guides`（帶左緣標籤的虛線層級線）、逐樣本點墨（`TrendPoint.fill` / `.hint`）、y 軸格線數字（`yAxisFormat` 加 `yAxisClearancePx` 碰撞規則）、基線 x 刻（`xTickCount` + `xTickFormat` + `xTickDomain`）、淡淡的背景 `grid`、可調的 `plotPadding` 畫框、階梯式 y 範圍（`yDomain` 配 `padToMultiple` / `minSpan` / `floorAtZero`）與 `preserveAspectRatio` 覆寫。**全部缺席時標記與 Rust 鏡像逐位元相同**——那就是為什麼上面成對的範例兩側看起來一樣。
+
+`grid`（預設 `false`）只在軸附加項給出的刻度位置上畫淡淡的墨：橫線需要 `yAxisFormat`（三條——底、中、頂），豎線需要 `xTickCount` 與 `xTickFormat`。沒有刻度就沒有格線。
+
+`plotPadding` 是 viewBox px 的內距映射 `{ top?, right?, bottom?, left? }`：省略的一側沿用整幅圖的既定邊距（上 50 / 右 20 / 下 30 / 左 40），所以緊湊卡片可以把高度花在繪圖區上，而不是繼承整幅圖的溝槽——`HkMetricCard` 傳的就是 `{ top: 4, right: 8, bottom: 20, left: 32 }`。
+
+`xTickDomain`（預設 `"data"`）選擇 x 刻度覆蓋的範圍。`"data"` 保留舊規則：刻度均分在**已顯示**的樣本上，數量按現有樣本數截斷，所以只有一筆樣本時軸會塌縮。`"window"` 改為標註整個捲動 `timeWindowMs` 視窗，樣本一筆筆到達時刻度保持不動——每個標籤仍由 `xTickFormat` 格式化。
 
 同樣的標記也可作為純字串而無須掛載 Vue：`renderTrendChartSvg(pens, options)` 從套件根匯出，所以宿主能內嵌靜態匯出或設為 `data:` URL。`trendGeometry`、`trendPenColor`、`trendWindowEnd` 與 `TREND_CHART_*` 常數也隨它匯出。
 
@@ -251,7 +257,9 @@ export default () => (
 | `yAxisClearancePx` | `Number` | `0` | — |
 | `xTickCount` | `Number` | `undefined` | — |
 | `xTickFormat` | `Function as PropType<(timeMs: number) => string>` | `undefined` | — |
+| `xTickDomain` | <code>String as PropType&lt;"data" &#124; "window"&gt;</code> | `"data"` | — |
 | `grid` | `Boolean` | `false` | — |
+| `plotPadding` | `Object as PropType<TrendPlotPadding>` | `undefined` | — |
 | `yDomain` | `Object as PropType<TrendYDomain>` | `undefined` | — |
 | `preserveAspectRatio` | <code>String as PropType&lt;"none" &#124; "xMidYMid meet"&gt;</code> | `"none"` | — |
 

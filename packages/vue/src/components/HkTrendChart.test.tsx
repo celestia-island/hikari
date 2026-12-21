@@ -347,11 +347,15 @@ describe("HkTrendChart", () => {
     expect(ticks).toHaveLength(3);
     expect(ticks[0].getAttribute("x")).toBe("50");
     expect(ticks[0].getAttribute("y")).toBe("214");
-    expect(ticks[0].getAttribute("text-anchor")).toBe("middle");
+    // Edge labels grow INWARD so neither the first nor the latest timestamp
+    // is clipped by the SVG boundary; the middle label stays centred.
+    expect(ticks[0].getAttribute("text-anchor")).toBe("start");
     expect(ticks[0].textContent).toBe("@0");
     expect(ticks[1].getAttribute("x")).toBe("335");
+    expect(ticks[1].getAttribute("text-anchor")).toBe("middle");
     expect(ticks[1].textContent).toBe("@2500");
     expect(ticks[2].getAttribute("x")).toBe("620");
+    expect(ticks[2].getAttribute("text-anchor")).toBe("end");
     expect(ticks[2].textContent).toBe("@5000");
 
     // The count clamps to the shown sample count.

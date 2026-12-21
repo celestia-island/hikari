@@ -1391,6 +1391,7 @@ export type {
   HkDataFilter,
   HkDataRecord,
   HkDataRelationConfig,
+  HkDataSort,
   HkDataSummaryMode,
 } from "./components/HkDataTable.ops";
 export { default as HkTabs } from "./components/HkTabs";

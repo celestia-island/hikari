@@ -58,13 +58,17 @@ export default {
 - `formula` 渲染計算值，永不可編輯。
 - `relation` 走宿主掛鉤或原始目標 id，；`editable` 下按純文字編輯（目標 id 逗號分隔）——想要選擇器的宿主自備 `cell-<key>` 插槽。
 
+欄位還可以帶 `width`（任意 CSS 長度）與 `align`（`"left" | "center" | "right"`）。兩者直接落到表格的欄位模型上，所以數值欄無須消費端樣式表就能又窄又靠右對齊；省略 `width` 時欄位依內容自適應。
+
 ## 排序、搜尋與過濾
 
-每個欄頭格都帶排序控制項，依次循環 升冪 → 降冪 → 關閉，並發出 `sort-change`。`search` 是跨格子字串比對；`filters` 把欄位鍵映射到期望值（select / status / boolean 精確，其餘大小寫不敏感子字串）。兩者都是 prop——元件不擁有工具列。
+每個欄頭格都帶排序控制項，依次循環 升冪 → 降冪 → 關閉，並發出 `sort-change`（回報排序堆疊的主欄）。兩個排序 prop 都不傳時維持單欄：點另一欄會**替換**目前欄。
+
+`defaultSort` 為非受控表格預置一個 `{ field, direction }` 優先序堆疊（`index 0` 為主欄）並切到多欄排序；`multiSort` 是受控形態（`v-model:multiSort`），陣列歸宿主所有，切換透過 `update:multiSort` 回報。整個堆疊依字典序生效：每個欄頭各自維護 升冪 → 降冪 → 關閉，且**不會**清掉其他欄；切換後 `sorts-change` 回報完整堆疊。`search` 是跨格子字串比對；`filters` 把欄位鍵映射到期望值（select / status / boolean 精確，其餘大小寫不敏感子字串）。這些都是 prop——元件不擁有工具列。
 
 ## 分組、分頁與大表
 
-`groupBy` 把列放在以該欄位為鍵的分組帶下（按**顯示值**分組——公式結果、關聯文字，與搜尋、過濾、排序讀的是同一個值；帶的標籤就是該值，按首次出現順序）。`pageSize` 配 `page`（`v-model:page`）在表格下方渲染分頁器；頁碼歸宿主所有，宿主收到 `update:page`。`virtual` 接受 `{ height, rowHeight, overscan }`：表格成為自己的捲動容器，只渲染可見切片，上下佔位保持捲動高度——分組會關閉該視窗，讓本頁所有列都渲染。`summaries` 把數字欄位映射到彙總模式，並在搜尋與過濾放行的所有列（全部頁）上渲染一列頁尾；`footer-<key>` 插槽可覆蓋單一儲存格。
+`groupBy` 把列放在以該欄位為鍵的分組帶下（按**顯示值**分組——公式結果、關聯文字，與搜尋、過濾、排序讀的是同一個值；帶的標籤就是該值，按首次出現順序）。`pageSize` 配 `page`（`v-model:page`）在表格下方渲染分頁器；頁碼歸宿主所有，宿主收到 `update:page`。`virtual` 接受 `{ height, rowHeight, overscan }`：正的 height 讓表格成為自己的固定高度捲動容器，只渲染可見切片、以上下佔位保持捲動高度。`groupBy` 只關閉這個**視窗**、不關閉捲動容器：分組後的表格仍保有同一個固定高度視口，並渲染全部分組列——分組帶必須與它的列待在一起。`scrollDock` 在該視口上掛載 [HkScrollProgressDock](./scroll-progress-dock.md)（藥丸按已載入列計數），並讓它在文件外殼停靠之下也接管表格自己的捲動區。`summaries` 把數字欄位映射到彙總模式，並在搜尋與過濾放行的所有列（全部頁）上渲染一列頁尾；`footer-<key>` 插槽可覆蓋單一儲存格。
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -149,11 +153,11 @@ rsx! {
 
 ## 插槽與載荷
 
-消費方的 `header-<key>` 插槽取代預設排序控制項，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`——這是**本表**的活排序狀態（這裡從不開啟 HkTable 自己的排序）。消費方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是記錄的 cells 加一個內部 `__id` 鍵（列識別）；因此名為 `__id` 的欄位是保留的、會被覆寫。記錄 id 必須唯一且非空——它們就是列鍵。`colIndex` 是它在 `fields` 中的索引。 消費方的 `footer-<key>` 插槽可覆蓋單一彙總儲存格（載荷 `{ col, colIndex }`）；與 HkTable 一樣，只要有**任一** footer 插槽，頁尾列就會渲染——有沒有 `summaries` 都一樣。
+消費方的 `header-<key>` 插槽取代預設排序控制項，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }`——這是**本表**的活排序狀態（這裡從不開啟 HkTable 自己的排序）：`sortKey`/`sortDirection` 說的是該欄自己的狀態，`sorts` 是整個優先序堆疊，`sortIndex` 是它的 0 起位置（該欄未啟用時為 -1）。消費方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是記錄的 cells 加一個內部 `__id` 鍵（列識別）；因此名為 `__id` 的欄位是保留的、會被覆寫。記錄 id 必須唯一且非空——它們就是列鍵。`colIndex` 是它在 `fields` 中的索引。 消費方的 `footer-<key>` 插槽可覆蓋單一彙總儲存格（載荷 `{ col, colIndex }`）；與 HkTable 一樣，只要有**任一** footer 插槽，頁尾列就會渲染——有沒有 `summaries` 都一樣。
 
 ## 無障礙
 
-排序控制項的名稱已在地化並帶狀態（升冪 / 降冪）。為真的布林儲存格是圖示加隱藏文字；可編輯儲存格可聚焦並能從鍵盤開啟編輯器；編輯器有名稱。公式錯誤顯示為警示字形，儲存格 title 帶 `code: detail`（僅懸停）。
+排序控制項的名稱已在地化並帶狀態（升冪 / 降冪）；多欄排序時每個啟用欄頭各自說明方向，優先序號字形只是裝飾。為真的布林儲存格是圖示加隱藏文字；可編輯儲存格可聚焦並能從鍵盤開啟編輯器；編輯器有名稱。公式錯誤顯示為警示字形，儲存格 title 帶 `code: detail`（僅懸停）。
 
 <!-- api:start -->
 ## API
@@ -183,6 +187,9 @@ rsx! {
 | `page` | `Number` | `1` | — |
 | `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
 | `summaries` | `Object as PropType<Record<string, HkDataSummaryMode>>` | `undefined` | — |
+| `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
+| `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
+| `scrollDock` | `Boolean` | `false` | — |
 
 **事件**
 
@@ -191,6 +198,8 @@ rsx! {
 | `update:records` | `HkDataRecord[]` |
 | `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
 | `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `update:multiSort` | `HkDataSort[]` |
+| `sorts-change` | `HkDataSort[]` |
 | `update:page` | `number` |
 
 ### Rust

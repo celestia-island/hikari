@@ -1,8 +1,8 @@
-import { computed, defineComponent, h, onBeforeUnmount, ref, type Component, type PropType } from "vue";
+import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, type Component, type PropType } from "vue";
 
 import { statToneColor, type StatTone } from "./HkStatCard";
 import HkGaugeRing from "./HkGaugeRing";
-import HkTrendChart, { type TrendPen, type TrendYDomain } from "./HkTrendChart";
+import HkTrendChart, { type TrendPen, type TrendPlotPadding, type TrendYDomain } from "./HkTrendChart";
 import "./HkMetricCard.scss";
 
 export type MetricTone = StatTone;
@@ -47,6 +47,12 @@ export default defineComponent({
     yDomain: { type: Object as PropType<TrendYDomain>, default: undefined },
     /** The chart's CSS height (default "84px"). */
     height: { type: String, default: "84px" },
+    /** Compact metric-card frame: at the common 112px height this leaves an
+     *  88px plot, matching an 88px gauge instead of the old 34px strip. */
+    plotPadding: {
+      type: Object as PropType<TrendPlotPadding>,
+      default: () => ({ top: 4, right: 8, bottom: 20, left: 32 }),
+    },
     /** The gauge's px size (default 72). */
     ringSize: { type: Number, default: 72 },
     /** Faint background grid riding the chart's tick positions (default true;
@@ -58,6 +64,9 @@ export default defineComponent({
     xTickCount: { type: Number, default: 3 },
     /** Formats each x tick (default: hikari locale time). */
     xTickFormat: { type: Function as PropType<(timeMs: number) => string>, default: undefined },
+    /** Metric cards label the rolling window, not however many samples
+     *  happen to have arrived since the page opened. */
+    xTickDomain: { type: String as PropType<"data" | "window">, default: "window" },
   },
   setup(props) {
     /** The expanded (chart-forward) state. Mouse rides pointerenter/leave
@@ -68,6 +77,21 @@ export default defineComponent({
      *  pointerdown. */
     const open = ref(false);
     const root = ref<HTMLElement | null>(null);
+    const chartRoot = ref<HTMLElement | null>(null);
+    const chartWidth = ref(640);
+    let chartObserver: ResizeObserver | null = null;
+    onMounted(() => {
+      if (!chartRoot.value || typeof ResizeObserver === "undefined") return;
+      chartObserver = new ResizeObserver((entries) => {
+        const width = entries[0]?.contentRect.width ?? 0;
+        // Match the viewBox to the CSS pixel width: preserveAspectRatio=none
+        // then scales by 1, so axes stay readable instead of being squeezed
+        // or cropped off a fixed 640px surface.
+        if (width > 0) chartWidth.value = Math.round(width);
+      });
+      chartObserver.observe(chartRoot.value);
+    });
+    onBeforeUnmount(() => chartObserver?.disconnect());
 
     const onPointerEnter = (event: PointerEvent) => {
       if (event.pointerType === "mouse") open.value = true;
@@ -120,6 +144,8 @@ export default defineComponent({
       yDomain: props.yDomain,
       height: props.height,
       grid: props.grid,
+      plotPadding: props.plotPadding,
+      width: chartWidth.value,
       showThresholds: false,
       yAxisFormat:
         props.yAxisFormat ?? ((value: number) => String(Math.round(value))),
@@ -130,6 +156,7 @@ export default defineComponent({
           const d = new Date(timeMs);
           return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString();
         }),
+      xTickDomain: props.xTickDomain,
     }));
 
     return () => (
@@ -140,7 +167,7 @@ export default defineComponent({
         onPointerleave={onPointerLeave}
         onPointerdown={onPointerDown}
       >
-        <div class="hk-metric-card__chart">
+        <div ref={chartRoot} class="hk-metric-card__chart">
           <HkTrendChart {...chartProps.value} />
           <div class="hk-metric-card__fade" aria-hidden="true" />
         </div>

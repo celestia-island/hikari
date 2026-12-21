@@ -7,6 +7,7 @@ import {
   type TrendGuide,
   type TrendPen,
   type TrendPoint,
+  type TrendPlotPadding,
   type TrendYDomain,
 } from "./trendGeometry";
 
@@ -14,7 +15,7 @@ import {
 // mirror's trend_chart.rs surface) and re-export here so direct-file
 // importers keep their established paths. TrendGuide / TrendYDomain are the
 // wowsp-migration extensions (documented in ./trendGeometry).
-export type { AlarmThresholds, TrendGuide, TrendPen, TrendPoint, TrendYDomain };
+export type { AlarmThresholds, TrendGuide, TrendPen, TrendPlotPadding, TrendPoint, TrendYDomain };
 
 /**
  * HkTrendChart — labelled time-series ("pens") drawn over a rolling time
@@ -100,9 +101,14 @@ export default defineComponent({
     xTickCount: { type: Number, default: undefined },
     /** Formats each tick's epoch ms; needs `xTickCount`. */
     xTickFormat: { type: Function as PropType<(timeMs: number) => string>, default: undefined },
+    /** Sample-span ticks (default) or full rolling-window ticks. */
+    xTickDomain: { type: String as PropType<"data" | "window">, default: "data" },
     /** Faint background grid lines riding the tick positions (the lines
      *  exist only where the axis extras define ticks). Default false. */
     grid: { type: Boolean, default: false },
+    /** Plot-box insets in viewBox px. Omitted sides keep the original
+     *  full-size chart's 50/20/30/40 frame. */
+    plotPadding: { type: Object as PropType<TrendPlotPadding>, default: undefined },
     /** The stepped y extent rule; absent → the raw extent (flat-pad ±1). */
     yDomain: { type: Object as PropType<TrendYDomain>, default: undefined },
     /** The SVG fit (default "none" — stretch to the box, the mirror's
@@ -125,7 +131,9 @@ export default defineComponent({
         yAxisClearancePx: props.yAxisClearancePx,
         xTickCount: props.xTickCount,
         xTickFormat: props.xTickFormat,
+        xTickDomain: props.xTickDomain,
         grid: props.grid,
+        plotPadding: props.plotPadding,
         yDomain: props.yDomain,
         preserveAspectRatio: props.preserveAspectRatio,
       }),

@@ -109,10 +109,27 @@
   }
 }
 
+// The scroll-range dock's anchor (HkScrollProgressDock): its pill is
+// absolute bottom-center of the HOST, so the box that holds the viewport is
+// the containing block.
+.hk-data-table__dock-host {
+  position: relative;
+}
+
 // The spacers keep the scroll height; they carry no content and no hit area.
 .hk-data-table__pad {
   width: 0;
   pointer-events: none;
+}
+
+// The multi-column sort priority: which of the active columns leads. Only
+// rendered while more than one column sorts (a single column keeps the plain
+// arrow it always had).
+.hk-data-table__sort-rank {
+  flex: none;
+  font-size: 0.75em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
 }
 
 .hk-data-table__summary {

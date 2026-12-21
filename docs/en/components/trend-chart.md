@@ -188,7 +188,13 @@ rsx! {
 
 ## The extras the Vue form carries
 
-`HkTrendChart` accepts eight optional props the mirror does not have: chart-level named `guides` (dashed tier lines with left-edge labels), per-sample dot ink (`TrendPoint.fill` / `.hint`), y-axis gridline numbers (`yAxisFormat` plus the `yAxisClearancePx` collision rule), baseline x ticks (`xTickCount` + `xTickFormat`), a stepped y extent (`yDomain` with `padToMultiple` / `minSpan` / `floorAtZero`) and a `preserveAspectRatio` override. **With all of them absent the markup is byte-identical to the Rust mirror's** — which is why the paired examples above look the same on both sides.
+`HkTrendChart` accepts optional props the mirror does not have: chart-level named `guides` (dashed tier lines with left-edge labels), per-sample dot ink (`TrendPoint.fill` / `.hint`), y-axis gridline numbers (`yAxisFormat` plus the `yAxisClearancePx` collision rule), baseline x ticks (`xTickCount` + `xTickFormat` + `xTickDomain`), a faint background `grid`, a resizable `plotPadding` frame, a stepped y extent (`yDomain` with `padToMultiple` / `minSpan` / `floorAtZero`) and a `preserveAspectRatio` override. **With all of them absent the markup is byte-identical to the Rust mirror's** — which is why the paired examples above look the same on both sides.
+
+`grid` (default `false`) draws faint plot ink ONLY on the tick positions the axis extras define: horizontal lines need `yAxisFormat` (three of them — floor, mid, ceiling), vertical lines need `xTickCount` with `xTickFormat`. No ticks, no grid.
+
+`plotPadding` is a partial inset map, `{ top?, right?, bottom?, left? }`, in viewBox px: an omitted side keeps the full-size frame's own gutter (50 top / 20 right / 30 bottom / 40 left), so a compact card can spend its height on the plot instead of inheriting a full-size chart's gutters — `HkMetricCard` passes `{ top: 4, right: 8, bottom: 20, left: 32 }`.
+
+`xTickDomain` (default `"data"`) selects what the x ticks span. `"data"` keeps the legacy rule: ticks spread over the samples shown and the count clamps to how many exist, so a page with one sample collapses the axis. `"window"` labels the whole rolling `timeWindowMs` frame instead, so ticks stay put while samples arrive one at a time — each label is still formatted by `xTickFormat`.
 
 The same markup is also available as a pure string without mounting Vue: `renderTrendChartSvg(pens, options)` is exported from the package root, so a host can inline a static export or set it as a `data:` URL. `trendGeometry`, `trendPenColor`, `trendWindowEnd` and the `TREND_CHART_*` constants are exported alongside it.
 
@@ -251,7 +257,9 @@ The `guides` entries above are written inline rather than through a `TrendGuide[
 | `yAxisClearancePx` | `Number` | `0` | — |
 | `xTickCount` | `Number` | `undefined` | — |
 | `xTickFormat` | `Function as PropType<(timeMs: number) => string>` | `undefined` | — |
+| `xTickDomain` | <code>String as PropType&lt;"data" &#124; "window"&gt;</code> | `"data"` | — |
 | `grid` | `Boolean` | `false` | — |
+| `plotPadding` | `Object as PropType<TrendPlotPadding>` | `undefined` | — |
 | `yDomain` | `Object as PropType<TrendYDomain>` | `undefined` | — |
 | `preserveAspectRatio` | <code>String as PropType&lt;"none" &#124; "xMidYMid meet"&gt;</code> | `"none"` | — |
 

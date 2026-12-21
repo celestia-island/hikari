@@ -188,7 +188,13 @@ rsx! {
 
 ## الإضافات التي يحملها شكل Vue
 
-يقبل `HkTrendChart` ثماني خصائص اختيارية لا يملكها النظير: `guides` مسمّاة على مستوى المخطط (خطوط طبقات متقطّعة بتسميات على الحافة اليسرى)، وحبر نقطة لكل عينة (`TrendPoint.fill` / `.hint`)، وأرقام خطوط شبكة المحور y (`yAxisFormat` مع قاعدة تصادم `yAxisClearancePx`)، وعلامات x الأساسية (`xTickCount` + `xTickFormat`)، ومدى y مدرَّجاً (`yDomain` مع `padToMultiple` / `minSpan` / `floorAtZero`) وتجاوزاً لـ `preserveAspectRatio`. **ومع غيابها كلها يكون الترميز متطابقاً بايتاً مع نظير Rust** — ولهذا تبدو الأمثلة المزدوجة أعلاه واحدة على الجانبين.
+يقبل `HkTrendChart` خصائص اختيارية لا يملكها النظير: `guides` مسمّاة على مستوى المخطط (خطوط طبقات متقطّعة بتسميات على الحافة اليسرى)، وحبر نقطة لكل عينة (`TrendPoint.fill` / `.hint`)، وأرقام خطوط شبكة المحور y (`yAxisFormat` مع قاعدة تصادم `yAxisClearancePx`)، وعلامات x الأساسية (`xTickCount` + `xTickFormat` + `xTickDomain`)، و`grid` خلفية باهتة، وإطار `plotPadding` قابل للضبط، ومدى y مدرَّجاً (`yDomain` مع `padToMultiple` / `minSpan` / `floorAtZero`) وتجاوزاً لـ `preserveAspectRatio`. **ومع غيابها كلها يكون الترميز متطابقاً بايتاً مع نظير Rust** — ولهذا تبدو الأمثلة المزدوجة أعلاه واحدة على الجانبين.
+
+`grid` (خطأ افتراضيًا) يرسم الحبر الباهت **فقط** عند مواضع العلامات التي تحددها إضافات المحاور: تحتاج الخطوط الأفقية إلى `yAxisFormat` (ثلاثة — الأسفل والوسط والأعلى)، وتحتاج العمودية إلى `xTickCount` مع `xTickFormat`. لا علامات فلا شبكة.
+
+`plotPadding` خريطة هوامش جزئية `{ top?, right?, bottom?, left? }` بوحدة px للـ viewBox: الجانب المُغفَل يحتفظ بهامش الإطار كامل الحجم (50 أعلى / 20 يمين / 30 أسفل / 40 يسار)، فيستطيع بطاق مركّز أن ينفق ارتفاعه على الرسم بدل أن يرث ممرات مخطط كامل الحجم — و`HkMetricCard` يمرر `{ top: 4, right: 8, bottom: 20, left: 32 }`.
+
+`xTickDomain` (`"data"` افتراضيًا) يختار ما تغطيه علامات المحور x. `"data"` يحفظ القاعدة القديمة: تتوزع العلامات على العينات **المعروضة** ويُقص عددها إلى عدد العينات الموجود، فصفحة بعينة واحدة تُسطّح المحور. أما `"window"` فيوسم نافذة `timeWindowMs` المتدحرجة كاملة، فتبقى العلامات في مواضعها بينما تصل العينات واحدة واحدة — وكل تسمية تنسَّق بـ `xTickFormat` كما هي.
 
 والترميز نفسه متاح أيضاً سلسلة خالصة بلا تركيب Vue: فـ `renderTrendChartSvg(pens, options)` مصدَّرة من جذر الحزمة، فيستطيع المضيف تضمين تصدير ساكن أو ضبطه عنوان `data:`. و`trendGeometry`، و`trendPenColor`، و`trendWindowEnd` وثوابت `TREND_CHART_*` مصدَّرة إلى جانبها.
 
@@ -248,7 +254,9 @@ export default () => (
 | `yAxisClearancePx` | `Number` | `0` | — |
 | `xTickCount` | `Number` | `undefined` | — |
 | `xTickFormat` | `Function as PropType<(timeMs: number) => string>` | `undefined` | — |
+| `xTickDomain` | <code>String as PropType&lt;"data" &#124; "window"&gt;</code> | `"data"` | — |
 | `grid` | `Boolean` | `false` | — |
+| `plotPadding` | `Object as PropType<TrendPlotPadding>` | `undefined` | — |
 | `yDomain` | `Object as PropType<TrendYDomain>` | `undefined` | — |
 | `preserveAspectRatio` | <code>String as PropType&lt;"none" &#124; "xMidYMid meet"&gt;</code> | `"none"` | — |
 

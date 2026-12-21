@@ -94,6 +94,31 @@ describe("trendGeometry", () => {
     expect(geometry.pens[0].area).toBe("M 50 200 L 335 115 L 620 30 L 620 200 L 50 200 Z");
   });
 
+  it("lets a compact card spend its height on the plot without changing the default frame", () => {
+    const geometry = trendGeometry(
+      [pen("cpu", [[0, 0], [500, 50], [1000, 100]])],
+      1000,
+      1000,
+      640,
+      112,
+      false,
+      {
+        plotPadding: { top: 4, right: 8, bottom: 20, left: 32 },
+        yDomain: { minSpan: 100, floorAtZero: true },
+        yAxisFormat: (value) => String(value),
+        xTickCount: 3,
+        xTickFormat: (time) => String(time),
+        grid: true,
+      },
+    );
+    expect([geometry.frame.plotLeft, geometry.frame.plotRight, geometry.frame.plotTop, geometry.frame.plotBottom]).toEqual([32, 632, 4, 92]);
+    expect(geometry.frame.plotBottom - geometry.frame.plotTop).toBe(88);
+    expect(geometry.pens[0]?.points.map((point) => point.y)).toEqual([92, 48, 4]);
+    expect(geometry.yTicks.map((tick) => tick.text)).toEqual(["0", "50", "100"]);
+    expect(geometry.xTicks.map((tick) => tick.text)).toEqual(["0", "500", "1000"]);
+    expect(geometry.gridLines.filter((line) => line.y1 === line.y2).map((line) => line.y1)).toEqual([92, 48, 4]);
+  });
+
   it("freezes the window at the newest sample without a clock", () => {
     const pens = [pen("cpu", [[0, 1], [4000, 2], [4500, 3], [5000, 4]])];
     const explicit = trendGeometry(pens, 5000, 1000, 640, 240, true);

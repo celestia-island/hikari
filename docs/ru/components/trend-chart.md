@@ -188,7 +188,13 @@ rsx! {
 
 ## Дополнения, которые несёт форма Vue
 
-`HkTrendChart` принимает восемь необязательных свойств, которых нет у зеркала: именованные направляющие уровня графика (`guides`, пунктирные линии уровней с подписями у левого края), заливку точек на выборку (`TrendPoint.fill` / `.hint`), номера линий сетки оси y (`yAxisFormat` плюс правило коллизий `yAxisClearancePx`), базовые деления оси x (`xTickCount` + `xTickFormat`), ступенчатую протяжённость по y (`yDomain` с `padToMultiple` / `minSpan` / `floorAtZero`) и переопределение `preserveAspectRatio`. **Когда все они отсутствуют, разметка побайтово идентична разметке Rust-зеркала** — поэтому парные примеры выше выглядят одинаково на обеих сторонах.
+`HkTrendChart` принимает необязательные свойства, которых нет у зеркала: именованные направляющие уровня графика (`guides`, пунктирные линии уровней с подписями у левого края), заливку точек на выборку (`TrendPoint.fill` / `.hint`), номера линий сетки оси y (`yAxisFormat` плюс правило коллизий `yAxisClearancePx`), базовые деления оси x (`xTickCount` + `xTickFormat` + `xTickDomain`), бледную фоновую `grid`, настраиваемую рамку `plotPadding`, ступенчатую протяжённость по y (`yDomain` с `padToMultiple` / `minSpan` / `floorAtZero`) и переопределение `preserveAspectRatio`. **Когда все они отсутствуют, разметка побайтово идентична разметке Rust-зеркала** — поэтому парные примеры выше выглядят одинаково на обеих сторонах.
+
+`grid` (по умолчанию `false`) рисует бледную краску ТОЛЬКО на позициях делений, заданных дополнениями осей: горизонтальные линии требуют `yAxisFormat` (три — низ, середина, верх), вертикальные — `xTickCount` и `xTickFormat`. Нет делений — нет сетки.
+
+`plotPadding` — частичная карта отступов `{ top?, right?, bottom?, left? }` в px viewBox: опущенная сторона сохраняет отступ рамки полного размера (50 сверху / 20 справа / 30 снизу / 40 слева), поэтому компактная карточка может потратить высоту на график, а не наследовать желоба полноразмерного графика — `HkMetricCard` передаёт `{ top: 4, right: 8, bottom: 20, left: 32 }`.
+
+`xTickDomain` (по умолчанию `"data"`) выбирает, что охватывают деления оси x. `"data"` сохраняет прежнее правило: деления распределяются по ПОКАЗАННЫМ выборкам, а их число урезается до количества существующих выборок, поэтому страница с одной выборкой схлопывает ось. `"window"` вместо этого подписывает всё скользящее окно `timeWindowMs`, так что деления стоят на месте, пока выборки приходят по одной; каждая подпись по-прежнему форматируется `xTickFormat`.
 
 Та же разметка доступна и как чистая строка без монтирования Vue: `renderTrendChartSvg(pens, options)` экспортируется из корня пакета, поэтому хост может вставить статичный экспорт инлайном или задать его как URL `data:`. Рядом экспортируются `trendGeometry`, `trendPenColor`, `trendWindowEnd` и константы `TREND_CHART_*`.
 
@@ -251,7 +257,9 @@ export default () => (
 | `yAxisClearancePx` | `Number` | `0` | — |
 | `xTickCount` | `Number` | `undefined` | — |
 | `xTickFormat` | `Function as PropType<(timeMs: number) => string>` | `undefined` | — |
+| `xTickDomain` | <code>String as PropType&lt;"data" &#124; "window"&gt;</code> | `"data"` | — |
 | `grid` | `Boolean` | `false` | — |
+| `plotPadding` | `Object as PropType<TrendPlotPadding>` | `undefined` | — |
 | `yDomain` | `Object as PropType<TrendYDomain>` | `undefined` | — |
 | `preserveAspectRatio` | <code>String as PropType&lt;"none" &#124; "xMidYMid meet"&gt;</code> | `"none"` | — |
 

@@ -188,7 +188,13 @@ rsx! {
 
 ## Vue 형태가 담는 여분
 
-`HkTrendChart`는 미러에 없는 선택 prop 여덟 개를 받습니다. 차트 수준의 이름 있는 `guides`(왼쪽 가장자리 레이블이 있는 파선 tier 선), 샘플별 점 잉크(`TrendPoint.fill` / `.hint`), y축 격자 숫자(`yAxisFormat`과 `yAxisClearancePx` 충돌 규칙), 기준선 x 눈금(`xTickCount` + `xTickFormat`), 계단식 y 범위(`padToMultiple` / `minSpan` / `floorAtZero`가 있는 `yDomain`), `preserveAspectRatio` 재정의입니다. **이들이 모두 없으면 마크업은 Rust 미러와 바이트 단위로 동일합니다.** 위의 짝 예제가 양쪽에서 같아 보이는 이유가 그것입니다.
+`HkTrendChart`는 미러에 없는 선택 prop을 받습니다. 차트 수준의 이름 있는 `guides`, 샘플별 점 잉크, y축 격자 숫자(`yAxisFormat`과 `yAxisClearancePx` 충돌 규칙), 기준선 x 눈금(`xTickCount` + `xTickFormat` + `xTickDomain`), 옅은 배경 `grid`, 조정 가능한 `plotPadding` 프레임, 계단식 y 범위(`yDomain`), `preserveAspectRatio` 재정의입니다. **이들이 모두 없으면 마크업은 Rust 미러와 바이트 단위로 동일합니다.** 위의 짝 예제가 양쪽에서 같아 보이는 이유가 그것입니다.
+
+`grid`(기본 `false`)는 축 추가 기능이 정의한 눈금 위치에만 옅은 잉크를 그립니다. 가로선에는 `yAxisFormat`(아래·중간·위 세 줄)이 필요하고, 세로선에는 `xTickCount`와 `xTickFormat`이 필요합니다. 눈금이 없으면 격자도 없습니다.
+
+`plotPadding`은 viewBox px 단위의 부분 여백 맵 `{ top?, right?, bottom?, left? }`입니다. 빠뜨린 변은 전체 크기 프레임의 기본 여백(위 50 / 오른쪽 20 / 아래 30 / 왼쪽 40)을 유지하므로, 콤팩트 카드는 전체 크기의 여백을 물려받지 않고 높이를 플롯에 쓸 수 있습니다. `HkMetricCard`는 `{ top: 4, right: 8, bottom: 20, left: 32 }`를 전달합니다.
+
+`xTickDomain`(기본 `"data"`)은 x 눈금이 덮는 범위를 고릅니다. `"data"`는 기존 규칙 그대로입니다 — 눈금이 **표시 중인** 샘플에 고르게 놓이고 개수는 존재하는 샘플 수로 잘리므로, 샘플이 하나뿐이면 축이 납작해집니다. `"window"`는 대신 롤링하는 `timeWindowMs` 창 전체에 라벨을 붙여, 샘플이 하나씩 도착해도 눈금이 자리에 머뭅니다. 각 라벨은 여전히 `xTickFormat`으로 포맷됩니다.
 
 같은 마크업을 Vue를 마운트하지 않고 순수 문자열로 얻을 수도 있습니다. `renderTrendChartSvg(pens, options)`가 패키지 루트에서 내보내지므로, 호스트가 정적 내보내기를 인라인하거나 `data:` URL로 설정할 수 있습니다. `trendGeometry`, `trendPenColor`, `trendWindowEnd`와 `TREND_CHART_*` 상수가 함께 내보내집니다.
 
@@ -251,7 +257,9 @@ export default () => (
 | `yAxisClearancePx` | `Number` | `0` | — |
 | `xTickCount` | `Number` | `undefined` | — |
 | `xTickFormat` | `Function as PropType<(timeMs: number) => string>` | `undefined` | — |
+| `xTickDomain` | <code>String as PropType&lt;"data" &#124; "window"&gt;</code> | `"data"` | — |
 | `grid` | `Boolean` | `false` | — |
+| `plotPadding` | `Object as PropType<TrendPlotPadding>` | `undefined` | — |
 | `yDomain` | `Object as PropType<TrendYDomain>` | `undefined` | — |
 | `preserveAspectRatio` | <code>String as PropType&lt;"none" &#124; "xMidYMid meet"&gt;</code> | `"none"` | — |
 

@@ -188,7 +188,13 @@ rsx! {
 
 ## Les suppléments que porte la forme Vue
 
-`HkTrendChart` accepte huit props facultatifs que le miroir n'a pas : des `guides` nommés au niveau du diagramme (lignes de palier en tirets avec libellés au bord gauche), l'encre des points par échantillon (`TrendPoint.fill` / `.hint`), des nombres de ligne de grille sur l'axe y (`yAxisFormat` plus la règle de collision `yAxisClearancePx`), des graduations x de base (`xTickCount` + `xTickFormat`), une étendue y par paliers (`yDomain` avec `padToMultiple` / `minSpan` / `floorAtZero`) et une surcharge de `preserveAspectRatio`. **Tous absents, le balisage est identique octet pour octet à celui du miroir Rust** — et c'est pourquoi les exemples appariés ci-dessus se ressemblent des deux côtés.
+`HkTrendChart` accepte des props facultatifs que le miroir n'a pas : des `guides` nommés au niveau du diagramme (lignes de palier en tirets avec libellés au bord gauche), l'encre des points par échantillon (`TrendPoint.fill` / `.hint`), des nombres de ligne de grille sur l'axe y (`yAxisFormat` plus la règle de collision `yAxisClearancePx`), des graduations x de base (`xTickCount` + `xTickFormat` + `xTickDomain`), une `grid` de fond discrète, un cadre `plotPadding` redimensionnable, une étendue y par paliers (`yDomain` avec `padToMultiple` / `minSpan` / `floorAtZero`) et une surcharge de `preserveAspectRatio`. **Tous absents, le balisage est identique octet pour octet à celui du miroir Rust** — et c'est pourquoi les exemples appariés ci-dessus se ressemblent des deux côtés.
+
+`grid` (faux par défaut) ne trace l'encre discrète QUE sur les positions de graduation définies par les suppléments d'axe : les lignes horizontales exigent `yAxisFormat` (trois — bas, milieu, haut), les lignes verticales exigent `xTickCount` avec `xTickFormat`. Pas de graduations, pas de grille.
+
+`plotPadding` est une carte d'insets partielle, `{ top?, right?, bottom?, left? }`, en px de viewBox : un côté omis garde la marge du cadre pleine taille (50 haut / 20 droite / 30 bas / 40 gauche), si bien qu'une carte compacte peut dépenser sa hauteur dans le tracé au lieu d'hériter des gouttières d'un graphique pleine taille — `HkMetricCard` passe `{ top: 4, right: 8, bottom: 20, left: 32 }`.
+
+`xTickDomain` (`"data"` par défaut) choisit l'étendue des graduations x. `"data"` garde la règle historique : les graduations se répartissent sur les échantillons affichés et leur nombre est ramené au nombre d'échantillons existants, donc une page à un seul échantillon aplatit l'axe. `"window"` étiquette à la place toute la fenêtre glissante `timeWindowMs`, si bien que les graduations restent en place pendant que les échantillons arrivent un par un — chaque libellé reste formaté par `xTickFormat`.
 
 Le même balisage est aussi disponible comme chaîne pure sans monter Vue : `renderTrendChartSvg(pens, options)` est exporté depuis la racine du paquet, pour qu'un hôte puisse inliner un export statique ou le poser comme URL `data:`. `trendGeometry`, `trendPenColor`, `trendWindowEnd` et les constantes `TREND_CHART_*` sont exportés à côté.
 
@@ -251,7 +257,9 @@ Les entrées `guides` ci-dessus sont écrites en ligne plutôt que par une annot
 | `yAxisClearancePx` | `Number` | `0` | — |
 | `xTickCount` | `Number` | `undefined` | — |
 | `xTickFormat` | `Function as PropType<(timeMs: number) => string>` | `undefined` | — |
+| `xTickDomain` | <code>String as PropType&lt;"data" &#124; "window"&gt;</code> | `"data"` | — |
 | `grid` | `Boolean` | `false` | — |
+| `plotPadding` | `Object as PropType<TrendPlotPadding>` | `undefined` | — |
 | `yDomain` | `Object as PropType<TrendYDomain>` | `undefined` | — |
 | `preserveAspectRatio` | <code>String as PropType&lt;"none" &#124; "xMidYMid meet"&gt;</code> | `"none"` | — |
 

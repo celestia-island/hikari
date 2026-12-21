@@ -94,7 +94,9 @@ export default () => (
 
 `selector` is the whole opt-in for a bare slot: point it at the element that is one row, and the dock counts, bands and jumps over those elements — the pill still appears only once a list registers, so pair this with a registering list component, or with a handle of your own.
 
-The dock also stands down rather than competing with another one: `disabled` turns it off, a shell that closed the allowed switch turns every dock in the face off, and a nested dock under an enabled one renders its slot as a bare fragment, providing nothing and installing no listener. Of a chain of docks the outermost enabled one serves the subtree, so exactly one pill can exist — and a hand-rolled composition keeps one dock per subtree for the same reason.
+The dock also stands down rather than competing with another one: `disabled` turns it off, a shell that closed the allowed switch turns every dock in the face off, and a nested dock under an enabled one renders its slot as a bare fragment, providing nothing and installing no listener. Of a chain of docks the outermost enabled one serves the subtree, so exactly one pill exists by default — and a hand-rolled composition keeps one dock per subtree for the same reason.
+
+`takeover` is the one sanctioned exception, for a BOUNDED inner scroller. With `takeover: true` a dock serves its own subtree even while an outer dock is active: the document shell's fallback dock keeps describing the page, this dock describes the fixed-height region it wraps, and each paints its own pill. It is opt-in and scoped — [`HkDataTable`](./data-table.md) sets it for a `scrollDock` viewport — and it never bypasses the shell's allowed switch or `disabled`, so a face that turned the dock off still shows none.
 
 ## The jump surface
 
@@ -150,6 +152,7 @@ export default () => {
 | Name | Type | Default | Required |
 | --- | --- | --- | --- |
 | `disabled` | `Boolean` | `false` | — |
+| `takeover` | `Boolean` | `false` | — |
 | `viewport` | <code>Object as PropType&lt;HTMLElement &#124; null&gt;</code> | `undefined` | — |
 | `idle` | `Number` | `900` | — |
 | `selector` | `String` | `"tbody tr"` | — |

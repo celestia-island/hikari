@@ -94,7 +94,9 @@ export default () => (
 
 `selector` est tout l'opt-in pour un slot nu : pointez-le sur l'élément qui est une ligne, et l'ancrage compte, bande et saute sur ces éléments — la pastille n'apparaît encore qu'une fois une liste enregistrée, donc associez cela à un composant de liste qui s'enregistre, ou à un descripteur à vous.
 
-L'ancrage s'efface aussi plutôt que d'entrer en concurrence avec un autre : `disabled` le désactive, une coquille qui a coupé le commutateur autorisé désactive tous les ancrages de la face, et un ancrage imbriqué sous un ancrage actif rend son slot comme un fragment nu, ne fournissant rien et n'installant aucun écouteur. Dans une chaîne d'ancrages, c'est le plus externe et actif qui sert le sous-arbre, donc exactement une pastille peut exister — et une composition faite à la main garde un ancrage par sous-arbre pour la même raison.
+L'ancrage s'efface aussi plutôt que d'entrer en concurrence avec un autre : `disabled` le désactive, une coquille qui a coupé le commutateur autorisé désactive tous les ancrages de la face, et un ancrage imbriqué sous un ancrage actif rend son slot comme un fragment nu, ne fournissant rien et n'installant aucun écouteur. Dans une chaîne d'ancrages, c'est le plus externe et actif qui sert le sous-arbre, donc par défaut exactement une pastille existe — et une composition faite à la main garde un ancrage par sous-arbre pour la même raison.
+
+`takeover` est l'unique exception sanctionnée, pour une zone de défilement INTERNE et BORNÉE. Avec `takeover: true`, un ancrage sert son propre sous-arbre même lorsqu'un ancrage extérieur est actif : l'ancrage de repli de la coquille de document continue de décrire la page, celui-ci décrit la région à hauteur fixe qu'il enveloppe, et chacun peint sa propre pastille. C'est opt-in et limité au sous-arbre — [`HkDataTable`](./data-table.md) le pose pour une fenêtre `scrollDock` — et cela ne contourne jamais le commutateur autorisé ni `disabled` de la coquille : une face qui a coupé l'ancrage n'en montre toujours aucun.
 
 ## La surface de saut
 
@@ -150,6 +152,7 @@ export default () => {
 | Nom | Type | Défaut | Obligatoire |
 | --- | --- | --- | --- |
 | `disabled` | `Boolean` | `false` | — |
+| `takeover` | `Boolean` | `false` | — |
 | `viewport` | <code>Object as PropType&lt;HTMLElement &#124; null&gt;</code> | `undefined` | — |
 | `idle` | `Number` | `900` | — |
 | `selector` | `String` | `"tbody tr"` | — |

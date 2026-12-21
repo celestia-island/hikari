@@ -74,6 +74,67 @@ describe("HkMetricCard", () => {
     }
   });
 
+  it("uses the compact plot frame with three time ticks and full-height percentage guides", () => {
+    const el = mount(h(HkMetricCard, {
+      label: "CPU",
+      value: "50%",
+      pct: 50,
+      height: "112px",
+      ringSize: 88,
+      yDomain: { minSpan: 100, floorAtZero: true },
+      xTickCount: 3,
+      xTickFormat: (time) => String(time),
+      pens: [{ label: "cpu", data: [{ time: 0, value: 0 }, { time: 500, value: 50 }, { time: 1000, value: 100 }] }],
+      now: 1000,
+      timeWindowMs: 1000,
+    }));
+    expect(el.querySelector(".hk-trend-chart__svg")?.getAttribute("viewBox")).toBe("0 0 640 112");
+    expect([...el.querySelectorAll(".hk-trend-chart__x-tick")].map((node) => node.textContent)).toEqual(["0", "500", "1000"]);
+    expect([...el.querySelectorAll(".hk-trend-chart__x-tick")].map((node) => node.getAttribute("text-anchor"))).toEqual(["start", "middle", "end"]);
+    expect([...el.querySelectorAll(".hk-trend-chart__y-tick")].map((node) => node.textContent)).toEqual(["0", "50", "100"]);
+    const horizontal = [...el.querySelectorAll(".hk-trend-chart__grid")]
+      .filter((node) => node.getAttribute("y1") === node.getAttribute("y2"))
+      .map((node) => Number(node.getAttribute("y1")));
+    expect(horizontal).toEqual([92, 48, 4]);
+  });
+
+  it("keeps the full rolling time axis when only the first sample exists", () => {
+    const el = mount(h(HkMetricCard, {
+      label: "CPU", value: "1%", pct: 1, height: "112px",
+      pens: [{ label: "cpu", data: [{ time: 10_000, value: 1 }] }],
+      now: 10_000, timeWindowMs: 10_000, xTickCount: 3,
+      xTickFormat: (time) => String(time),
+    }));
+    expect([...el.querySelectorAll(".hk-trend-chart__x-tick")].map((node) => node.textContent)).toEqual(["0", "5000", "10000"]);
+  });
+
+  it("matches the SVG viewBox to the measured chart width", async () => {
+    let callback: ResizeObserverCallback | null = null;
+    const disconnect = vi.fn();
+    class ObservedBox {
+      constructor(cb: ResizeObserverCallback) { callback = cb; }
+      observe(target: Element) {
+        callback?.([
+          { target, contentRect: { width: 318 } },
+        ] as unknown as ResizeObserverEntry[], this as unknown as ResizeObserver);
+      }
+      unobserve() {}
+      disconnect() { disconnect(); }
+    }
+    vi.stubGlobal("ResizeObserver", ObservedBox);
+    try {
+      const el = mount(h(HkMetricCard, {
+        label: "CPU", value: "50%", pct: 50, height: "112px", pens: PENS, now: 5000,
+      }));
+      await nextTick();
+      expect(el.querySelector(".hk-trend-chart__svg")?.getAttribute("viewBox")).toBe("0 0 318 112");
+      mounts.find((item) => item.container === el)?.app.unmount();
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("opens on mouse pointerenter and closes on pointerleave", async () => {
     const el = mount(h(HkMetricCard, { label: "CPU", value: "23%", pct: 23, pens: PENS, now: 5000, timeWindowMs: 5000 }));
     const card = el.querySelector(".hk-metric-card") as HTMLElement;

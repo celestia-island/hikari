@@ -188,7 +188,13 @@ rsx! {
 
 ## Vue 形态多带的东西
 
-`HkTrendChart` 接受八个镜像没有的可选 prop：图表级的具名 `guides`（带左缘标签的虚线层级线）、逐样本圆点着色（`TrendPoint.fill` / `.hint`）、y 轴网格线数字（`yAxisFormat` 加上 `yAxisClearancePx` 的避让规则）、基线 x 刻度（`xTickCount` + `xTickFormat`）、阶梯式的 y 值域（`yDomain` 配 `padToMultiple` / `minSpan` / `floorAtZero`）以及一个覆盖用的 `preserveAspectRatio`。**这些全部缺席时，标记与 Rust 镜像逐字节相同**——这正是上面那些成对示例在两边看起来一样的原因。
+`HkTrendChart` 接受镜像没有的可选 prop：图表级的具名 `guides`（带左缘标签的虚线层级线）、逐样本圆点着色（`TrendPoint.fill` / `.hint`）、y 轴网格线数字（`yAxisFormat` 加上 `yAxisClearancePx` 的避让规则）、基线 x 刻度（`xTickCount` + `xTickFormat` + `xTickDomain`）、淡淡的背景 `grid`、可调的 `plotPadding` 画框、阶梯式的 y 值域（`yDomain` 配 `padToMultiple` / `minSpan` / `floorAtZero`）以及一个覆盖用的 `preserveAspectRatio`。**这些全部缺席时，标记与 Rust 镜像逐字节相同**——这正是上面那些成对示例在两边看起来一样的原因。
+
+`grid`（默认 `false`）只在轴附加项给出的刻度位置上画淡淡的墨：横线需要 `yAxisFormat`（三条——底、中、顶），竖线需要 `xTickCount` 与 `xTickFormat`。没有刻度就没有网格。
+
+`plotPadding` 是 viewBox px 的内边距映射 `{ top?, right?, bottom?, left? }`：省略的一侧沿用整幅图的既定边距（上 50 / 右 20 / 下 30 / 左 40），所以紧凑卡片可以把高度花在绘图区上，而不是继承整幅图的沟槽——`HkMetricCard` 传的就是 `{ top: 4, right: 8, bottom: 20, left: 32 }`。
+
+`xTickDomain`（默认 `"data"`）选择 x 刻度覆盖的范围。`"data"` 保留旧规则：刻度均分在**已显示**的样本上，数量按现有样本数截断，所以只有一条样本时轴会塌缩。`"window"` 改为标注整个滚动 `timeWindowMs` 窗口，样本一条条到达时刻度保持不动——每个标签仍由 `xTickFormat` 格式化。
 
 同一份标记也可以不挂载 Vue、直接拿到纯字符串：`renderTrendChartSvg(pens, options)` 从包的根导出，所以宿主可以内联一份静态导出，或者把它设成 `data:` URL。`trendGeometry`、`trendPenColor`、`trendWindowEnd` 与 `TREND_CHART_*` 常量与它一同导出。
 
@@ -251,7 +257,9 @@ export default () => (
 | `yAxisClearancePx` | `Number` | `0` | — |
 | `xTickCount` | `Number` | `undefined` | — |
 | `xTickFormat` | `Function as PropType<(timeMs: number) => string>` | `undefined` | — |
+| `xTickDomain` | <code>String as PropType&lt;"data" &#124; "window"&gt;</code> | `"data"` | — |
 | `grid` | `Boolean` | `false` | — |
+| `plotPadding` | `Object as PropType<TrendPlotPadding>` | `undefined` | — |
 | `yDomain` | `Object as PropType<TrendYDomain>` | `undefined` | — |
 | `preserveAspectRatio` | <code>String as PropType&lt;"none" &#124; "xMidYMid meet"&gt;</code> | `"none"` | — |
 

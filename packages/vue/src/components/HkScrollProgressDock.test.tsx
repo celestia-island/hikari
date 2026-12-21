@@ -811,6 +811,31 @@ describe("HkScrollProgressDock laziness levers", () => {
     // And exactly one scope (the inner dock left no wrapper behind).
     expect(scroller.scopes().length).toBe(1);
   });
+
+  it("lets an explicit bounded inner dock take over its subtree", async () => {
+    const seen: unknown[] = [];
+    const Probe = defineComponent({
+      setup() {
+        const registrar = inject(HK_SCROLL_PROGRESS_REGISTRAR, null);
+        onMounted(() => seen.push(registrar));
+        return () => h("div", "probe");
+      },
+    });
+    const scroller = mountScroller(() =>
+      h("div", [
+        h(Probe),
+        h(HkScrollProgressDock, { takeover: true }, { default: () => h(Probe) }),
+      ]),
+    );
+    await nextTick();
+    expect(seen).toHaveLength(2);
+    expect(seen[0]).not.toBeNull();
+    expect(seen[1]).not.toBeNull();
+    // The inner list no longer falls through to the document/page registrar.
+    expect(seen[1]).not.toBe(seen[0]);
+    expect(scroller.scopes()).toHaveLength(2);
+    expect(scroller.pills()).toHaveLength(2);
+  });
 });
 
 describe("HkAdminTablePage scroll-progress dock", () => {

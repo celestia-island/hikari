@@ -3,6 +3,7 @@
 
     python3 scripts/page_header_title_extra_probe.py --selftest          # offline, stdlib only
     python3 scripts/page_header_title_extra_probe.py --probe [--sheet P] [--json P] [--png P]
+    python3 scripts/page_header_title_extra_probe.py --sheet-id [--sheet P]   # the arm's content hash, nothing else
 
 WHY THIS EXISTS
 ===============
@@ -54,6 +55,17 @@ is fatal by default, and even when allowed the run names every cell.
 --reference-json turns the gate into "no cell clips more than that arm"; it
 must describe the same cell set and a DIFFERENT sheet, or the run is refused.
 
+WHAT TELLS THE TWO ARMS APART. The sheetId: the sha256 of the compiled CSS,
+never a path. The same sheet at another path is the same sheet - and that is
+exactly what `git show BASE:HkPageHeader.scss > $ref/HkPageHeader.scss` yields
+on a trunk that already contains the change, which is where the just recipe's
+default BASE=origin/master points once the PR is merged. With a path string as
+the id that comparison used to pass as "no cell clips more than the reference"
+while the reference WAS the sheet under test. A reference with this arm's hash,
+or without a hash at all, is refused with exit code 2 before a cell renders.
+--sheet-id prints the hash and exits, which is how the recipe refuses a
+self-comparison before the first Chrome run.
+
 The shipped sheet is held to ZERO clipping, which is why the padding pair is
 asymmetric - 0.39em up for a stacked accent (0.359em above the cap line),
 0.28em down for a descender (0.235em below the baseline) - with a negative
@@ -68,6 +80,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -473,8 +486,7 @@ def clip_problems(rows: list[dict[str, Any]]) -> list[str]:
 
 
 def clip_regressions(rows: list[dict[str, Any]], reference: dict[str, dict[str, Any]],
-                     sheet_id: str | None = None,
-                     reference_sheet_id: str | None = None) -> list[str]:
+                      sheet_id: str, reference_sheet_id: str | None) -> list[str]:
     """Cells whose clip got WORSE than the reference arm (the pristine sheet).
 
     This is the check the accent/inventory cases need: the trim can never give
@@ -483,11 +495,11 @@ def clip_regressions(rows: list[dict[str, Any]], reference: dict[str, dict[str, 
     be, and must be, is never worse than the sheet it replaces.
     """
     out: list[str] = []
-    # A reference that describes the SAME sheet cannot prove anything either -
-    # that is the trivial pass you get by pointing --reference-json at this very
-    # run's own output.
-    if sheet_id is not None and reference_sheet_id is not None and sheet_id == reference_sheet_id:
-        return [f"the reference describes this same sheet ({sheet_id}); a self-comparison proves nothing"]
+    # A reference that IS this sheet, or that cannot prove it is not, proves
+    # nothing (see reference_refusal).
+    refused = reference_refusal(sheet_id, reference_sheet_id)
+    if refused:
+        return refused
     # A reference that does not describe the SAME matrix cannot prove anything:
     # matching what is present and skipping the rest is how a partial reference
     # (say the pre-extension 38-cell JSON against a 94-cell run) passes
@@ -509,6 +521,61 @@ def clip_regressions(rows: list[dict[str, Any]], reference: dict[str, dict[str, 
         if now - before > 0.05:  # sub-pixel measurement noise, not a regression
             out.append(f"{row['k']}: clips {now:.2f}px, reference {before:.2f}px (+{now - before:.2f})")
     return out
+
+
+#: An arm's identity is the content of its compiled CSS, as "sha256:<hex>".
+#: NOT a path: the same sheet at another path is the same sheet, and the
+#: recipe's reference arm is precisely that on a trunk which already contains
+#: the change (git show BASE:... > $ref/HkPageHeader.scss with BASE at the
+#: trunk). A path-string id let that self-comparison pass as a gate.
+SHEET_ID_PREFIX = "sha256:"
+SHEET_ID_RE = re.compile(SHEET_ID_PREFIX + r"[0-9a-f]{64}")
+
+
+def sheet_hash(css: str) -> str:
+    """The content identity of a compiled sheet set: sha256 over its bytes."""
+    return SHEET_ID_PREFIX + hashlib.sha256(css.encode("utf-8")).hexdigest()
+
+
+def is_sheet_id(value: Any) -> bool:
+    """A whole, well-formed content hash - not merely something that starts
+    like one. The refusal below is only as good as this shape check: a
+    hand-made `sha256:x` that passed it would be read as another sheet."""
+    return isinstance(value, str) and SHEET_ID_RE.fullmatch(value) is not None
+
+
+def reference_refusal(sheet_id: str, reference_sheet_id: str | None) -> list[str]:
+    """Why a reference arm cannot prove anything, or [] when it can.
+
+    Two ways a reference is worthless: it IS this sheet - the same compiled
+    CSS, whatever path it came from, which is what a default BASE on a trunk
+    that already contains the change produces - or it carries no content hash
+    of the right shape (a JSON written before sheetId was a hash, a missing
+    key, a hand-made `sha256:x`), so "a different sheet" cannot be established.
+    Both are refused, never warned about: a gate that cannot tell a
+    self-comparison from a regression is not a gate.
+    """
+    if not is_sheet_id(reference_sheet_id):
+        return [
+            f"the reference carries no content hash (sheetId {reference_sheet_id!r}); regenerate it with"
+            " this probe - a path label cannot tell a self-comparison from a regression"
+        ]
+    if sheet_id == reference_sheet_id:
+        return [f"the reference describes this same sheet ({sheet_id}); a self-comparison proves nothing"]
+    return []
+
+
+def write_probe_json(json_out: Path, arm: str, sheet_id: str, problems: list[str], clips: list[str],
+                     regressions: list[str] | None, rows: list[dict[str, Any]]) -> None:
+    """The run's record: `arm` is a human label, `sheetId` the content hash the
+    reference check is keyed on. A refused run writes it too, with no rows."""
+    json_out.parent.mkdir(parents=True, exist_ok=True)
+    json_out.write_text(
+        json.dumps(
+            {"arm": arm, "sheetId": sheet_id, "instrumentProblems": problems, "clipProblems": clips,
+             "clipRegressions": regressions, "rows": rows},
+            indent=1), encoding="utf-8")
+    print(f"json written: {json_out}")
 
 
 #: How far a pixel cross-check may disagree with the derived geometry. The
@@ -574,6 +641,8 @@ def compile_sheets(header_sheet: Path | None = None) -> str:
     swaps in another copy of HkPageHeader.scss - that is the before arm."""
     if not SASS_BIN.exists():
         raise RuntimeError(f"sass binary missing: {SASS_BIN} (pnpm install in packages/vue)")
+    if header_sheet is not None:
+        header_sheet = header_sheet.resolve()  # @use resolves a relative path against the temp entry, not the cwd
     names = [(header_sheet if (header_sheet and rel == HEADER_SHEET) else VUE_SRC / rel) for rel in SHEETS]
     uses = "".join(f'@use "{name}" as m{i};\n' for i, name in enumerate(names))
     entry = tempfile.NamedTemporaryFile("w", suffix=".scss", delete=False)
@@ -582,7 +651,7 @@ def compile_sheets(header_sheet: Path | None = None) -> str:
     try:
         res = subprocess.run(
             [str(SASS_BIN), "--no-source-map", "--load-path", str(VUE_SRC), entry.name],
-            capture_output=True, text=True, timeout=180,
+            capture_output=True, text=True, encoding="utf-8", timeout=180,
         )
     finally:
         Path(entry.name).unlink(missing_ok=True)
@@ -591,6 +660,9 @@ def compile_sheets(header_sheet: Path | None = None) -> str:
             f"sass failed ({SASS_BIN}): " + res.stderr[:400].replace("\n", " | ")
             + " | hint: set SASS_BIN=/path/to/.bin/sass to any working shim"
         )
+    # Decoded as UTF-8 on purpose: sheet_hash() re-encodes this text, and the
+    # hash has to be the hash of the bytes sass wrote, not of whatever the
+    # locale would have made of them.
     return res.stdout
 
 
@@ -745,6 +817,22 @@ def _serve(directory: Path) -> ThreadingHTTPServer:
 def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | None,
               allow_clip: bool = False, reference: Path | None = None) -> int:
     css = compile_sheets(header_sheet)
+    sheet_id = sheet_hash(css)
+    arm = f"sheet={header_sheet}" if header_sheet is not None else f"sheet=repo ({HEADER_SHEET})"
+    reference_doc: dict[str, Any] | None = None
+    if reference is not None:
+        reference_doc = json.loads(reference.read_text(encoding="utf-8"))
+        refusal = reference_refusal(sheet_id, reference_doc.get("sheetId"))
+        if refusal:
+            # Refused BEFORE anything is measured: a reference that is this very
+            # sheet (or cannot prove it is not) cannot show a regression, and
+            # rendering the matrix to reach that conclusion would only invite
+            # reading the table as a result.
+            print(f"page-header titleExtra probe - {arm} - sheetId {sheet_id}")
+            print(f"REFERENCE REFUSED - {reference} - {refusal[0]}")
+            if json_out is not None:
+                write_probe_json(json_out, arm, sheet_id, [], [], refusal, [])
+            return 2
     page = build_page(css)
     tmp = Path(tempfile.mkdtemp(prefix="hk-title-extra-probe-"))
     try:
@@ -757,8 +845,8 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    arm = f"sheet={header_sheet}" if header_sheet is not None else f"sheet=repo ({HEADER_SHEET})"
     print(f"page-header titleExtra probe - {arm} - sign: negative = box ABOVE the title band")
+    print(f"sheetId {sheet_id} - sha256 of the compiled CSS; --reference-json must carry a different one")
     print(f"{'cell':44} {'resolved font':28} {'box':>5} {'nudge':>8} {'dy_range':>9} {'dy_content':>10} {'dy_cap':>7}"
           f" {'dy_x':>7} {'dy_ink':>7} {'chip_cap':>8} {'chip_base':>9} {'h1h':>6}")
     quirks: list[str] = []
@@ -788,10 +876,9 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
     clips = clip_problems(rows)
     reference_rows: dict[str, dict[str, Any]] | None = None
     regressions: list[str] | None = None
-    if reference is not None:
-        reference_doc = json.loads(reference.read_text(encoding="utf-8"))
-        reference_rows = {row["k"]: row for row in reference_doc["rows"]}
-        regressions = clip_regressions(rows, reference_rows, arm, reference_doc.get("sheetId"))
+    if reference_doc is not None:
+        reference_rows = {row["k"]: row for row in reference_doc.get("rows", [])}
+        regressions = clip_regressions(rows, reference_rows, sheet_id, reference_doc.get("sheetId"))
     if quirks:
         # Informational: Chrome's own text rect disagrees with the font box on
         # these cells while the glyph pixels follow the font box (adjudicated
@@ -857,13 +944,7 @@ def run_probe(header_sheet: Path | None, json_out: Path | None, png_out: Path | 
             print("pixel check: the rendered glyphs agree with the derived geometry within tolerance")
         problems = problems + pixel
     if json_out is not None:
-        json_out.parent.mkdir(parents=True, exist_ok=True)
-        json_out.write_text(
-            json.dumps(
-                {"arm": arm, "sheetId": arm, "instrumentProblems": problems, "clipProblems": clips,
-                 "clipRegressions": regressions, "rows": rows},
-                indent=1), encoding="utf-8")
-        print(f"json written: {json_out}")
+        write_probe_json(json_out, arm, sheet_id, problems, clips, regressions, rows)
     return exit_code(problems, clips, allow_clip, regressions)
 
 
@@ -1001,34 +1082,75 @@ def selftest() -> int:
     # MUT:clip-regression - with a reference arm the question becomes "did any
     # cell get worse", which is the only clip promise the trim can keep for the
     # accent inventory.
+    # `before_id` / `after_id` are two DIFFERENT content hashes: the only state
+    # in which the row comparison means anything (see MUT:sheet-id below).
+    before_id, after_id = sheet_hash(".pristine{}"), sheet_hash(".trimmed{}")
     clipped = {"k": "c1", "clip": {"above": 0.06, "below": -1.0}}
     reference = {"c1": {"clip": {"above": 0.28, "below": -1.0}}}
-    ok(clip_regressions([clipped], reference) == [], "clipping less than the reference is not a regression")
+    ok(clip_regressions([clipped], reference, after_id, before_id) == [],
+       "clipping less than the reference is not a regression")
     worse = {"c1": {"clip": {"above": 0.42, "below": -1.0}}}
-    flagged = clip_regressions([{"k": "c1", "clip": {"above": 0.42, "below": -1.0}}], reference)
+    flagged = clip_regressions([{"k": "c1", "clip": {"above": 0.42, "below": -1.0}}], reference,
+                               after_id, before_id)
     ok(len(flagged) == 1 and "c1" in flagged[0], "clipping more than the reference is reported by key")
     ok(exit_code([], ["c1 clips"], False, []) == 0,
        "a reference arm with no regression passes even though cells still clip")
     ok(exit_code([], ["c1 clips"], False, flagged) == 2, "a regression still fails")
-    ok(clip_regressions([{"k": "c1", "clip": {"above": 0, "below": -1}}], worse) == [],
+    ok(clip_regressions([{"k": "c1", "clip": {"above": 0, "below": -1}}], worse, after_id, before_id) == [],
        "a cell that stopped clipping has no regression")
     # A reference that does not describe the same matrix proves nothing: a
-    # partial reference (the old 38-cell JSON against a 94-cell run) and the
-    # after arm reused as its own reference both used to pass vacuously.
+    # partial reference (the old 38-cell JSON against a 94-cell run) used to
+    # pass vacuously.
     ok(clip_regressions([{"k": "c1", "clip": {"above": 0.4, "below": -1}}],
                         {"c1": {"clip": {"above": 0.0, "below": -1}}},
-                        "repo", "repo") != [],
-       "a reference taken from this same sheet is refused")
+                        after_id, before_id) == ["c1: clips 0.40px, reference 0.00px (+0.40)"],
+       "with two different hashes the rows are what is compared")
     partial = clip_regressions([{"k": "c1", "clip": {"above": 0.4, "below": -1}},
                                 {"k": "c2", "clip": {"above": 0.4, "below": -1}}],
-                               {"c1": {"clip": {"above": 0.0, "below": -1}}})
+                               {"c1": {"clip": {"above": 0.0, "below": -1}}}, after_id, before_id)
     ok(partial and "absent from the reference" in partial[0],
        "a reference missing cells is refused, not skipped")
     ok(clip_regressions([{"k": "c1", "clip": {"above": 0.0, "below": -1}}],
                         {"c1": {"clip": {"above": 0.0, "below": -1}},
-                         "c2": {"clip": {"above": 0.0, "below": -1}}}) != [],
+                         "c2": {"clip": {"above": 0.0, "below": -1}}}, after_id, before_id) != [],
        "a reference with cells this run does not have is refused too")
     ok(exit_code([], [], False, partial) == 2, "a mismatched reference fails the run")
+
+    # MUT:sheet-id - an arm is identified by the CONTENT of its compiled CSS,
+    # never by its path. `git show BASE:... > $ref/HkPageHeader.scss` on a trunk
+    # that already contains the change hands the recipe the very sheet under
+    # test at another path; with a path string as the id, that self-comparison
+    # passed as "no cell clips more than the reference" - the reference WAS the
+    # sheet. Every clause below is a shape of that pass, and each must be a
+    # refusal that exit_code() turns into 2 - except the one shape that may be
+    # compared: a reference carrying ANOTHER hash.
+    ok(SHEET_ID_RE.fullmatch(sheet_hash("a{x}")) is not None, "sheetId is sha256:<64 hex>")
+    ok(sheet_hash("a{x}") == sheet_hash("a{x}"), "the same CSS has the same sheetId")
+    ok(sheet_hash("a{x}") != sheet_hash("a{y}"), "different CSS has a different sheetId")
+    same = reference_refusal(sheet_hash("a{x}"), sheet_hash("a{x}"))
+    ok(len(same) == 1 and "same sheet" in same[0], "a reference with this arm's hash is refused as a self-comparison")
+    ok(reference_refusal(after_id, before_id) == [], "a reference with another hash is usable")
+    ok(reference_refusal(after_id, None) != [], "a reference without a sheetId is refused")
+    legacy = reference_refusal(after_id, "sheet=repo (components/HkPageHeader.scss)")
+    ok(legacy and "no content hash" in legacy[0],
+       "a path-label sheetId (a JSON from before the hash) is refused - it cannot prove a different sheet")
+    # Guarded on both sides: with the no-hash branch mutated away, this must
+    # print as a NAMED failure, not crash the selftest before its summary.
+    ok(bool(legacy) and bool(same) and legacy[0] != same[0], "the two refusals name different causes")
+    for fake in ("sha256:x", SHEET_ID_PREFIX + "0" * 63, SHEET_ID_PREFIX + "A" * 64, " " + SHEET_ID_PREFIX + "0" * 64):
+        refused = reference_refusal(after_id, fake)
+        ok(bool(refused) and "no content hash" in refused[0],
+           f"a hand-made sheetId {fake!r} is refused - the hash shape is checked whole, not by prefix")
+    # The shape of the live issue: this run's own rows as its reference. Row
+    # by row nothing clips more than itself, so without the hash that is a
+    # vacuous exit 0; with it, exit 2.
+    own_rows = [{"k": "c1", "clip": {"above": 0.0, "below": -1}}]
+    own_reference = {row["k"]: row for row in own_rows}
+    own = clip_regressions(own_rows, own_reference, before_id, before_id)
+    ok(own and "same sheet" in own[0] and exit_code([], [], False, own) == 2,
+       "a sheet compared with its own rows exits 2, not the vacuous 0")
+    ok(exit_code([], [], False, clip_regressions(own_rows, own_reference, before_id, after_id)) == 0,
+       "the same rows under another sheet's hash are an ordinary (passing) comparison")
 
     # MUT:baseline - a baseline that is wrong must be refused. A drift shifts
     # the deviation on EVERY cell; the known dense quirk stays under its cap.
@@ -1103,15 +1225,22 @@ def selftest() -> int:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--selftest", action="store_true", help="offline, stdlib only")
-    ap.add_argument("--probe", action="store_true", help="headless Chrome matrix")
+    # One mode per invocation. --sheet-id next to --probe used to print the
+    # hash and exit 0, the measurement silently dropped; argparse now refuses
+    # the pair (exit 2, usage on stderr).
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--selftest", action="store_true", help="offline, stdlib only")
+    mode.add_argument("--probe", action="store_true", help="headless Chrome matrix")
+    mode.add_argument("--sheet-id", action="store_true",
+                      help="compile the sheets and print their content hash (sheetId) instead of measuring")
     ap.add_argument("--sheet", metavar="PATH", type=Path, help="measure another HkPageHeader.scss copy (before arm)")
     ap.add_argument("--json", metavar="PATH", type=Path, help="write the rows as JSON")
     ap.add_argument(
         "--reference-json",
         metavar="PATH",
         type=Path,
-        help="a previous --json run to compare clip amounts against; only cells that got worse fail",
+        help="a previous --json run to compare clip amounts against; only cells that got worse fail - "
+             "refused (exit 2) when its sheetId is this run's hash or is missing",
     )
     ap.add_argument("--png", metavar="PATH", type=Path, help="full-page screenshot + pixel cross-check")
     ap.add_argument(
@@ -1123,6 +1252,9 @@ def main(argv: list[str]) -> int:
     try:
         if args.selftest:
             return selftest()
+        if args.sheet_id:
+            print(sheet_hash(compile_sheets(args.sheet)))
+            return 0
         if args.probe:
             return run_probe(args.sheet, args.json, args.png, args.allow_clip, args.reference_json)
     except (RuntimeError, ImportError, OSError) as exc:

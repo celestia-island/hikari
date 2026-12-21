@@ -343,14 +343,28 @@ avatar-ink-probe:
 # base, the shipped arm is measured against it cell by cell and fails if any
 # cell clips more than the reference. The shipped sheet itself is held to zero
 # clipping by the coordinator, so both checks should pass on a clean tree.
+#
+# The arms are told apart by the CONTENT HASH of their compiled CSS (the
+# probe's sheetId), never by path: on a trunk that already contains the
+# change the default BASE hands over the very sheet under test, and a sheet
+# compared with itself cannot regress. Equal hashes exit 2 BEFORE anything is
+# measured, and the message names the way out: BASE=<the commit before the
+# merge>. Negative cases live in scripts/tests/page_header_title_extra_probe_test.py.
 title-extra-probe:
     @echo "  →  Probing page-header titleExtra centring (negative = slot sits above the title band)..."
     {{py}} scripts/page_header_title_extra_probe.py --selftest
     @ref=$(mktemp -d); \
     trap '[ -n "$ref" ] && rm -rf "$ref"' EXIT; \
-    git show "${BASE:-origin/master}:packages/vue/src/components/HkPageHeader.scss" > "$ref/HkPageHeader.scss" || { \
-        echo "  ✗ cannot read HkPageHeader.scss from ${BASE:-origin/master}" >&2; exit 1; }; \
-    {{py}} scripts/page_header_title_extra_probe.py --probe --sheet "$ref/HkPageHeader.scss" --allow-clip --json "$ref/before.json"; \
+    base="${BASE:-origin/master}"; \
+    git show "$base:packages/vue/src/components/HkPageHeader.scss" > "$ref/HkPageHeader.scss" || { \
+        echo "  ✗ cannot read HkPageHeader.scss from $base" >&2; exit 1; }; \
+    ref_id=$({{py}} scripts/page_header_title_extra_probe.py --sheet-id --sheet "$ref/HkPageHeader.scss") || exit $?; \
+    ship_id=$({{py}} scripts/page_header_title_extra_probe.py --sheet-id) || exit $?; \
+    if [ "$ref_id" = "$ship_id" ]; then \
+        echo "  ✗ BASE=$base compiles to the same CSS as the shipped sheet ($ship_id): the clip comparison would be the sheet against itself." >&2; \
+        echo "    Running on master, where the sheet is already merged? Pass an explicit BASE=<pre-merge commit>." >&2; \
+        exit 2; fi; \
+    {{py}} scripts/page_header_title_extra_probe.py --probe --sheet "$ref/HkPageHeader.scss" --allow-clip --json "$ref/before.json" || exit $?; \
     {{py}} scripts/page_header_title_extra_probe.py --probe --json "$ref/after.json" --reference-json "$ref/before.json"
 
 # Formatting CHECK (the non-destructive twin of `just fmt`).

@@ -187,12 +187,22 @@ let keyboardSeq = 0;
  * - `gaming` — WASD, Space, Shift, Ctrl and digits 1–6 as large keys.
  *   Every key is HELD while pressed (a game needs a held Shift).
  *
+ * The navigation cluster and the number pad start FOLDED in the ergonomic
+ * study: the three main groups plus the function row already exceed a
+ * phone's anchored-popover height, and those two are the least-used
+ * groups.
+ *
  * The component owns no transport and no session state: it reports DOM
  * `KeyboardEvent.code` names through `emit("key", code, down)` and the
  * host decides where that goes. `disabled` mutes the keyboard — every
  * key press is refused, teardown still releases whatever was down, and
  * cluster headers stay operable because collapsing a layout emits
- * nothing.
+ * nothing. A LAYOUT SWITCH releases too: it unmounts the latched key, the
+ * held button and the native input, so every held code gets its keyup
+ * before the new shape renders — a remote modifier must never be left
+ * down by a prop change. The native layout tracks the codes its input put
+ * down and releases them on blur, on unmount and from a window-level
+ * keyup, because a focus move (Tab, Alt+Tab) eats the input's own keyup.
  */
 export default defineComponent({
   name: "HkVirtualKeyboard",
@@ -210,11 +220,19 @@ export default defineComponent({
     const { t } = useI18n();
     const seq = ++keyboardSeq;
     const nativeInput = ref<HTMLInputElement>();
-    /** Clusters the operator folded away (empty = everything visible). */
-    const foldedClusters = ref<string[]>([]);
+    /** Clusters the operator folded away. The navigation cluster and the
+     *  number pad start FOLDED: together with the three main groups they
+     *  make a 104-key board that overflows a phone popover, and those two
+     *  are the least-used groups of the study. */
+    const foldedClusters = ref<string[]>(["navigation", "numpad"]);
     /** Held momentary keys (pressed, not yet released). A plain Set:
      *  held state is not rendered — only reported and released. */
     const heldKeys = new Set<string>();
+    /** Keys held DOWN in the hidden native input (the physical / OS
+     *  keyboard). Tracked separately from `heldKeys` because only a
+     *  window-level keyup or a blur can release them — the input's own
+     *  keyup is lost the moment focus moves (Tab, Alt+Tab). */
+    const nativeHeld = new Set<string>();
     /** Latched modifiers (rendered: the latch is visible). */
     const latchedKeys = ref<string[]>([]);
 
@@ -239,6 +257,34 @@ export default defineComponent({
       releaseKey(code);
     }
 
+    /** A key reported by the hidden native input: same stream, but the
+     *  release has to survive the input losing focus. */
+    function pressNativeKey(code: string) {
+      if (props.disabled || nativeHeld.has(code) || heldKeys.has(code)) return;
+      nativeHeld.add(code);
+      emitKey(code, true);
+    }
+
+    function releaseNativeKey(code: string) {
+      if (!nativeHeld.delete(code)) return;
+      emitKey(code, false);
+    }
+
+    /** The input lost focus (Tab, Alt+Tab, a tap elsewhere): its keyup
+     *  will never arrive here, so release what it held. */
+    function releaseNativeHeld() {
+      for (const code of [...nativeHeld]) {
+        nativeHeld.delete(code);
+        emit("key", code, false);
+      }
+    }
+
+    /** A keyup that happens anywhere else still releases the key: a
+     *  focus move between keydown and keyup cannot strand the remote. */
+    function onWindowKeyup(event: KeyboardEvent) {
+      if (nativeHeld.size > 0) releaseNativeKey(event.code);
+    }
+
     /** A latched modifier: down ONCE on the first tap, up on the second. */
     function toggleLatch(code: string) {
       if (props.disabled) return;
@@ -260,6 +306,7 @@ export default defineComponent({
         heldKeys.delete(code);
         emit("key", code, false);
       }
+      releaseNativeHeld();
       const latched = [...latchedKeys.value];
       latchedKeys.value = [];
       for (const code of latched) emit("key", code, false);
@@ -271,7 +318,18 @@ export default defineComponent({
         if (disabled) releaseEverything();
       },
     );
+    // A LAYOUT SWITCH unmounts whatever held a key: the latched modifier's
+    // key, the pointer-held key's button and the native input itself. The
+    // component's teardown law ("a removed keyboard never leaves the
+    // remote stuck") has to cover this prop too, or the remote keeps a
+    // modifier down with no control left to release it.
+    watch(
+      () => props.layout,
+      () => releaseEverything(),
+    );
+    window.addEventListener("keyup", onWindowKeyup, true);
     onBeforeUnmount(() => {
+      window.removeEventListener("keyup", onWindowKeyup, true);
       releaseEverything();
     });
 
@@ -370,10 +428,12 @@ export default defineComponent({
             autocomplete="off"
             autocapitalize="off"
             spellcheck={false}
+            tabindex={-1}
             aria-label={t("hikari::virtualKeyboard.native.input", "Keyboard input")}
             disabled={props.disabled}
-            onKeydown={(e: KeyboardEvent) => emitKey(e.code, true)}
-            onKeyup={(e: KeyboardEvent) => emitKey(e.code, false)}
+            onKeydown={(e: KeyboardEvent) => pressNativeKey(e.code)}
+            onKeyup={(e: KeyboardEvent) => releaseNativeKey(e.code)}
+            onBlur={releaseNativeHeld}
           />
         </div>
       );

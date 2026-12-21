@@ -12,9 +12,9 @@
  *   remote's modifier stuck down).
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { createApp, h, nextTick, ref } from "vue";
+import { createApp, h, nextTick, ref, type Ref } from "vue";
 
-import HkVirtualKeyboard from "./HkVirtualKeyboard";
+import HkVirtualKeyboard, { type VirtualKeyboardLayout } from "./HkVirtualKeyboard";
 
 const apps: ReturnType<typeof createApp>[] = [];
 const containers: HTMLElement[] = [];
@@ -47,6 +47,35 @@ function mountKeyboard(props: Record<string, unknown> = {}): Mounted {
   apps.push(app);
   app.mount(container);
   return { container, emitted };
+}
+
+interface Controlled {
+  container: HTMLElement;
+  emitted: Event[];
+  layout: Ref<VirtualKeyboardLayout>;
+  disabled: Ref<boolean>;
+}
+
+/** Mount with host-controlled layout/disabled so a prop change can happen
+ *  while input is actually held. */
+function mountControlled(initial: { layout?: VirtualKeyboardLayout; disabled?: boolean } = {}): Controlled {
+  const layout = ref<VirtualKeyboardLayout>(initial.layout ?? "native");
+  const disabled = ref<boolean>(initial.disabled ?? false);
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  containers.push(container);
+  const emitted: Event[] = [];
+  const app = createApp({
+    render: () =>
+      h(HkVirtualKeyboard, {
+        layout: layout.value,
+        disabled: disabled.value,
+        onKey: (code: string, down: boolean) => emitted.push([code, down]),
+      }),
+  });
+  apps.push(app);
+  app.mount(container);
+  return { container, emitted, layout, disabled };
 }
 
 function keyByCode(container: HTMLElement, code: string): HTMLButtonElement {
@@ -113,9 +142,13 @@ describe("HkVirtualKeyboard ergonomic layout", () => {
       "navigation",
       "numpad",
     ]);
+    // The three typing groups start open; the navigation cluster and the
+    // number pad start folded so a phone popover fits (S2 of the review).
     for (const cluster of clusters) {
+      const id = cluster.getAttribute("data-cluster");
       const toggle = need<HTMLButtonElement>(cluster, ".hk-virtual-keyboard__cluster-toggle");
-      expect(toggle.getAttribute("aria-expanded"), "zones start expanded").toBe("true");
+      const folded = id === "navigation" || id === "numpad";
+      expect(toggle.getAttribute("aria-expanded"), `${id} default fold`).toBe(folded ? "false" : "true");
     }
     // Every key is a real button carrying its DOM code.
     for (const button of mounted.container.querySelectorAll("button[data-code]")) {
@@ -123,9 +156,14 @@ describe("HkVirtualKeyboard ergonomic layout", () => {
       expect(button.getAttribute("aria-label")).toBeTruthy();
     }
     expect(keyByCode(mounted.container, "KeyW")).toBeTruthy();
+    expect(keyByCode(mounted.container, "F12")).toBeTruthy();
+    // The folded groups still hold their keys behind their toggles.
+    for (const id of ["navigation", "numpad"]) {
+      need<HTMLButtonElement>(need<HTMLElement>(mounted.container, `[data-cluster="${id}"]`), ".hk-virtual-keyboard__cluster-toggle").click();
+    }
+    await nextTick();
     expect(keyByCode(mounted.container, "Numpad7")).toBeTruthy();
     expect(keyByCode(mounted.container, "ArrowLeft")).toBeTruthy();
-    expect(keyByCode(mounted.container, "F12")).toBeTruthy();
   });
 
   it("folds and unfolds one cluster without touching the others", async () => {
@@ -297,5 +335,102 @@ describe("HkVirtualKeyboard shape", () => {
     expect(root.getAttribute("role")).toBe("group");
     expect(root.getAttribute("aria-label")).toBeTruthy();
     expect(root.getAttribute("data-layout")).toBe("gaming");
+  });
+});
+
+describe("HkVirtualKeyboard layout switches", () => {
+  it("releases a held key and a latched modifier when the layout changes", async () => {
+    const mounted = mountControlled({ layout: "ergonomic" });
+    // Latch Shift, hold KeyA — two different release paths at once.
+    keyByCode(mounted.container, "ShiftLeft").click();
+    press(keyByCode(mounted.container, "KeyA"));
+    expect(mounted.emitted).toEqual([
+      ["ShiftLeft", true],
+      ["KeyA", true],
+    ]);
+    mounted.layout.value = "gaming";
+    await nextTick();
+    expect(mounted.emitted.slice(2).sort()).toEqual([
+      ["KeyA", false],
+      ["ShiftLeft", false],
+    ]);
+    // The latch did NOT survive invisibly into the gaming layout:
+    // switching back shows an unpressed modifier, and the gaming Shift
+    // emits a fresh down rather than a duplicate of a live latch.
+    mounted.layout.value = "ergonomic";
+    await nextTick();
+    expect(keyByCode(mounted.container, "ShiftLeft").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("releases a key held in the native input when the layout changes", async () => {
+    const mounted = mountControlled({ layout: "native" });
+    const input = need<HTMLInputElement>(mounted.container, ".hk-virtual-keyboard__native-input");
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "a", code: "KeyA", bubbles: true }));
+    expect(mounted.emitted).toEqual([["KeyA", true]]);
+    mounted.layout.value = "gaming";
+    await nextTick();
+    expect(mounted.emitted.slice(1)).toEqual([["KeyA", false]]);
+  });
+});
+
+describe("HkVirtualKeyboard native key release", () => {
+  function nativeInput(container: HTMLElement): HTMLInputElement {
+    return need<HTMLInputElement>(container, ".hk-virtual-keyboard__native-input");
+  }
+
+  it("releases a held native key when disabled flips", async () => {
+    const mounted = mountControlled({ layout: "native" });
+    nativeInput(mounted.container).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "a", code: "KeyA", bubbles: true }),
+    );
+    expect(mounted.emitted).toEqual([["KeyA", true]]);
+    mounted.disabled.value = true;
+    await nextTick();
+    expect(mounted.emitted.slice(1)).toEqual([["KeyA", false]]);
+  });
+
+  it("releases a held native key when the input loses focus", () => {
+    const mounted = mountControlled({ layout: "native" });
+    const input = nativeInput(mounted.container);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "a", code: "KeyA", bubbles: true }));
+    // Tab / Alt+Tab moves focus before the keyup can reach the input.
+    input.dispatchEvent(new FocusEvent("blur"));
+    expect(mounted.emitted).toEqual([
+      ["KeyA", true],
+      ["KeyA", false],
+    ]);
+  });
+
+  it("releases a native key from a window keyup (focus moved away)", () => {
+    const mounted = mountControlled({ layout: "native" });
+    nativeInput(mounted.container).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "a", code: "KeyA", bubbles: true }),
+    );
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "a", code: "KeyA", bubbles: true }));
+    expect(mounted.emitted).toEqual([
+      ["KeyA", true],
+      ["KeyA", false],
+    ]);
+  });
+
+  it("releases a native key on unmount", () => {
+    const mounted = mountControlled({ layout: "native" });
+    nativeInput(mounted.container).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "a", code: "KeyA", bubbles: true }),
+    );
+    while (apps.length) apps.pop()?.unmount();
+    expect(mounted.emitted).toEqual([
+      ["KeyA", true],
+      ["KeyA", false],
+    ]);
+  });
+
+  it("keeps the hidden input out of the tab order", () => {
+    const mounted = mountControlled({ layout: "native" });
+    const input = nativeInput(mounted.container);
+    expect(input.tabIndex).toBe(-1);
+    // Still programmatically focusable — that focus is what summons the OS keyboard.
+    input.focus();
+    expect(document.activeElement).toBe(input);
   });
 });

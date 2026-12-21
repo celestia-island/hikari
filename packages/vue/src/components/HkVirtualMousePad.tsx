@@ -1,6 +1,6 @@
 // AI-generated: developed with the DeepSeek Harness agent (model GLM-5.3 Flash); human-directed.
 
-import { defineComponent, h, onBeforeUnmount, ref, Teleport, type PropType } from "vue";
+import { defineComponent, h, onBeforeUnmount, ref, Teleport, watch, type PropType } from "vue";
 
 import { useI18n } from "../i18n/context";
 import HkVirtualCursor from "./HkVirtualCursor";
@@ -35,11 +35,19 @@ const PAD_BUTTONS = [
  *   (it composes HkVirtualCursor with its middle lobe enabled), so a
  *   phone gets left/middle/right exactly where the thumb already is.
  * - `planar` — the whole surface moves and the three buttons live in
- *   the DOCK: the pad exposes them through the `buttons` named slot and
+ *   the DOCK: the pad exposes them through the scoped `buttons` slot and
  *   the host places that seat wherever it likes. Pass `buttonsTarget` (a
  *   dock-bar element) and the seat is teleported into it; without a
  *   target the buttons render inline and the pad stays usable in a
- *   standalone demo.
+ *   standalone demo. A host that styles the seat through the slot gets
+ *   `press` / `held` / `pressed` from the pad, so its buttons feed the
+ *   SAME ownership law and the same release paths.
+ *
+ * A host-driven shape switch, a changed target or a target that left the
+ * document releases this pad's bits: the seat's buttons can unmount
+ * between press and release, and a removed element never sees the
+ * pointerup that would release it (a window-level pointerup/cancel
+ * covers the rest).
  *
  * One-holder-per-bit (the RemoteButtonActions contract): a lobe never
  * TAKES OVER a bit another surface already holds, and releases only the
@@ -115,27 +123,89 @@ export default defineComponent({
       window.addEventListener("pointercancel", endDrag);
     }
 
+    /** The pointer that pressed each bit here (for the window release). */
+    const lobePointers = new Map<number, number>();
+    let releaseArmed = false;
+
+    /** A pointerup ANYWHERE releases this pad's bits: the seat's buttons
+     *  can be unmounted (dock collapse, seat filtered, bar torn down, the
+     *  target detached) between press and release, and a removed element
+     *  never sees the pointerup that would release it. */
+    function onWindowPointerEnd(event: PointerEvent) {
+      for (const { mask } of PAD_BUTTONS) {
+        const pointerId = lobePointers.get(mask);
+        if (pointerId !== undefined && pointerId === event.pointerId) lobeUp(mask);
+      }
+      // A target that left the document cannot deliver its own events:
+      // whatever this pad still holds is stranded, so release it.
+      if (props.buttonsTarget !== null && !props.buttonsTarget.isConnected) releaseLobes();
+    }
+
+    function armPointerRelease() {
+      if (releaseArmed) return;
+      releaseArmed = true;
+      window.addEventListener("pointerup", onWindowPointerEnd, true);
+      window.addEventListener("pointercancel", onWindowPointerEnd, true);
+    }
+
+    function disarmPointerRelease() {
+      if (!releaseArmed) return;
+      releaseArmed = false;
+      window.removeEventListener("pointerup", onWindowPointerEnd, true);
+      window.removeEventListener("pointercancel", onWindowPointerEnd, true);
+    }
+
     /** One holder per bit: never take over a bit another surface holds. */
-    function lobeDown(mask: number) {
+    function lobeDown(mask: number, pointerId?: number) {
       if ((props.pointer.state.buttons & mask) !== 0 && (pressedHere.value & mask) === 0) return;
+      if ((pressedHere.value & mask) !== 0) return;
+      if (pointerId !== undefined) lobePointers.set(mask, pointerId);
       pressedHere.value |= mask;
       props.pointer.press(mask, true);
+      armPointerRelease();
     }
 
     /** Release ONLY what this pad pressed (the ownership rule). */
     function lobeUp(mask: number) {
+      lobePointers.delete(mask);
       if ((pressedHere.value & mask) === 0) return;
       pressedHere.value &= ~mask;
       props.pointer.press(mask, false);
+      if (pressedHere.value === 0) disarmPointerRelease();
     }
+
+    /** Release every bit this pad holds (shape switch / seat teardown). */
+    function releaseLobes() {
+      for (const { mask } of PAD_BUTTONS) lobeUp(mask);
+    }
+
+    // A host-driven SHAPE SWITCH unmounts the seat without a pointerup:
+    // switching to follow (or losing the target) must not leave a remote
+    // mouse button down. Same reason a changed target releases: the old
+    // seat's buttons are gone before they can see the pointerup.
+    watch(
+      () => props.mode,
+      () => {
+        endDrag();
+        releaseLobes();
+      },
+    );
+    watch(
+      () => props.buttonsTarget,
+      () => releaseLobes(),
+    );
 
     onBeforeUnmount(() => {
       endDrag();
-      for (const { mask } of PAD_BUTTONS) lobeUp(mask);
+      releaseLobes();
+      disarmPointerRelease();
     });
 
-    /** The three-button seat — the `buttons` slot when the host wants to
-     *  style them, the pad's own pills otherwise. */
+    /** The three-button seat — the pad's own pills, or the `buttons` slot
+     *  when the host wants to style them. The slot is SCOPED and wired to
+     *  the pad's own press path, so a host button is never dead: pressing
+     *  through `press` keeps the one-holder-per-bit law, feeds the same
+     *  pointer state and is covered by the pad's release paths. */
     function renderButtons() {
       return (
         <div
@@ -145,7 +215,14 @@ export default defineComponent({
           data-inline={props.buttonsTarget ? undefined : true}
         >
           {slots.buttons
-            ? slots.buttons()
+            ? slots.buttons({
+                press: (mask: number, down: boolean) => {
+                  if (down) lobeDown(mask);
+                  else lobeUp(mask);
+                },
+                held: props.pointer.state.buttons,
+                pressed: pressedHere.value,
+              })
             : PAD_BUTTONS.map(({ key, mask }) => (
                 <button
                   key={key}
@@ -154,10 +231,9 @@ export default defineComponent({
                   data-lobe={key}
                   data-held={(props.pointer.state.buttons & mask) !== 0 || undefined}
                   aria-label={t(`hikari::remoteInput.btn.${key}`, key)}
-                  onPointerdown={(e) => { e.preventDefault(); lobeDown(mask); }}
-                  onPointerup={() => lobeUp(mask)}
+                  onPointerdown={(e) => { e.preventDefault(); lobeDown(mask, e.pointerId); }}
                   onPointerleave={() => lobeUp(mask)}
-                  onPointercancel={() => lobeUp(mask)}
+                  onPointercancel={(e: PointerEvent) => lobeUp(mask)}
                 >
                   {t(`hikari::remoteInput.btn.${key}`, key).slice(0, 1).toUpperCase()}
                 </button>

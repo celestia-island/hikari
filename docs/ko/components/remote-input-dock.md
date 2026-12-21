@@ -17,6 +17,7 @@ component:
 - 독 아래의 표면이 세션이 구동하는 원격 화면일 때마다 사용하십시오: 원격 데스크톱, 노드 콘솔, 포인터가 있는 미디어 패널 등입니다.
 - 독은 제어 표면이지 세션 자체가 아닙니다: 여기의 어떤 것도 연결을 열거나 프레임을 렌더링하지 않습니다.
 - 이 컴포넌트는 **Vue 전용**입니다 — Rust 크레이트에는 원격 입력 표면이 없습니다.
+- 같은 컴포넌트가 두 번째 형태인 독 바도 입니다. `items`를 넘기면 떠 있는 다이얼이 아래쪽 아이콘 좌석의 행이 되고, 각 좌석은 이름 있는 슬롯을 내용으로 하는 앵커된 팝오버를 엽니다. `collapsed`를 넘기면 어느 형태든 호스트 아래쪽 가장자리의 얇은 손잡이로 접힙니다 — 원격 세션을 넘겨받은 상태입니다.
 
 ## 임포트
 
@@ -30,13 +31,15 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock`은 세 개의 prop과 하나의 v-model을 받습니다:
+`HkRemoteInputDock`은 다섯 개의 prop과 두 개의 v-model을 받습니다.
 
 - `mode`(`"direct"` 또는 `"virtual"`, 기본값 `"direct"`)는 `v-model:mode`입니다 — 컴포넌트는 `update:mode`를 발생시키며 스스로 값을 바꾸지 않습니다.
 - `actions`(`RemoteButtonActions | null`, 기본값 `null`)는 호스트의 트랜스포트 클로저입니다. 이 값이 없으면 패드는 **비활성화** 상태로 렌더링됩니다.
 - `hidden`(기본값 `false`)은 다이얼 전체를 숨깁니다. 예를 들어 활성 세션이 없을 때입니다.
+- `items`(`HkRemoteDockItem[]`, 기본 `[]`)는 독 바의 좌석 목록입니다. 빈 목록은 다이얼 형태를 유지하므로 기존 소비자는 영향을 받지 않습니다.
+- `collapsed`(기본 `false`)는 `v-model:collapsed`입니다. 손잡이에서 펼치면 `false`를, Escape나 바깥 pointerdown은 `true`를 냅니다.
 
-기본 슬롯은 호스트 자체의 뷰 컨트롤(맞춤/채움, 가로 방향 잠금)이며, 카드 안 패드 아래의 행으로 렌더링됩니다.
+기본 슬롯은 호스트 자체의 뷰 컨트롤(맞춤/채움, 가로 방향 잠금)이며, 카드 안 패드 아래의 행으로 렌더링됩니다. 독 바 형태에서는 가로 막대의 선두 자리로 렌더링됩니다.
 
 ## 트랜스포트 계약
 
@@ -155,7 +158,42 @@ export default () => (
 
 독은 좌석마다 `HkPopover` 하나를 버튼 위에 앵커해(`placement="top"`) 렌더하고, 한 번에 하나만 엽니다. 컴포넌트 자체는 패널을 갖지 않습니다. 모드 선택기, 클립보드 기록, 파일 탐색기 — 모든 패널은 호스트 콘텐츠이며, 이런 팝오버 안 모드 선택기의 표준은 `HkTabs variant="segmented"`(세그먼트 라디오 그룹)이고 새 컨트롤을 만들지 않습니다.
 
-`collapsed`는 어느 형태든 호스트 아래쪽 가장자리의 약 6px 띠(전체 너비, 레이블 “Show remote tools”)로 접습니다. 포인터가 그 아래쪽 가장자리에 들어오거나(또는 터치하면) 도크가 펼쳐지며 `update:collapsed(false)`를 내고, Escape나 바깥 pointerdown이 잡은 상태를 다시 접으며 `update:collapsed(true)`를 냅니다. 접힌 도크는 무관한 상호작용으로 절대 펼쳐지지 않습니다. 아래쪽 가장자리만이 그것을 엽니다. 열린 팝오버는 자기 Escape와 배경을 먼저 소유하므로 패널을 닫아도 도크가 함께 접히지 않습니다.
+`collapsed`는 어느 형태든 호스트 아래쪽 가장자리의 약 6px 띠(전체 너비, 레이블 “Show remote tools”)로 접습니다. 포인터가 그 아래쪽 가장자리에 들어오거나(또는 터치하면) 도크가 펼쳐지며 `update:collapsed(false)`를 냅니다. Escape나 바깥 pointerdown은 잡은 상태를 다시 접으며 `update:collapsed(true)`를 냅니다. 접힌 도크는 무관한 상호작용으로 절대 펼쳐지지 않습니다 — 아래쪽 가장자리만이 그것을 엽니다(손잡이에 키보드 초점이 와도 펼쳐지고 초점은 첫 컨트롤로 갑니다). Escape를 삼키는 것은 초점이 도크 안에 있을 때뿐입니다. 원격 표면에 초점이 있으면 잡은 상태는 접히지만 키는 그대로 전달됩니다.
+
+다음 예는 새 형태의 끝에서 끝까지의 사용법입니다. 두 좌석이 각각 슬롯 패널을 갖고, 접힌 손잡이는 독자가 직접 펼칠 수 있습니다.
+
+```hikari tsx
+import { HkRemoteInputDock, type HkRemoteDockItem } from "@celestia-island/hikari";
+import { Keyboard, Mouse } from "lucide-vue-next";
+import { h, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const items: HkRemoteDockItem[] = [
+  { key: "keyboard", icon: Keyboard, label: "Keyboard", popover: "keyboard-panel" },
+  { key: "pointer", icon: Mouse, label: "Pointer", popover: "pointer-panel" },
+];
+const collapsed = ref(true);
+const panel: CSSProperties = { display: "grid", gap: "6px", fontSize: "12px" };
+const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    {h(
+      HkRemoteInputDock,
+      {
+        items,
+        collapsed: collapsed.value,
+        "onUpdate:collapsed": (next: boolean) => { collapsed.value = next; },
+      },
+      {
+        "keyboard-panel": () => h("div", { style: panel }, "keyboard panel"),
+        "pointer-panel": () => h("div", { style: panel }, "pointer panel"),
+      },
+    )}
+  </div>
+);
+```
+
 <!-- api:start -->
 ## API
 
@@ -193,4 +231,6 @@ export default () => (
 ## 관련 컴포넌트
 
 - [DockBar](./dock-bar.md) — 컨트롤이 원격 입력 패드가 아닐 때 세션 표면을 위한 범용 플로팅 도구 바입니다.
+- [VirtualKeyboard](./virtual-keyboard.md) — 독 좌석이 보통 팝오버에서 여는 화면 키보드.
+- [VirtualMousePad](./virtual-mouse-pad.md) — planar 버튼 좌석을 이 독 바에 두는 포인터 표면.
 - [Fab](./fab.md) — 이 독의 다이얼이 따르는 플로팅 액션 버튼 문법입니다.

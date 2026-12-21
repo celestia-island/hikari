@@ -72,6 +72,46 @@ export default defineComponent({
 
 패드는 다른 표면이 이미 누르고 있는 비트를 절대 넘겨받지 않습니다. 패드 자신의 `pressedHere`에 그 비트가 없는(즉 다른 표면이 가진) 동안에는 누름을 내지 않고, 해제는 이 패드가 실제로 누른 비트에만 냅니다. 호스트 쪽 `RemoteButtonActions` 계약은 와이어 프레임을 보내기 전에 모든 소유자를 합집합합니다. 비트마다 소유자는 하나입니다.
 
+
+`buttons` 슬롯은 **스코프 슬롯**입니다. `press(mask, down)`, `held`(현재 마스크), `pressed`(이 패드가 누른 비트)를 호스트에 넘기고, `press`는 패드 자신의 "비트마다 하나의 소유자" 경로를 탑니다. 그래서 슬롯으로 모양을 바꾼 버튼도 내장 알약과 똑같이 배선되고 패드의 해제 경로에도 포함됩니다. 호스트가 `follow`로 되돌리거나 `buttonsTarget`을 비우거나 대상 요소가 문서에서 사라져도 패드는 자기가 쥔 비트를 해제합니다 — 사라진 좌석이 원격 마우스 버튼을 걸린 채로 남기지 않습니다.
+
+```hikari tsx
+import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { defineComponent, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+export default defineComponent({
+  name: "PlanarPadDemo",
+  setup() {
+    const seat = ref<HTMLElement | null>(null);
+    const viewport = ref({ width: 1280, height: 720 });
+    const readout = ref("no frames yet");
+    const pointer = useVirtualPointer(viewport, {
+      pointer: (x: number, y: number, buttons: number) => {
+        readout.value = `${x}, ${y} · buttons ${buttons}`;
+      },
+      wheel: () => {},
+    });
+    const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+    const bar: CSSProperties = { display: "flex", gap: "6px", marginTop: "8px" };
+    return () => (
+      <div>
+        <div style={surface}>
+          <HkVirtualMousePad
+            mode="planar"
+            pointer={pointer}
+            viewport={viewport.value}
+            buttonsTarget={seat.value}
+          />
+        </div>
+        <div style={bar} ref={seat} />
+        <p>{readout.value}</p>
+      </div>
+    );
+  },
+});
+```
+
 <!-- api:start -->
 ## API
 

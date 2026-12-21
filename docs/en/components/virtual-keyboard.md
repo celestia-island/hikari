@@ -32,7 +32,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 
 **native** is one row: a button that focuses a hidden `<input>` — what every mobile browser needs before it will show the OS keyboard — and calls `navigator.virtualKeyboard.show()` where the Virtual Keyboard API exists. Keystrokes typed into that input are reported through `key` like any other press, so the host consumes one stream whatever the layout.
 
-**ergonomic** is the physical 104-key board split into five zones: the function row, the left-hand block, the right-hand block, the navigation cluster and the number pad. Each zone collapses on its own. Shift, ctrl, alt and meta are toggle-lock modifiers with a visible latch (`aria-pressed`): the first tap emits `down` once and the second emits `up`, which is how a phone gets a shift key that stays down.
+**ergonomic** is the physical 104-key board split into five zones: the function row, the left-hand block, the right-hand block, the navigation cluster and the number pad. Each zone collapses on its own, and the navigation cluster and the number pad start FOLDED — the three main groups alone already fill a phone's anchored popover. Shift, ctrl, alt and meta are toggle-lock modifiers with a visible latch (`aria-pressed`): the first tap emits `down` once and the second emits `up`.
 
 **gaming** is the pad a game needs: WASD under the left hand, a wide Space under the thumb, Shift and Ctrl beside it, and digits 1–6 above them. Its modifiers are **held** while pressed instead of latched, because a game consumes a held shift — releasing the key releases the modifier.
 
@@ -70,7 +70,10 @@ Every key is a real `<button>`: it is focusable, it is announced with the key's 
 
 A latched modifier is the exception: it has no hold path at all. A tap emits `down` once and latches visibly; a second tap emits `up`. `aria-pressed` carries the latch state, so assistive technology reads it as a toggle.
 
-`disabled` mutes the keyboard: every key is refused, no `key` event leaves the component, and the cluster headers still fold (collapsing a zone emits nothing). Turning `disabled` on — or unmounting the component — releases whatever was held or latched, because a removed keyboard must never leave the remote's modifier stuck down.
+`disabled` mutes the keyboard: every key is refused, no `key` event leaves the component, and the cluster headers still fold (collapsing a zone emits nothing). Turning `disabled` on, changing the `layout`, or unmounting the component releases whatever was held or latched — including keys held in the native input, tracked through a focus move — because a removed keyboard must never leave the remote's modifier stuck down.
+
+
+Hosts translate these codes; the keyboard never carries a character. An RDP-style host maps `code` to a scan code directly. A console-lane host (X11 keysyms) must map the printable codes itself — letters, digits, space and punctuation — because the component emits no `key` character to derive one from. The native layout forwards whatever the OS keyboard reports, including codes outside the fixed study and the DOM's `Unidentified`; a host ignores the codes it does not know.
 
 <!-- api:start -->
 ## API
@@ -97,7 +100,7 @@ A latched modifier is the exception: it has no hold path at all. A tap emits `do
 - The whole keyboard is a labelled `group` ("Virtual keyboard"); each cluster is a labelled `group` inside it, and each cluster header is a `<button>` with `aria-expanded`.
 - Keys are buttons with an accessible name: single-character keys use their legend, named keys their localized name (`Escape`, `Page Up`, `Num Lock`, …).
 - A latched modifier exposes `aria-pressed`; a held key does not, because a hold is not a toggle.
-- The native layout's hidden input is the only focus target that summons the OS keyboard; it is visually hidden but focusable (`display: none` would refuse focus). Screen-reader users get the labelled summon button, not the hidden input.
+- The native layout's hidden input is the only target that summons the OS keyboard; it is visually hidden and out of the tab order (`tabindex="-1"`, still focusable programmatically by the summon button). Screen-reader and keyboard users get the labelled summon button, not the hidden input.
 - Honest limits: there are no dead keys, no compose sequences and no international layouts in the ergonomic and gaming study — the keyboard sends plain DOM codes, and the remote's own layout decides what they print.
 
 ## Related components

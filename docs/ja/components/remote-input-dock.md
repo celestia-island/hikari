@@ -17,6 +17,7 @@ component:
 - ドックの下のサーフェスがセッションに駆動されるリモート画面であるときは常に使います。リモートデスクトップ、ノードコンソール、ポインター付きのメディアパネルなどです。
 - ドックはコントロールのサーフェスであって、セッションそのものではありません。ここでは接続も開かず、フレームも描画しません。
 - このコンポーネントは **Vue 専用** です。Rust クレートにリモート入力のサーフェスはありません。
+- 同じコンポーネントはもう 1 つの形、ドックバーもまといます。`items` を渡すと浮遊ダイヤルが下部のアイコン座席の列になり、各座席はアンカーされたポップオーバーを開いて中身は名前付きスロットです。`collapsed` を渡すとどちらの形もホスト下端の細いハンドルへ収納されます——遠隔セッションを引き継いだときの状態です。
 
 ## インポート
 
@@ -30,13 +31,15 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock` は 3 つのプロップと 1 つの v-model を取ります。
+`HkRemoteInputDock` は 5 つのプロップと 2 つの v-model を取ります。
 
 - `mode`（`"direct"` または `"virtual"`、既定 `"direct"`）は `v-model:mode` です。コンポーネントは `update:mode` を発行し、自分では決して変更しません。
 - `actions`（`RemoteButtonActions | null`、既定 `null`）はホストのトランスポートのクロージャです。存在しないときパッドは **無効** として描画されます。
 - `hidden`（既定 `false`）はダイヤル全体を隠します。ライブなセッションがないときなどです。
+- `items`（`HkRemoteDockItem[]`、既定 `[]`）はドックバーの座席リストです。空リストはダイヤルの形を保つので、既存の呼び出し側は影響を受けません。
+- `collapsed`（既定 `false`）は `v-model:collapsed` です。ハンドルからの展開は `false` を、Escape か外側の pointerdown は `true` を出します。
 
-デフォルトスロットはホスト自身のビューコントロール（フィット／フィル、横向きロック）で、パッドの下のカードの行として描画されます。
+デフォルトスロットはホスト自身のビューコントロール（フィット／フィル、横向きロック）で、パッドの下のカードの行として描画されます。ドックバーの形では横帯の先頭の席として描画されます。
 
 ## トランスポートの契約
 
@@ -155,7 +158,42 @@ export default () => (
 
 ドックは座席ごとに `HkPopover` を 1 つ、ボタンの上にアンカーして（`placement="top"`）描画し、同時に開くのは 1 つだけです。コンポーネント自身はパネルを一切持ちません。モード選択、クリップボード履歴、ファイルブラウザー——どのパネルもホストの内容で、こうしたポップオーバー内のモード選択の標準は `HkTabs variant="segmented"`（セグメント化されたラジオグループ）であり、新しいコントロールを作ってはいけません。
 
-`collapsed` はどちらの形も、ホストの下端に幅いっぱいの約 6px の細い帯（ラベル「Show remote tools」）へ収納します。ポインターがその下端に入る（またはタッチする）とドックが展開し `update:collapsed(false)` を出します。Escape か外側の pointerdown はそのグラブを再び収納し `update:collapsed(true)` を出します。収納されたドックは無関係な操作では決して展開しません。下端だけがそれを開けます。開いているポップオーバーは自分の Escape と背景を先に所有するので、パネルを閉じてもドックは収納されません。
+`collapsed` はどちらの形も、ホストの下端に幅いっぱいの約 6px の細い帯（ラベル「Show remote tools」）へ収納します。ポインターがその下端に入る（またはタッチする）とドックが展開し `update:collapsed(false)` を出します。Escape か外側の pointerdown はそのグラブを再び収納し `update:collapsed(true)` を出します。収納されたドックは無関係な操作では決して展開しません。下端だけがそれを開けます（ハンドルへのキーボードフォーカスも展開し、フォーカスは最初のコントロールへ移ります）。Escape を飲み込むのはフォーカスが Dock 内にあるときだけです。リモート表面にフォーカスがあるときはグラブも収納しますが、キーはそのまま流れます。
+
+次の例は新しい形の端から端までの用法です。2 つの座席がそれぞれスロットのパネルを持ち、収納されたハンドルは読者が手で開けます。
+
+```hikari tsx
+import { HkRemoteInputDock, type HkRemoteDockItem } from "@celestia-island/hikari";
+import { Keyboard, Mouse } from "lucide-vue-next";
+import { h, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const items: HkRemoteDockItem[] = [
+  { key: "keyboard", icon: Keyboard, label: "Keyboard", popover: "keyboard-panel" },
+  { key: "pointer", icon: Mouse, label: "Pointer", popover: "pointer-panel" },
+];
+const collapsed = ref(true);
+const panel: CSSProperties = { display: "grid", gap: "6px", fontSize: "12px" };
+const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    {h(
+      HkRemoteInputDock,
+      {
+        items,
+        collapsed: collapsed.value,
+        "onUpdate:collapsed": (next: boolean) => { collapsed.value = next; },
+      },
+      {
+        "keyboard-panel": () => h("div", { style: panel }, "keyboard panel"),
+        "pointer-panel": () => h("div", { style: panel }, "pointer panel"),
+      },
+    )}
+  </div>
+);
+```
+
 <!-- api:start -->
 ## API
 
@@ -193,4 +231,6 @@ export default () => (
 ## 関連コンポーネント
 
 - [DockBar](./dock-bar.md) — コントロールがリモート入力のパッドではないときの、セッションサーフェス用の汎用フローティングツールバー。
+- [VirtualKeyboard](./virtual-keyboard.md) — ドックの座席が通常ポップオーバーで開くスクリーンキーボード。
+- [VirtualMousePad](./virtual-mouse-pad.md) — planar ボタンの座席をこのドックバーに置くポインター面。
 - [Fab](./fab.md) — このドックのダイヤルが従うフローティングアクションボタンの文法。

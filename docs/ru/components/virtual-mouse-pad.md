@@ -72,6 +72,46 @@ export default defineComponent({
 
 Пад никогда не забирает бит, который уже удерживает другая поверхность: нажатие выдаётся только пока собственный набор `pressedHere` пада пуст для этого бита (его держит другая поверхность), а отпускание — только для бита, который нажал именно этот пад. Контракт `RemoteButtonActions` на стороне хоста объединяет всех держателей перед отправкой кадра — один держатель на бит.
 
+
+Слот `buttons` — **слотовый**: он отдаёт хосту `press(mask, down)`, `held` (живую маску) и `pressed` (биты, нажатые этим падом). `press` идёт через собственный путь «один держатель на бит», поэтому кнопка, оформленная через слот, подключена точно как встроенная пилюля и покрыта путями отпускания пада. Когда хост возвращается в `follow`, очищает `buttonsTarget` или целевой элемент покидает документ, пад отпускает удерживаемые биты: исчезнувшее место не может оставить кнопку мыши удалённой машины зажатой.
+
+```hikari tsx
+import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { defineComponent, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+export default defineComponent({
+  name: "PlanarPadDemo",
+  setup() {
+    const seat = ref<HTMLElement | null>(null);
+    const viewport = ref({ width: 1280, height: 720 });
+    const readout = ref("no frames yet");
+    const pointer = useVirtualPointer(viewport, {
+      pointer: (x: number, y: number, buttons: number) => {
+        readout.value = `${x}, ${y} · buttons ${buttons}`;
+      },
+      wheel: () => {},
+    });
+    const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+    const bar: CSSProperties = { display: "flex", gap: "6px", marginTop: "8px" };
+    return () => (
+      <div>
+        <div style={surface}>
+          <HkVirtualMousePad
+            mode="planar"
+            pointer={pointer}
+            viewport={viewport.value}
+            buttonsTarget={seat.value}
+          />
+        </div>
+        <div style={bar} ref={seat} />
+        <p>{readout.value}</p>
+      </div>
+    );
+  },
+});
+```
+
 <!-- api:start -->
 ## API
 

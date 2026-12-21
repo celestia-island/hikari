@@ -72,6 +72,46 @@ export default defineComponent({
 
 パッドは他の面がすでに押しているビットを決して引き継ぎません。パッド自身の `pressedHere` にそのビットがない（＝他の面が持っている）あいだは押下を出さず、解放はこのパッドが実際に押したビットにだけ出します。ホスト側の `RemoteButtonActions` 契約はワイヤーフレームを送る前に全持ち主を union します。1 ビットに 1 人の持ち主です。
 
+
+`buttons` スロットは**スコープ付きスロット**です。`press(mask, down)`、`held`（現在のマスク）、`pressed`（このパッドが押したビット）をホストへ渡し、`press` はパッド自身の「1 ビットに 1 人の持ち主」経路を通ります。だからスロットで見た目を変えたボタンも内蔵のピルとまったく同じに配線され、パッドの解放経路にも乗ります。ホストが `follow` に戻す・`buttonsTarget` を空にする・対象要素が文書から外れる、のいずれでもパッドは自分が保持するビットを解放します——消えた座席がリモートのマウスボタンを押しっぱなしに残すことはありません。
+
+```hikari tsx
+import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { defineComponent, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+export default defineComponent({
+  name: "PlanarPadDemo",
+  setup() {
+    const seat = ref<HTMLElement | null>(null);
+    const viewport = ref({ width: 1280, height: 720 });
+    const readout = ref("no frames yet");
+    const pointer = useVirtualPointer(viewport, {
+      pointer: (x: number, y: number, buttons: number) => {
+        readout.value = `${x}, ${y} · buttons ${buttons}`;
+      },
+      wheel: () => {},
+    });
+    const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+    const bar: CSSProperties = { display: "flex", gap: "6px", marginTop: "8px" };
+    return () => (
+      <div>
+        <div style={surface}>
+          <HkVirtualMousePad
+            mode="planar"
+            pointer={pointer}
+            viewport={viewport.value}
+            buttonsTarget={seat.value}
+          />
+        </div>
+        <div style={bar} ref={seat} />
+        <p>{readout.value}</p>
+      </div>
+    );
+  },
+});
+```
+
 <!-- api:start -->
 ## API
 

@@ -17,6 +17,7 @@ C'est la réponse téléphone-et-bureau à une seule interaction : maintenir un 
 - Recourez-y chaque fois que la surface sous l'ancrage est un écran distant piloté par une session : un bureau distant, une console de nœud, un panneau média avec un pointeur.
 - L'ancrage est une surface de contrôle, pas une session : rien ici n'ouvre de connexion ni ne rend une image.
 - Ce composant est **Vue uniquement** — la crate Rust n'a aucune surface d'entrée distante.
+- Le même composant porte une SECONDE forme, la barre de dock : passez `items` et le cadran flottant devient une rangée de sièges d'icônes en bas, chacun ouvrant un popover ancré dont le contenu est un slot nommé. Passez `collapsed` et l'une ou l'autre forme se replie en une fine poignée au bord inférieur de l'hôte — l'état d'une session distante retenue.
 
 ## Importation
 
@@ -30,13 +31,15 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock` prend trois props et un v-model :
+`HkRemoteInputDock` prend cinq props et deux v-models :
 
 - `mode` (`"direct"` ou `"virtual"`, `"direct"` par défaut) est `v-model:mode` — le composant émet `update:mode` et ne le change jamais lui-même ;
 - `actions` (`RemoteButtonActions | null`, `null` par défaut) est la fermeture de transport de l'hôte. Quand elle est absente, le pavé se rend **désactivé** ;
 - `hidden` (`false` par défaut) cache tout le cadran, par exemple quand il n'y a aucune session vivante.
+- `items` (`HkRemoteDockItem[]`, `[]` par défaut) est la liste des sièges de la barre de dock. Une liste vide garde la forme cadran, donc un consommateur existant n'est pas touché ;
+- `collapsed` (`false` par défaut) est `v-model:collapsed` — l'état replié. Se déployer depuis la poignée émet `false` ; Escape ou un pointerdown extérieur émet `true`.
 
-Le slot par défaut, ce sont les contrôles de vue propres à l'hôte (ajuster / remplir, un verrouillage en paysage), rendus comme une rangée dans la carte sous le pavé.
+Le slot par défaut, ce sont les contrôles de vue propres à l'hôte (ajuster / remplir, un verrouillage en paysage), rendus comme une rangée dans la carte sous le pavé — et, dans la forme barre de dock, comme le siège de tête de la barre.
 
 ## Le contrat de transport
 
@@ -155,7 +158,42 @@ Les sièges de la barre de dock sont le vocabulaire de l'hôte — le dock sait 
 
 Le dock rend un `HkPopover` par siège, ancré au-dessus du bouton (`placement="top"`), et n'en garde qu'un ouvert à la fois. Le composant n'embarque aucun panneau : sélecteur de mode, historique du presse-papiers, navigateur de fichiers — chaque panneau est du contenu d'hôte, et le motif maison pour un sélecteur de mode dans l'un de ces popovers est `HkTabs variant="segmented"` (un radiogroup segmenté), jamais un nouveau contrôle.
 
-`collapsed` replie l'une ou l'autre forme en une fine bande d'environ 6px collée au bord inférieur de l'hôte, sur toute sa largeur, étiquetée « Show remote tools ». Un pointeur qui entre sur ce bord (ou un toucher dessus) déploie le dock et émet `update:collapsed(false)` ; Escape ou un pointerdown extérieur replie la prise et émet `update:collapsed(true)`. Un dock replié ne se déploie jamais sur une interaction sans rapport — le bord inférieur est le seul bord qui l'ouvre ; un popover ouvert possède d'abord son propre Escape et son fond, donc fermer un panneau ne replie pas le dock.
+`collapsed` replie l'une ou l'autre forme en une fine bande d'environ 6px collée au bord inférieur de l'hôte, sur toute sa largeur, étiquetée « Show remote tools ». Un pointeur qui entre sur ce bord (ou un toucher dessus) déploie le dock et émet `update:collapsed(false)` ; Escape ou un pointerdown extérieur replie la prise et émet `update:collapsed(true)`. Un dock replié ne se déploie jamais sur une interaction sans rapport — le bord inférieur est le seul bord qui l'ouvre (un focus clavier sur la poignée le déploie aussi et déplace le focus vers son premier contrôle). Escape n'est avalé que lorsque le focus est dans le dock ; quand une surface distante a le focus, la prise se replie mais la touche continue sa route, donc une prise au survol ne vole jamais Escape au distant.
+
+L'exemple ci-dessous est la nouvelle forme de bout en bout : deux sièges avec leur panneau en slot, et une poignée repliée que le lecteur peut déployer.
+
+```hikari tsx
+import { HkRemoteInputDock, type HkRemoteDockItem } from "@celestia-island/hikari";
+import { Keyboard, Mouse } from "lucide-vue-next";
+import { h, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const items: HkRemoteDockItem[] = [
+  { key: "keyboard", icon: Keyboard, label: "Keyboard", popover: "keyboard-panel" },
+  { key: "pointer", icon: Mouse, label: "Pointer", popover: "pointer-panel" },
+];
+const collapsed = ref(true);
+const panel: CSSProperties = { display: "grid", gap: "6px", fontSize: "12px" };
+const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    {h(
+      HkRemoteInputDock,
+      {
+        items,
+        collapsed: collapsed.value,
+        "onUpdate:collapsed": (next: boolean) => { collapsed.value = next; },
+      },
+      {
+        "keyboard-panel": () => h("div", { style: panel }, "keyboard panel"),
+        "pointer-panel": () => h("div", { style: panel }, "pointer panel"),
+      },
+    )}
+  </div>
+);
+```
+
 <!-- api:start -->
 ## API
 
@@ -193,4 +231,6 @@ Le dock rend un `HkPopover` par siège, ancré au-dessus du bouton (`placement="
 ## Composants associés
 
 - [DockBar](./dock-bar.md) — la barre d'outils flottante générale d'une surface de session, quand les contrôles ne sont pas un pavé d'entrée distante.
+- [VirtualKeyboard](./virtual-keyboard.md) — le clavier à l'écran qu'un siège de dock ouvre généralement dans son popover.
+- [VirtualMousePad](./virtual-mouse-pad.md) — la surface pointeur dont les boutons planars se posent dans cette barre.
 - [Fab](./fab.md) — la grammaire de bouton d'action flottant que suit le cadran de cette ancre.

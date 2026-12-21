@@ -72,6 +72,46 @@ Le pad produit trois sortes de transitions, toutes via le pointeur que l'hôte p
 
 Le pad ne prend jamais un bit qu'une autre surface tient déjà : un appui n'est émis que si l'ensemble `pressedHere` du pad est vide pour ce bit (une autre surface le tient), et un relâchement n'est émis que pour un bit que ce pad a réellement pressé. Le contrat `RemoteButtonActions` côté hôte réunit tous les détenteurs avant d'envoyer une trame — un détenteur par bit.
 
+
+Le slot `buttons` est un slot **scopé** : il remet à l'hôte `press(mask, down)`, `held` (le masque courant) et `pressed` (les bits que ce pad a pressés). `press` passe par le chemin « un détenteur par bit » du pad, donc un bouton stylé par le slot est câblé exactement comme la pilule intégrée et couvert par les chemins de relâchement du pad. Quand l'hôte repasse en `follow`, vide `buttonsTarget` ou que l'élément cible quitte le document, le pad relâche les bits qu'il tient encore : un siège disparu ne peut pas laisser un bouton de souris distant verrouillé.
+
+```hikari tsx
+import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { defineComponent, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+export default defineComponent({
+  name: "PlanarPadDemo",
+  setup() {
+    const seat = ref<HTMLElement | null>(null);
+    const viewport = ref({ width: 1280, height: 720 });
+    const readout = ref("no frames yet");
+    const pointer = useVirtualPointer(viewport, {
+      pointer: (x: number, y: number, buttons: number) => {
+        readout.value = `${x}, ${y} · buttons ${buttons}`;
+      },
+      wheel: () => {},
+    });
+    const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+    const bar: CSSProperties = { display: "flex", gap: "6px", marginTop: "8px" };
+    return () => (
+      <div>
+        <div style={surface}>
+          <HkVirtualMousePad
+            mode="planar"
+            pointer={pointer}
+            viewport={viewport.value}
+            buttonsTarget={seat.value}
+          />
+        </div>
+        <div style={bar} ref={seat} />
+        <p>{readout.value}</p>
+      </div>
+    );
+  },
+});
+```
+
 <!-- api:start -->
 ## API
 

@@ -135,7 +135,7 @@ A dock-bar seat is host vocabulary — the dock knows how to BE a dock and nothi
 
 The dock renders one `HkPopover` per seat, anchored above the button (`placement="top"`), and keeps exactly one open at a time. The component ships no panel of its own: a mode picker, a clipboard history, a file browser — every panel is host content, and the house pattern for a mode picker inside one of these popovers is `HkTabs variant="segmented"` (a segmented radiogroup), never a new control.
 
-`collapsed` mills either shape into a ~6px strip flush on the host's bottom edge, full host width, labelled "Show remote tools". A pointer entering that bottom edge (or a touch on it) expands the dock and emits `update:collapsed(false)`; Escape or an outside pointerdown collapses the grab again and emits `update:collapsed(true)`. A milled dock never expands from an unrelated interaction — the bottom edge is the only edge that opens it, and an open popover owns its own Escape and backdrop first, so closing a panel never also collapses the dock.
+An open seat's panel is a layer of this dock, and the anchored popover only listens on its own panel: the dock closes the panel on Escape itself, so closing one never also collapses the dock. The dock swallows Escape only when the key is aimed at it (focus inside the dock); a key pressed elsewhere is delegated onward, so a hover grab never steals Esc from a focused remote. Focusing the milled handle expands the dock and moves focus to its first control.
 
 ```hikari tsx
 import { HkRemoteInputDock, type RemoteButtonActions } from "@celestia-island/hikari";
@@ -160,6 +160,40 @@ export default () => (
 );
 ```
 
+
+The bar example below is the new shape end to end: two seats with slot panels, and a collapsed mill the reader can expand by hand.
+
+```hikari tsx
+import { HkRemoteInputDock, type HkRemoteDockItem } from "@celestia-island/hikari";
+import { Keyboard, Mouse } from "lucide-vue-next";
+import { h, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const items: HkRemoteDockItem[] = [
+  { key: "keyboard", icon: Keyboard, label: "Keyboard", popover: "keyboard-panel" },
+  { key: "pointer", icon: Mouse, label: "Pointer", popover: "pointer-panel" },
+];
+const collapsed = ref(true);
+const panel: CSSProperties = { display: "grid", gap: "6px", fontSize: "12px" };
+const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    {h(
+      HkRemoteInputDock,
+      {
+        items,
+        collapsed: collapsed.value,
+        "onUpdate:collapsed": (next: boolean) => { collapsed.value = next; },
+      },
+      {
+        "keyboard-panel": () => h("div", { style: panel }, "keyboard panel"),
+        "pointer-panel": () => h("div", { style: panel }, "pointer panel"),
+      },
+    )}
+  </div>
+);
+```
 <!-- api:start -->
 ## API
 

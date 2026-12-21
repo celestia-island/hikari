@@ -72,6 +72,9 @@ Un modificador con pestillo es la excepción: no tiene ninguna ruta de mantenimi
 
 `disabled` silencia el teclado: toda tecla se rechaza, no sale ningún evento `key`, y las cabeceras de zona siguen plegándose (plegar no emite nada). Activar `disabled` — o desmontar el componente — suelta lo que estuviera mantenido o bloqueado, porque un teclado retirado nunca debe dejar el modificador del remoto pulsado.
 
+
+El host traduce estos códigos: el teclado nunca lleva un carácter. Un host de tipo RDP mapea `code` a un código de barrido directamente. Un host de vía consola (keysyms X11) debe mapear él mismo los códigos imprimibles — letras, dígitos, espacio y puntuación — porque el componente no emite ningún `key` del que derivar un carácter. La disposición nativa reenvía lo que informe el teclado del sistema, incluidos códigos fuera del estudio fijo y el `Unidentified` del DOM; el host ignora los códigos que no conoce. El grupo de navegación y el teclado numérico del modo ergonómico se pliegan por defecto, para que las 104 teclas no desborden un popover de teléfono.
+
 <!-- api:start -->
 ## API
 

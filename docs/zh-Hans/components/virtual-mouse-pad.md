@@ -72,6 +72,46 @@ export default defineComponent({
 
 平面绝不接管另一个表面已经按住的位：只有当平面自己的 `pressedHere` 集合里没有该位（即别的表面按着）时才会发出按下，并且只为自己按下的位发出松开。宿主侧的 `RemoteButtonActions` 契约在发送线帧前会并集所有持有者——每一位只有一位持有者。
 
+
+`buttons` 插槽是**作用域插槽**：它把 `press(mask, down)`、`held`（当前掩码）与 `pressed`（本平面按下的位）交给宿主；`press` 走平面自己的「一位一持有者」路径，所以经插槽自定义样式的按钮与内置药丸完全等价，并同样被平面的释放路径覆盖。宿主切回 `follow`、清空 `buttonsTarget`，或目标元素离开文档时，平面会释放自己仍持有的位——消失的座位不会把远端的鼠标键卡住。
+
+```hikari tsx
+import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { defineComponent, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+export default defineComponent({
+  name: "PlanarPadDemo",
+  setup() {
+    const seat = ref<HTMLElement | null>(null);
+    const viewport = ref({ width: 1280, height: 720 });
+    const readout = ref("no frames yet");
+    const pointer = useVirtualPointer(viewport, {
+      pointer: (x: number, y: number, buttons: number) => {
+        readout.value = `${x}, ${y} · buttons ${buttons}`;
+      },
+      wheel: () => {},
+    });
+    const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+    const bar: CSSProperties = { display: "flex", gap: "6px", marginTop: "8px" };
+    return () => (
+      <div>
+        <div style={surface}>
+          <HkVirtualMousePad
+            mode="planar"
+            pointer={pointer}
+            viewport={viewport.value}
+            buttonsTarget={seat.value}
+          />
+        </div>
+        <div style={bar} ref={seat} />
+        <p>{readout.value}</p>
+      </div>
+    );
+  },
+});
+```
+
 <!-- api:start -->
 ## API
 

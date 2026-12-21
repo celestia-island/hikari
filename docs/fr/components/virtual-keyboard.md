@@ -72,6 +72,9 @@ Un modificateur verrouillé est l'exception : il n'a aucune voie de maintien. Un
 
 `disabled` coupe le clavier : chaque touche est refusée, aucun événement `key` ne sort, et les en-têtes de zone restent repliables (replier n'émet rien). Activer `disabled` — ou démonter le composant — libère ce qui était maintenu ou verrouillé, parce qu'un clavier retiré ne doit jamais laisser le modificateur du distant enfoncé.
 
+
+L'hôte traduit ces codes : le clavier ne porte jamais de caractère. Un hôte de type RDP mappe `code` vers un code de balayage directement. Un hôte de voie console (keysyms X11) doit mapper lui-même les codes imprimables — lettres, chiffres, espace et ponctuation — parce que le composant n'émet aucun `key` d'où tirer un caractère. La disposition native transmet ce que le clavier du système rapporte, y compris des codes hors de l'étude fixe et l'`Unidentified` du DOM ; l'hôte ignore les codes qu'il ne connaît pas. Le groupe de navigation et le pavé numérique du mode ergonomique sont repliés par défaut, pour que les 104 touches ne débordent pas d'un popover de téléphone.
+
 <!-- api:start -->
 ## API
 

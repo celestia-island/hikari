@@ -72,6 +72,46 @@ export default defineComponent({
 
 لا يستحوذ اللوح أبدًا على بت تحتفظ به واجهة أخرى: لا يُصدر ضغطًا إلا ما دامت مجموعة `pressedHere` الخاصة به خالية من ذلك البت (أي أن واجهة أخرى تحتفظ به)، ولا يُصدر رفعًا إلا لبت ضغطه هذا اللوح فعلًا. عقد `RemoteButtonActions` عند المضيف يوحّد كل المالكين قبل إرسال الإطار — مالك واحد لكل بت.
 
+
+فتحة `buttons` **ذات نطاق**: تُسلّم المضيف `press(mask, down)` و`held` (القناع الحيّ) و`pressed` (البتات التي ضغطها هذا اللوح). و`press` تسلك مسار «مالك واحد لكل بت» في اللوح، فالزر المنسَّق عبر الفتحة يُوصَّل تمامًا كالحبّة المدمجة ويغطّيه مسار تحرير اللوح. وحين يعود المضيف إلى `follow` أو يفرّغ `buttonsTarget` أو يغادر العنصر الهدف المستند، يُحرّر اللوح البتات التي يحتفظ بها: فمقعد زائل لا يمكن أن يترك زر فأرة بعيدًا معلَّقًا.
+
+```hikari tsx
+import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { defineComponent, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+export default defineComponent({
+  name: "PlanarPadDemo",
+  setup() {
+    const seat = ref<HTMLElement | null>(null);
+    const viewport = ref({ width: 1280, height: 720 });
+    const readout = ref("no frames yet");
+    const pointer = useVirtualPointer(viewport, {
+      pointer: (x: number, y: number, buttons: number) => {
+        readout.value = `${x}, ${y} · buttons ${buttons}`;
+      },
+      wheel: () => {},
+    });
+    const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+    const bar: CSSProperties = { display: "flex", gap: "6px", marginTop: "8px" };
+    return () => (
+      <div>
+        <div style={surface}>
+          <HkVirtualMousePad
+            mode="planar"
+            pointer={pointer}
+            viewport={viewport.value}
+            buttonsTarget={seat.value}
+          />
+        </div>
+        <div style={bar} ref={seat} />
+        <p>{readout.value}</p>
+      </div>
+    );
+  },
+});
+```
+
 <!-- api:start -->
 ## API
 

@@ -33,7 +33,7 @@ import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 
 **follow** composes `HkVirtualCursor` and turns its optional middle lobe on: the three buttons ride right beside the pointer, where the thumb already is.
 
-**planar** is move-only everywhere: the whole surface drags the pointer and the buttons are exposed through the `buttons` named slot. Pass `buttonsTarget` — the element of the seat the host keeps in its dock bar — and the seat is teleported there; without a target the buttons render inline and a standalone demo stays usable.
+**planar** is move-only everywhere: the whole surface drags the pointer and the buttons are exposed through the scoped `buttons` slot. The slot hands the host `press(mask, down)`, `held` (the live mask) and `pressed` (the bits this pad pressed), and `press` runs the pad's own one-holder-per-bit path — a host button styled through the slot is wired exactly like the built-in pill. Pass `buttonsTarget` — the element of the seat the host keeps in its dock bar — and the seat is teleported there; without a target the buttons render inline and a standalone demo stays usable. A shape switch back to `follow`, a cleared target, or a target that left the document releases the bits this pad still holds, so a seat that disappears cannot strand a remote button.
 
 ```hikari tsx
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
@@ -72,6 +72,45 @@ The pad produces three kinds of transition, all through the pointer the host pas
 
 The pad never takes over a bit another surface already holds: a press is emitted only while the pad's own `pressedHere` set is empty for that bit (another surface holds it), and a release is emitted only for a bit this pad actually pressed. The `RemoteButtonActions` contract on the host side unions every holder before it sends a wire frame — one holder per bit.
 
+
+The planar example seats the three buttons in a dock-like bar and drives them through a real `buttonsTarget` ref.
+
+```hikari tsx
+import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { defineComponent, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+export default defineComponent({
+  name: "PlanarPadDemo",
+  setup() {
+    const seat = ref<HTMLElement | null>(null);
+    const viewport = ref({ width: 1280, height: 720 });
+    const readout = ref("no frames yet");
+    const pointer = useVirtualPointer(viewport, {
+      pointer: (x: number, y: number, buttons: number) => {
+        readout.value = `${x}, ${y} · buttons ${buttons}`;
+      },
+      wheel: () => {},
+    });
+    const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+    const bar: CSSProperties = { display: "flex", gap: "6px", marginTop: "8px" };
+    return () => (
+      <div>
+        <div style={surface}>
+          <HkVirtualMousePad
+            mode="planar"
+            pointer={pointer}
+            viewport={viewport.value}
+            buttonsTarget={seat.value}
+          />
+        </div>
+        <div style={bar} ref={seat} />
+        <p>{readout.value}</p>
+      </div>
+    );
+  },
+});
+```
 <!-- api:start -->
 ## API
 

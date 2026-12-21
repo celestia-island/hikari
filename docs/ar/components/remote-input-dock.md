@@ -17,6 +17,7 @@ component:
 - فاستخدمه كلما كان السطح تحت الميناء شاشة بعيدة تقودها جلسة: سطح مكتب بعيد، أو طرفية عقدة، أو لوحة وسائط بمؤشر.
 - والميناء سطح تحكّم لا جلسة بنفسه: فلا شيء هنا يفتح اتصالاً أو يرسم إطاراً.
 - وهذا المكوّن **في Vue وحده** — فـ crate الخاص بـ Rust لا سطح إدخال بعيد فيه.
+- والمكوّن نفسه يرتدي شكلًا ثانيًا: شريط الرصيف. مرّر `items` فيصير القرص العائم صفًّا من مقاعد الأيقونات في الأسفل، كل مقعد يفتح نافذة منبثقة مثبّتة محتواها فتحة مسمّاة. ومرّر `collapsed` فتنطوي أي من الشكلين إلى مقبض رقيق على الحافة السفلية للمضيف — حالة جلسة بعيدة بعد الاستيلاء.
 
 ## الاستيراد
 
@@ -30,13 +31,15 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-يأخذ `HkRemoteInputDock` ثلاث خصائص وv-model واحداً:
+يأخذ `HkRemoteInputDock` خمس خصائص وv-modelين:
 
 - `mode` (`"direct"` أو `"virtual"`، والافتراضية `"direct"`) هي `v-model:mode` — يُطلق المكوّن `update:mode` ولا يغيّرها بنفسه أبداً؛
 - `actions` (`RemoteButtonActions | null`، والافتراضية `null`) إغلاق النقل عند المضيف. وعندما تغيب تُرسم اللوحة **معطَّلة**؛
 - `hidden` (الافتراضية `false`) تخفي القرص كله، مثلاً عندما لا جلسة حيّة.
+- `items` (`HkRemoteDockItem[]`، والافتراضية `[]`) قائمة مقاعد شريط الرصيف. والقائمة الفارغة تُبقي شكل القرص، فلا يتأثر مستهلك قائم؛
+- `collapsed` (الافتراضية `false`) هي `v-model:collapsed` — الحالة المطويّة. والتوسّع من المقبض يُصدر `false`؛ وEscape أو pointerdown خارجي يُصدر `true`.
 
-والفتحة الافتراضية عناصر عرض المضيف نفسه (ملاءمة / ملء، وقفلٌ أفقي)، تُرسم صفاً في البطاقة تحت اللوحة.
+والفتحة الافتراضية عناصر عرض المضيف نفسه (ملاءمة / ملء، وقفلٌ أفقي)، تُرسم صفاً في البطاقة تحت اللوحة — وفي شكل شريط الرصيف تُرسم مقعد الصدارة في الشريط.
 
 ## عقد النقل
 
@@ -154,7 +157,42 @@ export default () => (
 
 يعرض الرصيف `HkPopover` واحدًا لكل مقعد، مثبّتًا فوق الزر (`placement="top"`)، ويبقي واحدًا مفتوحًا فقط. لا يحمل المكوّن أي لوحة: منتقي النمط، وسجل الحافظة، ومستعرض الملفات — كل لوحة محتوى مضيف، والنمط المعتمد لمنتقي النمط داخل هذه النوافذ هو `HkTabs variant="segmented"` (مجموعة راديو مقسّمة)، لا عنصر تحكم جديد.
 
-يطوي `collapsed` أيًا من الشكلين إلى شريط رقيق بنحو 6px ملاصق للحافة السفلية للمضيف بعرضه الكامل، مسمّى « Show remote tools ». دخول المؤشر إلى تلك الحافة (أو لمسها) يوسّع الرصيف ويُصدر `update:collapsed(false)`؛ أما Escape أو pointerdown خارجي فيعيد طيّ الإمساك ويُصدر `update:collapsed(true)`. الرصيف المطوي لا يتوسّع أبدًا بتفاعل غير ذي صلة — الحافة السفلية وحدها هي التي تفتحه؛ والنافذة المنبثقة المفتوحة تملك أولًا Escape وخلفيتها، فإغلاق لوحة لا يطوي الرصيف معها.
+يطوي `collapsed` أيًا من الشكلين إلى شريط رقيق بنحو 6px ملاصق للحافة السفلية للمضيف بعرضه الكامل، مسمّى « Show remote tools ». دخول المؤشر إلى تلك الحافة (أو لمسها) يوسّع الرصيف ويُصدر `update:collapsed(false)`؛ أما Escape أو pointerdown خارجي فيعيد طيّ الإمساك ويُصدر `update:collapsed(true)`. الرصيف المطوي لا يتوسّع أبدًا بتفاعل غير ذي صلة — الحافة السفلية وحدها هي التي تفتحه (وتركيز لوحة المفاتيح على المقبض يوسّعه أيضًا وينقل التركيز إلى أول عنصر تحكم). ولا يُلتقط Escape إلا عندما يكون التركيز داخل الرصيف؛ وعند تركيز سطح بعيد يُطوى الإمساك لكن المفتاح يمضي في طريقه، فالإمساك بالتحويم لا يسرق Esc من الجهاز البعيد.
+
+المثال أدناه هو الشكل الجديد من طرف إلى طرف: مقعدان ولكل نافذة فتحة، ومقبض مطوي يستطيع القارئ توسيعه.
+
+```hikari tsx
+import { HkRemoteInputDock, type HkRemoteDockItem } from "@celestia-island/hikari";
+import { Keyboard, Mouse } from "lucide-vue-next";
+import { h, ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const items: HkRemoteDockItem[] = [
+  { key: "keyboard", icon: Keyboard, label: "Keyboard", popover: "keyboard-panel" },
+  { key: "pointer", icon: Mouse, label: "Pointer", popover: "pointer-panel" },
+];
+const collapsed = ref(true);
+const panel: CSSProperties = { display: "grid", gap: "6px", fontSize: "12px" };
+const surface: CSSProperties = { position: "relative", height: "260px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    {h(
+      HkRemoteInputDock,
+      {
+        items,
+        collapsed: collapsed.value,
+        "onUpdate:collapsed": (next: boolean) => { collapsed.value = next; },
+      },
+      {
+        "keyboard-panel": () => h("div", { style: panel }, "keyboard panel"),
+        "pointer-panel": () => h("div", { style: panel }, "pointer panel"),
+      },
+    )}
+  </div>
+);
+```
+
 <!-- api:start -->
 ## API
 
@@ -192,4 +230,6 @@ export default () => (
 
 - والميناء `position: absolute` بترتيب z قدره 3، فوق سطح الجلسة وفوق المؤشر الافتراضي — فهو مظهر فوق السطح، فيأخذ أحداث مؤشر كانت ستقود الجلسة تحت مساحته.
 - [DockBar](./dock-bar.md) — شريط الأدوات العائم العام لسطح الجلسة، عندما لا تكون عناصر التحكم لوحة إدخال بعيد.
+- [VirtualKeyboard](./virtual-keyboard.md) — لوحة المفاتيح على الشاشة التي يفتحها مقعد الرصيف عادة في نافذته المنبثقة.
+- [VirtualMousePad](./virtual-mouse-pad.md) — سطح المؤشر الذي تجلس أزراره planar في هذا الشريط.
 - [Fab](./fab.md) — قواعد زر الفعل العائم التي يتبعها قرص هذا الميناء.

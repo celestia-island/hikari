@@ -1728,6 +1728,7 @@ export {
   MASK_LEFT,
   MASK_MIDDLE,
   MASK_RIGHT,
+  type HkRemoteDockItem,
   type RemoteButtonActions,
   type RemoteViewport,
   type VirtualPointerState,

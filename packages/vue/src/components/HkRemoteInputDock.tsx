@@ -2,26 +2,51 @@
 
 import { MousePointerClick } from "lucide-vue-next";
 
-import { computed, defineComponent, onBeforeUnmount, ref, watch, type PropType } from "vue";
+import {
+  computed,
+  defineComponent,
+  h,
+  onBeforeUnmount,
+  ref,
+  watch,
+  type ComponentPublicInstance,
+  type PropType,
+  type VNodeChild,
+} from "vue";
 
 import { useI18n } from "../i18n/context";
-import { MASK_LEFT, MASK_MIDDLE, MASK_RIGHT, type RemoteButtonActions } from "./remoteInputTypes";
+import HkPopover from "./HkPopover";
+import {
+  MASK_LEFT,
+  MASK_MIDDLE,
+  MASK_RIGHT,
+  type HkRemoteDockItem,
+  type RemoteButtonActions,
+} from "./remoteInputTypes";
 import "./HkRemoteInputDock.scss";
 
 /**
- * HkRemoteInputDock — the remote-control dial (2026-11-15 user
- * direction: 不论电脑版、手机版，都需要在合适的位置悬浮拨号盘类似的工具栏).
+ * HkRemoteInputDock — the remote-control dial, and the remote dock bar.
  *
- * A floating dial button (fixed to a corner, above the session
- * surface) that expands into the remote-input control card:
+ * Two shapes share one component, and the v1 shape is the DEFAULT so an
+ * existing consumer keeps working unchanged:
  *
- * - the MODE switch — direct touch (the finger is the pointer) vs the
- *   virtual mouse (a pointer that moves relatively; v-model);
- * - the BUTTON pad — left / middle / right hold-buttons plus wheel
- *   up/down taps, wired straight into the `actions` prop (the host's
- *   transport closure; the dock never owns pointer state);
- * - the HOST slot — view controls the owning surface adds beside them
- *   (fit/fill, the landscape-lock toggle, …).
+ * 1. THE DIAL (no `items`): a floating dial button (fixed to a corner,
+ *    above the session surface) that expands into the remote-input
+ *    control card — the direct/virtual mode switch, the left/middle/
+ *    right hold-buttons plus wheel taps wired into `actions`, and the
+ *    HOST slot for the owning surface's view controls.
+ * 2. THE DOCK BAR (`items` given): the dial becomes a bottom dock bar —
+ *    one icon seat per item, each opening an HkPopover anchored above
+ *    the seat whose content is the item's named slot. The dock itself
+ *    never knows what a seat does; the host composes the popovers.
+ *
+ * `collapsed` mills either shape down to a thin bottom-edge handle
+ * (full host width) — the takeover state of a remote session. A pointer
+ * entering the bottom edge (mouse) or a touch on the handle expands the
+ * dock; Escape or an outside pointerdown collapses it again while the
+ * grab is open. A milled dock NEVER expands from an unrelated
+ * interaction: the handle is the only edge that opens it.
  *
  * Hold semantics (the flagship phone flow: one thumb HOLDS a pad
  * button while the other works the canvas): a held pad KEEPS the card
@@ -36,7 +61,8 @@ import "./HkRemoteInputDock.scss";
  *
  * Dismissal follows the HkFab grammar: outside pointerdown or Escape
  * closes the card (Escape is swallowed so an ancestor modal survives;
- * a hidden dock swallows nothing).
+ * a hidden dock swallows nothing). An open popover owns its own Escape
+ * and backdrop first, so closing a panel never also collapses the dock.
  */
 export default defineComponent({
   name: "HkRemoteInputDock",
@@ -48,19 +74,48 @@ export default defineComponent({
     actions: { type: Object as PropType<RemoteButtonActions | null>, default: null },
     /** Hide the whole dial (e.g. no live session). */
     hidden: { type: Boolean, default: false },
+    /**
+     * The dock bar's seats. An EMPTY list keeps the v1 dial + card; a
+     * non-empty list switches the component to the bottom dock bar.
+     * Seats are host vocabulary (label + icon + popover slot), so the
+     * component renders any set without knowing what they do.
+     */
+    items: { type: Array as PropType<HkRemoteDockItem[]>, default: () => [] },
+    /**
+     * Mill the dock to the thin bottom-edge handle — the takeover state
+     * of a remote session. v-model:collapsed: expanding from the handle
+     * emits `false`, Escape / an outside pointerdown emits `true`.
+     */
+    collapsed: { type: Boolean, default: false },
   },
   emits: {
     "update:mode": (_mode: "direct" | "virtual") => true,
+    "update:collapsed": (_collapsed: boolean) => true,
   },
   setup(props, { emit, slots }) {
     const { t } = useI18n();
     const open = ref(false);
+    /** The dock bar's open popover seat (one at a time). */
+    const openKey = ref<string | null>(null);
+    /** The milled handle was grabbed open by a bottom-edge interaction.
+     *  The `collapsed` prop is the host's mill state; the grab is the
+     *  LOCAL open that a handle interaction buys, so a host that only
+     *  binds `collapsed` still gets a usable dock. */
+    const grabbed = ref(false);
     const rootRef = ref<HTMLElement>();
 
     /** Hold-buttons: pointerdown presses, pointerup/leave/cancel
      *  releases — the pad speaks the absolute-mask action, so the
      *  mask of CURRENTLY HELD pads is sent on every transition. */
     const held = ref(0);
+
+    /** The anchor element per dock-bar seat (HkPopover needs a live
+     *  element, and a seat only exists after its first render). */
+    const anchorEls = new Map<string, HTMLElement>();
+
+    const isDock = computed(() => props.items.length > 0);
+    /** Mill state AND no grab: only the edge handle renders. */
+    const milled = computed(() => props.collapsed && !grabbed.value);
 
     /** Release every held bit. Unconditional on `held` itself; the
      *  wire call is best-effort (actions may have vanished with the
@@ -85,27 +140,47 @@ export default defineComponent({
       props.actions?.setButtons(held.value);
     }
 
-    function setOpen(next: boolean) {
-      open.value = next;
-      if (next) {
+    // ------------------------------------------------------------------
+    // Dismissal: one document listener pair, armed while EITHER the v1
+    // card or a grabbed mill is open.
+    // ------------------------------------------------------------------
+    let docArmed = false;
+
+    function syncDocListeners() {
+      const want = open.value || grabbed.value;
+      if (want === docArmed) return;
+      docArmed = want;
+      if (want) {
         document.addEventListener("keydown", onDocKeydown, true);
         document.addEventListener("pointerdown", onDocPointerdown, true);
       } else {
-        unbind();
-        releaseAll();
+        document.removeEventListener("keydown", onDocKeydown, true);
+        document.removeEventListener("pointerdown", onDocPointerdown, true);
       }
     }
 
     function unbind() {
+      docArmed = false;
       document.removeEventListener("keydown", onDocKeydown, true);
       document.removeEventListener("pointerdown", onDocPointerdown, true);
     }
 
     function onDocKeydown(e: KeyboardEvent) {
       if (e.key !== "Escape" || props.hidden) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setOpen(false);
+      // An open popover owns this Escape: it closes the panel, and the
+      // dock stays grabbed.
+      if (openKey.value !== null) return;
+      if (open.value) {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        return;
+      }
+      if (grabbed.value) {
+        e.preventDefault();
+        e.stopPropagation();
+        collapseDock();
+      }
     }
 
     function onDocPointerdown(e: PointerEvent) {
@@ -114,7 +189,74 @@ export default defineComponent({
       // A HELD pad keeps the card open (the hold-and-work flow): the
       // dismissal stands down while any bit is held.
       if (held.value !== 0) return;
-      setOpen(false);
+      // The popover backdrop owns this press (it closes the panel).
+      if (openKey.value !== null) return;
+      if (open.value) {
+        setOpen(false);
+        return;
+      }
+      if (grabbed.value) collapseDock();
+    }
+
+    function setOpen(next: boolean) {
+      open.value = next;
+      if (!next) {
+        releaseAll();
+        openKey.value = null;
+      }
+      syncDocListeners();
+    }
+
+    /** A bottom-edge interaction expanded a milled dock. */
+    function expandDock() {
+      if (props.hidden || !props.collapsed || grabbed.value) return;
+      grabbed.value = true;
+      openKey.value = null;
+      syncDocListeners();
+      emit("update:collapsed", false);
+    }
+
+    /** The grabbed dock collapsed again (Escape / outside press). */
+    function collapseDock() {
+      if (!grabbed.value) return;
+      grabbed.value = false;
+      openKey.value = null;
+      releaseAll();
+      syncDocListeners();
+      emit("update:collapsed", true);
+    }
+
+    /** The handle expands on hover for a pointer that can hover, and on
+     *  the touch press itself for a finger (a touch's "enter" IS its
+     *  press — expanding on enter would open the dock under the finger
+     *  before the touch is even meant as a tap). */
+    function onHandleEnter(e: PointerEvent) {
+      if (e.pointerType === "touch") return;
+      expandDock();
+    }
+
+    /** One seat's popover, by call. */
+    function setItemOpen(item: HkRemoteDockItem, next: boolean) {
+      if (next && item.disabled) return;
+      openKey.value = next ? item.key : null;
+    }
+    function toggleItem(item: HkRemoteDockItem) {
+      if (item.disabled) return;
+      setItemOpen(item, openKey.value !== item.key);
+    }
+
+    /** The named slot behind one seat (the host's panel). */
+    function dockSlot(item: HkRemoteDockItem): VNodeChild {
+      const slot = (slots as Record<string, (() => VNodeChild) | undefined>)[item.popover];
+      return slot ? slot() : null;
+    }
+
+    /** Function ref: the seat element is what its popover anchors to. */
+    function bindAnchor(key: string) {
+      return (el: Element | ComponentPublicInstance | null) => {
+        if (el instanceof HTMLElement) anchorEls.set(key, el);
+        else anchorEls.delete(key);
+      };
     }
 
     // hidden while open: the card vanishes with the session — release
@@ -123,7 +265,34 @@ export default defineComponent({
     watch(
       () => props.hidden,
       (h) => {
-        if (h && open.value) setOpen(false);
+        if (!h) return;
+        if (open.value) setOpen(false);
+        grabbed.value = false;
+        openKey.value = null;
+        syncDocListeners();
+      },
+    );
+    // The mill closed from the host side: drop the local grab so the
+    // next handle interaction opens a fresh one.
+    watch(
+      () => props.collapsed,
+      (collapsed) => {
+        if (!collapsed) return;
+        if (open.value) setOpen(false);
+        grabbed.value = false;
+        openKey.value = null;
+        syncDocListeners();
+      },
+    );
+    // The seat set changed: an open popover whose seat is gone closes,
+    // and switching to the dock bar retires the v1 card.
+    watch(
+      () => props.items,
+      (items) => {
+        if (items.length > 0 && open.value) setOpen(false);
+        if (openKey.value !== null && !items.some((item) => item.key === openKey.value)) {
+          openKey.value = null;
+        }
       },
     );
     // actions vanishing mid-hold (the session dropped): the disabled
@@ -159,94 +328,174 @@ export default defineComponent({
       setMode(props.mode === "direct" ? "virtual" : "direct");
     }
 
-    return () =>
-      props.hidden
-        ? null
-        : (
-          <div class="hk-remote-input-dock" ref={rootRef}>
-            <button
-              type="button"
-              class="hk-remote-input-dock__dial"
-              data-open={open.value || undefined}
-              aria-expanded={open.value}
-              aria-label={t("hikari::remoteInput.dial", "Remote input")}
-              onClick={() => setOpen(!open.value)}
-            >
-              <MousePointerClick size={20} aria-hidden="true" />
-            </button>
-            {open.value ? (
-              <div class="hk-remote-input-dock__card" role="group" aria-label={t("hikari::remoteInput.card", "Remote input controls")}>
-                <div
-                  class="hk-remote-input-dock__modes"
-                  role="radiogroup"
-                  aria-label={t("hikari::remoteInput.mode", "Pointer mode")}
-                  onKeydown={onRadiogroupKeydown}
-                >
-                  <button
-                    type="button"
-                    role="radio"
-                    tabindex={radioTabindex("direct")}
-                    aria-checked={props.mode === "direct"}
-                    class="hk-remote-input-dock__mode"
-                    data-active={props.mode === "direct" || undefined}
-                    onClick={() => setMode("direct")}
-                  >
-                    {t("hikari::remoteInput.mode.direct", "Direct touch")}
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    tabindex={radioTabindex("virtual")}
-                    aria-checked={props.mode === "virtual"}
-                    class="hk-remote-input-dock__mode"
-                    data-active={props.mode === "virtual" || undefined}
-                    onClick={() => setMode("virtual")}
-                  >
-                    {t("hikari::remoteInput.mode.virtual", "Virtual mouse")}
-                  </button>
-                </div>
-                <div class="hk-remote-input-dock__pad" role="group" aria-label={t("hikari::remoteInput.pad", "Buttons and wheel")}>
-                  {padItems.value.map(({ key, mask }) => (
-                    <button
-                      key={key}
-                      type="button"
-                      class="hk-remote-input-dock__btn"
-                      disabled={!props.actions}
-                      aria-label={t(`hikari::remoteInput.btn.${key}`, key)}
-                      onPointerdown={(e) => { e.preventDefault(); padDown(mask); }}
-                      onPointerup={() => padUp(mask)}
-                      onPointerleave={() => padUp(mask)}
-                      onPointercancel={() => padUp(mask)}
-                    >
-                      {t(`hikari::remoteInput.btn.${key}`, key).slice(0, 1).toUpperCase()}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    class="hk-remote-input-dock__btn"
-                    disabled={!props.actions}
-                    aria-label={t("hikari::remoteInput.wheelUp", "Wheel up")}
-                    onClick={() => props.actions?.wheel(1)}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    class="hk-remote-input-dock__btn"
-                    disabled={!props.actions}
-                    aria-label={t("hikari::remoteInput.wheelDown", "Wheel down")}
-                    onClick={() => props.actions?.wheel(-1)}
-                  >
-                    ↓
-                  </button>
-                </div>
-                {/* Host view controls (fit/fill, landscape lock, …). */}
-                {slots.default ? (
-                  <div class="hk-remote-input-dock__host">{slots.default()}</div>
-                ) : null}
-              </div>
+    /** The milled dock: a thin full-width handle on the host bottom edge. */
+    function renderHandle() {
+      return (
+        <div class="hk-remote-input-dock" data-collapsed="" ref={rootRef}>
+          <button
+            type="button"
+            class="hk-remote-input-dock__handle"
+            aria-label={t("hikari::remoteInput.handle", "Show remote tools")}
+            aria-expanded={false}
+            onPointerenter={onHandleEnter}
+            onPointerdown={() => expandDock()}
+            onFocus={() => expandDock()}
+          />
+        </div>
+      );
+    }
+
+    /** The dock bar: host view controls, then one icon seat per item,
+     *  each with its own anchored popover. */
+    function renderBar() {
+      return (
+        <div class="hk-remote-input-dock" data-dock="" ref={rootRef}>
+          <div
+            class="hk-remote-input-dock__bar"
+            role="group"
+            aria-label={t("hikari::remoteInput.dock", "Remote tools")}
+          >
+            {slots.default ? (
+              <div class="hk-remote-input-dock__lead">{slots.default()}</div>
             ) : null}
+            {props.items.map((item) => (
+              <div
+                key={item.key}
+                class="hk-remote-input-dock__item"
+                data-open={openKey.value === item.key || undefined}
+                ref={bindAnchor(item.key)}
+              >
+                <button
+                  type="button"
+                  class="hk-remote-input-dock__item-btn"
+                  aria-label={item.label}
+                  aria-haspopup="dialog"
+                  aria-expanded={openKey.value === item.key}
+                  disabled={item.disabled}
+                  onClick={() => toggleItem(item)}
+                >
+                  {h(item.icon, { size: 18, "aria-hidden": "true" })}
+                </button>
+                <HkPopover
+                  modelValue={openKey.value === item.key}
+                  onUpdate:modelValue={(value: boolean) => setItemOpen(item, value)}
+                  anchorRef={anchorEls.get(item.key) ?? null}
+                  placement="top"
+                  offset={6}
+                  title={item.label}
+                >
+                  <div class="hk-remote-input-dock__pop">{dockSlot(item)}</div>
+                </HkPopover>
+              </div>
+            ))}
           </div>
-        );
+        </div>
+      );
+    }
+
+    /** The v1 dial + card, unchanged for existing consumers. */
+    function renderDial() {
+      return (
+        <div class="hk-remote-input-dock" ref={rootRef}>
+          <button
+            type="button"
+            class="hk-remote-input-dock__dial"
+            data-open={open.value || undefined}
+            aria-expanded={open.value}
+            aria-label={t("hikari::remoteInput.dial", "Remote input")}
+            onClick={() => setOpen(!open.value)}
+          >
+            <MousePointerClick size={20} aria-hidden="true" />
+          </button>
+          {open.value ? (
+            <div
+              class="hk-remote-input-dock__card"
+              role="group"
+              aria-label={t("hikari::remoteInput.card", "Remote input controls")}
+            >
+              <div
+                class="hk-remote-input-dock__modes"
+                role="radiogroup"
+                aria-label={t("hikari::remoteInput.mode", "Pointer mode")}
+                onKeydown={onRadiogroupKeydown}
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  tabindex={radioTabindex("direct")}
+                  aria-checked={props.mode === "direct"}
+                  class="hk-remote-input-dock__mode"
+                  data-active={props.mode === "direct" || undefined}
+                  onClick={() => setMode("direct")}
+                >
+                  {t("hikari::remoteInput.mode.direct", "Direct touch")}
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  tabindex={radioTabindex("virtual")}
+                  aria-checked={props.mode === "virtual"}
+                  class="hk-remote-input-dock__mode"
+                  data-active={props.mode === "virtual" || undefined}
+                  onClick={() => setMode("virtual")}
+                >
+                  {t("hikari::remoteInput.mode.virtual", "Virtual mouse")}
+                </button>
+              </div>
+              <div
+                class="hk-remote-input-dock__pad"
+                role="group"
+                aria-label={t("hikari::remoteInput.pad", "Buttons and wheel")}
+              >
+                {padItems.value.map(({ key, mask }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    class="hk-remote-input-dock__btn"
+                    disabled={!props.actions}
+                    aria-label={t(`hikari::remoteInput.btn.${key}`, key)}
+                    onPointerdown={(e) => { e.preventDefault(); padDown(mask); }}
+                    onPointerup={() => padUp(mask)}
+                    onPointerleave={() => padUp(mask)}
+                    onPointercancel={() => padUp(mask)}
+                  >
+                    {t(`hikari::remoteInput.btn.${key}`, key).slice(0, 1).toUpperCase()}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  class="hk-remote-input-dock__btn"
+                  disabled={!props.actions}
+                  aria-label={t("hikari::remoteInput.wheelUp", "Wheel up")}
+                  onClick={() => props.actions?.wheel(1)}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  class="hk-remote-input-dock__btn"
+                  disabled={!props.actions}
+                  aria-label={t("hikari::remoteInput.wheelDown", "Wheel down")}
+                  onClick={() => props.actions?.wheel(-1)}
+                >
+                  ↓
+                </button>
+              </div>
+              {/* Host view controls (fit/fill, landscape lock, …). */}
+              {slots.default ? (
+                <div class="hk-remote-input-dock__host">{slots.default()}</div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      );
+    }
+
+    return () => {
+      if (props.hidden) return null;
+      if (milled.value) return renderHandle();
+      if (isDock.value) return renderBar();
+      return renderDial();
+    };
   },
 });

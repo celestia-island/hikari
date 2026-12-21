@@ -39,7 +39,12 @@ function makePointer(): { viewport: { width: number; height: number }; frames: F
   return { viewport: viewport.value, frames, pointer: useVirtualPointer(viewport, sinks) };
 }
 
-function mountPad(props: Record<string, unknown> = {}): Fixture {
+interface PadProps {
+  mode: "follow" | "planar";
+  buttonsTarget?: HTMLElement | null;
+}
+
+function mountPad(props: PadProps): Fixture {
   const { viewport, frames, pointer } = makePointer();
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -49,7 +54,8 @@ function mountPad(props: Record<string, unknown> = {}): Fixture {
       h(HkVirtualMousePad, {
         pointer,
         viewport,
-        ...props,
+        mode: props.mode,
+        buttonsTarget: props.buttonsTarget ?? null,
       }),
   });
   apps.push(app);

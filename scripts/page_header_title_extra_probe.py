@@ -133,6 +133,14 @@ TITLES = {
     "cjk": "网关节点",
     "accents": "ÁÉÍÓÚ",
     "stacked": "ẤẦẾỐỠ",
+    # One title per script the family's locales need, so the clip check covers
+    # tall marks (Thai), deep descenders (Cyrillic/Greek tails), square blocks
+    # (Hangul) and a right-to-left run - not just Latin capitals.
+    "cyrillic": "ЩДЦУ",
+    "greek": "ΑΒΓΔ",
+    "hangul": "한국어",
+    "thai": "ไทย",
+    "arabic": "مرحبا",
 }
 FONT_STACKS = {
     "default": "",  # the component's own stack (reset.scss body rule)
@@ -180,7 +188,7 @@ def matrix() -> list[dict[str, Any]]:
         cells.append(dict(title="cjk", font="notocjk", lh=lh, dense=False, content="icon24"))
     # Accent inventory: every stack, both line-heights - the trim's top clip
     # room has to cover what the line box used to protect for free.
-    for title in ("accents", "stacked"):
+    for title in ("accents", "stacked", "cyrillic", "greek", "hangul", "thai", "arabic"):
         for font in FONT_STACKS:
             for lh in ("1.3", "1"):
                 cells.append(dict(title=title, font=font, lh=lh, dense=False, content="icon24"))
@@ -809,8 +817,8 @@ def selftest() -> int:
     ok(page.count('class="probe-baseline"') == len(matrix()) + text_bearing,
        "one baseline probe per title + one per text-bearing chip (icon cells carry none)")
     ok(len(matrix()) == len(CONTENTS) * len(FONT_STACKS) * 2 + len(FONT_STACKS) + 2
-       + 2 * len(FONT_STACKS) * 2,
-       "matrix size (4 contents + dense + cjk + accent inventory)")
+       + 7 * len(FONT_STACKS) * 2,
+       "matrix size (4 contents + dense + cjk + the seven extra script titles)")
     ok(len({cell_key(c) for c in matrix()}) == len(matrix()), "cell keys are unique")
     ok(all(build_cell(c) in page for c in matrix()), "every matrix cell is on the page")
 

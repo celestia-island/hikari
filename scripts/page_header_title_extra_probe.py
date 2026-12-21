@@ -532,7 +532,7 @@ def pixel_problems(png_path: Path, rows: list[dict[str, Any]]) -> list[str]:
         "icon24|liberation|lh1.3|plain|latin",
         "icon24|notocjk|lh1|plain|latin",
         "icon24|liberation|lh1.3|dense|latin",
-        "icon24|stacked|lh1.3|plain|accents",
+        "icon24|notocjk|lh1.3|plain|stacked",
     ):
         row = next((r for r in rows if r["k"] == key), None)
         if row is None:

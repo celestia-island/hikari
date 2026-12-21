@@ -336,20 +336,22 @@ avatar-ink-probe:
 # badge, plain chip) sits against the title's cap / x / ink bands, across font
 # stacks, both title line-heights, the dense variant and every script the
 # family ships (Latin + accents, Cyrillic, Greek, Hangul, Thai, Arabic, CJK).
-# MANUAL lane for the same reason as avatar-ink-probe.
+# MANUAL lane for the same reason as avatar-ink-probe. Override BASE=<ref> to
+# compare against something other than the merge base.
 #
-# The two runs differ in one file: the REFERENCE arm is the sheet from the merge
-# base, the shipped arm is compared against it cell by cell. Running the shipped
-# arm bare is not the gate - several inventories (stacked accents, Thai marks)
-# cannot be clip-free by construction, so the promise is "no cell clips more
-# than the sheet it replaces", and that needs the reference.
+# Two arms, one file different: the REFERENCE arm is the sheet from the merge
+# base, the shipped arm is measured against it cell by cell and fails if any
+# cell clips more than the reference. The shipped sheet itself is held to zero
+# clipping by the coordinator, so both checks should pass on a clean tree.
 title-extra-probe:
     @echo "  →  Probing page-header titleExtra centring (negative = slot sits above the title band)..."
     {{py}} scripts/page_header_title_extra_probe.py --selftest
-    @ref="$$(mktemp -d)"; \
-    git show "$${BASE:-origin/master}:packages/vue/src/components/HkPageHeader.scss" > "$$ref/HkPageHeader.scss"; \
-    {{py}} scripts/page_header_title_extra_probe.py --probe --sheet "$$ref/HkPageHeader.scss" --allow-clip --json "$$ref/before.json"; \
-    {{py}} scripts/page_header_title_extra_probe.py --probe --json "$$ref/after.json" --reference-json "$$ref/before.json"
+    @ref=$(mktemp -d); \
+    trap '[ -n "$ref" ] && rm -rf "$ref"' EXIT; \
+    git show "${BASE:-origin/master}:packages/vue/src/components/HkPageHeader.scss" > "$ref/HkPageHeader.scss" || { \
+        echo "  ✗ cannot read HkPageHeader.scss from ${BASE:-origin/master}" >&2; exit 1; }; \
+    {{py}} scripts/page_header_title_extra_probe.py --probe --sheet "$ref/HkPageHeader.scss" --allow-clip --json "$ref/before.json"; \
+    {{py}} scripts/page_header_title_extra_probe.py --probe --json "$ref/after.json" --reference-json "$ref/before.json"
 
 # Formatting CHECK (the non-destructive twin of `just fmt`).
 fmt-check:
@@ -418,4 +420,3 @@ island-contract:
             rm -f "$$out"; exit 1; }; \
         rm -f "$$out"; \
     fi
-

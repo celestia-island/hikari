@@ -57,8 +57,8 @@ const FUNCTION_ROW: VirtualKey[] = [
   ...Array.from({ length: 12 }, (_unused, i) => key(`F${i + 1}`, `F${i + 1}`)),
 ];
 
-/** The physical 104-key board's zones (98 keys rendered), split the way
- *  hands meet a keyboard:
+/** The physical 104-key board's zones (98 keys rendered; six keys get no
+ *  dedicated control), split the way hands meet a keyboard:
  *  left-hand letters and their modifiers, right-hand letters, digits,
  *  punctuation and their modifiers, the function row, the navigation
  *  cluster and the number pad. Every cluster collapses on its own. */
@@ -181,8 +181,10 @@ let keyboardSeq = 0;
  *   layouts emit.
  * - `ergonomic` — the physical 104-key board's zones, rendering 98 of
  *   its keys: function row, left-hand block, right-hand block, navigation
- *   cluster and number pad (the six control keys outside those groups are
- *   not part of the study). Each cluster collapses on its own.
+ *   cluster and number pad. Six keys get no dedicated control
+ *   (ContextMenu, MetaRight, NumpadEnter, Pause, PrintScreen, ScrollLock),
+ *   and the navigation cluster and number pad start folded (72 keys
+ *   render initially). Each cluster collapses on its own.
  *   Shift / Ctrl / Alt / Meta are
  *   TOGGLE-LOCK modifiers with a visible latch (`aria-pressed`): the
  *   first tap emits `down` once, the second emits `up` — a phone's

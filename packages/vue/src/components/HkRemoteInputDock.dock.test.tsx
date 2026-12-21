@@ -562,3 +562,34 @@ describe("HkRemoteInputDock escape ownership (delta-2)", () => {
     expect(container.querySelector(".hk-remote-input-dock__bar"), "the keyboard opener survives a hidden cycle").not.toBeNull();
   });
 });
+
+describe("HkRemoteInputDock escape ownership (delta-3)", () => {
+  it("keeps the seat open when a lead-slot control consumed the Escape", async () => {
+    const mounted = mountDock(
+      { items: [seat("mouse")] },
+      {
+        default: () =>
+          h("input", {
+            class: "lead-control",
+            onKeydown: (e: KeyboardEvent) => {
+              if (e.key === "Escape") e.preventDefault();
+            },
+          }),
+        "mouse-panel": () => h("div", { "data-probe": "mouse" }, "mouse panel"),
+      },
+    );
+    const trigger = need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__item-btn");
+    trigger.click();
+    await nextTick();
+    expect(panel("mouse")).not.toBeNull();
+    const lead = need<HTMLInputElement>(mounted.container, ".lead-control");
+    lead.focus();
+    const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    lead.dispatchEvent(esc);
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    await nextTick();
+    expect(panel("mouse"), "a lead-slot consumer owns its Escape").not.toBeNull();
+    expect(trigger.getAttribute("aria-expanded"), "the seat stays open").toBe("true");
+  });
+});

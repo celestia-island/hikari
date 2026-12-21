@@ -203,6 +203,11 @@ export default defineComponent({
      */
     function onRootKeydown(e: KeyboardEvent) {
       if (e.key !== "Escape" || props.hidden) return;
+      // A control INSIDE the root (the bar's lead slot is host content) may
+      // have consumed the Escape already; an inner consumer owns the key —
+      // closing the seat underneath it would be the same bug the teleported
+      // panels are protected from.
+      if (e.defaultPrevented) return;
       if (openKey.value !== null) {
         // No inner layer can reach this handler, so the key is the dock's.
         openKey.value = null;

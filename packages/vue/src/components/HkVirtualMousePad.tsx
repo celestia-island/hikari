@@ -1,0 +1,203 @@
+// AI-generated: developed with the DeepSeek Harness agent (model GLM-5.3 Flash); human-directed.
+
+import { defineComponent, h, onBeforeUnmount, ref, Teleport, type PropType } from "vue";
+
+import { useI18n } from "../i18n/context";
+import HkVirtualCursor from "./HkVirtualCursor";
+import {
+  MASK_LEFT,
+  MASK_MIDDLE,
+  MASK_RIGHT,
+  type RemoteViewport,
+} from "./remoteInputTypes";
+import type { UseVirtualPointer } from "../composables/useVirtualPointer";
+import "./HkVirtualMousePad.scss";
+
+/** The three UI buttons the pad can press, in their pill order. */
+const PAD_BUTTONS = [
+  { key: "left", mask: MASK_LEFT },
+  { key: "middle", mask: MASK_MIDDLE },
+  { key: "right", mask: MASK_RIGHT },
+] as const;
+
+/**
+ * HkVirtualMousePad — the touch plane of the virtual mouse.
+ *
+ * The pad is MOVE-ONLY by itself: a drag across the surface nudges the
+ * pointer the host already owns (`useVirtualPointer`), scaled per axis
+ * from the surface box into remote pixels. It never creates a second
+ * pointer state — `pointer` IS the host's one state machine, and the
+ * host's sinks see every frame the pad produces.
+ *
+ * Two interaction models:
+ *
+ * - `follow` — the three button lobes ride right beside the pointer
+ *   (it composes HkVirtualCursor with its middle lobe enabled), so a
+ *   phone gets left/middle/right exactly where the thumb already is.
+ * - `planar` — the whole surface moves and the three buttons live in
+ *   the DOCK: the pad exposes them through the `buttons` named slot and
+ *   the host places that seat wherever it likes. Pass `buttonsTarget` (a
+ *   dock-bar element) and the seat is teleported into it; without a
+ *   target the buttons render inline and the pad stays usable in a
+ *   standalone demo.
+ *
+ * One-holder-per-bit (the RemoteButtonActions contract): a lobe never
+ * TAKES OVER a bit another surface already holds, and releases only the
+ * bits IT pressed. The pad forwards follow mode's cursor presses to the
+ * same state machine, so both models share one ownership law.
+ */
+export default defineComponent({
+  name: "HkVirtualMousePad",
+  props: {
+    /** 'follow' — lobes beside the pointer; 'planar' — move-only
+     *  surface with the buttons exposed to the host's dock. */
+    mode: { type: String as PropType<"follow" | "planar">, required: true },
+    /** The host's ONE virtual-pointer state machine. The pad never
+     *  creates a second one: every move and press goes through this. */
+    pointer: { type: Object as PropType<UseVirtualPointer>, required: true },
+    /** The remote screen's pixel size (the coordinate space `pointer`
+     *  moves in; passed through to the cursor overlay). */
+    viewport: { type: Object as PropType<RemoteViewport>, required: true },
+    /** Where a planar pad's three-button seat should render (typically
+     *  the host's dock bar). Unset renders the seat inline. */
+    buttonsTarget: { type: Object as PropType<HTMLElement | null>, default: null },
+  },
+  setup(props, { slots }) {
+    const { t } = useI18n();
+    const rootRef = ref<HTMLElement>();
+
+    /** Bits THIS pad pressed on its own planar buttons. */
+    const pressedHere = ref(0);
+
+    /** The live drag (window listeners, so a drag that leaves the
+     *  surface still nudges — a touchpad that stops at its edge is not
+     *  a touchpad). */
+    let dragPointer: number | null = null;
+    let lastX = 0;
+    let lastY = 0;
+    let display = { width: 0, height: 0 };
+
+    function measure(): { width: number; height: number } {
+      const el = rootRef.value;
+      if (!el) return { width: 0, height: 0 };
+      const rect = el.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    }
+
+    function onWindowMove(e: PointerEvent) {
+      if (dragPointer === null || e.pointerId !== dragPointer) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      if (dx === 0 && dy === 0) return;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      props.pointer.nudge(dx, dy, display);
+    }
+
+    function endDrag() {
+      if (dragPointer === null) return;
+      dragPointer = null;
+      window.removeEventListener("pointermove", onWindowMove);
+      window.removeEventListener("pointerup", endDrag);
+      window.removeEventListener("pointercancel", endDrag);
+    }
+
+    function onSurfaceDown(e: PointerEvent) {
+      // A lobe owns its own press; the surface only moves.
+      if (e.target instanceof Element && e.target.closest("button")) return;
+      e.preventDefault();
+      dragPointer = e.pointerId;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      display = measure();
+      window.addEventListener("pointermove", onWindowMove);
+      window.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointercancel", endDrag);
+    }
+
+    /** One holder per bit: never take over a bit another surface holds. */
+    function lobeDown(mask: number) {
+      if ((props.pointer.state.buttons & mask) !== 0 && (pressedHere.value & mask) === 0) return;
+      pressedHere.value |= mask;
+      props.pointer.press(mask, true);
+    }
+
+    /** Release ONLY what this pad pressed (the ownership rule). */
+    function lobeUp(mask: number) {
+      if ((pressedHere.value & mask) === 0) return;
+      pressedHere.value &= ~mask;
+      props.pointer.press(mask, false);
+    }
+
+    onBeforeUnmount(() => {
+      endDrag();
+      for (const { mask } of PAD_BUTTONS) lobeUp(mask);
+    });
+
+    /** The three-button seat — the `buttons` slot when the host wants to
+     *  style them, the pad's own pills otherwise. */
+    function renderButtons() {
+      return (
+        <div
+          class="hk-virtual-mouse-pad__buttons"
+          role="group"
+          aria-label={t("hikari::remoteInput.pad", "Buttons and wheel")}
+          data-inline={props.buttonsTarget ? undefined : true}
+        >
+          {slots.buttons
+            ? slots.buttons()
+            : PAD_BUTTONS.map(({ key, mask }) => (
+                <button
+                  key={key}
+                  type="button"
+                  class="hk-virtual-mouse-pad__button"
+                  data-lobe={key}
+                  data-held={(props.pointer.state.buttons & mask) !== 0 || undefined}
+                  aria-label={t(`hikari::remoteInput.btn.${key}`, key)}
+                  onPointerdown={(e) => { e.preventDefault(); lobeDown(mask); }}
+                  onPointerup={() => lobeUp(mask)}
+                  onPointerleave={() => lobeUp(mask)}
+                  onPointercancel={() => lobeUp(mask)}
+                >
+                  {t(`hikari::remoteInput.btn.${key}`, key).slice(0, 1).toUpperCase()}
+                </button>
+              ))}
+        </div>
+      );
+    }
+
+    function renderCursor() {
+      return (
+        <HkVirtualCursor
+          x={props.pointer.state.x}
+          y={props.pointer.state.y}
+          viewport={props.viewport}
+          buttons={props.pointer.state.buttons}
+          middle
+          onPress={(mask: number, down: boolean) => props.pointer.press(mask, down)}
+        />
+      );
+    }
+
+    return () => {
+      const planar = props.mode === "planar";
+      return (
+        <div
+          class="hk-virtual-mouse-pad"
+          data-mode={props.mode}
+          role="group"
+          aria-label={t("hikari::virtualMousePad.label", "Virtual mouse pad")}
+          ref={rootRef}
+          onPointerdown={onSurfaceDown}
+        >
+          {props.mode === "follow" ? renderCursor() : null}
+          {planar
+            ? (props.buttonsTarget
+                ? h(Teleport, { to: props.buttonsTarget }, [renderButtons()])
+                : renderButtons())
+            : null}
+        </div>
+      );
+    };
+  },
+});

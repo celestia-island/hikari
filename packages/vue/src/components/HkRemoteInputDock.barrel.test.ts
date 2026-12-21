@@ -23,6 +23,11 @@ describe("the public barrel", () => {
     expect(keyboard, "HkVirtualKeyboard must be re-exported").toBeTruthy();
     expect(keyboard.name).toBe("HkVirtualKeyboard");
     expect(barrel.HVirtualKeyboard).toBe(barrel.HkVirtualKeyboard);
+
+    const mousePad = asIndexable(barrel.HkVirtualMousePad);
+    expect(mousePad, "HkVirtualMousePad must be re-exported").toBeTruthy();
+    expect(mousePad.name).toBe("HkVirtualMousePad");
+    expect(barrel.HVirtualMousePad).toBe(barrel.HkVirtualMousePad);
   });
 
   it("exports the composables and the mask vocabulary", () => {

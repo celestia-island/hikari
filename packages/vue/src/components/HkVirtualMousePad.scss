@@ -1,0 +1,64 @@
+/* HkVirtualMousePad — the virtual mouse's touch plane.
+ *
+ * The plane is INSET-0 over the remote screen's display box (the same
+ * space HkVirtualCursor overlays) and takes every pointer event: the
+ * canvas under it is not meant to receive raw touches while the virtual
+ * mouse is the input model. Its only hit targets are the three button
+ * pills; everything else is drag surface.
+ */
+
+@use "../styles/polyfill" as *;
+
+.hk-virtual-mouse-pad {
+  position: absolute;
+  inset: 0;
+  z-index: 2; /* above the canvas, below floating chrome (dock z 3) */
+  touch-action: none;
+  cursor: grab;
+  @include user-select(none);
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+/* The three-button seat. In a dock (teleported into the host's seat) it
+ * flows inline with the bar; inline on the pad it is pinned to the bottom
+ * centre so a standalone demo still has reachable buttons. */
+.hk-virtual-mouse-pad__buttons {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+
+  &[data-inline] {
+    position: absolute;
+    left: 50%;
+    bottom: 0.75rem;
+    transform: translateX(-50%);
+  }
+}
+
+.hk-virtual-mouse-pad__button {
+  min-width: 2.6rem;
+  height: 2.2rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-surface, var(--color-background)));
+  color: rgb(var(--color-text));
+  font-size: 0.8rem;
+  cursor: pointer;
+  touch-action: none;
+
+  &[data-held] {
+    background: rgb(var(--color-primary) / 82%);
+    border-color: rgb(var(--color-primary));
+    color: rgb(var(--color-on-primary, 255 255 255));
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-primary) / 70%);
+    outline-offset: 1px;
+  }
+}

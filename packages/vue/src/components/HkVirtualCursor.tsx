@@ -5,6 +5,7 @@ import { computed, defineComponent, onBeforeUnmount, ref, type PropType } from "
 import { useI18n } from "../i18n/context";
 import {
   MASK_LEFT,
+  MASK_MIDDLE,
   MASK_RIGHT,
   type RemoteViewport,
 } from "./remoteInputTypes";
@@ -21,7 +22,10 @@ import "./HkVirtualCursor.scss";
  * canvas carries it along), and its two button lobes are REAL touch
  * targets — hold the left/right lobe to press that button (press and
  * release pair, emitted through `press`), which is how a phone without
- * mouse buttons clicks.
+ * mouse buttons clicks. The middle lobe is opt-in (`middle`): the
+ * two-button pill is what most phone flows need, while
+ * HkVirtualMousePad's follow mode turns it on for its three-button
+ * contract.
  *
  * Ownership rule (R2): a lobe releases ONLY a button IT pressed — the
  * local `pressedHere` set tracks which bits this surface put down, so
@@ -47,6 +51,11 @@ export default defineComponent({
     buttons: { type: Number, default: 0 },
     /** Accessible label for the cursor surface. */
     label: { type: String, default: "" },
+    /** Render the MIDDLE lobe as well (left / middle / right). The v1
+     *  two-lobe pill stays the default (a phone without a mouse still
+     *  needs a left and a right most); the virtual mouse pad's follow mode
+     *  opts in, because its contract is the THREE-button set. */
+    middle: { type: Boolean, default: false },
   },
   emits: {
     /** A lobe press (mask bit) went down (true) or up (false). */
@@ -65,6 +74,7 @@ export default defineComponent({
       props.viewport.height > 0 ? (props.y / props.viewport.height) * 100 : 0,
     );
     const leftHeld = computed(() => (props.buttons & MASK_LEFT) !== 0);
+    const middleHeld = computed(() => (props.buttons & MASK_MIDDLE) !== 0);
     const rightHeld = computed(() => (props.buttons & MASK_RIGHT) !== 0);
 
     /** One holder per bit: a lobe never TAKES OVER a bit another
@@ -89,7 +99,7 @@ export default defineComponent({
     // must release — a removed button can never leave the remote
     // button latched.
     onBeforeUnmount(() => {
-      for (const mask of [MASK_LEFT, MASK_RIGHT]) lobeUp(mask);
+      for (const mask of [MASK_LEFT, MASK_MIDDLE, MASK_RIGHT]) lobeUp(mask);
     });
 
     return () => (
@@ -115,6 +125,19 @@ export default defineComponent({
             onPointerleave={() => lobeUp(MASK_LEFT)}
             onPointercancel={() => lobeUp(MASK_LEFT)}
           />
+          {props.middle ? (
+            <button
+              type="button"
+              class="hk-virtual-cursor__lobe"
+              data-lobe="middle"
+              data-held={middleHeld.value || undefined}
+              aria-label={t("hikari::remoteInput.btn.middle", "middle button")}
+              onPointerdown={(e) => { e.preventDefault(); lobeDown(MASK_MIDDLE); }}
+              onPointerup={() => lobeUp(MASK_MIDDLE)}
+              onPointerleave={() => lobeUp(MASK_MIDDLE)}
+              onPointercancel={() => lobeUp(MASK_MIDDLE)}
+            />
+          ) : null}
           <button
             type="button"
             class="hk-virtual-cursor__lobe"

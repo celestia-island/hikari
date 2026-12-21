@@ -138,7 +138,7 @@ rsx! {
 
 ## 缩放条与它的滑块
 
-这条栏分三个席位：复位与折叠按钮（在各自 prop 允许时）在最左端，百分比标签居中，± 缩放对单独在最右端。`zoomStepPercent` 是按钮的步进，夹到 `[minZoomPercent, maxZoomPercent]` 内；按钮在范围端点通过 `canZoomIn` / `canZoomOut` 自我禁用，宿主在相机下限动态时自己计算这两个值。
+这条栏分三个席位：复位按钮（prop 允许时）在最左端，± 缩放对分列居中的百分比标签两侧、构成一组，折叠按钮（prop 允许时）在最右端。`zoomStepPercent` 是按钮的步进，夹到 `[minZoomPercent, maxZoomPercent]` 内；按钮在范围端点通过 `canZoomIn` / `canZoomOut` 自我禁用，宿主在相机下限动态时自己计算这两个值。
 
 标签是一个按钮，打开一个从条向上弹出的滑块。`zoomTo` 携带 `source`：`"step"` 给 ± 按钮，是一个**相对**的一级请求，消费方可以按方向应用；`"slider"` 给那个弹出，是一个**绝对**目标，消费方必须落到其上且绝不越过。滑块本身只受 min/max 约束——给按钮把门的那些端点刻意不给它把门，所以下限动态的宿主在自己的 `zoomTo` 处理函数里夹取。
 
@@ -294,7 +294,7 @@ rsx! {
 
 ## 无障碍
 
-- 缩放条是一排原生 `<button>`，每个由本地化的 `aria-label` 命名（"Zoom out"、"Zoom in"、"Reset zoom"、"Hide minimap"）；字形是 `aria-hidden` 的装饰。
+- 缩放条是一排原生 `<button>`，每个由本地化的 `aria-label` 命名（"Zoom out"、"Zoom in"、"Reset view"、"Hide minimap"）；字形是 `aria-hidden` 的装饰。
 - 百分比标签是一个带 `aria-haspopup="dialog"` 与 `aria-expanded` 的按钮，所以读屏知道它会打开东西、以及那个东西是否开着。弹出里的滑块是一个普通滑块，取值就是缩放级别。
 - 步进按钮在范围端点自我禁用——原生 `disabled`，所以只要状态还在它就离开 Tab 顺序；复位按钮在不提供时是不存在而不是禁用，那才是"没什么可复位"的诚实形状。
 - 地图本身是装饰：`svg` 没有 role、没有 title、没有文本替代，里面的形状不可触及。相机的真实状态是标签里的百分比，那是读屏用户听到的唯一数字。

@@ -344,7 +344,6 @@
   "hikari::mfaVerify.resend": "Resend code",
   "hikari::mfaVerify.back": "Back to sign in",
   "hikari::mfaVerify.loading": "Verifying…",
-  "hikari::board3d.resetView": "Reset view",
   "hikari::board3d.unavailable": "3D is unavailable on this device",
   "hikari::minimap3d.showController": "Show view controller",
   "hikari::minimap3d.rollOut": "Roll counterclockwise",
@@ -519,5 +518,6 @@
   "hikari::dataTable.yes": "Yes",
   "hikari::dataTable.no": "No",
   "hikari::attachmentStrip.preview": "Preview",
-  "hikari::attachmentStrip.remove": "Remove"
+  "hikari::attachmentStrip.remove": "Remove",
+  "hikari::zoomToolbar.resetView": "Reset view"
 }

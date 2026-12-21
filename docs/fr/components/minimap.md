@@ -138,7 +138,7 @@ La gouvernance ci-dessus est une caméra de 30 % à 800 %, ce dont a besoin une 
 
 ## La barre de zoom et son curseur
 
-La barre est répartie en trois places : le bouton de réinitialisation et celui de repli (quand leurs props le permettent) au début en ligne, le libellé de pourcentage au centre, et la paire ± de zoom seule à la fin en ligne. `zoomStepPercent` fait avancer les boutons, bornés dans `[minZoomPercent, maxZoomPercent]` ; un bouton se désactive à son bout de plage via `canZoomIn` / `canZoomOut`, que l'hôte calcule quand le plancher de sa caméra est dynamique.
+La barre est répartie en trois places : le bouton de réinitialisation (quand sa prop le permet) au début en ligne, la paire ± de zoom encadrant le libellé de pourcentage centré en un seul groupe, et le bouton de repli (quand sa prop le permet) à la fin en ligne. `zoomStepPercent` fait avancer les boutons, bornés dans `[minZoomPercent, maxZoomPercent]` ; un bouton se désactive à son bout de plage via `canZoomIn` / `canZoomOut`, que l'hôte calcule quand le plancher de sa caméra est dynamique.
 
 Le libellé est un bouton qui ouvre un pop de curseur vers le haut depuis la barre. `zoomTo` porte une `source` : `"step"` pour les boutons ±, une demande **relative** d'un barreau que le consommateur peut appliquer directionnellement, et `"slider"` pour le pop, une cible **absolue** que le consommateur doit atteindre et ne jamais dépasser. Le curseur lui-même n'est borné que par min / max — les extrémités qui barrent les boutons ne le barrent délibérément pas, donc un hôte à plancher dynamique borne dans son propre gestionnaire `zoomTo`.
 
@@ -294,7 +294,7 @@ La seconde carte ci-dessus est l'affordance repliée : un petit bouton d'icône 
 
 ## Accessibilité
 
-- La barre de zoom est une rangée d'éléments `<button>` natifs, chacun nommé par un `aria-label` localisé (« Zoom out », « Zoom in », « Reset zoom », « Hide minimap ») ; les glyphes sont de la décoration en `aria-hidden`.
+- La barre de zoom est une rangée d'éléments `<button>` natifs, chacun nommé par un `aria-label` localisé (« Zoom out », « Zoom in », « Reset view », « Hide minimap ») ; les glyphes sont de la décoration en `aria-hidden`.
 - Le libellé de pourcentage est un bouton avec `aria-haspopup="dialog"` et `aria-expanded`, pour qu'un lecteur d'écran sache qu'il ouvre quelque chose et si ce quelque chose est ouvert. Le curseur du pop est un curseur ordinaire avec le niveau de zoom comme valeur.
 - Un bouton de pas se désactive à son bout de plage — `disabled` natif, donc il quitte l'ordre de tabulation tant que l'état tient ; le bouton de réinitialisation est absent plutôt que désactivé quand il n'est pas offert, ce qui est la forme honnête pour « rien à réinitialiser ».
 - La carte elle-même est de la décoration : le `svg` ne porte ni rôle, ni titre, ni alternative textuelle, et les formes dedans ne sont pas atteignables. L'état réel de la caméra est le pourcentage du libellé, qui est le seul nombre qu'un utilisateur de lecteur d'écran entend.

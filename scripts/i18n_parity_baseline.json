@@ -378,6 +378,8 @@
     "affixPicker.unset",
     "affixPicker.useCustom",
     "alert.close",
+    "attachmentStrip.preview",
+    "attachmentStrip.remove",
     "avatar.fallback",
     "board3d.unavailable",
     "breadcrumb.label",
@@ -393,6 +395,8 @@
     "clipboard.clickToCopy",
     "confirmDialog.cancel",
     "confirmDialog.confirm",
+    "dataTable.no",
+    "dataTable.yes",
     "dateTimePicker.back",
     "dateTimePicker.hour",
     "dateTimePicker.minute",
@@ -445,6 +449,7 @@
     "minimap3d.fov",
     "minimap3d.fovShort",
     "minimap3d.ring",
+    "minimap3d.roll",
     "minimap3d.rollIn",
     "minimap3d.rollOut",
     "minimap3d.rollSlider",
@@ -457,6 +462,11 @@
     "minimap3d.viewPosZ",
     "modal.auto",
     "modal.close",
+    "pagination.ariaLabel",
+    "pagination.next",
+    "pagination.perPage",
+    "pagination.previous",
+    "pagination.totalRange",
     "passwordInput.allSelected",
     "passwordInput.capsLock",
     "passwordInput.focusedHasValuePlaceholder",
@@ -479,6 +489,8 @@
     "search.trigger",
     "searchInput.clear",
     "searchInput.placeholder",
+    "secretRevealModal.holdToReveal",
+    "secretRevealModal.notice",
     "statusBar.clickReconnect",
     "statusBar.connected",
     "statusBar.connecting",
@@ -521,6 +533,7 @@
     "userPicker.selectedCount",
     "userPicker.title",
     "zoomToolbar.reset",
+    "zoomToolbar.resetView",
     "zoomToolbar.zoomIn",
     "zoomToolbar.zoomOut"
   ],
@@ -586,7 +599,6 @@
     "minimap.zoomSlider": "zoomToolbar.zoomSlider",
     "minimap3d.collapseMap": "zoomToolbar.collapseMap",
     "minimap3d.expandMap": "zoomToolbar.expandMap",
-    "minimap3d.resetView": "board3d.resetView",
     "minimap3d.zoomIn": "zoomToolbar.zoomIn",
     "minimap3d.zoomOut": "zoomToolbar.zoomOut",
     "minimap3d.zoomSlider": "zoomToolbar.zoomSlider",
@@ -653,8 +665,14 @@
     "windowControls.minimize": "titleBar.minimize",
     "windowControls.restore": "titleBar.restore"
   },
-  "retired": [],
-  "retired_pairs": [],
+  "retired": [
+    "board3d.resetView",
+    "minimap.reset",
+    "minimap3d.resetView"
+  ],
+  "retired_pairs": [
+    "minimap3d.resetView"
+  ],
   "shadows": {
     "ar": {
       "auth.solvingChallenge": {

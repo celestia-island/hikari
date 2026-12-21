@@ -138,7 +138,7 @@ The governance above is a 30%–800% camera, which is what a viewer with a `MAX_
 
 ## The zoom bar and its slider
 
-The bar is laid out in three seats: the reset and collapse buttons (when their props allow) at the inline start, the percentage label centred, and the ± zoom pair alone at the inline end. `zoomStepPercent` steps the buttons, clamped into `[minZoomPercent, maxZoomPercent]`; a button disables itself at its end of the range through `canZoomIn` / `canZoomOut`, which the host computes when its camera floor is dynamic.
+The bar is laid out in three seats: the reset button (when its prop allows) at the inline start, the ± zoom pair flanking the centred percentage label as one cluster, and the collapse button (when its prop allows) at the inline end. `zoomStepPercent` steps the buttons, clamped into `[minZoomPercent, maxZoomPercent]`; a button disables itself at its end of the range through `canZoomIn` / `canZoomOut`, which the host computes when its camera floor is dynamic.
 
 The label is a button that opens a slider pop upward from the bar. `zoomTo` carries a `source`: `"step"` for the ± buttons, a **relative** one-rung request the consumer may apply directionally, and `"slider"` for the pop, an **absolute** target the consumer must land on and never push past. The slider itself is bounded by min/max alone — the endpoints that gate the buttons deliberately do not gate it, so a host with a dynamic floor clamps inside its own `zoomTo` handler.
 
@@ -294,7 +294,7 @@ The second map above is the collapsed affordance: a small semi-transparent map-i
 
 ## Accessibility
 
-- The zoom bar is a row of native `<button>` elements, each named by a localized `aria-label` ("Zoom out", "Zoom in", "Reset zoom", "Hide minimap"); the glyphs are `aria-hidden` decoration.
+- The zoom bar is a row of native `<button>` elements, each named by a localized `aria-label` ("Zoom out", "Zoom in", "Reset view", "Hide minimap"); the glyphs are `aria-hidden` decoration.
 - The percentage label is a button with `aria-haspopup="dialog"` and `aria-expanded`, so a screen reader knows it opens something and whether that something is open. The pop's slider is a normal slider with the zoom level as its value.
 - A step button disables itself at its end of the range — native `disabled`, so it leaves the Tab order while the state holds; the reset button is absent rather than disabled when it is not offered, which is the honest shape for "nothing to reset".
 - The map itself is decoration: the `svg` carries no role, no title and no text alternative, and the shapes inside it are not reachable. The camera's real state is the percentage in the label, which is the only number a screen-reader user hears.

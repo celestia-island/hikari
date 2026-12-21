@@ -138,7 +138,7 @@ La gobernanza de arriba es una cámara de 30%–800%, que es lo que necesita un 
 
 ## La barra de zoom y su deslizador
 
-La barra se reparte en tres asientos: el botón de restablecer y el de plegar (cuando sus props lo permiten) al inicio en línea, la etiqueta de porcentaje al centro y el par ± de zoom solo al final en línea. `zoomStepPercent` da el paso a los botones, fijado en `[minZoomPercent, maxZoomPercent]`; un botón se deshabilita en su extremo del rango mediante `canZoomIn` / `canZoomOut`, que el host calcula cuando su suelo de cámara es dinámico.
+La barra se reparte en tres asientos: el botón de restablecer (cuando su prop lo permite) al inicio en línea, el par ± de zoom flanqueando la etiqueta de porcentaje centrada como un solo grupo, y el botón de plegar (cuando su prop lo permite) al final en línea. `zoomStepPercent` da el paso a los botones, fijado en `[minZoomPercent, maxZoomPercent]`; un botón se deshabilita en su extremo del rango mediante `canZoomIn` / `canZoomOut`, que el host calcula cuando su suelo de cámara es dinámico.
 
 La etiqueta es un botón que abre un deslizador emergente desde la barra. `zoomTo` lleva un `source`: `"step"` para los botones ±, una petición **relativa** de un peldaño que el consumidor puede aplicar direccionalmente, y `"slider"` para el emergente, un objetivo **absoluto** al que el consumidor debe aterrizar sin pasarse nunca. El deslizador mismo está acotado solo por mín/máx: los extremos que condicionan los botones deliberadamente no lo condicionan, así que un host con un suelo dinámico fija dentro de su propio manejador `zoomTo`.
 
@@ -294,7 +294,7 @@ El segundo mapa de arriba es el recurso plegado: un pequeño botón semitranspar
 
 ## Accesibilidad
 
-- La barra de zoom es una fila de elementos `<button>` nativos, cada uno nombrado por un `aria-label` localizado («Zoom out», «Zoom in», «Reset zoom», «Hide minimap»); los glifos son decoración `aria-hidden`.
+- La barra de zoom es una fila de elementos `<button>` nativos, cada uno nombrado por un `aria-label` localizado («Zoom out», «Zoom in», «Reset view», «Hide minimap»); los glifos son decoración `aria-hidden`.
 - La etiqueta de porcentaje es un botón con `aria-haspopup="dialog"` y `aria-expanded`, así que un lector de pantalla sabe que abre algo y si ese algo está abierto. El deslizador del emergente es un deslizador normal con el nivel de zoom como valor.
 - Un botón de paso se deshabilita en su extremo del rango (`disabled` nativo), así que sale del orden de tabulación mientras el estado se mantiene; el botón de restablecer está ausente en lugar de deshabilitado cuando no se ofrece, que es la forma honesta de «no hay nada que restablecer».
 - El mapa mismo es decoración: el `svg` no lleva rol, ni título, ni alternativa textual, y las formas de dentro no son alcanzables. El estado real de la cámara es el porcentaje de la etiqueta, que es el único número que un usuario de lector de pantalla oye.

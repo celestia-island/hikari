@@ -348,7 +348,6 @@
   "hikari::mfaVerify.resend": "重新傳送驗證碼",
   "hikari::mfaVerify.back": "返回登入",
   "hikari::mfaVerify.loading": "驗證中…",
-  "hikari::board3d.resetView": "重設檢視",
   "hikari::board3d.unavailable": "此裝置不支援 3D 顯示",
   "hikari::minimap3d.showController": "顯示視圖控制器",
   "hikari::minimap3d.rollOut": "逆時針滾轉",
@@ -523,5 +522,6 @@
   "hikari::dataTable.yes": "是",
   "hikari::dataTable.no": "否",
   "hikari::attachmentStrip.preview": "預覽",
-  "hikari::attachmentStrip.remove": "移除"
+  "hikari::attachmentStrip.remove": "移除",
+  "hikari::zoomToolbar.resetView": "重設檢視"
 }

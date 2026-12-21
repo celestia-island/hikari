@@ -39,18 +39,20 @@
 //       div.hk-mm3d-roll[role=slider][tabindex][aria-*]      (Roll slider)
 //         span[style="display:contents"] > the ROLL ARC markup (see below)
 //     div.hk-mm-zoom-bar
-//       div.hk-mm-bar-controls                                 (start seat)
+//       div.hk-mm-bar-start                                 (start seat)
 //         button.hk-mm-zoom-btn.hk-mm-zoom-reset-btn[aria-label="Reset view"]
 //         button.hk-mm-zoom-btn.hk-mm-mode-btn[aria-label="Show view controller"|"Show minimap"]
+//       div.hk-mm-bar-center                                (map mode only)
+//         button.hk-mm-zoom-btn[disabled] aria-label="Zoom out"
+//         button.hk-mm-zoom-label[aria-haspopup=dialog][aria-expanded][title] "100%"
+//         button.hk-mm-zoom-btn[disabled] aria-label="Zoom in"
+//       div.hk-mm-bar-end                                   (end seat)
 //         button.hk-mm-zoom-btn.hk-mm-collapse-btn[aria-label="Hide minimap"] (collapsible)
-//       button.hk-mm-zoom-label[aria-haspopup=dialog][aria-expanded][title] "100%"  (map)
-//       div.hk-mm-bar-zoom                                     (end seat)
-//         button.hk-mm-zoom-btn[disabled] aria-label="Zoom out"       (map)
-//         button.hk-mm-zoom-btn[disabled] aria-label="Zoom in"        (map)
-//         — the three seats are the user ruling 2026-12-20: controls at
-//           the inline-start edge, the percent label centred, ± alone at
-//           the inline-end edge. The controller is the start seat only
-//           (+ collapse) and its roll triple retired with the roll arc
+//         — the three seats are the user ruling 2026-12-21: the reset first
+//           (the mode toggle beside it) at the inline-start edge, the
+//           [− percent +] cluster centred, the collapse (hide) toggle at
+//           the inline-end edge. The controller renders the start and end
+//           seats only and its roll triple retired with the roll arc
 //           (2026-12-20).
 //     div.hk-mm-zoom-pop                                  (sliderOpen, map mode only)
 //       div.hk-slider…                                    (the MIRRORED `Slider`, size sm)
@@ -197,10 +199,11 @@
 //     The bar and the pop mark the gesture in `scene::minimap`'s registry from
 //     their own `pointerdown` (which runs first) and the card consumes the
 //     mark — the shared card chrome's single mechanism, not a second one.
-//   * [D] `aria-label`s / `title`s read `components.hk.minimap3d.*` through
-//     `hikari_i18n::t` (Vue hard-codes `zoomToolbar.*` + `board3d.resetView`
-//     literals). The fallbacks are those same words, so the English DOM is
-//     identical; the six keys are NEW (listed in the wave receipt).
+//   * [D] `aria-label`s / `title`s read `components.hk.minimap3d.*` +
+//     `components.hk.zoomToolbar.resetView` through `hikari_i18n::t` (Vue
+//     hard-codes the same `zoomToolbar.*` literals). The fallbacks are
+//     those same words, so the English DOM is identical; the keys were NEW
+//     in the wave that introduced this mirror (listed in its receipt).
 //   * [D] THE CONTROLLER'S BINDINGS JOIN THE SAME POINTER FAMILY. Vue's
 //     controller adds a `pointercancel` arm; the mirror reaches the same
 //     states with `pointerup` + the `buttons == 0` guard + `pointercancel`,
@@ -255,12 +258,13 @@
 //     `gizmo` mode — and only while `steerable` — the typed `deltaY` /
 //     `delta_mode` feed [`minimap_3d_gizmo_dolly_request`] and one
 //     `on_dolly` fires per wheel event whose request is not `None`.
-//   * [D] THE CONTROLLER'S BAR IS THE START SEAT ONLY. The roll triple
+//   * [D] THE CONTROLLER'S BAR IS THE START + END SEATS. The roll triple
 //     (⟲ / "0°" label / ⟳ and its slider pop) retired with the roll arc
 //     (user ruling 2026-12-20), so `minimap_3d_bar_items` branches by mode and
-//     the controller never builds a pop; the controls seat — reset, mode,
-//     collapse — is the same in both modes, the map adds the centred label
-//     and the end seat's ± pair, and Vue's reset fires its three facts.
+//     the controller never builds a pop; the start seat — reset, mode — and
+//     the end seat's collapse are the same in both modes (2026-12-21), the
+//     map adds the centred [− percent +] cluster between them, and Vue's
+//     reset fires its three facts.
 //   * [D] THE RESET BUTTON IS A CONTROL IN BOTH MODES (user ruling
 //     2026-12-20). Vue's reset additionally levels the horizon and restores
 //     the mounted lens in place; the mirror is CONTROLLED, so those writes
@@ -300,9 +304,10 @@
 //     ladder is displayed clamped but never written back.
 //   * the glyphs / bar classes / disabled guards / order are the SHARED card
 //     machinery from `scene::minimap` — Vue's two cards share the sheet
-//     verbatim, so the only divergence is the label namespace and the reset
-//     wording ("Reset view", not "Reset zoom"). The controller's own rungs
-//     extend it minimally: `MinimapGlyph::Axis3D` / `MapBar` (Vue's
+//     verbatim, and both resets speak the same `zoomToolbar.resetView`
+//     wording since the 2026-12-21 normalization. The only divergence is
+//     the label namespace for the remaining rungs. The controller's own
+//     rungs extend it minimally: `MinimapGlyph::Axis3D` / `MapBar` (Vue's
 //     `size={12}`) and `MinimapBarItem::Mode`.
 //   * the object registry (`engine.objects()`) and the selection are HOST data.
 //     [`Minimap3DMarker`] carries the same fields Vue's registry does (kind,
@@ -335,10 +340,10 @@ use crate::scene::board_3d::{
     board3d_v3_length, board3d_v3_normalize_or, board3d_v3_sub, board3d_view_plane_half_extents,
 };
 use crate::scene::minimap::{
-    MinimapBarItem, MinimapGlyph, minimap_bar_item_classes, minimap_bar_item_disabled,
-    minimap_bar_item_glyph, minimap_can_step_in, minimap_can_step_out, minimap_escape_attr,
-    minimap_format_percent, minimap_glyph_markup, minimap_mark_chrome_press, minimap_number,
-    minimap_step_zoom, minimap_take_chrome_press,
+    MinimapBarItem, MinimapGlyph, minimap_bar_center, minimap_bar_end, minimap_bar_item_classes,
+    minimap_bar_item_disabled, minimap_bar_item_glyph, minimap_can_step_in, minimap_can_step_out,
+    minimap_escape_attr, minimap_format_percent, minimap_glyph_markup, minimap_mark_chrome_press,
+    minimap_number, minimap_step_zoom, minimap_take_chrome_press,
 };
 use crate::scene::minimap_3d_gizmo::{
     GizmoArc, GizmoDollyRequest, GizmoFrame, GizmoHandle, GizmoHit, MINIMAP_3D_GIZMO_BALL_RADIUS,
@@ -565,8 +570,9 @@ pub fn minimap_3d_bar_item_glyph_mode(
     match (mode, item) {
         (Minimap3DMode::Map, _) => minimap_bar_item_glyph(item),
         // `Show minimap` — the map icon at the bar's own 12px. The
-        // controller's bar is the shared start seat (reset, mode, collapse)
-        // since the roll triple retired (user ruling 2026-12-20).
+        // controller's bar is the shared start seat (reset, mode) plus the
+        // end seat's collapse since the roll triple retired (user rulings
+        // 2026-12-20 / 2026-12-21).
         (Minimap3DMode::Gizmo, MinimapBarItem::Mode) => Some(MinimapGlyph::MapBar),
         (Minimap3DMode::Gizmo, _) => minimap_bar_item_glyph(item),
     }
@@ -589,38 +595,40 @@ pub fn minimap_3d_bar_item_label_mode(item: MinimapBarItem, mode: Minimap3DMode)
 }
 
 /// The bar's children in Vue's DOM order. Both modes carry the SAME shape
-/// The 3D bar's START seat, in Vue's DOM order inside
-/// `.hk-mm-bar-controls`: the reset (always, both modes — user ruling
-/// 2026-12-20), the mode toggle, then the collapse when `collapsible`.
-pub fn minimap_3d_bar_controls(collapsible: bool) -> Vec<MinimapBarItem> {
-    let mut items = vec![MinimapBarItem::Reset, MinimapBarItem::Mode];
-    if collapsible {
-        items.push(MinimapBarItem::Collapse);
-    }
-    items
+/// The 3D bar's START seat, in Vue's DOM order inside `.hk-mm-bar-start`:
+/// the reset (always, both modes — user ruling 2026-12-20), then the mode
+/// toggle. The collapse moved to the END seat (user ruling 2026-12-21).
+pub fn minimap_3d_bar_start() -> Vec<MinimapBarItem> {
+    vec![MinimapBarItem::Reset, MinimapBarItem::Mode]
 }
 
-/// The 3D bar's END seat, in Vue's DOM order inside `.hk-mm-bar-zoom`: the
-/// ± zoom pair alone (map mode only).
-pub fn minimap_3d_bar_zoom() -> Vec<MinimapBarItem> {
-    vec![MinimapBarItem::StepOut, MinimapBarItem::StepIn]
+/// The 3D bar's CENTRE seat: the map's [− percent +] cluster (map mode
+/// only) — the same cluster the 2D card renders.
+pub fn minimap_3d_bar_center() -> Vec<MinimapBarItem> {
+    minimap_bar_center()
+}
+
+/// The 3D bar's END seat: the collapse (hide) toggle when `collapsible`,
+/// in both modes (user ruling 2026-12-21).
+pub fn minimap_3d_bar_end(collapsible: bool) -> Vec<MinimapBarItem> {
+    minimap_bar_end(collapsible)
 }
 
 /// The bar's children flattened across its three seats in Vue's DOM order
-/// (user ruling 2026-12-20): start controls → the percent label → the ±
-/// zoom pair. The controller has no label seat and no zoom seat, so its
-/// whole bar is the start seat.
+/// (user ruling 2026-12-21): start (reset, mode) → the map's centred
+/// [− percent +] cluster (map mode only) → the end collapse. The
+/// controller renders the start and end seats only.
 ///
 /// The mirror has always drawn the map's zoom triple unconditionally (the
 /// Vue `zoomControls` prop has no Rust field — see the parity baseline),
 /// so the map branch keeps that shape; the map's own ladder gates are the
 /// disabled guards.
 pub fn minimap_3d_bar_items(mode: Minimap3DMode, collapsible: bool) -> Vec<MinimapBarItem> {
-    let mut items = minimap_3d_bar_controls(collapsible);
+    let mut items = minimap_3d_bar_start();
     if !mode.is_gizmo() {
-        items.push(MinimapBarItem::Label);
-        items.extend(minimap_3d_bar_zoom());
+        items.extend(minimap_3d_bar_center());
     }
+    items.extend(minimap_3d_bar_end(collapsible));
     items
 }
 
@@ -644,10 +652,10 @@ pub fn minimap_3d_bar_item_disabled(
             MINIMAP_3D_MIN_ZOOM_PERCENT,
             MINIMAP_3D_MAX_ZOOM_PERCENT,
         ),
-        // The controller's bar is the shared start seat — reset, mode,
-        // collapse — and none of them has a disabled guard.
-        // (The roll triple's `!canSteer || !canRollOut` guards retired with
-        // the roll arc, user ruling 2026-12-20.)
+        // The controller's bar is the shared start seat — reset, mode —
+        // plus the end seat's collapse, and none of them has a disabled
+        // guard. (The roll triple's `!canSteer || !canRollOut` guards
+        // retired with the roll arc, user ruling 2026-12-20.)
         (Minimap3DMode::Gizmo, _) => false,
     }
 }
@@ -1261,14 +1269,15 @@ pub fn minimap_3d_root_classes(collapsed: bool) -> &'static str {
 }
 
 /// The `aria-label` / `title` of one bar child, in this card's i18n
-/// namespace. The reset button speaks `board3d.resetView` ("Reset view"), not
-/// the 2D card's "Reset zoom".
+/// namespace. The reset button speaks the shared `zoomToolbar.resetView`
+/// ("Reset view") — the same wording the 2D card uses (user ruling
+/// 2026-12-21).
 pub fn minimap_3d_bar_item_label(item: MinimapBarItem) -> String {
     match item {
         MinimapBarItem::StepOut => t("components.hk.minimap3d.zoomOut", "Zoom out"),
         MinimapBarItem::StepIn => t("components.hk.minimap3d.zoomIn", "Zoom in"),
         MinimapBarItem::Label => t("components.hk.minimap3d.zoomSlider", "Zoom level"),
-        MinimapBarItem::Reset => t("components.hk.minimap3d.resetView", "Reset view"),
+        MinimapBarItem::Reset => t("components.hk.zoomToolbar.resetView", "Reset view"),
         MinimapBarItem::Collapse => t("components.hk.minimap3d.collapseMap", "Hide minimap"),
         // Only the controller mode has a mode rung; the mode-aware resolver
         // below speaks it (`minimap_3d_bar_item_label_mode`).
@@ -2083,12 +2092,12 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         }
     };
 
-    // The bar's three seats (user ruling 2026-12-20): the controls at the
-    // inline-start edge, the map's percent label centred, the ± zoom pair
-    // alone at the inline-end edge. The controller renders the start seat
-    // only.
-    let mut control_nodes: Vec<VNode> = Vec::with_capacity(3);
-    for item in minimap_3d_bar_controls(props.collapsible) {
+    // The bar's three seats (user ruling 2026-12-21): the reset first with
+    // the mode toggle beside it at the inline-start edge, the map's
+    // [− percent +] cluster centred (map mode only), and the collapse (hide)
+    // toggle at the inline-end edge — both modes.
+    let mut start_nodes: Vec<VNode> = Vec::with_capacity(2);
+    for item in minimap_3d_bar_start() {
         let disabled = minimap_3d_bar_item_disabled(item, mode, steerable, zoom_percent, roll_deg);
         let node = match item {
             MinimapBarItem::Reset => minimap_3d_mode_bar_button(
@@ -2103,6 +2112,52 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
                 disabled,
                 EventHandler::new(mode_handler.clone()),
             ),
+            _ => continue,
+        };
+        start_nodes.push(node);
+    }
+    let mut center_nodes: Vec<VNode> = Vec::with_capacity(3);
+    for item in minimap_3d_bar_center() {
+        let node = match item {
+            MinimapBarItem::Label => label_node.clone(),
+            MinimapBarItem::StepOut => {
+                let disabled =
+                    minimap_3d_bar_item_disabled(item, mode, steerable, zoom_percent, roll_deg);
+                minimap_3d_mode_bar_button(
+                    item,
+                    mode,
+                    disabled,
+                    EventHandler::new(step_out_handler.clone()),
+                )
+            }
+            MinimapBarItem::StepIn => {
+                let disabled =
+                    minimap_3d_bar_item_disabled(item, mode, steerable, zoom_percent, roll_deg);
+                minimap_3d_mode_bar_button(
+                    item,
+                    mode,
+                    disabled,
+                    EventHandler::new(step_in_handler.clone()),
+                )
+            }
+            _ => continue,
+        };
+        center_nodes.push(node);
+    }
+    let center_seat: VNode = if is_gizmo {
+        empty_vnode()
+    } else {
+        rsx! {
+            div {
+                class: "hk-mm-bar-center",
+                {VNode::Fragment(center_nodes)}
+            }
+        }
+    };
+    let mut end_nodes: Vec<VNode> = Vec::with_capacity(1);
+    for item in minimap_3d_bar_end(props.collapsible) {
+        let disabled = minimap_3d_bar_item_disabled(item, mode, steerable, zoom_percent, roll_deg);
+        let node = match item {
             MinimapBarItem::Collapse => minimap_3d_mode_bar_button(
                 item,
                 mode,
@@ -2111,54 +2166,22 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
             ),
             _ => continue,
         };
-        control_nodes.push(node);
+        end_nodes.push(node);
     }
-    let mut zoom_nodes: Vec<VNode> = Vec::with_capacity(2);
-    for item in minimap_3d_bar_zoom() {
-        let disabled = minimap_3d_bar_item_disabled(item, mode, steerable, zoom_percent, roll_deg);
-        let node = match item {
-            MinimapBarItem::StepOut => minimap_3d_mode_bar_button(
-                item,
-                mode,
-                disabled,
-                EventHandler::new(step_out_handler.clone()),
-            ),
-            MinimapBarItem::StepIn => minimap_3d_mode_bar_button(
-                item,
-                mode,
-                disabled,
-                EventHandler::new(step_in_handler.clone()),
-            ),
-            _ => continue,
-        };
-        zoom_nodes.push(node);
-    }
-    let label_seat: VNode = if is_gizmo {
-        empty_vnode()
-    } else {
-        label_node.clone()
-    };
-    let zoom_seat: VNode = if is_gizmo {
-        empty_vnode()
-    } else {
-        rsx! {
-            div {
-                class: "hk-mm-bar-zoom",
-                {VNode::Fragment(zoom_nodes)}
-            }
-        }
-    };
     let bar_node = rsx! {
         div {
             class: "hk-mm-zoom-bar",
             // The mark is set before the card's own press handler runs.
             onpointerdown: move |_event: PointerEvent| minimap_mark_chrome_press(),
             div {
-                class: "hk-mm-bar-controls",
-                {VNode::Fragment(control_nodes)}
+                class: "hk-mm-bar-start",
+                {VNode::Fragment(start_nodes)}
             }
-            {label_seat}
-            {zoom_seat}
+            {center_seat}
+            div {
+                class: "hk-mm-bar-end",
+                {VNode::Fragment(end_nodes)}
+            }
         }
     };
 
@@ -2875,25 +2898,24 @@ mod tests {
         assert!(html.contains(r#"height="110""#), "{html}");
         assert!(!html.contains("data-dragging="), "{html}");
 
-        // The three seats (user ruling 2026-12-20): controls at the start,
-        // the percent label centred, the ± pair alone at the end.
-        let controls = html
-            .find(r#"class="hk-mm-bar-controls""#)
-            .expect("controls seat");
+        // The three seats (user ruling 2026-12-21): the reset first (mode
+        // toggle beside it) at the start, the [− percent +] cluster centred,
+        // the collapse (hide) toggle at the end.
+        let start = html.find(r#"class="hk-mm-bar-start""#).expect("start seat");
+        let reset = html.find(r#"aria-label="Reset view""#).expect("reset");
         let out = html.find(r#"aria-label="Zoom out""#).expect("zoom out");
         let label = html.find(r#"class="hk-mm-zoom-label""#).expect("label");
         let into = html.find(r#"aria-label="Zoom in""#).expect("zoom in");
-        let reset = html.find(r#"aria-label="Reset view""#).expect("reset");
+        let end = html.find(r#"class="hk-mm-bar-end""#).expect("end seat");
         let collapse = html.find(r#"aria-label="Hide minimap""#).expect("collapse");
-        let zoom = html.find(r#"class="hk-mm-bar-zoom""#).expect("zoom seat");
         assert!(
-            controls < reset
-                && reset < collapse
-                && collapse < label
-                && label < zoom
-                && zoom < out
-                && out < into,
-            "Vue's order is controls (reset, collapse) → label → zoom (out, in): {html}"
+            start < reset
+                && reset < out
+                && out < label
+                && label < into
+                && into < end
+                && end < collapse,
+            "Vue's order is start (reset) → centre (out, label, in) → end (collapse): {html}"
         );
         assert!(html.contains(">115%<"), "{html}");
         assert!(html.contains(r#"aria-haspopup="dialog""#), "{html}");
@@ -2971,8 +2993,9 @@ mod tests {
             ".hk-minimap {",
             "width: 200px",
             ".hk-mm-zoom-bar",
-            ".hk-mm-bar-controls",
-            ".hk-mm-bar-zoom",
+            ".hk-mm-bar-start",
+            ".hk-mm-bar-center",
+            ".hk-mm-bar-end",
             ".hk-mm-zoom-btn",
             ".hk-mm-zoom-label",
             ".hk-mm-zoom-pop",
@@ -3597,9 +3620,9 @@ mod tests {
     #[test]
     fn minimap_3d_controller_bar_is_the_start_seat_while_the_map_adds_the_label_and_zoom() {
         // The controller's roll triple (⟲ / "0°" label / ⟳) retired with the
-        // roll arc (user ruling 2026-12-20): the start seat — reset, mode,
-        // collapse — only. Both modes share that seat; the map adds the
-        // centred label and the end seat's ± pair.
+        // roll arc (user ruling 2026-12-20): the start seat — reset, mode —
+        // plus the END seat's collapse (user ruling 2026-12-21). The map adds
+        // the centred [− percent +] cluster between them.
         let mounted = Mounted::new(gizmo_props(&GizmoScene {
             collapsible: true,
             ..Default::default()
@@ -3624,7 +3647,7 @@ mod tests {
             bar_labels(&bare),
             vec!["Reset view".to_string(), "Show minimap".to_string()]
         );
-        // The MAP lays out the same way: reset, mode, collapse → label → out, in.
+        // The MAP lays out the same way: reset, mode → out, label, in → collapse.
         let mounted = Mounted::new(Minimap3DProps {
             collapsible: true,
             ..Default::default()
@@ -3634,10 +3657,10 @@ mod tests {
             vec![
                 "Reset view".to_string(),
                 "Show view controller".to_string(),
-                "Hide minimap".to_string(),
-                "hk-mm-zoom-label".to_string(),
                 "Zoom out".to_string(),
+                "hk-mm-zoom-label".to_string(),
                 "Zoom in".to_string(),
+                "Hide minimap".to_string(),
             ]
         );
         // `minimap_3d_bar_items` is the single source of that shape.
@@ -3658,10 +3681,10 @@ mod tests {
             vec![
                 MinimapBarItem::Reset,
                 MinimapBarItem::Mode,
-                MinimapBarItem::Collapse,
-                MinimapBarItem::Label,
                 MinimapBarItem::StepOut,
+                MinimapBarItem::Label,
                 MinimapBarItem::StepIn,
+                MinimapBarItem::Collapse,
             ]
         );
         // No controller bar child is ever disabled, whatever the roll / lens.

@@ -529,11 +529,19 @@ def clip_regressions(rows: list[dict[str, Any]], reference: dict[str, dict[str, 
 #: the change (git show BASE:... > $ref/HkPageHeader.scss with BASE at the
 #: trunk). A path-string id let that self-comparison pass as a gate.
 SHEET_ID_PREFIX = "sha256:"
+SHEET_ID_RE = re.compile(SHEET_ID_PREFIX + r"[0-9a-f]{64}")
 
 
 def sheet_hash(css: str) -> str:
     """The content identity of a compiled sheet set: sha256 over its bytes."""
     return SHEET_ID_PREFIX + hashlib.sha256(css.encode("utf-8")).hexdigest()
+
+
+def is_sheet_id(value: Any) -> bool:
+    """A whole, well-formed content hash - not merely something that starts
+    like one. The refusal below is only as good as this shape check: a
+    hand-made `sha256:x` that passed it would be read as another sheet."""
+    return isinstance(value, str) and SHEET_ID_RE.fullmatch(value) is not None
 
 
 def reference_refusal(sheet_id: str, reference_sheet_id: str | None) -> list[str]:
@@ -542,12 +550,12 @@ def reference_refusal(sheet_id: str, reference_sheet_id: str | None) -> list[str
     Two ways a reference is worthless: it IS this sheet - the same compiled
     CSS, whatever path it came from, which is what a default BASE on a trunk
     that already contains the change produces - or it carries no content hash
-    at all (a JSON written before sheetId was a hash, or a hand-made one), so
-    "a different sheet" cannot be established. Both are refused, never warned
-    about: a gate that cannot tell a self-comparison from a regression is not
-    a gate.
+    of the right shape (a JSON written before sheetId was a hash, a missing
+    key, a hand-made `sha256:x`), so "a different sheet" cannot be established.
+    Both are refused, never warned about: a gate that cannot tell a
+    self-comparison from a regression is not a gate.
     """
-    if reference_sheet_id is None or not str(reference_sheet_id).startswith(SHEET_ID_PREFIX):
+    if not is_sheet_id(reference_sheet_id):
         return [
             f"the reference carries no content hash (sheetId {reference_sheet_id!r}); regenerate it with"
             " this probe - a path label cannot tell a self-comparison from a regression"
@@ -1116,7 +1124,7 @@ def selftest() -> int:
     # sheet. Every clause below is a shape of that pass, and each must be a
     # refusal that exit_code() turns into 2 - except the one shape that may be
     # compared: a reference carrying ANOTHER hash.
-    ok(re.fullmatch(r"sha256:[0-9a-f]{64}", sheet_hash("a{x}")) is not None, "sheetId is sha256:<64 hex>")
+    ok(SHEET_ID_RE.fullmatch(sheet_hash("a{x}")) is not None, "sheetId is sha256:<64 hex>")
     ok(sheet_hash("a{x}") == sheet_hash("a{x}"), "the same CSS has the same sheetId")
     ok(sheet_hash("a{x}") != sheet_hash("a{y}"), "different CSS has a different sheetId")
     same = reference_refusal(sheet_hash("a{x}"), sheet_hash("a{x}"))
@@ -1126,7 +1134,13 @@ def selftest() -> int:
     legacy = reference_refusal(after_id, "sheet=repo (components/HkPageHeader.scss)")
     ok(legacy and "no content hash" in legacy[0],
        "a path-label sheetId (a JSON from before the hash) is refused - it cannot prove a different sheet")
-    ok(legacy[0] != same[0], "the two refusals name different causes")
+    # Guarded on both sides: with the no-hash branch mutated away, this must
+    # print as a NAMED failure, not crash the selftest before its summary.
+    ok(bool(legacy) and bool(same) and legacy[0] != same[0], "the two refusals name different causes")
+    for fake in ("sha256:x", SHEET_ID_PREFIX + "0" * 63, SHEET_ID_PREFIX + "A" * 64, " " + SHEET_ID_PREFIX + "0" * 64):
+        refused = reference_refusal(after_id, fake)
+        ok(bool(refused) and "no content hash" in refused[0],
+           f"a hand-made sheetId {fake!r} is refused - the hash shape is checked whole, not by prefix")
     # The shape of the live issue: this run's own rows as its reference. Row
     # by row nothing clips more than itself, so without the hash that is a
     # vacuous exit 0; with it, exit 2.
@@ -1211,10 +1225,14 @@ def selftest() -> int:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--selftest", action="store_true", help="offline, stdlib only")
-    ap.add_argument("--probe", action="store_true", help="headless Chrome matrix")
-    ap.add_argument("--sheet-id", action="store_true",
-                    help="compile the sheets and print their content hash (sheetId) instead of measuring")
+    # One mode per invocation. --sheet-id next to --probe used to print the
+    # hash and exit 0, the measurement silently dropped; argparse now refuses
+    # the pair (exit 2, usage on stderr).
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--selftest", action="store_true", help="offline, stdlib only")
+    mode.add_argument("--probe", action="store_true", help="headless Chrome matrix")
+    mode.add_argument("--sheet-id", action="store_true",
+                      help="compile the sheets and print their content hash (sheetId) instead of measuring")
     ap.add_argument("--sheet", metavar="PATH", type=Path, help="measure another HkPageHeader.scss copy (before arm)")
     ap.add_argument("--json", metavar="PATH", type=Path, help="write the rows as JSON")
     ap.add_argument(

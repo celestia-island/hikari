@@ -21,8 +21,11 @@ lane (google-chrome + websocket-client + just) and skip when it is absent.
 Mutation anchors: MUT:sheet-id (a path-shaped, missing or ignored sheetId goes
 red - the same-content-other-path reference must exit 2, never the vacuous 0),
 MUT:recipe-hash (a recipe that skips the hash comparison lets the default-BASE
-self-comparison through to a measured exit 0), MUT:cli (the selftest runs when
-EXECUTED as a script and reports its success line).
+self-comparison through to a measured exit 0), MUT:sheet-path (a --sheet path
+is resolved against the cwd - drop the resolve and sass cannot find the sheet),
+MUT:modes (--sheet-id next to --probe is refused, not silently reduced to the
+hash), MUT:cli (the selftest runs when EXECUTED as a script and reports its
+success line).
 """
 
 from __future__ import annotations
@@ -36,7 +39,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -144,6 +147,34 @@ class SheetIdentity(unittest.TestCase):
                 self.assertEqual(probe.main(["--sheet-id", "--sheet", str(copy)]), 0)
             self.assertEqual(other.getvalue(), buf.getvalue())
 
+    def test_relative_sheet_path_resolves_against_the_cwd(self):
+        # MUT:sheet-path - `--sheet` is cwd-relative. Without the resolve in
+        # compile_sheets() the relative path reaches sass's temp entry, which
+        # resolves it against ITS directory and then the load path - neither
+        # holds the sheet - and the compile dies with "Can't find stylesheet
+        # to import" (exit 2). Both the repo root and a sub-directory of it
+        # are covered: the base is the cwd, not the repo.
+        absolute = io.StringIO()
+        with redirect_stdout(absolute):
+            self.assertEqual(probe.main(["--sheet-id", "--sheet", str(SHEET)]), 0)
+        self.assertRegex(absolute.getvalue().strip(), HASH_RE)
+        cases = (
+            (REPO, "packages/vue/src/components/HkPageHeader.scss"),
+            (REPO / "packages" / "vue", "src/components/HkPageHeader.scss"),
+        )
+        for cwd, relative in cases:
+            with self.subTest(cwd=cwd):
+                previous = os.getcwd()
+                os.chdir(cwd)
+                try:
+                    out = io.StringIO()
+                    with redirect_stdout(out):
+                        rc = probe.main(["--sheet-id", "--sheet", relative])
+                finally:
+                    os.chdir(previous)
+                self.assertEqual(rc, 0)
+                self.assertEqual(out.getvalue(), absolute.getvalue())
+
 
 class Cli(unittest.TestCase):
     """MUT:cli - the selftest success line is greppable and the dispatch runs."""
@@ -161,6 +192,20 @@ class Cli(unittest.TestCase):
             rc = probe.main([])
         self.assertEqual(rc, 2)
         self.assertIn("--sheet-id", out.getvalue())
+
+    def test_modes_are_mutually_exclusive(self):
+        # MUT:modes - --sheet-id next to --probe used to print the hash and
+        # exit 0 with the measurement silently dropped; argparse now refuses
+        # the pair with its usage (exit 2).
+        pairs = (["--sheet-id", "--probe"], ["--selftest", "--probe"], ["--selftest", "--sheet-id"])
+        for pair in pairs:
+            with self.subTest(pair=pair), redirect_stderr(io.StringIO()):
+                try:
+                    rc = probe.main(pair)
+                except SystemExit as stopped:
+                    self.assertEqual(stopped.code, 2)
+                else:
+                    self.fail(f"{pair} was accepted together (exit {rc})")
 
 
 class Recipe(unittest.TestCase):

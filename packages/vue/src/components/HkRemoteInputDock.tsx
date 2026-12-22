@@ -19,7 +19,6 @@ import { useI18n } from "../i18n/context";
 import HkDockBar from "./HkDockBar";
 import HkIconButton from "./HkIconButton";
 import HkPopover from "./HkPopover";
-import HkTooltip from "./HkTooltip";
 import {
   MASK_LEFT,
   MASK_MIDDLE,
@@ -483,7 +482,7 @@ export default defineComponent({
     function renderBar() {
       return (
         <div class="hk-remote-input-dock" data-dock="" ref={rootRef} onKeydown={onRootKeydown}>
-          <HkDockBar anchor="plane" gap="0" maxWidth="100%" padding="0.375rem">
+          <HkDockBar anchor="plane" gap="0px" maxWidth="100%" padding="0.375rem">
             <div
               class="hk-remote-input-dock__bar"
               role="group"
@@ -499,8 +498,7 @@ export default defineComponent({
                 data-open={openKey.value === item.key || undefined}
                 ref={bindAnchor(item.key)}
               >
-                <HkTooltip text={item.label} placement="top">
-                  <HkIconButton
+                <HkIconButton
                     size={36}
                     variant={openKey.value === item.key ? "primary" : "secondary"}
                   class="hk-remote-input-dock__item-btn"
@@ -513,9 +511,8 @@ export default defineComponent({
                   disabled={item.disabled}
                   onClick={() => toggleItem(item)}
                   >
-                    {h(item.icon, { size: 18, "aria-hidden": "true" })}
-                  </HkIconButton>
-                </HkTooltip>
+                  {h(item.icon, { size: 18, "aria-hidden": "true" })}
+                </HkIconButton>
                 <HkPopover
                   modelValue={openKey.value === item.key}
                   onUpdate:modelValue={(value: boolean) => setItemOpen(item, value)}

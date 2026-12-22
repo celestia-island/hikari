@@ -86,7 +86,7 @@ describe("HkRemoteInputDock dock bar", () => {
     expect(carrier.querySelector(".hk-dock-bar-surface .hk-remote-input-dock__bar")).not.toBeNull();
     const seats = [...mounted.container.querySelectorAll(".hk-remote-input-dock__item-btn")];
     expect(seats.every((seat) => seat.classList.contains("hk-icon-button"))).toBe(true);
-    expect(mounted.container.querySelectorAll(".hk-tooltip-wrapper")).toHaveLength(2);
+    expect(seats.map((seat) => seat.getAttribute("aria-label"))).toEqual(["mouse tools", "keys tools"]);
   });
 
   it("renders one seat per item and opens the named slot in an anchored popover", async () => {

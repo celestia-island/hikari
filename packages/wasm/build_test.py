@@ -593,6 +593,24 @@ def test_a_non_digest_finding_never_blames_the_toolchain(
     assert 'fix the finding above' in message
     assert 'rustc' not in message
 
+
+def test_a_malformed_declared_digest_never_blames_the_toolchain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # MUT:digest-mismatch-wording -- the finding is about the DECLARED value
+    # ('sha256 ... is not a 64-character lowercase hex digest'), not about a
+    # mismatch between the artifact and the pin, so the toolchain filter must
+    # match the mismatch wording rather than the bare word sha256 (mut round
+    # 3, mutation h).
+    message = _digest_message(
+        tmp_path,
+        monkeypatch,
+        ['formula: resources[0].payload.File.sha256 12 is not a 64-character lowercase hex digest'],
+        lambda root: ('1.100.1', '1.100.0'),
+    )
+    assert 'fix the finding above' in message
+    assert 'rustc' not in message
+
 def test_a_digest_finding_on_a_matching_toolchain_keeps_re_stamp_advice(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

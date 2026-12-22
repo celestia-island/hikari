@@ -494,8 +494,8 @@ def test_an_alias_pin_is_not_comparable(tmp_path, monkeypatch):
     assert repro.toolchain_mismatch(root) is None
 
 def test_the_probe_runs_in_the_checkout_root(tmp_path, monkeypatch):
-    # On a rustup host the shim resolves rust-toolchain.toml from the
-    # caller's directory; the real cargo build runs with cwd=<root>, so the
+    # MUT:cwd-root -- on a rustup host the shim resolves rust-toolchain.toml
+    # from the caller's directory; the real cargo build runs with cwd=<root>, so the
     # probe must too or it can name the default toolchain (seam F2).
     seen = {}
 
@@ -513,8 +513,8 @@ def test_the_probe_runs_in_the_checkout_root(tmp_path, monkeypatch):
 
 
 def test_a_dated_alias_pin_is_not_comparable_either(tmp_path, monkeypatch):
-    # A dated nightly contains digits, so an isdigit-style guard lets it
-    # through and reports a false mismatch; only a bare version is
+    # MUT:dated-alias -- a dated nightly contains digits, so an isdigit-style
+    # guard lets it through and reports a false mismatch; only a bare version is
     # comparable (seam D1).
     root = _pin_root(tmp_path, "[toolchain]" + chr(10) + "channel = " + chr(34) + "nightly-2026-01-01" + chr(34) + chr(10))
     monkeypatch.setattr(repro, "actual_channel", lambda root = None, environ = None: "1.100.0")

@@ -375,3 +375,71 @@ def test_the_contract_protects_the_descriptor_digest() -> None:
         hashlib.sha256(artifact(one)).hexdigest()
         != hashlib.sha256(artifact(two)).hexdigest()
     )
+
+# ---------------------------------------------------------------------------
+# Toolchain identity
+# ---------------------------------------------------------------------------
+#
+# The remap rewrites <RUSTUP_HOME> but the <toolchain-name> segment rides
+# through into every artifact's data section, so a build on a different
+# channel produces different bytes with every flag correct. build.py used to
+# answer that with "re-stamp the sha256", which would enshrine a digest the
+# release lane cannot reproduce.
+def _pin_root(tmp_path, body):
+    (tmp_path / "rust-toolchain.toml").write_text(body, encoding = "utf-8")
+    return tmp_path
+
+def test_a_pinned_channel_is_read(tmp_path):
+    # MUT:no-pin-read -- returning None here makes the mismatch invisible.
+    root = _pin_root(tmp_path, '[toolchain]\nchannel = "1.100.1"\ntargets = ["wasm32-wasip2"]\n')
+    assert repro.pinned_channel(root) == "1.100.1"
+
+def test_a_tree_without_a_pin_declares_nothing(tmp_path):
+    assert repro.pinned_channel(tmp_path) is None
+
+def test_a_pin_file_without_a_channel_declares_nothing(tmp_path):
+    root = _pin_root(tmp_path, '[toolchain]\ntargets = ["wasm32-wasip2"]\n')
+    assert repro.pinned_channel(root) is None
+
+def test_a_mismatch_names_both_sides(tmp_path, monkeypatch):
+    # MUT:no-mismatch-report -- dropping the comparison hides the cause.
+    root = _pin_root(tmp_path, '[toolchain]\nchannel = "9.9.9"\n')
+    monkeypatch.setattr(repro, "actual_channel", lambda environ = None: "1.100.0")
+    assert repro.toolchain_mismatch(root) == ("9.9.9", "1.100.0")
+
+def test_a_match_is_not_a_mismatch(tmp_path, monkeypatch):
+    root = _pin_root(tmp_path, '[toolchain]\nchannel = "1.100.1"\n')
+    monkeypatch.setattr(repro, "actual_channel", lambda environ = None: "1.100.1")
+    assert repro.toolchain_mismatch(root) is None
+
+def test_an_unknown_rustc_is_never_a_mismatch(tmp_path, monkeypatch):
+    # A question that could not be asked must not be answered with a cause:
+    # the caller keeps its own message instead.
+    root = _pin_root(tmp_path, '[toolchain]\nchannel = "1.100.1"\n')
+    monkeypatch.setattr(repro, "actual_channel", lambda environ = None: None)
+    assert repro.toolchain_mismatch(root) is None
+
+def test_the_release_line_is_parsed_from_rustc_verbose(monkeypatch):
+    # rustc -vV is the only probe that works without rustup: a checkout
+    # built from a plain toolchain still bakes its directory in.
+    class _probe:
+        returncode = 0
+        stdout = "rustc 1.100.0 (0ef1bc386 2026-08-21)\nbinary: rustc\nrelease: 1.100.0\n"
+
+    monkeypatch.setattr(repro.subprocess, "run", lambda *a, **k: _probe())
+    assert repro.actual_channel() == "1.100.0"
+
+def test_a_failing_rustc_is_unknown(monkeypatch):
+    class _probe:
+        returncode = 1
+        stdout = ""
+
+    monkeypatch.setattr(repro.subprocess, "run", lambda *a, **k: _probe())
+    assert repro.actual_channel() is None
+
+def test_a_missing_rustc_is_unknown(monkeypatch):
+    def _boom(*args, **kwargs):
+        raise OSError("no rustc here")
+
+    monkeypatch.setattr(repro.subprocess, "run", _boom)
+    assert repro.actual_channel() is None

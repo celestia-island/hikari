@@ -345,11 +345,32 @@ def main() -> int:
                     continue
                 verdict = gate.check_component(ROOT, world, wasm.parent)
                 if verdict.findings:
-                    message = (
-                        f"{comp}'s component.toml does not match the artifact just built: "
-                        f"{verdict.findings} — re-stamp the sha256 "
-                        f"(the digest is {gate._sha256(wasm)}) and rebuild"
-                    )
+                    # A digest mismatch has two causes that need OPPOSITE
+                    # fixes, and the wrong advice silently destroys the pin.
+                    # The remap rewrites <RUSTUP_HOME> but the toolchain-name
+                    # segment rides through, so building with a channel other
+                    # than the pinned one produces different bytes while every
+                    # flag is right — "re-stamp the sha256" would then enshrine
+                    # a digest the release lane can never reproduce. Name the
+                    # toolchain first when it is the cause.
+                    mismatch = component_reproducibility.toolchain_mismatch(ROOT)
+                    if mismatch is not None:
+                        pinned, actual = mismatch
+                        message = (
+                            f"{comp} was built with rustc {actual}, but this tree pins "
+                            f"{pinned} ({component_reproducibility.PIN_FILE}); the toolchain "
+                            f"name is part of the artifact bytes and the remap does not "
+                            f"rewrite it. Install the pin and rebuild — do NOT re-stamp "
+                            f"the sha256 from this artifact (digest "
+                            f"{gate._sha256(wasm)}). The descriptor currently pins "
+                            f"{verdict.findings}."
+                        )
+                    else:
+                        message = (
+                            f"{comp}'s component.toml does not match the artifact just built: "
+                            f"{verdict.findings} — re-stamp the sha256 "
+                            f"(the digest is {gate._sha256(wasm)}) and rebuild"
+                        )
                     if comp in DIGEST_ENFORCED:
                         raise SystemExit(f"error: {message}")
                     print(f"WARNING: {message}", flush=True)

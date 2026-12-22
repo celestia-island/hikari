@@ -84,8 +84,11 @@ packager) still resolve unlocked.
 from __future__ import annotations
 
 import os
+import re
+import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 #: Where remapped home prefixes are rewritten to. Fixed constants, deliberately
 #: short and machine-neutral: the artifact bytes contain whatever text is on the
@@ -314,6 +317,89 @@ def rustflags(environ: dict[str, str] | None = None) -> str:
     return export_line(environ).splitlines()[-1].split('"', 2)[1]
 
 
+# ---------------------------------------------------------------------------
+# Toolchain identity
+# ---------------------------------------------------------------------------
+
+#: The tree's pin, read as the single source of the build's Rust version (the
+#: CI lanes do the same: `ci-hosted.yml` extracts this `channel` and installs
+#: it). The pin matters here because the toolchain's own path is baked into
+#: every wasm artifact: `core`/`alloc` contribute
+#: ``<RUSTUP_HOME>/toolchains/<toolchain-name>/lib/rustlib/src/...`` and the
+#: remap only rewrites ``<RUSTUP_HOME>`` -- the ``<toolchain-name>`` segment
+#: rides through. Build with a different channel and the digest differs even
+#: though every remap flag is right.
+PIN_FILE = "rust-toolchain.toml"
+
+_PIN_CHANNEL = re.compile(r'^\s*channel\s*=\s*"([^"]+)"', re.MULTILINE)
+
+_RUSTC_RELEASE = re.compile(r'^release:\s*(\S+)', re.MULTILINE)
+
+def pinned_channel(root: str | Path) -> str | None:
+    """The ``channel`` pinned by ``<root>/rust-toolchain.toml``, or ``None``.
+
+    ``None`` covers three shapes on purpose -- a root without the file, a
+    file without a ``channel``, and an unreadable file -- because all three
+    leave the caller with the same answer: this tree does not declare a
+    toolchain, so nothing here can be compared against one.
+    """
+    try:
+        text = (Path(root) / PIN_FILE).read_text(encoding = "utf-8")
+    except OSError:
+        return None
+
+    match = _PIN_CHANNEL.search(text)
+
+    return match.group(1) if match else None
+
+def actual_channel(environ: dict[str, str] | None = None) -> str | None:
+    """The release a ``rustc`` on PATH reports, or ``None`` when it cannot.
+
+    Parsed from ``rustc -vV`` rather than from ``rustup show``: the latter
+    needs a rustup binary, and a checkout built with a plain toolchain (no
+    rustup at all -- a real shape on the build hosts) still bakes its
+    toolchain directory into the artifact. ``None`` means the question could
+    not be asked, which is never reported as a mismatch.
+    """
+    env = os.environ if environ is None else environ
+
+    try:
+        probe = subprocess.run(["rustc", "-vV"], capture_output = True, text = True, env = env, check = False)
+    except (OSError, ValueError):
+        return None
+
+    if probe.returncode != 0:
+        return None
+
+    match = _RUSTC_RELEASE.search(probe.stdout)
+
+    return match.group(1) if match else None
+
+def toolchain_mismatch(root: str | Path, environ: dict[str, str] | None = None) -> tuple[str, str] | None:
+    """``(pinned, actual)`` when this process cannot produce the pinned bytes.
+
+    Only a *known* mismatch is returned: a missing pin or an unreadable
+    ``rustc`` returns ``None`` so the caller keeps its existing advice instead
+    of inventing a cause. The comparison is on the reported release, so a
+    channel spelled ``1.100.1`` and a ``rustc -vV`` release of ``1.100.1``
+    agree; a channel of ``stable`` matches a rustc that calls itself
+    ``stable``, which is the honest reading of both.
+    """
+    pinned = pinned_channel(root)
+
+    if pinned is None:
+        return None
+
+    actual = actual_channel(environ)
+
+    if actual is None:
+        return None
+
+    if pinned == actual:
+        return None
+
+    return pinned, actual
+
 def main(*, require_flags: bool = True) -> int:
     failures = problems(require_flags=require_flags)
     if not failures:
@@ -341,10 +427,8 @@ def main(*, require_flags: bool = True) -> int:
         )
     return 1
 
-
 def _indent(text: str) -> str:
     return "\n".join(f"  {line}" for line in text.splitlines())
-
 
 if __name__ == "__main__":
     sys.exit(main())

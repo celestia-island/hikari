@@ -522,10 +522,11 @@ def test_a_successful_main_run_stamps_the_built_component(
 # ---------------------------------------------------------------------
 #
 # The message is the PR's entire user-visible deliverable, so it is pinned
-# in both directions: a digest finding on a mismatched toolchain names the
-# toolchain and forbids re-stamping, while a non-digest finding never
-# blames rustc and a digest finding on a MATCHING toolchain keeps the
-# original re-stamp advice.
+# in both directions (MUT:toolchain-cause -- the mismatch branch;
+# MUT:digest-only-cause -- the sha256 filter; MUT:digest-any-quantifier --
+# any-vs-all on mixed findings): a digest finding on a mismatched toolchain
+# names the toolchain and forbids re-stamping, while a non-digest finding
+# keeps re-stamp advice and a matching toolchain never blames rustc.
 
 class _verdict:
     """Stand-in for component_descriptor's verdict; findings are strings."""
@@ -591,11 +592,36 @@ def test_a_non_digest_finding_never_blames_the_toolchain(
 def test_a_digest_finding_on_a_matching_toolchain_keeps_re_stamp_advice(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Assert the message SHAPE, not a substring the toolchain message also
+    # contains: 're-stamp the sha256' appears inside 'do NOT re-stamp the
+    # sha256', so only the discriminator below makes this test bite (mut
+    # round 2).
     message = _digest_message(
         tmp_path,
         monkeypatch,
         ['formula: sha256 mismatch for x: declared a, actual b'],
         lambda root: None,
     )
-    assert 're-stamp the sha256' in message
+    assert 'does not match the artifact just built' in message
+    assert 'do NOT re-stamp' not in message
     assert 'rustc' not in message
+
+
+def test_mixed_findings_still_name_the_toolchain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # MUT:digest-any-quantifier -- with `all` instead of `any` a digest
+    # finding accompanied by a version finding would silently fall back to
+    # re-stamp advice, the wrong-cause harm this branch removes (mut round
+    # 2, M11).
+    message = _digest_message(
+        tmp_path,
+        monkeypatch,
+        [
+            'formula: sha256 mismatch for x: declared a, actual b',
+            'formula: version 9.9.9 does not match the WIT package version',
+        ],
+        lambda root: ('1.100.1', '1.100.0'),
+    )
+    assert 'was built with rustc 1.100.0' in message
+    assert 'do NOT re-stamp' in message

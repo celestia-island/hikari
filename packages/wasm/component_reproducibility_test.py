@@ -461,19 +461,31 @@ def test_a_single_quoted_channel_is_read(tmp_path):
     assert repro.pinned_channel(_pin_root(tmp_path, content)) == "1.100.1"
 
 def test_a_channel_in_a_multiline_string_does_not_win(tmp_path):
-    # The regex read the first channel-shaped line anywhere in the file.
+    # MUT:tomllib-not-regex -- the decoy comes FIRST on purpose: a regex read
+    # the first channel-shaped line anywhere in the file, so only this
+    # ordering makes the test able to fail (mut round 2, M10).
     content = chr(10).join([
         "[toolchain]",
-        "channel = " + chr(34) + "1.100.1" + chr(34),
         "notes = " + chr(34)*3,
         "channel = " + chr(34) + "9.9.9" + chr(34),
         chr(34)*3,
+        "channel = " + chr(34) + "1.100.1" + chr(34),
         "",
     ])
     assert repro.pinned_channel(_pin_root(tmp_path, content)) == "1.100.1"
 
+
+def test_an_invalid_utf8_pin_is_never_a_mismatch(tmp_path, monkeypatch):
+    # MUT:utf8-guard -- undecodable bytes raise UnicodeDecodeError (a
+    # ValueError); the answer must be the same as for a missing file, not a
+    # traceback out of the build (mut round 2, M12).
+    (tmp_path / "rust-toolchain.toml").write_bytes(b"\xff\xfe[toolchain]")
+    monkeypatch.setattr(repro, "actual_channel", lambda root = None, environ = None: "1.100.0")
+    assert repro.pinned_channel(tmp_path) is None
+    assert repro.toolchain_mismatch(tmp_path) is None
+
 def test_an_alias_pin_is_not_comparable(tmp_path, monkeypatch):
-    # rustc -vV prints a release number, never a channel name, so an alias
+    # MUT:alias-not-comparable -- rustc -vV prints a release number, never a channel name, so an alias
     # pin can only be answered "not comparable". Reporting a mismatch here
     # would tell every correct build on the pinned channel to distrust
     # itself (adv round 1 / seam F1).

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -37,5 +37,20 @@ describe("HkVirtualCursor ink", () => {
     expect(lobe).toMatch(/color:\s*rgb\(255 255 255/);
     expect(lobe, "no theme surface on the remote face").not.toContain("--color-background");
     expect(lobe, "no theme ink on the remote face").not.toContain("--color-text");
+    expect(lobe, "the text legend replaces the old square pseudo-glyph").not.toContain("::after");
+  });
+
+  it("ships three distinct short button legends in every locale", () => {
+    const localeRoot = join(__dirname, "..", "i18n", "locales");
+    const locales = readdirSync(localeRoot);
+    expect(locales).toHaveLength(11);
+    for (const locale of locales) {
+      const messages = JSON.parse(readFileSync(join(localeRoot, locale, "components.json"), "utf8")).components;
+      const labels = ["left", "middle", "right"].map(
+        (key) => messages[`hikari::remoteInput.btn.${key}.short`],
+      );
+      expect(labels.every((label) => typeof label === "string" && label.length > 0), locale).toBe(true);
+      expect(new Set(labels).size, `${locale} must distinguish left/middle/right`).toBe(3);
+    }
   });
 });

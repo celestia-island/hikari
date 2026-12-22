@@ -271,7 +271,7 @@ export default defineComponent({
                   onPointerleave={() => lobeUp(mask)}
                   onPointercancel={(e: PointerEvent) => lobeUp(mask)}
                 >
-                  {t(`hikari::remoteInput.btn.${key}`, key).slice(0, 1).toUpperCase()}
+                  {t(`hikari::remoteInput.btn.${key}.short`, key.slice(0, 1).toUpperCase())}
                 </button>
               ))}
         </div>

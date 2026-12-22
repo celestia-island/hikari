@@ -124,7 +124,9 @@ export default defineComponent({
             onPointerup={() => lobeUp(MASK_LEFT)}
             onPointerleave={() => lobeUp(MASK_LEFT)}
             onPointercancel={() => lobeUp(MASK_LEFT)}
-          />
+          >
+            {t("hikari::remoteInput.btn.left", "left button").trim().slice(0, 1).toUpperCase()}
+          </button>
           {props.middle ? (
             <button
               type="button"
@@ -136,7 +138,9 @@ export default defineComponent({
               onPointerup={() => lobeUp(MASK_MIDDLE)}
               onPointerleave={() => lobeUp(MASK_MIDDLE)}
               onPointercancel={() => lobeUp(MASK_MIDDLE)}
-            />
+            >
+              {t("hikari::remoteInput.btn.middle", "middle button").trim().slice(0, 1).toUpperCase()}
+            </button>
           ) : null}
           <button
             type="button"
@@ -148,7 +152,9 @@ export default defineComponent({
             onPointerup={() => lobeUp(MASK_RIGHT)}
             onPointerleave={() => lobeUp(MASK_RIGHT)}
             onPointercancel={() => lobeUp(MASK_RIGHT)}
-          />
+          >
+            {t("hikari::remoteInput.btn.right", "right button").trim().slice(0, 1).toUpperCase()}
+          </button>
         </div>
       </div>
     );

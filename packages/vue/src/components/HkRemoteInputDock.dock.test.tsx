@@ -80,6 +80,15 @@ afterEach(() => {
 });
 
 describe("HkRemoteInputDock dock bar", () => {
+  it("composes the bar itself from the family's dock and icon-button chrome", () => {
+    const mounted = mountDock({ items: [seat("mouse"), seat("keys")] });
+    const carrier = need<HTMLElement>(mounted.container, ".hk-dock-bar[data-anchor='plane']");
+    expect(carrier.querySelector(".hk-dock-bar-surface .hk-remote-input-dock__bar")).not.toBeNull();
+    const seats = [...mounted.container.querySelectorAll(".hk-remote-input-dock__item-btn")];
+    expect(seats.every((seat) => seat.classList.contains("hk-icon-button"))).toBe(true);
+    expect(mounted.container.querySelectorAll(".hk-tooltip-wrapper")).toHaveLength(2);
+  });
+
   it("renders one seat per item and opens the named slot in an anchored popover", async () => {
     const mounted = mountDock(
       { items: [seat("mouse"), seat("keys")] },

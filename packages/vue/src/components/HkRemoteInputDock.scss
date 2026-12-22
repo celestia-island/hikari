@@ -140,13 +140,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.45rem;
-  border-radius: 999px;
-  border: 1px solid rgb(var(--color-border));
-  background: rgb(var(--color-background) / 92%);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 32%);
-  @include backdrop-filter(blur(8px));
+  gap: 0.25rem;
 }
 
 /* Host view controls (fit/fill, a seat the host fills with its own
@@ -164,32 +158,7 @@
 }
 
 .hk-remote-input-dock__item-btn {
-  width: 2.5rem;
-  height: 2.5rem;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid rgb(var(--color-border));
-  background: rgb(var(--color-surface, var(--color-background)));
-  color: rgb(var(--color-text));
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--color-primary) / 70%);
-    outline-offset: 2px;
-  }
-}
-
-.hk-remote-input-dock__item[data-open] .hk-remote-input-dock__item-btn {
-  background: rgb(var(--color-primary) / 88%);
-  border-color: rgb(var(--color-primary));
-  color: rgb(var(--color-on-primary, 255 255 255));
+  flex: none;
 }
 
 .hk-remote-input-dock__pop {

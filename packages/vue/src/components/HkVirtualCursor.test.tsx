@@ -83,6 +83,8 @@ describe("HkVirtualCursor", () => {
   it("lobes emit press down/up with their masks", async () => {
     const { lobes, presses } = mountCursor({ x: 10, y: 10, viewport: { width: 100, height: 100 } });
     const [left, right] = lobes;
+    expect(left!.textContent).toBe("L");
+    expect(right!.textContent).toBe("R");
     left!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     left!.dispatchEvent(new Event("pointerup", { bubbles: true }));
     right!.dispatchEvent(new Event("pointerdown", { bubbles: true }));

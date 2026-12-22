@@ -59,13 +59,14 @@
   border: 1px solid rgb(255 255 255 / 28%);
   background: rgb(0 0 0 / 55%);
   color: rgb(255 255 255 / 92%);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1;
   border-radius: 8px;
   vertical-align: top;
   cursor: pointer;
   touch-action: none;
 
-  /* TinyMouseButton glyphs: the lobe IS the button — draw its own
-     profile so no icon dependency is needed. */
   &[data-lobe="left"] {
     border-bottom-right-radius: 2px;
   }
@@ -77,25 +78,10 @@
   &[data-lobe="middle"] {
     border-radius: 2px;
   }
-  &[data-lobe="left"]::after,
-  &[data-lobe="middle"]::after,
-  &[data-lobe="right"]::after {
-    content: "";
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-    background: currentColor;
-    opacity: 0.55;
-  }
-
   &[data-held] {
     background: rgb(var(--color-primary) / 85%);
     border-color: rgb(var(--color-primary));
     color: rgb(255 255 255);
-
-    &::after {
-      opacity: 1;
-    }
   }
 
   &:focus-visible {

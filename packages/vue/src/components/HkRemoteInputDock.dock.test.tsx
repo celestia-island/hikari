@@ -80,6 +80,15 @@ afterEach(() => {
 });
 
 describe("HkRemoteInputDock dock bar", () => {
+  it("composes the bar itself from the family's dock and icon-button chrome", () => {
+    const mounted = mountDock({ items: [seat("mouse"), seat("keys")] });
+    const carrier = need<HTMLElement>(mounted.container, ".hk-dock-bar[data-anchor='plane']");
+    expect(carrier.querySelector(".hk-dock-bar-surface .hk-remote-input-dock__bar")).not.toBeNull();
+    const seats = [...mounted.container.querySelectorAll(".hk-remote-input-dock__item-btn")];
+    expect(seats.every((seat) => seat.classList.contains("hk-icon-button"))).toBe(true);
+    expect(seats.map((seat) => seat.getAttribute("aria-label"))).toEqual(["mouse tools", "keys tools"]);
+  });
+
   it("renders one seat per item and opens the named slot in an anchored popover", async () => {
     const mounted = mountDock(
       { items: [seat("mouse"), seat("keys")] },
@@ -93,11 +102,13 @@ describe("HkRemoteInputDock dock bar", () => {
     expect(seats[0]?.getAttribute("aria-label")).toBe("mouse tools");
     expect(seats[0]?.getAttribute("aria-haspopup")).toBe("dialog");
     expect(seats[0]?.getAttribute("aria-expanded")).toBe("false");
+    expect(seats[0]?.classList.contains("hk-icon-button-secondary")).toBe(true);
     expect(panel("mouse")).toBeNull();
 
     seats[0]?.click();
     await nextTick();
     expect(seats[0]?.getAttribute("aria-expanded")).toBe("true");
+    expect(seats[0]?.classList.contains("hk-icon-button-primary")).toBe(true);
     expect(panel("mouse")?.textContent).toBe("mouse panel");
     expect(panel("keys")).toBeNull();
   });

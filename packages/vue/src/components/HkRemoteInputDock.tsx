@@ -16,6 +16,8 @@ import {
 } from "vue";
 
 import { useI18n } from "../i18n/context";
+import HkDockBar from "./HkDockBar";
+import HkIconButton from "./HkIconButton";
 import HkPopover from "./HkPopover";
 import {
   MASK_LEFT,
@@ -480,11 +482,12 @@ export default defineComponent({
     function renderBar() {
       return (
         <div class="hk-remote-input-dock" data-dock="" ref={rootRef} onKeydown={onRootKeydown}>
-          <div
-            class="hk-remote-input-dock__bar"
-            role="group"
-            aria-label={t("hikari::remoteInput.dock", "Remote tools")}
-          >
+          <HkDockBar anchor="plane" gap="0px" maxWidth="100%" padding="0.375rem">
+            <div
+              class="hk-remote-input-dock__bar"
+              role="group"
+              aria-label={t("hikari::remoteInput.dock", "Remote tools")}
+            >
             {slots.default ? (
               <div class="hk-remote-input-dock__lead">{slots.default()}</div>
             ) : null}
@@ -495,8 +498,9 @@ export default defineComponent({
                 data-open={openKey.value === item.key || undefined}
                 ref={bindAnchor(item.key)}
               >
-                <button
-                  type="button"
+                <HkIconButton
+                    size={36}
+                    variant={openKey.value === item.key ? "primary" : "secondary"}
                   class="hk-remote-input-dock__item-btn"
                   aria-label={item.label}
                   aria-haspopup="dialog"
@@ -506,9 +510,9 @@ export default defineComponent({
                   }
                   disabled={item.disabled}
                   onClick={() => toggleItem(item)}
-                >
+                  >
                   {h(item.icon, { size: 18, "aria-hidden": "true" })}
-                </button>
+                </HkIconButton>
                 <HkPopover
                   modelValue={openKey.value === item.key}
                   onUpdate:modelValue={(value: boolean) => setItemOpen(item, value)}
@@ -523,7 +527,8 @@ export default defineComponent({
                 </HkPopover>
               </div>
             ))}
-          </div>
+            </div>
+          </HkDockBar>
         </div>
       );
     }

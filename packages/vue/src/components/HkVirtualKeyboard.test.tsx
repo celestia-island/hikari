@@ -45,6 +45,8 @@ function mountKeyboard(props: Record<string, unknown> = {}): Mounted {
         ...props,
         // Collect EVERY argument: the native layout adds the `key` glyph as
         // a third one, and a test that truncated it would never see a regression.
+        // MUT:native-key-arg-dropped — passing e.code instead of e.key reddens
+        // the shifted-character test below.
         onKey: (...args: unknown[]) => emitted.push(args as unknown as Event),
       }),
   });

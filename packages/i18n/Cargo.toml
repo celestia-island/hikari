@@ -16,4 +16,4 @@ anyhow = { workspace = true }
 include_dir = { workspace = true }
 
 # For TOML parsing
-toml = "^1.1"
+toml = "^1"

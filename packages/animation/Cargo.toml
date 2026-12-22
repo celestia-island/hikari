@@ -11,7 +11,7 @@ categories = ["gui", "wasm"]
 
 [dependencies]
 # Core dependencies
-slotmap = "^1.0"
+slotmap = "^1"
 
 # Tairitsu framework integration. The whole workspace moves to the 0.6.0
 # crates line together (`packages/components/Cargo.toml` says why).

@@ -73,7 +73,7 @@ A latched modifier is the exception: it has no hold path at all. A tap emits `do
 `disabled` mutes the keyboard: every key is refused, no `key` event leaves the component, and the cluster headers still fold (collapsing a zone emits nothing). Turning `disabled` on, changing the `layout`, or unmounting the component releases whatever was held or latched — including keys held in the native input, tracked through a focus move — because a removed keyboard must never leave the remote's modifier stuck down.
 
 
-Hosts translate these codes; the keyboard never carries a character. An RDP-style host maps `code` to a scan code directly. A console-lane host (X11 keysyms) must map the printable codes itself — letters, digits, space and punctuation — because the component emits no `key` character to derive one from. The native layout forwards whatever the OS keyboard reports, including codes outside the fixed study and the DOM's `Unidentified`; a host ignores the codes it does not know.
+Hosts translate these events. An RDP-style host maps `code` to a scan code directly and ignores the glyph. A console-lane host (X11 keysyms) prefers the glyph the NATIVE layout attaches — the already-shifted, layout-correct character — and maps the printable `code`s itself only for the BUTTON layouts, which carry no glyph (a button is a physical position). Treat the glyph as text only when it is exactly one printable character: the native input also reports `Dead`, `Unidentified`, `Process` and multi-character values such as `Enter`, and a host must not translate those. The native layout forwards whatever the OS keyboard reports, including codes outside the fixed study; a host ignores the codes it does not know.
 
 <!-- api:start -->
 ## API

@@ -177,8 +177,12 @@ let keyboardSeq = 0;
  *   summons the OS soft keyboard on every mobile browser; it also calls
  *   `navigator.virtualKeyboard.show()` where the Virtual Keyboard API
  *   exists. Keystrokes typed into that input are reported through
- *   `onKey`, so the host gets the same `(code, down)` stream the other
- *   layouts emit.
+ *   `onKey` with a THIRD argument — the `KeyboardEvent.key` glyph — so a
+ *   host translating printable text gets the already-shifted, layout-correct
+ *   character; the button layouts emit two arguments (no glyph exists for
+ *   a physical position). A host treats the glyph as text only when it is
+ *   exactly one printable character (`Dead`, `Unidentified`, `Process` and
+ *   multi-character values must not be translated).
  * - `ergonomic` — the physical 104-key board's zones, rendering 98 of
  *   its keys: function row, left-hand block, right-hand block, navigation
  *   cluster and number pad. Six keys get no dedicated control
@@ -198,8 +202,9 @@ let keyboardSeq = 0;
  * groups.
  *
  * The component owns no transport and no session state: it reports DOM
- * `KeyboardEvent.code` names through `emit("key", code, down)` and the
- * host decides where that goes. `disabled` mutes the keyboard — every
+ * `KeyboardEvent.code` names through `emit("key", code, down)` — plus the
+ * `key` glyph as a third argument on the native layout — and the host
+ * decides where that goes. `disabled` mutes the keyboard — every
  * key press is refused, teardown still releases whatever was down, and
  * cluster headers stay operable because collapsing a layout emits
  * nothing. A LAYOUT SWITCH releases too: it unmounts the latched key, the

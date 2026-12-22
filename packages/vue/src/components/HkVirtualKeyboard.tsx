@@ -177,8 +177,12 @@ let keyboardSeq = 0;
  *   summons the OS soft keyboard on every mobile browser; it also calls
  *   `navigator.virtualKeyboard.show()` where the Virtual Keyboard API
  *   exists. Keystrokes typed into that input are reported through
- *   `onKey`, so the host gets the same `(code, down)` stream the other
- *   layouts emit.
+ *   `onKey` with a THIRD argument — the `KeyboardEvent.key` glyph — so a
+ *   host translating printable text gets the already-shifted, layout-correct
+ *   character; the button layouts emit two arguments (no glyph exists for
+ *   a physical position). A host treats the glyph as text only when it is
+ *   exactly one printable character (`Dead`, `Unidentified`, `Process` and
+ *   multi-character values must not be translated).
  * - `ergonomic` — the physical 104-key board's zones, rendering 98 of
  *   its keys: function row, left-hand block, right-hand block, navigation
  *   cluster and number pad. Six keys get no dedicated control
@@ -198,8 +202,9 @@ let keyboardSeq = 0;
  * groups.
  *
  * The component owns no transport and no session state: it reports DOM
- * `KeyboardEvent.code` names through `emit("key", code, down)` and the
- * host decides where that goes. `disabled` mutes the keyboard — every
+ * `KeyboardEvent.code` names through `emit("key", code, down)` — plus the
+ * `key` glyph as a third argument on the native layout — and the host
+ * decides where that goes. `disabled` mutes the keyboard — every
  * key press is refused, teardown still releases whatever was down, and
  * cluster headers stay operable because collapsing a layout emits
  * nothing. A LAYOUT SWITCH releases too: it unmounts the latched key, the
@@ -218,8 +223,13 @@ export default defineComponent({
     disabled: { type: Boolean, default: false },
   },
   emits: {
-    /** A DOM `code` went down (true) or up (false). */
-    key: (_code: string, _down: boolean) => true,
+    /** A DOM `code` went down (true) or up (false). The NATIVE layout adds a
+     *  third argument — the `KeyboardEvent.key` the hidden input reported —
+     *  because the OS soft keyboard's Shift/Caps and non-US layouts live in
+     *  `key`, not in `code`; a host that translates printable text (an X11
+     *  keysym lane, a text field) must prefer it. The button layouts emit
+     *  two arguments (a button is a physical position, no `key` exists). */
+    key: (_code: string, _down: boolean, _key?: string) => true,
   },
   setup(props, { emit }) {
     const { t } = useI18n();
@@ -238,12 +248,19 @@ export default defineComponent({
      *  window-level keyup or a blur can release them — the input's own
      *  keyup is lost the moment focus moves (Tab, Alt+Tab). */
     const nativeHeld = new Set<string>();
+    /** The `key` each native-held code went down with, so its keyup reports
+     *  the same character even if the OS changed shift state in between. */
+    const nativeKeys = new Map<string, string>();
     /** Latched modifiers (rendered: the latch is visible). */
     const latchedKeys = ref<string[]>([]);
 
-    function emitKey(code: string, down: boolean) {
+    function emitKey(code: string, down: boolean, key?: string) {
       if (props.disabled) return;
-      emit("key", code, down);
+      // Two arguments unless the native layout has a glyph: a button is a
+      // physical position with no `key`, and existing hosts assert the
+      // two-argument shape.
+      if (key === undefined) emit("key", code, down);
+      else emit("key", code, down, key);
     }
 
     function pressKey(code: string) {
@@ -264,15 +281,17 @@ export default defineComponent({
 
     /** A key reported by the hidden native input: same stream, but the
      *  release has to survive the input losing focus. */
-    function pressNativeKey(code: string) {
+    function pressNativeKey(code: string, key: string) {
       if (props.disabled || nativeHeld.has(code) || heldKeys.has(code)) return;
       nativeHeld.add(code);
-      emitKey(code, true);
+      nativeKeys.set(code, key);
+      emitKey(code, true, key);
     }
 
     function releaseNativeKey(code: string) {
       if (!nativeHeld.delete(code)) return;
-      emitKey(code, false);
+      emitKey(code, false, nativeKeys.get(code));
+      nativeKeys.delete(code);
     }
 
     /** The input lost focus (Tab, Alt+Tab, a tap elsewhere): its keyup
@@ -280,7 +299,8 @@ export default defineComponent({
     function releaseNativeHeld() {
       for (const code of [...nativeHeld]) {
         nativeHeld.delete(code);
-        emit("key", code, false);
+        emit("key", code, false, nativeKeys.get(code));
+        nativeKeys.delete(code);
       }
     }
 
@@ -440,7 +460,7 @@ export default defineComponent({
             tabindex={-1}
             aria-label={t("hikari::virtualKeyboard.native.input", "Keyboard input")}
             disabled={props.disabled}
-            onKeydown={(e: KeyboardEvent) => pressNativeKey(e.code)}
+            onKeydown={(e: KeyboardEvent) => pressNativeKey(e.code, e.key)}
             onKeyup={(e: KeyboardEvent) => releaseNativeKey(e.code)}
             onBlur={releaseNativeHeld}
           />

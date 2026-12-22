@@ -27,6 +27,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 - `layout` (`"native"`, `"ergonomic"` ou `"gaming"`, par défaut `"native"`) choisit la forme du clavier ;
 - `disabled` (par défaut `false`) coupe toutes les touches ;
 - `key` rapporte `(code: string, down: boolean)` avec les noms de `code` du DOM — `KeyW`, `ShiftLeft`, `Digit1`, `Numpad7`, …
+- La disposition native ajoute un troisieme argument, le KeyboardEvent.key rapporte par l entree cachee : le Shift/Caps du clavier logiciel du systeme et toute disposition non americaine vivent dans key, jamais dans code ; un hote qui traduit du texte imprimable (une voie keysym X11, un champ de texte) doit le preferer et se rabattre sur code pour les dispositions a boutons, qui emettent deux arguments.
 
 ## Les trois dispositions
 
@@ -73,7 +74,7 @@ Un modificateur verrouillé est l'exception : il n'a aucune voie de maintien. Un
 `disabled` coupe le clavier : chaque touche est refusée, aucun événement `key` ne sort, et les en-têtes de zone restent repliables (replier n'émet rien). Activer `disabled`, changer la `layout`, ou démonter le composant libère ce qui était maintenu ou verrouillé — y compris les touches tenues dans l'input natif, suivies au travers d'un changement de focus — parce qu'un clavier retiré ne doit jamais laisser le modificateur du distant enfoncé.
 
 
-L'hôte traduit ces codes : le clavier ne porte jamais de caractère. Un hôte de type RDP mappe `code` vers un code de balayage directement. Un hôte de voie console (keysyms X11) doit mapper lui-même les codes imprimables — lettres, chiffres, espace et ponctuation — parce que le composant n'émet aucun `key` d'où tirer un caractère. La disposition native transmet ce que le clavier du système rapporte, y compris des codes hors de l'étude fixe et l'`Unidentified` du DOM ; l'hôte ignore les codes qu'il ne connaît pas. Le groupe de navigation et le pavé numérique du mode ergonomique sont repliés par défaut, pour que les 98 touches ne débordent pas d'un popover de téléphone.
+Les hôtes traduisent ces événements. Un hôte de type RDP associe `code` directement à un code d'analyse et ignore le glyphe. Un hôte de voie console (keysyms X11) préfère le glyphe que la disposition NATIVE joint — le caractère déjà majuscule et correct pour la disposition — et n'associe lui-même les `code` imprimables que dans les dispositions À BOUTONS, qui ne portent aucun glyphe (un bouton est une position physique). Ne traitez le glyphe comme du texte que s'il est exactement un caractère imprimable : l'entrée native rapporte aussi `Dead`, `Unidentified`, `Process` et des valeurs à plusieurs caractères comme `Enter`, et un hôte ne doit pas les traduire. La disposition native relaie tout ce que rapporte le clavier du système, y compris des codes hors de l'étude fixe ; un hôte ignore les codes qu'il ne connaît pas.
 
 <!-- api:start -->
 ## API
@@ -91,7 +92,7 @@ L'hôte traduit ces codes : le clavier ne porte jamais de caractère. Un hôte d
 
 | Événement | Argument |
 | --- | --- |
-| `key` | `string, boolean` |
+| `key` | `string, boolean, string` |
 
 <!-- api:end -->
 

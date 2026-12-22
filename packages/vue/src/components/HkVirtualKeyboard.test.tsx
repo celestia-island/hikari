@@ -43,7 +43,11 @@ function mountKeyboard(props: Record<string, unknown> = {}): Mounted {
     render: () =>
       h(HkVirtualKeyboard, {
         ...props,
-        onKey: (code: string, down: boolean) => emitted.push([code, down]),
+        // Collect EVERY argument: the native layout adds the `key` glyph as
+        // a third one, and a test that truncated it would never see a regression.
+        // MUT:native-key-arg-dropped — passing e.code instead of e.key reddens
+        // the shifted-character test below.
+        onKey: (...args: unknown[]) => emitted.push(args as unknown as Event),
       }),
   });
   apps.push(app);
@@ -117,12 +121,35 @@ describe("HkVirtualKeyboard native layout", () => {
   it("reports every keystroke typed into the native input", async () => {
     const mounted = mountKeyboard({ layout: "native" });
     const input = need<HTMLInputElement>(mounted.container, ".hk-virtual-keyboard__native-input");
-    input.dispatchEvent(new KeyboardEvent("keydown", { key: "a", code: "KeyA", bubbles: true }));
+    // A shifted character: the OS soft keyboard's Shift lives in `key`, not
+    // `code` — a host translating printable text must get the glyph.
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "@", code: "Digit2", bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent("keyup", { key: "@", code: "Digit2", bubbles: true }));
+    expect(mounted.emitted).toEqual([
+      ["Digit2", true, "@"],
+      ["Digit2", false, "@"],
+    ]);
+  });
+
+  it("the native keyup reports the key the code went down with", async () => {
+    const mounted = mountKeyboard({ layout: "native" });
+    const input = need<HTMLInputElement>(mounted.container, ".hk-virtual-keyboard__native-input");
+    // Shift released mid-press: the keyup event's own key differs; the host
+    // must still learn WHICH character the down was, so it can pair them.
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "A", code: "KeyA", bubbles: true }));
     input.dispatchEvent(new KeyboardEvent("keyup", { key: "a", code: "KeyA", bubbles: true }));
     expect(mounted.emitted).toEqual([
-      ["KeyA", true],
-      ["KeyA", false],
+      ["KeyA", true, "A"],
+      ["KeyA", false, "A"],
     ]);
+  });
+
+  it("button layouts never attach a key to the event", async () => {
+    const mounted = mountKeyboard({ layout: "gaming" });
+    const w = need<HTMLButtonElement>(mounted.container, "[data-code='KeyW']");
+    w.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 7, bubbles: true }));
+    w.dispatchEvent(new PointerEvent("pointerup", { pointerId: 7, bubbles: true }));
+    expect(mounted.emitted).toEqual([["KeyW", true], ["KeyW", false]]);
   });
 
   it("works without the Virtual Keyboard API (focus alone)", async () => {

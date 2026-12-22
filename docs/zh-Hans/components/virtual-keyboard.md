@@ -27,6 +27,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 - `layout`（`"native"`、`"ergonomic"` 或 `"gaming"`，默认 `"native"`）选择键盘形态；
 - `disabled`（默认 `false`）静音所有按键；
 - `key` 以 DOM `code` 名称报告 `(code: string, down: boolean)`——`KeyW`、`ShiftLeft`、`Digit1`、`Numpad7` 等。
+- `native` 布局会附加第三个参数——隐藏输入框上报的 `KeyboardEvent.key`：系统软键盘的 Shift/Caps 与所有非美式布局都只体现在 `key` 里，从不在 `code` 里；因此把可打印文本翻译出去的宿主（X11 keysym 车道、文本框）必须优先用它，并在按钮布局回退到 `code`（按钮布局只发两个参数）。
 
 ## 三种布局
 
@@ -73,7 +74,7 @@ export default () => (
 `disabled` 使键盘静音：所有键都被拒绝，组件不再发出任何 `key` 事件，而分区标题仍可折叠（折叠分区不发出任何事件）。把 `disabled` 打开、切换 `layout` 或卸载组件，都会松开所有被按住或锁存的内容——包括原生输入中按住、能跨聚焦移动继续跟踪的按键——因为被移除的键盘绝不能让远端的修饰键卡在按下状态。
 
 
-宿主负责翻译这些 code：键盘从不携带字符。RDP 类宿主把 `code` 直接映射为扫描码；控制台通道（X11 keysym）的宿主必须自行映射可打印键——字母、数字、空格与标点——因为组件不发出可据以推导字符的 `key`。native 布局会转发系统键盘报告的一切，包括固定研究之外的 code 和 DOM 的 `Unidentified`；宿主应忽略不认识的 code。ergonomic 的导航键区与数字小键盘默认折叠，98 键全开时也就不会撑破手机弹出层。
+宿主负责翻译这些事件。RDP 类宿主把 `code` 直接映射为扫描码并忽略字形。控制台通道（X11 keysym）的宿主优先使用 native 布局附加的字形——已经是上档、布局正确的字符——只在按钮布局（不带字形，按钮只是物理位置）才自行映射可打印 `code`。仅当字形恰好是一个可打印字符时才把它当文本：native 输入还会报告 `Dead`、`Unidentified`、`Process` 以及 `Enter` 这类多字符值，宿主不得翻译它们。native 布局会转发系统键盘报告的一切，包括固定研究之外的 code；宿主应忽略不认识的 code。
 
 <!-- api:start -->
 ## API
@@ -91,7 +92,7 @@ export default () => (
 
 | 事件 | 载荷 |
 | --- | --- |
-| `key` | `string, boolean` |
+| `key` | `string, boolean, string` |
 
 <!-- api:end -->
 

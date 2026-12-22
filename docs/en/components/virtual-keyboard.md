@@ -26,7 +26,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 
 - `layout` (`"native"`, `"ergonomic"` or `"gaming"`, default `"native"`) picks the keyboard shape;
 - `disabled` (default `false`) mutes every key;
-- `key` reports `(code: string, down: boolean)` with DOM `code` names — `KeyW`, `ShiftLeft`, `Digit1`, `Numpad7`, …
+- `key` reports `(code: string, down: boolean)` with DOM `code` names — `KeyW`, `ShiftLeft`, `Digit1`, `Numpad7`, … The NATIVE layout adds a third argument, the `KeyboardEvent.key` the hidden input reported: the OS soft keyboard's Shift/Caps and every non-US layout live in `key`, never in `code`, so a host that translates printable text (an X11 keysym lane, a text field) must prefer it and fall back to `code` for the button layouts, which emit two arguments.
 
 ## The three layouts
 
@@ -91,7 +91,7 @@ Hosts translate these codes; the keyboard never carries a character. An RDP-styl
 
 | Event | Payload |
 | --- | --- |
-| `key` | `string, boolean` |
+| `key` | `string, boolean, string` |
 
 <!-- api:end -->
 

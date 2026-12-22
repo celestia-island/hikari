@@ -27,6 +27,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 - `layout`（`"native"`、`"ergonomic"`、`"gaming"`、既定 `"native"`）がキーボードの形を選びます。
 - `disabled`（既定 `false`）はすべてのキーをミュートします。
 - `key` は DOM の `code` 名（`KeyW`、`ShiftLeft`、`Digit1`、`Numpad7` など）で `(code: string, down: boolean)` を報告します。
+- `native` レイアウトは第 3 引数として、隠し入力欄が報告した `KeyboardEvent.key` を加えます。OS ソフトキーボードの Shift/Caps と非 US 配列はすべて `key` に現れ、`code` には決して現れません。印刷可能テキストを変換するホスト（X11 keysym レーン、テキストフィールド）は必ず `key` を優先し、ボタン レイアウトでは `code` にフォールバックしてください（ボタン レイアウトは 2 引数のみを発します）。
 
 ## 3 つのレイアウト
 
@@ -91,7 +92,7 @@ export default () => (
 
 | イベント | ペイロード |
 | --- | --- |
-| `key` | `string, boolean` |
+| `key` | `string, boolean, string` |
 
 <!-- api:end -->
 

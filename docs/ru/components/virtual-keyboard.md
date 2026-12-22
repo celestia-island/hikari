@@ -27,6 +27,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 - `layout` (`"native"`, `"ergonomic"` или `"gaming"`, по умолчанию `"native"`) выбирает форму клавиатуры;
 - `disabled` (по умолчанию `false`) заглушает все клавиши;
 - `key` сообщает `(code: string, down: boolean)` именами DOM `code` — `KeyW`, `ShiftLeft`, `Digit1`, `Numpad7`, …
+- Раскладка native добавляет третий аргумент — KeyboardEvent.key, о котором сообщило скрытое поле ввода: Shift/Caps системной экранной клавиатуры и все неамериканские раскладки живут в key, а не в code; хост, преобразующий печатный текст (канал keysym X11, текстовое поле), должен предпочитать его и делать fallback на code в кнопочных раскладках, которые передают два аргумента.
 
 ## Три раскладки
 
@@ -91,7 +92,7 @@ export default () => (
 
 | Событие | Полезная нагрузка |
 | --- | --- |
-| `key` | `string, boolean` |
+| `key` | `string, boolean, string` |
 
 <!-- api:end -->
 

@@ -27,6 +27,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 - `layout` (`"native"` أو `"ergonomic"` أو `"gaming"`، الافتراضي `"native"`) يختار شكل لوحة المفاتيح؛
 - `disabled` (الافتراضي `false`) يكتم كل المفاتيح؛
 - `key` يبلّغ `(code: string, down: boolean)` بأسماء DOM `code` — `KeyW`، `ShiftLeft`، `Digit1`، `Numpad7`، …
+- يضيف تخطيط native وسيطًا ثالثًا وهو KeyboardEvent.key الذي أبلغ عنه حقل الإدخال المخفي: يعيش Shift/Caps في لوحة مفاتيح النظام soft وكل التخطيطات غير الأمريكية في key وليس في code أبدًا؛ لذا يجب على المضيف الذي يترجم نصًا قابلًا للطباعة (مسار keysym X11، حقل نص) أن يفضّله ويرجع إلى code في تخطيطات الأزرار التي ترسل وسيطين.
 
 ## التخطيطات الثلاثة
 
@@ -91,7 +92,7 @@ export default () => (
 
 | الحدث | الحمولة |
 | --- | --- |
-| `key` | `string, boolean` |
+| `key` | `string, boolean, string` |
 
 <!-- api:end -->
 

@@ -27,6 +27,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 - `layout` (`"native"`, `"ergonomic"` o `"gaming"`, por defecto `"native"`) elige la forma del teclado;
 - `disabled` (por defecto `false`) silencia todas las teclas;
 - `key` informa `(code: string, down: boolean)` con los nombres de `code` del DOM — `KeyW`, `ShiftLeft`, `Digit1`, `Numpad7`, …
+- El diseno native anade un tercer argumento, el KeyboardEvent.key que reporto la entrada oculta: el Shift/Caps del teclado suave del SO y toda distribucion no estadounidense viven en key, nunca en code, asi que un anfitrion que traduce texto imprimible (un carril keysym X11, un campo de texto) debe preferirlo y recurrir a code en los disenos de botones, que emiten dos argumentos.
 
 ## Las tres disposiciones
 
@@ -91,7 +92,7 @@ El host traduce estos códigos: el teclado nunca lleva un carácter. Un host de 
 
 | Evento | Argumento |
 | --- | --- |
-| `key` | `string, boolean` |
+| `key` | `string, boolean, string` |
 
 <!-- api:end -->
 

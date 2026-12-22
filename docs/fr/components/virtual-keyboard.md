@@ -27,6 +27,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 - `layout` (`"native"`, `"ergonomic"` ou `"gaming"`, par défaut `"native"`) choisit la forme du clavier ;
 - `disabled` (par défaut `false`) coupe toutes les touches ;
 - `key` rapporte `(code: string, down: boolean)` avec les noms de `code` du DOM — `KeyW`, `ShiftLeft`, `Digit1`, `Numpad7`, …
+- La disposition native ajoute un troisieme argument, le KeyboardEvent.key rapporte par l entree cachee : le Shift/Caps du clavier logiciel du systeme et toute disposition non americaine vivent dans key, jamais dans code ; un hote qui traduit du texte imprimable (une voie keysym X11, un champ de texte) doit le preferer et se rabattre sur code pour les dispositions a boutons, qui emettent deux arguments.
 
 ## Les trois dispositions
 
@@ -91,7 +92,7 @@ L'hôte traduit ces codes : le clavier ne porte jamais de caractère. Un hôte d
 
 | Événement | Argument |
 | --- | --- |
-| `key` | `string, boolean` |
+| `key` | `string, boolean, string` |
 
 <!-- api:end -->
 

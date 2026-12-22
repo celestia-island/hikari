@@ -27,6 +27,7 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 - `layout`（`"native"`、`"ergonomic"` 或 `"gaming"`，預設 `"native"`）選擇鍵盤形態；
 - `disabled`（預設 `false`）靜音所有按鍵；
 - `key` 以 DOM `code` 名稱回報 `(code: string, down: boolean)`——`KeyW`、`ShiftLeft`、`Digit1`、`Numpad7` 等。
+- `native` 版面會附加第三個參數——隱藏輸入框上報的 `KeyboardEvent.key`：系統軟鍵盤的 Shift/Caps 與所有非美式版面都只體現在 `key` 裡，從不在 `code` 裡；因此把可列印文字翻譯出去的宿主（X11 keysym 車道、文字框）必須優先用它，並在按鈕版面回退到 `code`（按鈕版面只發兩個參數）。
 
 ## 三種版面
 
@@ -91,7 +92,7 @@ export default () => (
 
 | 事件 | 負載 |
 | --- | --- |
-| `key` | `string, boolean` |
+| `key` | `string, boolean, string` |
 
 <!-- api:end -->
 

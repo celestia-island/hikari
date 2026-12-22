@@ -544,6 +544,10 @@ def _digest_message(tmp_path, monkeypatch, findings, mismatch):
     )
     monkeypatch.setitem(sys.modules, 'component_descriptor', gate)
     monkeypatch.setattr(build_lane.component_reproducibility, 'toolchain_mismatch', mismatch)
+    # Hermetic: these cases are about the message, not about the ambient
+    # environment. Without this the reproducibility precheck in main() refuses
+    # on a host with a global RUSTFLAGS set (adv round 2).
+    monkeypatch.setattr(build_lane.component_reproducibility, 'main', lambda require_flags = True: 0)
     monkeypatch.setattr(build_lane, 'ROOT', tmp_path)
     monkeypatch.setenv('HIKARI_SKIP_DIGEST_CHECK', '')
     monkeypatch.setattr(build_lane, 'write_stamp', lambda comp: None)
@@ -586,7 +590,7 @@ def test_a_non_digest_finding_never_blames_the_toolchain(
         ['formula: version 9.9.9 does not match the WIT package version'],
         lambda root: ('1.100.1', '1.100.0'),
     )
-    assert 're-stamp the sha256' in message
+    assert 'fix the finding above' in message
     assert 'rustc' not in message
 
 def test_a_digest_finding_on_a_matching_toolchain_keeps_re_stamp_advice(

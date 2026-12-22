@@ -358,8 +358,12 @@ def main() -> int:
                     # contract, capability and resource findings, and blaming
                     # rustc for those would repeat the wrong-cause mistake
                     # this branch exists to remove.
+                    # Match the MISMATCH wording, not the word "sha256": a
+                    # descriptor whose declared digest is not hex reports
+                    # "sha256 ... is not a 64-character lowercase hex digest"
+                    # and that finding has nothing to do with the toolchain.
                     digest_finding = any(
-                        "sha256" in finding for finding in verdict.findings
+                        "sha256 mismatch" in finding for finding in verdict.findings
                     )
                     mismatch = (
                         component_reproducibility.toolchain_mismatch(ROOT)
@@ -381,8 +385,9 @@ def main() -> int:
                     else:
                         message = (
                             f"{comp}'s component.toml does not match the artifact just built: "
-                            f"{verdict.findings} — re-stamp the sha256 "
-                            f"(the digest is {gate._sha256(wasm)}) and rebuild"
+                            f"{verdict.findings} — fix the finding above and rebuild "
+                            f"(the built artifact's digest is {gate._sha256(wasm)}); re-stamp "
+                            f"only when the finding is a digest mismatch"
                         )
                     if comp in DIGEST_ENFORCED:
                         raise SystemExit(f"error: {message}")

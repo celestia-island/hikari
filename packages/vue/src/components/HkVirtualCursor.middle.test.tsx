@@ -65,6 +65,7 @@ describe("HkVirtualCursor middle lobe", () => {
     const lobes = [...mounted.container.querySelectorAll("[data-lobe]")].map((el) => el.getAttribute("data-lobe"));
     expect(lobes).toEqual(["left", "middle", "right"]);
     const middle = need(mounted.container, '[data-lobe="middle"]');
+    expect(middle.textContent).toBe("M");
     middle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     expect(mounted.presses).toEqual([{ mask: MASK_MIDDLE, down: true }]);
     middle.dispatchEvent(new Event("pointerleave", { bubbles: true }));

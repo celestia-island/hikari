@@ -102,11 +102,13 @@ describe("HkRemoteInputDock dock bar", () => {
     expect(seats[0]?.getAttribute("aria-label")).toBe("mouse tools");
     expect(seats[0]?.getAttribute("aria-haspopup")).toBe("dialog");
     expect(seats[0]?.getAttribute("aria-expanded")).toBe("false");
+    expect(seats[0]?.classList.contains("hk-icon-button-secondary")).toBe(true);
     expect(panel("mouse")).toBeNull();
 
     seats[0]?.click();
     await nextTick();
     expect(seats[0]?.getAttribute("aria-expanded")).toBe("true");
+    expect(seats[0]?.classList.contains("hk-icon-button-primary")).toBe(true);
     expect(panel("mouse")?.textContent).toBe("mouse panel");
     expect(panel("keys")).toBeNull();
   });

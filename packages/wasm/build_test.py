@@ -36,6 +36,7 @@ with the filesystem state, not about cargo.
 """
 import importlib.util
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -514,3 +515,135 @@ def test_a_successful_main_run_stamps_the_built_component(
     assert stamp.read_text(encoding="utf-8").strip() == (
         build_lane.source_digest.component_digest("qr")
     )
+
+
+# ---------------------------------------------------------------------
+# The digest-mismatch message: which cause it names
+# ---------------------------------------------------------------------
+#
+# The message is the PR's entire user-visible deliverable, so it is pinned
+# in both directions (MUT:toolchain-cause -- the mismatch branch;
+# MUT:digest-only-cause -- the sha256 filter; MUT:digest-any-quantifier --
+# any-vs-all on mixed findings): a digest finding on a mismatched toolchain
+# names the toolchain and forbids re-stamping, while a non-digest finding
+# keeps re-stamp advice and a matching toolchain never blames rustc.
+
+class _verdict:
+    """Stand-in for component_descriptor's verdict; findings are strings."""
+
+    def __init__(self, findings):
+        self.findings = list(findings)
+
+def _digest_message(tmp_path, monkeypatch, findings, mismatch):
+    """Run the message branch alone: cargo, jco and the writes are stubbed."""
+    world = types.SimpleNamespace(component = "formula")
+    gate = types.SimpleNamespace(
+        discover = lambda root: [world],
+        check_component = lambda root, world, artifacts: _verdict(findings),
+        _sha256 = lambda path: 'deadbeef',
+    )
+    monkeypatch.setitem(sys.modules, 'component_descriptor', gate)
+    monkeypatch.setattr(build_lane.component_reproducibility, 'toolchain_mismatch', mismatch)
+    # Hermetic: these cases are about the message, not about the ambient
+    # environment. Without this the reproducibility precheck in main() refuses
+    # on a host with a global RUSTFLAGS set (adv round 2).
+    monkeypatch.setattr(build_lane.component_reproducibility, 'main', lambda require_flags = True: 0)
+    monkeypatch.setattr(build_lane, 'ROOT', tmp_path)
+    monkeypatch.setenv('HIKARI_SKIP_DIGEST_CHECK', '')
+    monkeypatch.setattr(build_lane, 'write_stamp', lambda comp: None)
+    monkeypatch.setattr(build_lane.subprocess, 'run', lambda *a, **k: None)
+    monkeypatch.setattr(sys, 'argv', ['build.py', 'formula'])
+
+    wasm = artifact(lane = tmp_path, comp = 'formula')
+    wasm.parent.mkdir(parents = True, exist_ok = True)
+    wasm.write_bytes(b'asm')
+    monkeypatch.setattr(build_lane, 'build', lambda comp: wasm)
+
+    with pytest.raises(SystemExit) as failure:
+        build_lane.main()
+
+    return str(failure.value.code)
+
+def test_a_digest_finding_on_a_mismatched_toolchain_names_the_toolchain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # MUT:toolchain-cause -- dropping the mismatch branch makes this message
+    # fall back to re-stamp advice, which is exactly the harm.
+    message = _digest_message(
+        tmp_path,
+        monkeypatch,
+        ['formula: sha256 mismatch for x: declared a, actual b'],
+        lambda root: ('1.100.1', '1.100.0'),
+    )
+    assert 'was built with rustc 1.100.0' in message
+    assert 'do NOT re-stamp' in message
+
+def test_a_non_digest_finding_never_blames_the_toolchain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # MUT:digest-only-cause -- without the digest filter a version mismatch
+    # is reported as a rustc problem, the wrong-cause mistake this branch
+    # exists to remove (adv round 1).
+    message = _digest_message(
+        tmp_path,
+        monkeypatch,
+        ['formula: version 9.9.9 does not match the WIT package version'],
+        lambda root: ('1.100.1', '1.100.0'),
+    )
+    assert 'fix the finding above' in message
+    assert 'rustc' not in message
+
+
+def test_a_malformed_declared_digest_never_blames_the_toolchain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # MUT:digest-mismatch-wording -- the finding is about the DECLARED value
+    # ('sha256 ... is not a 64-character lowercase hex digest'), not about a
+    # mismatch between the artifact and the pin, so the toolchain filter must
+    # match the mismatch wording rather than the bare word sha256 (mut round
+    # 3, mutation h).
+    message = _digest_message(
+        tmp_path,
+        monkeypatch,
+        ['formula: resources[0].payload.File.sha256 12 is not a 64-character lowercase hex digest'],
+        lambda root: ('1.100.1', '1.100.0'),
+    )
+    assert 'fix the finding above' in message
+    assert 'rustc' not in message
+
+def test_a_digest_finding_on_a_matching_toolchain_keeps_re_stamp_advice(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Assert the message SHAPE, not a substring the toolchain message also
+    # contains: 're-stamp the sha256' appears inside 'do NOT re-stamp the
+    # sha256', so only the discriminator below makes this test bite (mut
+    # round 2).
+    message = _digest_message(
+        tmp_path,
+        monkeypatch,
+        ['formula: sha256 mismatch for x: declared a, actual b'],
+        lambda root: None,
+    )
+    assert 'does not match the artifact just built' in message
+    assert 'do NOT re-stamp' not in message
+    assert 'rustc' not in message
+
+
+def test_mixed_findings_still_name_the_toolchain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # MUT:digest-any-quantifier -- with `all` instead of `any` a digest
+    # finding accompanied by a version finding would silently fall back to
+    # re-stamp advice, the wrong-cause harm this branch removes (mut round
+    # 2, M11).
+    message = _digest_message(
+        tmp_path,
+        monkeypatch,
+        [
+            'formula: sha256 mismatch for x: declared a, actual b',
+            'formula: version 9.9.9 does not match the WIT package version',
+        ],
+        lambda root: ('1.100.1', '1.100.0'),
+    )
+    assert 'was built with rustc 1.100.0' in message
+    assert 'do NOT re-stamp' in message

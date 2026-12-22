@@ -345,11 +345,50 @@ def main() -> int:
                     continue
                 verdict = gate.check_component(ROOT, world, wasm.parent)
                 if verdict.findings:
-                    message = (
-                        f"{comp}'s component.toml does not match the artifact just built: "
-                        f"{verdict.findings} — re-stamp the sha256 "
-                        f"(the digest is {gate._sha256(wasm)}) and rebuild"
+                    # A digest mismatch has two causes that need OPPOSITE
+                    # fixes, and the wrong advice silently destroys the pin.
+                    # The remap rewrites <RUSTUP_HOME> but the toolchain-name
+                    # segment rides through, so building with a channel other
+                    # than the pinned one produces different bytes while every
+                    # flag is right — "re-stamp the sha256" would then enshrine
+                    # a digest the release lane can never reproduce. Name the
+                    # toolchain first when it is the cause.
+                    # Only a DIGEST finding can have the toolchain as its
+                    # cause: check_component also reports version, requires-
+                    # contract, capability and resource findings, and blaming
+                    # rustc for those would repeat the wrong-cause mistake
+                    # this branch exists to remove.
+                    # Match the MISMATCH wording, not the word "sha256": a
+                    # descriptor whose declared digest is not hex reports
+                    # "sha256 ... is not a 64-character lowercase hex digest"
+                    # and that finding has nothing to do with the toolchain.
+                    digest_finding = any(
+                        "sha256 mismatch" in finding for finding in verdict.findings
                     )
+                    mismatch = (
+                        component_reproducibility.toolchain_mismatch(ROOT)
+                        if digest_finding
+                        else None
+                    )
+
+                    if mismatch is not None:
+                        pinned, actual = mismatch
+                        message = (
+                            f"{comp} was built with rustc {actual}, but this tree pins "
+                            f"{pinned} ({component_reproducibility.PIN_FILE}); the toolchain "
+                            f"name is part of the artifact bytes and the remap does not "
+                            f"rewrite it. Install the pin and rebuild — do NOT re-stamp "
+                            f"the sha256 from this artifact (digest "
+                            f"{gate._sha256(wasm)}). The descriptor currently pins "
+                            f"{verdict.findings}."
+                        )
+                    else:
+                        message = (
+                            f"{comp}'s component.toml does not match the artifact just built: "
+                            f"{verdict.findings} — fix the finding above and rebuild "
+                            f"(the built artifact's digest is {gate._sha256(wasm)}); re-stamp "
+                            f"only when the finding is a digest mismatch"
+                        )
                     if comp in DIGEST_ENFORCED:
                         raise SystemExit(f"error: {message}")
                     print(f"WARNING: {message}", flush=True)

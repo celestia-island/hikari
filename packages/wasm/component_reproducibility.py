@@ -84,8 +84,13 @@ packager) still resolve unlocked.
 from __future__ import annotations
 
 import os
+import re
+import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
+
+import tomllib
 
 #: Where remapped home prefixes are rewritten to. Fixed constants, deliberately
 #: short and machine-neutral: the artifact bytes contain whatever text is on the
@@ -314,6 +319,126 @@ def rustflags(environ: dict[str, str] | None = None) -> str:
     return export_line(environ).splitlines()[-1].split('"', 2)[1]
 
 
+# ---------------------------------------------------------------------------
+# Toolchain identity
+# ---------------------------------------------------------------------------
+
+#: The tree's pin, read as the single source of the build's Rust version (the
+#: CI lanes do the same: `ci-hosted.yml` extracts this `channel` and installs
+#: it). The pin matters here because the toolchain's own path is baked into
+#: every wasm artifact: `core`/`alloc` contribute
+#: ``<RUSTUP_HOME>/toolchains/<toolchain-name>/lib/rustlib/src/...`` and the
+#: remap only rewrites ``<RUSTUP_HOME>`` -- the ``<toolchain-name>`` segment
+#: rides through. Build with a different channel and the digest differs even
+#: though every remap flag is right.
+PIN_FILE = "rust-toolchain.toml"
+
+#: A pin that names an exact release (1.100.1), the only shape that can be
+#: compared with the number rustc -vV reports.
+_BARE_VERSION = re.compile(r"[0-9]+(?:[.][0-9]+)*")
+
+_RUSTC_RELEASE = re.compile(r'^release:\s*(\S+)', re.MULTILINE)
+
+def pinned_channel(root: str | Path) -> str | None:
+    """The ``channel`` pinned by ``<root>/rust-toolchain.toml``, or ``None``.
+
+    ``None`` covers three shapes on purpose -- a root without the file, a
+    file without a ``channel``, and an unreadable file -- because all three
+    leave the caller with the same answer: this tree does not declare a
+    toolchain, so nothing here can be compared against one.
+    """
+    try:
+        data = tomllib.loads((Path(root) / PIN_FILE).read_text(encoding = "utf-8"))
+    except (OSError, ValueError, tomllib.TOMLDecodeError):
+        # Invalid UTF-8 raises ValueError and malformed TOML raises
+        # TOMLDecodeError; both leave the same answer as a missing file --
+        # this tree's pin is not readable, so nothing is compared.
+        # A real TOML parser, not a regex: a single-quoted channel or a
+        # channel line inside a multiline string must not move the comparison.
+        return None
+
+    toolchain = data.get("toolchain")
+
+    if not isinstance(toolchain, dict):
+        return None
+
+    channel = toolchain.get("channel")
+
+    return channel if isinstance(channel, str) else None
+
+def actual_channel(root: str | Path | None = None, environ: dict[str, str] | None = None) -> str | None:
+    """The release a ``rustc`` on PATH reports, or ``None`` when it cannot.
+
+    Parsed from ``rustc -vV`` rather than from ``rustup show``: the latter
+    needs a rustup binary, and a checkout built with a plain toolchain (no
+    rustup at all -- a real shape on the build hosts) still bakes its
+    toolchain directory into the artifact. ``None`` means the question could
+    not be asked, which is never reported as a mismatch.
+    """
+    env = os.environ if environ is None else environ
+
+    try:
+        probe = subprocess.run(
+            ["rustc", "-vV"],
+            capture_output = True,
+            text = True,
+            env = env,
+            # cwd matters on a rustup host: the shim resolves
+            # rust-toolchain.toml from the caller's directory, and the real
+            # cargo build runs with cwd=<root> (build.py). Probing from
+            # anywhere else can name the default toolchain while the artifact
+            # was built with the pin.
+            cwd = None if root is None else str(root),
+            check = False,
+        )
+    except (OSError, ValueError):
+        return None
+
+    if probe.returncode != 0:
+        return None
+
+    match = _RUSTC_RELEASE.search(probe.stdout)
+
+    return match.group(1) if match else None
+
+def toolchain_mismatch(root: str | Path, environ: dict[str, str] | None = None) -> tuple[str, str] | None:
+    """``(pinned, actual)`` when this process cannot produce the pinned bytes.
+
+    Only a *known* mismatch is returned: a missing pin or an unreadable
+    ``rustc`` returns ``None`` so the caller keeps its existing advice instead
+    of inventing a cause. The comparison is on the reported release, so a
+    channel spelled ``1.100.1`` and a ``rustc -vV`` release of ``1.100.1``
+    agree. Only a BARE VERSION is comparable: an alias (``stable``/``beta``/
+    ``nightly``), a dated nightly (``nightly-2026-01-01``) and a channel naming
+    a target triple all resolve to a toolchain whose release IS a number, so a
+    string compare would call every correct build a mismatch. The question is
+    left unanswered instead.
+    """
+    pinned = pinned_channel(root)
+
+    if pinned is None:
+        return None
+
+    # Only a BARE VERSION can be compared. A channel alias
+    # (stable / beta / nightly), a dated nightly (nightly-2026-01-01) and
+    # a channel carrying a target triple all resolve to a toolchain whose
+    # release is a plain number; comparing the strings would report every
+    # correct build as a mismatch -- the direction that tells a good build
+    # not to trust its own digest. No claim is made when the pin is not
+    # version-shaped.
+    if not _BARE_VERSION.fullmatch(pinned):
+        return None
+
+    actual = actual_channel(root, environ)
+
+    if actual is None:
+        return None
+
+    if pinned == actual:
+        return None
+
+    return pinned, actual
+
 def main(*, require_flags: bool = True) -> int:
     failures = problems(require_flags=require_flags)
     if not failures:
@@ -341,10 +466,8 @@ def main(*, require_flags: bool = True) -> int:
         )
     return 1
 
-
 def _indent(text: str) -> str:
     return "\n".join(f"  {line}" for line in text.splitlines())
-
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -353,7 +353,20 @@ def main() -> int:
                     # flag is right — "re-stamp the sha256" would then enshrine
                     # a digest the release lane can never reproduce. Name the
                     # toolchain first when it is the cause.
-                    mismatch = component_reproducibility.toolchain_mismatch(ROOT)
+                    # Only a DIGEST finding can have the toolchain as its
+                    # cause: check_component also reports version, requires-
+                    # contract, capability and resource findings, and blaming
+                    # rustc for those would repeat the wrong-cause mistake
+                    # this branch exists to remove.
+                    digest_finding = any(
+                        "sha256" in finding for finding in verdict.findings
+                    )
+                    mismatch = (
+                        component_reproducibility.toolchain_mismatch(ROOT)
+                        if digest_finding
+                        else None
+                    )
+
                     if mismatch is not None:
                         pinned, actual = mismatch
                         message = (

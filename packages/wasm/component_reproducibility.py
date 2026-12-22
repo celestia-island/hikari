@@ -90,6 +90,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import tomllib
+
 #: Where remapped home prefixes are rewritten to. Fixed constants, deliberately
 #: short and machine-neutral: the artifact bytes contain whatever text is on the
 #: right of the ``=``, so this value is part of the reproducibility contract. Do
@@ -331,8 +333,6 @@ def rustflags(environ: dict[str, str] | None = None) -> str:
 #: though every remap flag is right.
 PIN_FILE = "rust-toolchain.toml"
 
-_PIN_CHANNEL = re.compile(r'^\s*channel\s*=\s*"([^"]+)"', re.MULTILINE)
-
 _RUSTC_RELEASE = re.compile(r'^release:\s*(\S+)', re.MULTILINE)
 
 def pinned_channel(root: str | Path) -> str | None:
@@ -344,15 +344,25 @@ def pinned_channel(root: str | Path) -> str | None:
     toolchain, so nothing here can be compared against one.
     """
     try:
-        text = (Path(root) / PIN_FILE).read_text(encoding = "utf-8")
-    except OSError:
+        data = tomllib.loads((Path(root) / PIN_FILE).read_text(encoding = "utf-8"))
+    except (OSError, ValueError, tomllib.TOMLDecodeError):
+        # Invalid UTF-8 raises ValueError and malformed TOML raises
+        # TOMLDecodeError; both leave the same answer as a missing file --
+        # this tree's pin is not readable, so nothing is compared.
+        # A real TOML parser, not a regex: a single-quoted channel or a
+        # channel line inside a multiline string must not move the comparison.
         return None
 
-    match = _PIN_CHANNEL.search(text)
+    toolchain = data.get("toolchain")
 
-    return match.group(1) if match else None
+    if not isinstance(toolchain, dict):
+        return None
 
-def actual_channel(environ: dict[str, str] | None = None) -> str | None:
+    channel = toolchain.get("channel")
+
+    return channel if isinstance(channel, str) else None
+
+def actual_channel(root: str | Path | None = None, environ: dict[str, str] | None = None) -> str | None:
     """The release a ``rustc`` on PATH reports, or ``None`` when it cannot.
 
     Parsed from ``rustc -vV`` rather than from ``rustup show``: the latter
@@ -364,7 +374,19 @@ def actual_channel(environ: dict[str, str] | None = None) -> str | None:
     env = os.environ if environ is None else environ
 
     try:
-        probe = subprocess.run(["rustc", "-vV"], capture_output = True, text = True, env = env, check = False)
+        probe = subprocess.run(
+        ["rustc", "-vV"],
+        capture_output = True,
+        text = True,
+        env = env,
+        # cwd matters on a rustup host: the shim resolves
+        # rust-toolchain.toml from the caller's directory, and the
+        # real cargo build runs with cwd=<root> (build.py). Probing
+        # from anywhere else can name the default toolchain while the
+        # artifact was built with the pin.
+        cwd = None if root is None else str(root),
+        check = False,
+    )
     except (OSError, ValueError):
         return None
 
@@ -382,15 +404,25 @@ def toolchain_mismatch(root: str | Path, environ: dict[str, str] | None = None) 
     ``rustc`` returns ``None`` so the caller keeps its existing advice instead
     of inventing a cause. The comparison is on the reported release, so a
     channel spelled ``1.100.1`` and a ``rustc -vV`` release of ``1.100.1``
-    agree; a channel of ``stable`` matches a rustc that calls itself
-    ``stable``, which is the honest reading of both.
+    agree. A channel ALIAS (``stable``/``beta``/``nightly``/a date) is NOT
+    comparable: ``rustc -vV`` always reports a release number, so the
+    comparison returns nothing rather than calling every correct build a
+    mismatch.
     """
     pinned = pinned_channel(root)
 
     if pinned is None:
         return None
 
-    actual = actual_channel(environ)
+    # A channel ALIAS (stable / beta / nightly / a date) has no release
+    # number to compare against: rustc -vV always prints a version, so a
+    # string compare would report every correct build as a mismatch -- the
+    # direction that tells a good build not to trust its own digest. No
+    # claim is made where the question is not answerable.
+    if not any(character.isdigit() for character in pinned):
+        return None
+
+    actual = actual_channel(root, environ)
 
     if actual is None:
         return None

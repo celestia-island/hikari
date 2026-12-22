@@ -36,6 +36,7 @@ with the filesystem state, not about cargo.
 """
 import importlib.util
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -514,3 +515,87 @@ def test_a_successful_main_run_stamps_the_built_component(
     assert stamp.read_text(encoding="utf-8").strip() == (
         build_lane.source_digest.component_digest("qr")
     )
+
+
+# ---------------------------------------------------------------------
+# The digest-mismatch message: which cause it names
+# ---------------------------------------------------------------------
+#
+# The message is the PR's entire user-visible deliverable, so it is pinned
+# in both directions: a digest finding on a mismatched toolchain names the
+# toolchain and forbids re-stamping, while a non-digest finding never
+# blames rustc and a digest finding on a MATCHING toolchain keeps the
+# original re-stamp advice.
+
+class _verdict:
+    """Stand-in for component_descriptor's verdict; findings are strings."""
+
+    def __init__(self, findings):
+        self.findings = list(findings)
+
+def _digest_message(tmp_path, monkeypatch, findings, mismatch):
+    """Run the message branch alone: cargo, jco and the writes are stubbed."""
+    world = types.SimpleNamespace(component = "formula")
+    gate = types.SimpleNamespace(
+        discover = lambda root: [world],
+        check_component = lambda root, world, artifacts: _verdict(findings),
+        _sha256 = lambda path: 'deadbeef',
+    )
+    monkeypatch.setitem(sys.modules, 'component_descriptor', gate)
+    monkeypatch.setattr(build_lane.component_reproducibility, 'toolchain_mismatch', mismatch)
+    monkeypatch.setattr(build_lane, 'ROOT', tmp_path)
+    monkeypatch.setenv('HIKARI_SKIP_DIGEST_CHECK', '')
+    monkeypatch.setattr(build_lane, 'write_stamp', lambda comp: None)
+    monkeypatch.setattr(build_lane.subprocess, 'run', lambda *a, **k: None)
+    monkeypatch.setattr(sys, 'argv', ['build.py', 'formula'])
+
+    wasm = artifact(lane = tmp_path, comp = 'formula')
+    wasm.parent.mkdir(parents = True, exist_ok = True)
+    wasm.write_bytes(b'asm')
+    monkeypatch.setattr(build_lane, 'build', lambda comp: wasm)
+
+    with pytest.raises(SystemExit) as failure:
+        build_lane.main()
+
+    return str(failure.value.code)
+
+def test_a_digest_finding_on_a_mismatched_toolchain_names_the_toolchain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # MUT:toolchain-cause -- dropping the mismatch branch makes this message
+    # fall back to re-stamp advice, which is exactly the harm.
+    message = _digest_message(
+        tmp_path,
+        monkeypatch,
+        ['formula: sha256 mismatch for x: declared a, actual b'],
+        lambda root: ('1.100.1', '1.100.0'),
+    )
+    assert 'was built with rustc 1.100.0' in message
+    assert 'do NOT re-stamp' in message
+
+def test_a_non_digest_finding_never_blames_the_toolchain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # MUT:digest-only-cause -- without the digest filter a version mismatch
+    # is reported as a rustc problem, the wrong-cause mistake this branch
+    # exists to remove (adv round 1).
+    message = _digest_message(
+        tmp_path,
+        monkeypatch,
+        ['formula: version 9.9.9 does not match the WIT package version'],
+        lambda root: ('1.100.1', '1.100.0'),
+    )
+    assert 're-stamp the sha256' in message
+    assert 'rustc' not in message
+
+def test_a_digest_finding_on_a_matching_toolchain_keeps_re_stamp_advice(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    message = _digest_message(
+        tmp_path,
+        monkeypatch,
+        ['formula: sha256 mismatch for x: declared a, actual b'],
+        lambda root: None,
+    )
+    assert 're-stamp the sha256' in message
+    assert 'rustc' not in message

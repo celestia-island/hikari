@@ -404,19 +404,19 @@ def test_a_pin_file_without_a_channel_declares_nothing(tmp_path):
 def test_a_mismatch_names_both_sides(tmp_path, monkeypatch):
     # MUT:no-mismatch-report -- dropping the comparison hides the cause.
     root = _pin_root(tmp_path, '[toolchain]\nchannel = "9.9.9"\n')
-    monkeypatch.setattr(repro, "actual_channel", lambda environ = None: "1.100.0")
+    monkeypatch.setattr(repro, "actual_channel", lambda root = None, environ = None: "1.100.0")
     assert repro.toolchain_mismatch(root) == ("9.9.9", "1.100.0")
 
 def test_a_match_is_not_a_mismatch(tmp_path, monkeypatch):
     root = _pin_root(tmp_path, '[toolchain]\nchannel = "1.100.1"\n')
-    monkeypatch.setattr(repro, "actual_channel", lambda environ = None: "1.100.1")
+    monkeypatch.setattr(repro, "actual_channel", lambda root = None, environ = None: "1.100.1")
     assert repro.toolchain_mismatch(root) is None
 
 def test_an_unknown_rustc_is_never_a_mismatch(tmp_path, monkeypatch):
     # A question that could not be asked must not be answered with a cause:
     # the caller keeps its own message instead.
     root = _pin_root(tmp_path, '[toolchain]\nchannel = "1.100.1"\n')
-    monkeypatch.setattr(repro, "actual_channel", lambda environ = None: None)
+    monkeypatch.setattr(repro, "actual_channel", lambda root = None, environ = None: None)
     assert repro.toolchain_mismatch(root) is None
 
 def test_the_release_line_is_parsed_from_rustc_verbose(monkeypatch):
@@ -430,9 +430,12 @@ def test_the_release_line_is_parsed_from_rustc_verbose(monkeypatch):
     assert repro.actual_channel() == "1.100.0"
 
 def test_a_failing_rustc_is_unknown(monkeypatch):
+    # The stdout carries a release line on purpose: without it the
+    # regex would return None anyway and the returncode guard would
+    # be unfalsifiable (mut round 1, M7a).
     class _probe:
         returncode = 1
-        stdout = ""
+        stdout = "release: 1.100.0"
 
     monkeypatch.setattr(repro.subprocess, "run", lambda *a, **k: _probe())
     assert repro.actual_channel() is None
@@ -443,3 +446,55 @@ def test_a_missing_rustc_is_unknown(monkeypatch):
 
     monkeypatch.setattr(repro.subprocess, "run", _boom)
     assert repro.actual_channel() is None
+
+def test_a_pin_that_cannot_be_read_is_never_a_mismatch(tmp_path, monkeypatch):
+    # The None guard on the PIN side, not just on the rustc side: with it
+    # gone the tuple would be (None, "1.100.0") and the message would claim
+    # "this tree pins None" (mut round 1, M7b).
+    monkeypatch.setattr(repro, "actual_channel", lambda root = None, environ = None: "1.100.0")
+    assert repro.toolchain_mismatch(tmp_path) is None
+
+def test_a_single_quoted_channel_is_read(tmp_path):
+    # A TOML parser, not a regex: a single-quoted value is valid TOML and
+    # must not silently disable the whole comparison (adv round 1).
+    content = "[toolchain]" + chr(10) + "channel = " + chr(39) + "1.100.1" + chr(39) + chr(10)
+    assert repro.pinned_channel(_pin_root(tmp_path, content)) == "1.100.1"
+
+def test_a_channel_in_a_multiline_string_does_not_win(tmp_path):
+    # The regex read the first channel-shaped line anywhere in the file.
+    content = chr(10).join([
+        "[toolchain]",
+        "channel = " + chr(34) + "1.100.1" + chr(34),
+        "notes = " + chr(34)*3,
+        "channel = " + chr(34) + "9.9.9" + chr(34),
+        chr(34)*3,
+        "",
+    ])
+    assert repro.pinned_channel(_pin_root(tmp_path, content)) == "1.100.1"
+
+def test_an_alias_pin_is_not_comparable(tmp_path, monkeypatch):
+    # rustc -vV prints a release number, never a channel name, so an alias
+    # pin can only be answered "not comparable". Reporting a mismatch here
+    # would tell every correct build on the pinned channel to distrust
+    # itself (adv round 1 / seam F1).
+    root = _pin_root(tmp_path, "[toolchain]" + chr(10) + "channel = " + chr(34) + "stable" + chr(34) + chr(10))
+    monkeypatch.setattr(repro, "actual_channel", lambda root = None, environ = None: "1.100.0")
+    assert repro.toolchain_mismatch(root) is None
+
+def test_the_probe_runs_in_the_checkout_root(tmp_path, monkeypatch):
+    # On a rustup host the shim resolves rust-toolchain.toml from the
+    # caller's directory; the real cargo build runs with cwd=<root>, so the
+    # probe must too or it can name the default toolchain (seam F2).
+    seen = {}
+
+    class _probe:
+        returncode = 0
+        stdout = "release: 1.100.0"
+
+    def _run(command, **kwargs):
+        seen.update(kwargs)
+        return _probe()
+
+    monkeypatch.setattr(repro.subprocess, "run", _run)
+    repro.actual_channel(tmp_path)
+    assert seen.get("cwd") == str(tmp_path)

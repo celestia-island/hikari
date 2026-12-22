@@ -13,7 +13,7 @@ component:
 
 `HkCountdownDigit` is a single rolling countdown cell — `5s`, `4s`, `3s` — that flips the outgoing digit up and away while the incoming one slides in from below. Each change re-creates the flip pair, which restarts both keyframes from zero, so the roll reads as a tick rather than a re-render. It is self-contained: the two keyframes ride the component's own inline `<style>` element, so the digit works anywhere without importing a stylesheet.
 
-- It is one *cell*, not a clock: a full `HH:MM:SS` countdown is a row of these cells, one per figure, each driven by its own value.
+- It is one *cell*, not a clock: a full `HH:MM:SS` countdown is a row of these cells, one per figure, each driven by its own value. Pass `unit={null}` to every cell except the last so the row reads as one duration instead of repeating the unit.
 - The trailing `s` unit is painted at 0.75em and 60% opacity, so the cell reads as a duration without competing with the digit.
 - When the remaining time must be read exactly rather than felt, put a plain text readout next to it — the roll is decoration over a number the host already knows.
 
@@ -105,6 +105,7 @@ rsx! {
 | Name | Type | Default | Required |
 | --- | --- | --- | --- |
 | `value` | `Number` | `0` | — |
+| `unit` | <code>String as PropType&lt;string &#124; null&gt;</code> | `"s"` | — |
 
 ### Rust
 

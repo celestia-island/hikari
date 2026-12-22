@@ -85,6 +85,9 @@
   "context-menu-provider": [
     "defaults"
   ],
+  "countdown-digit": [
+    "unit"
+  ],
   "crossfade": [
     "appear"
   ],

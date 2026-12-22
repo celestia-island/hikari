@@ -13,7 +13,7 @@ component:
 
 `HkCountdownDigit` est une cellule de compte à rebours roulante unique — `5s`, `4s`, `3s` — qui fait basculer le chiffre sortant vers le haut et hors de vue pendant que le chiffre entrant glisse depuis le bas. Chaque changement recrée la paire de bascule, ce qui redémarre les deux images clés à zéro, si bien que le roulement se lit comme un battement plutôt que comme un re-rendu. Il est autonome : les deux images clés voyagent dans l'élément `<style>` en ligne propre au composant, donc le chiffre fonctionne partout sans importer de feuille de style.
 
-- C'est une *cellule*, pas une horloge : un compte à rebours `HH:MM:SS` complet est une rangée de ces cellules, une par chiffre, chacune pilotée par sa propre valeur.
+- C'est une *cellule*, pas une horloge : un compte à rebours `HH:MM:SS` complet est une rangée de ces cellules, une par chiffre, chacune pilotée par sa propre valeur. Passez `unit={null}` à toutes les cellules sauf la dernière pour que la rangée se lise comme une seule durée au lieu de répéter l'unité.
 - L'unité `s` de queue est peinte à 0,75 em et 60 % d'opacité, pour que la cellule se lise comme une durée sans concurrencer le chiffre.
 - Quand le temps restant doit être lu exactement plutôt que ressenti, placez à côté une lecture en texte nu — le roulement est une décoration par-dessus un nombre que l'hôte connaît déjà.
 
@@ -105,6 +105,7 @@ rsx! {
 | Nom | Type | Défaut | Obligatoire |
 | --- | --- | --- | --- |
 | `value` | `Number` | `0` | — |
+| `unit` | <code>String as PropType&lt;string &#124; null&gt;</code> | `"s"` | — |
 
 ### Rust
 

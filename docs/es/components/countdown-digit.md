@@ -13,7 +13,7 @@ component:
 
 `HkCountdownDigit` es una única celda de cuenta atrás rodante —`5s`, `4s`, `3s`— que voltea el dígito saliente hacia arriba y fuera mientras el entrante se desliza desde abajo. Cada cambio recrea el par de volteo, lo que reinicia ambos keyframes desde cero, así que la rodada se lee como un tic y no como un re-renderizado. Es autónomo: los dos keyframes van en el propio elemento `<style>` en línea del componente, así que el dígito funciona en cualquier sitio sin importar una hoja de estilos.
 
-- Es una *celda*, no un reloj: una cuenta atrás `HH:MM:SS` completa es una fila de estas celdas, una por cifra, cada una gobernada por su propio valor.
+- Es una *celda*, no un reloj: una cuenta atrás `HH:MM:SS` completa es una fila de estas celdas, una por cifra, cada una gobernada por su propio valor. Pase `unit={null}` a todas las celdas salvo la última para que la fila se lea como una sola duración en lugar de repetir la unidad.
 - La unidad `s` final se pinta al 0.75em y con un 60% de opacidad, así que la celda se lee como una duración sin competir con el dígito.
 - Cuando el tiempo restante deba leerse con exactitud en lugar de sentirse, ponga junto a ella una lectura de texto plano: la rodada es decoración sobre un número que el host ya conoce.
 
@@ -105,6 +105,7 @@ rsx! {
 | Nombre | Tipo | Predeterminado | Obligatorio |
 | --- | --- | --- | --- |
 | `value` | `Number` | `0` | — |
+| `unit` | <code>String as PropType&lt;string &#124; null&gt;</code> | `"s"` | — |
 
 ### Rust
 

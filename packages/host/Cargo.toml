@@ -38,10 +38,10 @@ tauri = ["dep:tauri", "dep:serde", "dep:serde_json"]
 # CI job that runs --all-features, while a real host's own tauri dependency
 # re-enables its backend through feature unification.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-tauri = { version = "2", default-features = false, optional = true }
+tauri = { version = "^2", default-features = false, optional = true }
 
 # Tests only, and native-only: tauri::test::MockRuntime stands in for a real
 # backend so the adapter's config/label tests never need Wry (keeping the
 # dev graph as slim as the runtime one — no GTK/WebKit anywhere).
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
-tauri = { version = "2", default-features = false, features = ["test"] }
+tauri = { version = "^2", default-features = false, features = ["test"] }

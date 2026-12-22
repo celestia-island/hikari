@@ -498,3 +498,18 @@ def test_the_probe_runs_in_the_checkout_root(tmp_path, monkeypatch):
     monkeypatch.setattr(repro.subprocess, "run", _run)
     repro.actual_channel(tmp_path)
     assert seen.get("cwd") == str(tmp_path)
+
+
+def test_a_dated_alias_pin_is_not_comparable_either(tmp_path, monkeypatch):
+    # A dated nightly contains digits, so an isdigit-style guard lets it
+    # through and reports a false mismatch; only a bare version is
+    # comparable (seam D1).
+    root = _pin_root(tmp_path, "[toolchain]" + chr(10) + "channel = " + chr(34) + "nightly-2026-01-01" + chr(34) + chr(10))
+    monkeypatch.setattr(repro, "actual_channel", lambda root = None, environ = None: "1.100.0")
+    assert repro.toolchain_mismatch(root) is None
+
+
+def test_a_channel_naming_a_target_triple_is_not_comparable(tmp_path, monkeypatch):
+    root = _pin_root(tmp_path, "[toolchain]" + chr(10) + "channel = " + chr(34) + "1.100.1-x86_64-unknown-linux-gnu" + chr(34) + chr(10))
+    monkeypatch.setattr(repro, "actual_channel", lambda root = None, environ = None: "1.100.1")
+    assert repro.toolchain_mismatch(root) is None

@@ -333,6 +333,10 @@ def rustflags(environ: dict[str, str] | None = None) -> str:
 #: though every remap flag is right.
 PIN_FILE = "rust-toolchain.toml"
 
+#: A pin that names an exact release (1.100.1), the only shape that can be
+#: compared with the number rustc -vV reports.
+_BARE_VERSION = re.compile(r"[0-9]+(?:[.][0-9]+)*")
+
 _RUSTC_RELEASE = re.compile(r'^release:\s*(\S+)', re.MULTILINE)
 
 def pinned_channel(root: str | Path) -> str | None:
@@ -375,18 +379,18 @@ def actual_channel(root: str | Path | None = None, environ: dict[str, str] | Non
 
     try:
         probe = subprocess.run(
-        ["rustc", "-vV"],
-        capture_output = True,
-        text = True,
-        env = env,
-        # cwd matters on a rustup host: the shim resolves
-        # rust-toolchain.toml from the caller's directory, and the
-        # real cargo build runs with cwd=<root> (build.py). Probing
-        # from anywhere else can name the default toolchain while the
-        # artifact was built with the pin.
-        cwd = None if root is None else str(root),
-        check = False,
-    )
+            ["rustc", "-vV"],
+            capture_output = True,
+            text = True,
+            env = env,
+            # cwd matters on a rustup host: the shim resolves
+            # rust-toolchain.toml from the caller's directory, and the real
+            # cargo build runs with cwd=<root> (build.py). Probing from
+            # anywhere else can name the default toolchain while the artifact
+            # was built with the pin.
+            cwd = None if root is None else str(root),
+            check = False,
+        )
     except (OSError, ValueError):
         return None
 
@@ -404,22 +408,25 @@ def toolchain_mismatch(root: str | Path, environ: dict[str, str] | None = None) 
     ``rustc`` returns ``None`` so the caller keeps its existing advice instead
     of inventing a cause. The comparison is on the reported release, so a
     channel spelled ``1.100.1`` and a ``rustc -vV`` release of ``1.100.1``
-    agree. A channel ALIAS (``stable``/``beta``/``nightly``/a date) is NOT
-    comparable: ``rustc -vV`` always reports a release number, so the
-    comparison returns nothing rather than calling every correct build a
-    mismatch.
+    agree. Only a BARE VERSION is comparable: an alias (``stable``/``beta``/
+    ``nightly``), a dated nightly (``nightly-2026-01-01``) and a channel naming
+    a target triple all resolve to a toolchain whose release IS a number, so a
+    string compare would call every correct build a mismatch. The question is
+    left unanswered instead.
     """
     pinned = pinned_channel(root)
 
     if pinned is None:
         return None
 
-    # A channel ALIAS (stable / beta / nightly / a date) has no release
-    # number to compare against: rustc -vV always prints a version, so a
-    # string compare would report every correct build as a mismatch -- the
-    # direction that tells a good build not to trust its own digest. No
-    # claim is made where the question is not answerable.
-    if not any(character.isdigit() for character in pinned):
+    # Only a BARE VERSION can be compared. A channel alias
+    # (stable / beta / nightly), a dated nightly (nightly-2026-01-01) and
+    # a channel carrying a target triple all resolve to a toolchain whose
+    # release is a plain number; comparing the strings would report every
+    # correct build as a mismatch -- the direction that tells a good build
+    # not to trust its own digest. No claim is made when the pin is not
+    # version-shaped.
+    if not _BARE_VERSION.fullmatch(pinned):
         return None
 
     actual = actual_channel(root, environ)

@@ -135,6 +135,8 @@ A dock-bar seat is host vocabulary — the dock knows how to BE a dock and nothi
 
 The dock renders one `HkPopover` per seat, anchored above the button (`placement="top"`), and keeps exactly one open at a time. The component ships no panel of its own: a mode picker, a clipboard history, a file browser — every panel is host content, and the house pattern for a mode picker inside one of these popovers is `HkTabs variant="segmented"` (a segmented radiogroup), never a new control.
 
+Each seat is an `HkIconButton` wrapped in the standard `HkTooltip` whose text is the seat's `label`, and the v1 dial carries the same tooltip for its accessible name. The open panel's content is bounded inside the popover (`max-height: min(60dvh, 32rem)`, `overflow-y: auto`, `overscroll-behavior: contain`), so a tall host panel — the virtual keyboard with its extra zones, a long history — scrolls internally instead of spilling over the screen; `HkPopover`'s own panel stays untouched for other consumers.
+
 `collapsed` mills either shape into a ~6px strip flush on the host's bottom edge, full host width, labelled "Show remote tools". A pointer entering that edge (or a touch on it) expands the dock and emits `update:collapsed(false)`; Escape or an outside pointerdown collapses the grab and emits `update:collapsed(true)`. A milled dock never expands from an unrelated interaction — the bottom edge is what opens it; keyboard focus on the handle is the documented second opener and moves focus to the first control. The dock swallows Escape only when the key is aimed at the dock or at its open seat panel; a key pressed elsewhere is delegated onward, so a hover grab never steals Esc from the focused remote.
 
 ```hikari tsx
@@ -225,6 +227,7 @@ export default () => (
 - The pad buttons are **pointer-only**: they respond to `pointerdown` / `pointerup`, not to `click` or to a keyboard press. A keyboard user can focus them (they are real buttons) but activation does nothing, which is an honest limitation of a hold gesture rather than an oversight. The wheel buttons, by contrast, are ordinary `onClick` handlers and do work from the keyboard.
 - The pad and the mode group are two labelled `group`s inside the card, so the card announces "Remote input controls" and its two clusters with their own names.
 - When `actions` is absent the pad buttons are `disabled`, which removes them from the Tab order and announces them as unavailable — the dock does not merely look inert.
+- Every icon-only seat and the dial are wrapped in the standard `HkTooltip` (the `HkIconButtonGroup` pattern), so the seat's accessible `label` is also its hover hint; the seat's own `aria-label` stays the accessible name.
 - Escape closes the card and calls `preventDefault` + `stopPropagation` while the backdrop listener is armed; a hidden dock swallows nothing. The focus path is the browser's default: nothing is trapped and nothing is restored.
 - The dock is `position: absolute` with a z-index of 3, above the session surface and above the virtual cursor — it is chrome over the surface, so it takes pointer events that would otherwise drive the session underneath its own area.
 

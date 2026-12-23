@@ -153,6 +153,7 @@ Dock 栏的座位是宿主的词汇——Dock 知道如何成为 Dock，却不�
 - `popover`——Dock 在该座位弹出层里渲染的**插槽名**。
 
 Dock 为每个座位渲染一个 `HkPopover`，锚定在按钮上方（`placement="top"`），并且同时只开一个。组件不带任何面板：模式选择器、剪贴板历史、文件浏览器——每个面板都是宿主内容，而这些弹出层里模式选择器的标准做法是 `HkTabs variant="segmented"`（分段单选组），绝不要新造控件。
+每个座位都是包在标准 `HkTooltip` 里的 `HkIconButton`，tooltip 文本就是座位的 `label`；v1 拨号盘也带同一个 tooltip 作为无障碍名称。打开的面板内容在 popover 内部受限（`max-height: min(60dvh, 32rem)`、`overflow-y: auto`、`overscroll-behavior: contain`），因此高面板——开了额外键区的虚拟键盘、一条很长的历史——会在内部滚动，而不会盖住整个屏幕；`HkPopover` 自己的面板对其它使用方保持不变。
 
 `collapsed` 会把任一种形态收成宿主底边约 6px 的细条，整宽，标签为 “Show remote tools”。指针进入底边（或轻点它）会展开 Dock 并发出 `update:collapsed(false)`；Escape 或外部 pointerdown 会把这次抓取重新收起并发出 `update:collapsed(true)`。收起的 Dock 绝不会因为无关交互而展开——底边是打开它的那条边；把键盘焦点放到把手上是文档记录的第二条打开路径，并把焦点移到第一个控件。只有按键瞄准 Dock 或它打开的座位面板时，Dock 才会吞下 Escape；焦点在别处时按键继续传递，所以悬停抓取不会偷走远端的 Esc。
 
@@ -221,6 +222,7 @@ export default () => (
 - 拨号盘按钮**只认指针**：它们响应 `pointerdown` / `pointerup`，而不是 `click` 或键盘按压。键盘用户可以聚焦它们（它们是真正的按钮），但激活什么也不会发生，这是对一种按住手势的坦诚限制，而不是疏忽。相比之下，滚轮按钮是普通的 `onClick` 处理器，从键盘确实能用。
 - 拨号盘与模式组是卡片里两个带标签的 `group`，所以卡片会播报 "Remote input controls" 以及它那两个各自带名字的组。
 - `actions` 缺席时拨号盘按钮是 `disabled`，这会把它们从 Tab 顺序里移除并播报为不可用——拨号盘不是仅仅看起来没反应。
+- 每个仅图标的座位与拨号盘都包在标准 `HkTooltip` 里（`HkIconButtonGroup` 的做法），所以座位的无障碍 `label` 同时也是悬停提示；座位自身的 `aria-label` 仍是无障碍名称。
 - Escape 关闭卡片，并在背景监听器武装期间调用 `preventDefault` + `stopPropagation`；隐藏的拨号盘什么都不吞。焦点路径是浏览器的默认行为：没有困住，也没有恢复。
 - 拨号盘是 `position: absolute`、z-index 为 3，位于会话表面之上、虚拟光标之上——它是压在表面上的外观，所以会接走那些本来会驱动它下方区域的指针事件。
 

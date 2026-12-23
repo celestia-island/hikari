@@ -11,7 +11,7 @@
  *   bottom edge opens it (pointer entering the handle, or a touch on
  *   it); Escape and an outside pointerdown close the grab again.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
 
 import HkPopover from "./HkPopover";
@@ -75,7 +75,7 @@ afterEach(() => {
   while (mounts.length) mounts.pop()?.unmount();
   while (containers.length) containers.pop()?.remove();
   document.body
-    .querySelectorAll(".hk-popover-panel, .hk-popover-scrim, .hk-popover-backdrop")
+    .querySelectorAll(".hk-popover-panel, .hk-popover-scrim, .hk-popover-backdrop, .hk-tooltip-popup")
     .forEach((el) => el.remove());
 });
 
@@ -87,6 +87,29 @@ describe("HkRemoteInputDock dock bar", () => {
     const seats = [...mounted.container.querySelectorAll(".hk-remote-input-dock__item-btn")];
     expect(seats.every((seat) => seat.classList.contains("hk-icon-button"))).toBe(true);
     expect(seats.map((seat) => seat.getAttribute("aria-label"))).toEqual(["mouse tools", "keys tools"]);
+    // Every seat rides the standard HkTooltip wrapper (the same pattern
+    // HkIconButtonGroup builds in), not a bare aria-label or title.
+    expect(mounted.container.querySelectorAll(".hk-remote-input-dock__item > .hk-tooltip-wrapper")).toHaveLength(2);
+    expect(seats.every((seat) => seat.closest(".hk-tooltip-wrapper") !== null)).toBe(true);
+    expect(seats.every((seat) => seat.getAttribute("title") === null)).toBe(true);
+  });
+
+  it("shows the seat label in the standard HkTooltip", async () => {
+    vi.useFakeTimers();
+    try {
+      const mounted = mountDock({ items: [seat("mouse"), seat("keys")] });
+      const wrapper = need<HTMLElement>(mounted.container, ".hk-remote-input-dock__item > .hk-tooltip-wrapper");
+      expect(wrapper.getAttribute("data-position")).toBe("top");
+      wrapper.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(320);
+      await nextTick();
+      await nextTick();
+      const popup = document.querySelector(".hk-tooltip-popup");
+      expect(popup, "the standard tooltip bubble must render").not.toBeNull();
+      expect(popup?.querySelector(".hk-tooltip-content")?.textContent).toBe("mouse tools");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("renders one seat per item and opens the named slot in an anchored popover", async () => {

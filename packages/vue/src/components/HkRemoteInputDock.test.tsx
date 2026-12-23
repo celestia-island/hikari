@@ -59,6 +59,10 @@ describe("HkRemoteInputDock", () => {
     const seen: string[] = [];
     const m = mountDock({ mode: "direct", "onUpdate:mode": (v: string) => seen.push(v) });
     expect(m.container.querySelector(".hk-remote-input-dock__card")).toBeNull();
+    // The dial is icon-only: it rides the same standard HkTooltip wrapper.
+    expect(m.dial.closest(".hk-tooltip-wrapper")).not.toBeNull();
+    expect(m.dial.closest(".hk-tooltip-wrapper")?.getAttribute("data-position")).toBe("top");
+    expect(m.dial.getAttribute("title")).toBeNull();
     m.dial.click();
     await nextTick();
     expect(m.container.querySelector(".hk-remote-input-dock__card")).not.toBeNull();

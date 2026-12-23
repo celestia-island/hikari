@@ -22,18 +22,19 @@ component:
 import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/hikari";
 ```
 
-`HkVirtualKeyboard` toma dos props y un evento:
+`HkVirtualKeyboard` toma dos props, un evento y un método expuesto:
 
-- `layout` (`"native"`, `"ergonomic"` o `"gaming"`, por defecto `"native"`) elige la forma del teclado;
+- `layout` (`"native"`, `"virtual"` o `"gaming"`, por defecto `"native"`) elige la forma del teclado;
 - `disabled` (por defecto `false`) silencia todas las teclas;
 - `key` informa `(code: string, down: boolean)` con los nombres de `code` del DOM — `KeyW`, `ShiftLeft`, `Digit1`, `Numpad7`, …
 - El diseno native anade un tercer argumento, el KeyboardEvent.key que reporto la entrada oculta: el Shift/Caps del teclado suave del SO y toda distribucion no estadounidense viven en key, nunca en code, asi que un anfitrion que traduce texto imprimible (un carril keysym X11, un campo de texto) debe preferirlo y recurrir a code en los disenos de botones, que emiten dos argumentos.
+- `openSystemKeyboard()` (expuesto en la ref del componente) enfoca el `<input>` oculto y llama a `navigator.virtualKeyboard.show()` cuando existe la Virtual Keyboard API. Es un no-op con `disabled`. El componente no dibuja ningún botón de invocación: el host renderiza el disparador en su propio pie (un `HkIconButton` es el control de la casa) y llama a este método cuando `layout` es `native`.
 
 ## Las tres disposiciones
 
-**native** ocupa una fila: un botón que enfoca un `<input>` oculto — lo que todo navegador móvil exige antes de mostrar el teclado del sistema — y llama a `navigator.virtualKeyboard.show()` donde existe la API Virtual Keyboard. Las pulsaciones escritas en ese input se informan por `key` como cualquier otra, así que el host consume un solo flujo sea cual sea la disposición.
+**native** es solo un `<input>` visualmente oculto — lo que todo navegador móvil necesita antes de mostrar el teclado del sistema. El botón de pie del host llama a `openSystemKeyboard()` para enfocarlo. Las pulsaciones escritas en ese input se reportan por `key` como cualquier otra presión, así que el host consume un solo flujo sea cual sea el layout.
 
-**ergonomic** es el teclado físico de 104 teclas dividido en cinco zonas: la fila de función, el bloque de la mano izquierda, el bloque de la mano derecha, el grupo de navegación y el teclado numérico. Cada zona se pliega por su cuenta, y el grupo de navegación y el teclado numérico se pliegan por defecto — los tres grupos principales ya llenan el popover de un teléfono. Shift, ctrl, alt y meta son modificadores de bloqueo con un pestillo visible (`aria-pressed`): el primer toque emite `down` una vez y el segundo emite `up`. El estudio renderiza 98 de las 104 teclas del teclado; seis de ellas (ContextMenu, MetaRight, NumpadEnter, Pause, PrintScreen, ScrollLock) no tienen tecla dedicada, y como el grupo de navegación y el teclado numérico se pliegan por defecto, se renderizan 72 al inicio.
+**virtual** es un teclado en pantalla estándar de estilo ANSI. Sus cinco filas base (dígitos, QWERTY, fila central, Shift, fila inferior) están siempre visibles y siguen el teclado físico. Las zonas extra — fila de función (`Esc` + `F1`–`F12`), grupo de navegación (`Ins`/`Home`/`PgUp`, `Del`/`End`/`PgDn` y flechas) y teclado numérico — se alternan con un `HkIconButtonGroup` de botones de icono con tooltips estándar y por defecto están **apagadas**. La fila de función se renderiza encima de las filas base; la navegación y el teclado numérico debajo, lado a lado cuando el popover es ancho y apilados cuando es estrecho. Cada fila y bloque es una pista flex/grid encogible, así que el teclado cabe en un popover del ancho de un teléfono sin desplazamiento horizontal. Las teclas modificadoras (`Shift`/`Ctrl`/`Alt`/`Meta`; `Caps Lock` sigue siendo un toque momentáneo) siguen una máquina de mantener/bloquear: `pointerdown` emite `down` de inmediato y captura el puntero (deslizar el dedo fuera no pierde la pulsación), `pointerup`/`pointercancel` la termina; mantener un modificador con un dedo mientras se toca otra tecla forma un **acorde** — el `down`/`up` de la tecla sigue al `down` ya emitido, y el `up` del modificador llega al soltar su puntero, sin bloquear; un toque corto sin otra tecla **bloquea** el modificador (`aria-pressed="true"`, `data-latched`) hasta que se completa la siguiente tecla no modificadora, cuyo `up` se emite primero y luego todos los modificadores bloqueados en orden inverso; tocar de nuevo el mismo modificador lo desbloquea; `pointercancel` y la pérdida de captura cancelan sin bloquear.
 
 **gaming** es el panel que un juego necesita: WASD bajo la mano izquierda, una Space ancha bajo el pulgar, Shift y Ctrl al lado, y los dígitos 1–6 encima. Sus modificadores se **mantienen** mientras se pulsan en lugar de bloquearse, porque un juego consume un shift mantenido — soltar la tecla suelta el modificador.
 
@@ -41,8 +42,8 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/hikari";
 import { ref } from "vue";
 
-const layouts: VirtualKeyboardLayout[] = ["native", "ergonomic", "gaming"];
-const current = ref<VirtualKeyboardLayout>("gaming");
+const layouts: VirtualKeyboardLayout[] = ["native", "virtual", "gaming"];
+const current = ref<VirtualKeyboardLayout>("virtual");
 const log = ref<string[]>([]);
 
 export default () => (
@@ -67,11 +68,11 @@ export default () => (
 
 ## El contrato de las teclas
 
-Cada tecla es un `<button>` real: recibe foco, se anuncia con el nombre de la tecla y un usuario de teclado puede activarla. Una tecla momentánea (letras, dígitos, espacio, flechas) pulsa en `pointerdown` y suelta en `pointerup`, `pointerleave` y `pointercancel`, así que arrastrar fuera de una tecla la suelta en lugar de dejarla atascada. Pulsar varias veces la misma tecla mientras se mantiene no informa nada — el par pulsación/liberación está equilibrado.
+Cada tecla es un `<button>` real: enfocable, anunciada con su propio nombre y activable por un usuario de teclado. Cada tecla muestra su leyenda física (`Shift`, `Ctrl`, `Esc`, `Space`, …) mientras su nombre accesible es el nombre localizado de la tecla. Una tecla momentánea (letras, dígitos, espacio, flechas) pulsa en `pointerdown` y suelta en `pointerup`, `pointercancel` y pérdida de captura; el puntero se captura al pulsar, así que deslizar fuera de la tecla mantiene la pulsación hasta soltar. Varias pulsaciones de la misma tecla mientras está mantenida no reportan nada — el par down/up queda equilibrado.
 
-Un modificador con pestillo es la excepción: no tiene ninguna ruta de mantenimiento. Un toque emite `down` una vez y bloquea a la vista; un segundo toque emite `up`. `aria-pressed` lleva el pestillo, así que la tecnología de asistencia lo lee como un interruptor.
+Un modificador sigue la máquina de mantener/bloquear descrita para `virtual`: un toque corto lo bloquea, mantenerlo acorda la siguiente tecla, tocarlo de nuevo lo desbloquea, y la siguiente tecla no modificadora completada libera todos los bloqueos después de su propio `up`. `aria-pressed` lleva el estado de bloqueo, así que las tecnologías de asistencia leen un modificador bloqueado como un toggle; un modificador mantenido no es un toggle y no lo expone.
 
-`disabled` silencia el teclado: toda tecla se rechaza, no sale ningún evento `key`, y las cabeceras de zona siguen plegándose (plegar no emite nada). Activar `disabled`, cambiar la `layout` o desmontar el componente suelta lo que estuviera mantenido o bloqueado — incluidas las teclas mantenidas en el input nativo, seguidas a través de un cambio de foco — porque un teclado retirado nunca debe dejar el modificador del remoto pulsado.
+`disabled` silencia el teclado: toda tecla se rechaza, no sale ningún evento `key` del componente, y las alternancias de zona siguen operables porque alternar una zona no emite nada. Activar `disabled`, cambiar `layout` o desmontar el componente libera todo lo mantenido o bloqueado — incluidas las teclas mantenidas en el input nativo, seguidas a través de un movimiento de foco — porque un teclado retirado nunca debe dejar un modificador remoto atascado. Cambiar de layout también reinicia las zonas extra a apagadas.
 
 
 Los anfitriones traducen estos eventos. Un anfitrión tipo RDP asigna `code` directamente a un código de exploración e ignora el glifo. Un anfitrión de carril de consola (keysyms X11) prefiere el glifo que añade el diseño NATIVO —el carácter ya con mayúscula y correcto para la distribución— y solo asigna los `code` imprimibles por sí mismo en los diseños de BOTONES, que no llevan glifo (un botón es una posición física). Trate el glifo como texto solo cuando sea exactamente un carácter imprimible: la entrada nativa también informa `Dead`, `Unidentified`, `Process` y valores de varios caracteres como `Enter`, y un anfitrión no debe traducirlos. El diseño nativo reenvía todo lo que informa el teclado del SO, incluidos códigos fuera del estudio fijo; un anfitrión ignora los códigos que no conoce.
@@ -98,11 +99,11 @@ Los anfitriones traducen estos eventos. Un anfitrión tipo RDP asigna `code` dir
 
 ## Accesibilidad
 
-- El teclado entero es un `group` etiquetado ("Virtual keyboard"); cada zona es un `group` etiquetado dentro, y cada cabecera de zona es un `<button>` con `aria-expanded`.
+- Todo el teclado es un `group` etiquetado ("Virtual keyboard"); las zonas extra son `group` etiquetados y el grupo de alternancia de zonas es un `HkIconButtonGroup` (modo multiple) cuyos botones de icono llevan tooltips estándar y `aria-pressed`.
 - Las teclas son botones con nombre accesible: las de un carácter usan su leyenda, las nombradas su nombre localizado (`Escape`, `Page Up`, `Num Lock`, …).
-- Un modificador con pestillo expone `aria-pressed`; una tecla mantenida no, porque un mantenimiento no es un interruptor.
-- El input oculto de la disposición native es el único objetivo que convoca el teclado del sistema; está oculto a la vista y fuera del orden de tabulación (`tabindex="-1"`, aún enfocable por programa desde el botón de llamada). Los lectores de pantalla y los usuarios de teclado reciben el botón etiquetado, no el input.
-- Límites honestos: no hay teclas muertas, ni secuencias de composición, ni disposiciones internacionales en el estudio ergonomic y gaming — el teclado envía códigos DOM simples y la disposición del remoto decide qué imprimen.
+- Un modificador bloqueado expone `aria-pressed`; una tecla o modificador mantenido no lo expone, porque un mantenimiento no es un toggle.
+- El input oculto del layout native es el único objetivo que invoca el teclado del sistema; está visualmente oculto y fuera del orden de tabulación (`tabindex="-1"`, aún enfocable por programa mediante `openSystemKeyboard()`). El botón de pie del host es el control visible; el componente no renderiza ninguno.
+- Límites honestos: no hay teclas muertas, ni secuencias de composición, ni disposiciones internacionales en el estudio virtual y gaming — el teclado envía códigos DOM simples y la disposición del remoto decide qué imprimen.
 
 ## Componentes relacionados
 

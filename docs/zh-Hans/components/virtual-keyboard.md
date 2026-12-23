@@ -22,18 +22,19 @@ component:
 import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/hikari";
 ```
 
-`HkVirtualKeyboard` 接受两个 prop 和一个事件：
+`HkVirtualKeyboard` 接收两个 prop、一个事件，并暴露一个方法：
 
-- `layout`（`"native"`、`"ergonomic"` 或 `"gaming"`，默认 `"native"`）选择键盘形态；
+- `layout`（`"native"`、`"virtual"` 或 `"gaming"`，默认 `"native"`）选择键盘形态；
 - `disabled`（默认 `false`）静音所有按键；
 - `key` 以 DOM `code` 名称报告 `(code: string, down: boolean)`——`KeyW`、`ShiftLeft`、`Digit1`、`Numpad7` 等。
 - `native` 布局会附加第三个参数——隐藏输入框上报的 `KeyboardEvent.key`：系统软键盘的 Shift/Caps 与所有非美式布局都只体现在 `key` 里，从不在 `code` 里；因此把可打印文本翻译出去的宿主（X11 keysym 车道、文本框）必须优先用它，并在按钮布局回退到 `code`（按钮布局只发两个参数）。
+- `openSystemKeyboard()`（通过组件 ref 暴露）会聚焦隐藏的 `<input>`，并在 Virtual Keyboard API 存在时调用 `navigator.virtualKeyboard.show()`。`disabled` 时为空操作。组件本身不绘制唤起按钮：宿主在自己的底栏渲染触发按钮（`HkIconButton` 是标准控件），并在 `layout` 为 `native` 时调用此方法。
 
 ## 三种布局
 
-**native** 只有一行：一个按钮聚焦隐藏的 `<input>`——这是每个移动浏览器在显示系统键盘之前都需要的——并在 Virtual Keyboard API 存在时调用 `navigator.virtualKeyboard.show()`。在该输入框中键入的击键会像其他按压一样通过 `key` 上报，因此无论哪种布局，宿主都消费同一条流。
+**native** 只有一个视觉隐藏的 `<input>`——移动浏览器在显示系统键盘前都需要它。宿主自己的底栏按钮调用 `openSystemKeyboard()` 聚焦它。输入到该 input 的按键和其他按键一样通过 `key` 上报，所以无论哪种布局宿主都只消费一条事件流。
 
-**ergonomic** 把实体 104 键键盘拆成五个分区：功能键区、左手键区、右手键区、导航键区与数字小键盘。每个分区可独立折叠；导航键区与数字小键盘默认折叠，只开三个主分区时仍能放进手机弹出层。Shift、ctrl、alt、meta 是锁定式修饰键，锁存状态可见（`aria-pressed`）：第一次轻点发出一次 `down`，第二次发出 `up`。本文的键盘渲染这块 104 键键盘中的 98 个键；其中六个（ContextMenu、MetaRight、NumpadEnter、Pause、PrintScreen、ScrollLock）没有独立按键；导航键区与数字小键盘默认折叠，所以初始渲染 72 个。
+**virtual** 是标准的 ANSI 风格屏幕键盘。五条基础行（数字行、QWERTY 行、主行、Shift 行、底行）始终可见并遵循实体键盘排布；额外区域——功能键行（`Esc` + `F1`–`F12`）、导航键区（`Ins`/`Home`/`PgUp`、`Del`/`End`/`PgDn` 与方向键）和数字小键盘——由带标准 tooltip 的 `HkIconButtonGroup` 图标按钮组切换，默认关闭。功能键行渲染在基础行之上；导航键区和数字小键盘渲染在基础行之下，弹层够宽时并排、窄时上下堆叠。每一行和每个区块都是可收缩的 flex/grid 轨道，所以键盘能适配手机宽度的弹层而不会横向滚动。修饰键（`Shift`/`Ctrl`/`Alt`/`Meta`；`Caps Lock` 仍是一次性点按）遵循按住/锁存状态机：`pointerdown` 立即发出 `down` 并捕获指针（手指滑出按键也不会丢失按住）；`pointerup`/`pointercancel` 结束它；按住修饰键时点按另一键构成**组合键**，其它键的 `down`/`up` 跟在已发出的修饰键 `down` 之后，修饰键自己的 `up` 在其指针释放时发出且不会锁存；没有其它按键的短点按会**锁存**修饰键（`aria-pressed="true"`、`data-latched`），直到下一个非修饰键完成——该键的 `up` 先发出，随后所有已锁存修饰键按锁存逆序释放；再次点按同一修饰键解除锁存；`pointercancel` 和丢失捕获会取消按住且不锁存。
 
 **gaming** 是游戏需要的按键板：左手下的 WASD、拇指下的宽空格、旁边的 Shift 与 Ctrl，以及上方的数字 1–6。它的修饰键在按住时**保持**，而不是锁存，因为游戏消费的是按住的 shift——松开按键即松开修饰键。
 
@@ -41,8 +42,8 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/hikari";
 import { ref } from "vue";
 
-const layouts: VirtualKeyboardLayout[] = ["native", "ergonomic", "gaming"];
-const current = ref<VirtualKeyboardLayout>("gaming");
+const layouts: VirtualKeyboardLayout[] = ["native", "virtual", "gaming"];
+const current = ref<VirtualKeyboardLayout>("virtual");
 const log = ref<string[]>([]);
 
 export default () => (
@@ -67,11 +68,11 @@ export default () => (
 
 ## 按键契约
 
-每个键都是真正的 `<button>`：可聚焦、以自己的名称被朗读，键盘用户也能激活。瞬时键（字母、数字、空格、方向键）在 `pointerdown` 按下，在 `pointerup`、`pointerleave` 与 `pointercancel` 上松开，所以从键上拖开会松开它而不是把它卡住。同一个键在按住期间重复按压不会上报任何东西——按下/抬起是配对的。
+每个键都是真正的 `<button>`：可聚焦、有按键自己的可访问名称，键盘用户也能激活。每个键显示实体键帽上的标识（`Shift`、`Ctrl`、`Esc`、`Space` 等），可访问名称则使用本地化键名。瞬时键（字母、数字、空格、方向键）在 `pointerdown` 按下、在 `pointerup`、`pointercancel` 和丢失指针捕获时释放；按下时会捕获指针，因此手指滑出按键仍保持按住直到释放。按住同一键时的重复按下不会重复上报——down/up 始终配对。
 
-锁定式修饰键是例外：它根本没有按住路径。一次轻点发出一次 `down` 并可见地锁存；第二次轻点发出 `up`。`aria-pressed` 携带锁存状态，因此辅助技术把它读作切换开关。
+修饰键遵循 `virtual` 中的按住/锁存状态机：短点按锁存；按住它以与下一键构成组合键；再次点按解除锁存；下一个完成的非修饰键在该键 `up` 之后释放所有锁存。`aria-pressed` 表示锁存状态，便于辅助技术将锁存修饰键读作开关；按住中的修饰键不是开关，不会暴露该属性。
 
-`disabled` 使键盘静音：所有键都被拒绝，组件不再发出任何 `key` 事件，而分区标题仍可折叠（折叠分区不发出任何事件）。把 `disabled` 打开、切换 `layout` 或卸载组件，都会松开所有被按住或锁存的内容——包括原生输入中按住、能跨聚焦移动继续跟踪的按键——因为被移除的键盘绝不能让远端的修饰键卡在按下状态。
+`disabled` 会静音整个键盘：所有按键被拒绝，组件不发出任何 `key` 事件；区域切换仍然可用，因为切换区域不发出任何事件。打开 `disabled`、改变 `layout` 或卸载组件都会释放所有按住或锁存的状态——包括原生输入框中通过焦点移动追踪的按键——因为被移除的键盘绝不能让远端修饰键卡住。切换布局还会把额外区域重置为关闭。
 
 
 宿主负责翻译这些事件。RDP 类宿主把 `code` 直接映射为扫描码并忽略字形。控制台通道（X11 keysym）的宿主优先使用 native 布局附加的字形——已经是上档、布局正确的字符——只在按钮布局（不带字形，按钮只是物理位置）才自行映射可打印 `code`。仅当字形恰好是一个可打印字符时才把它当文本：native 输入还会报告 `Dead`、`Unidentified`、`Process` 以及 `Enter` 这类多字符值，宿主不得翻译它们。native 布局会转发系统键盘报告的一切，包括固定研究之外的 code；宿主应忽略不认识的 code。
@@ -98,11 +99,11 @@ export default () => (
 
 ## 无障碍
 
-- 整个键盘是一个有标签的 `group`（“Virtual keyboard”）；每个分区是其中另一个带标签的 `group`，每个分区的标题是带 `aria-expanded` 的 `<button>`。
+- 整个键盘是一个带标签的 `group`（"Virtual keyboard"）；额外区域是带标签的 `group`，区域切换组是 `HkIconButtonGroup`（multiple 模式），其图标按钮带有标准 tooltip 和 `aria-pressed`。
 - 按键都是带可访问名称的按钮：单字符键使用键帽字符，具名键使用本地化名称（`Escape`、`Page Up`、`Num Lock` 等）。
-- 锁定式修饰键暴露 `aria-pressed`；被按住的键不暴露，因为按住不是切换。
-- native 布局的隐藏输入是唯一会唤起系统键盘的目标；它在视觉上隐藏并移出 Tab 顺序（`tabindex="-1"`，仍可由唤起按钮以程序方式聚焦）。屏幕阅读器与键盘用户得到的是有标签的唤起按钮，而不是输入框本身。
-- 诚实的限制：ergonomic 与 gaming 形态中没有死键、没有组合序列、也没有国际布局——键盘发送纯 DOM code，由远端自己的布局决定它们输出什么。
+- 锁存的修饰键暴露 `aria-pressed`；按住的按键或按住的修饰键不会暴露它，因为按住不是开关。
+- native 布局的隐藏输入框是唤起系统键盘的唯一目标；它视觉隐藏且不在 Tab 顺序中（`tabindex="-1"`，仍可通过 `openSystemKeyboard()` 编程聚焦）。宿主自己的底栏按钮是可见控件；组件本身不渲染按钮。
+- 诚实的限制：virtual 与 gaming 形态中没有死键、没有组合序列、也没有国际布局——键盘发送纯 DOM code，由远端自己的布局决定它们输出什么。
 
 ## 相关组件
 

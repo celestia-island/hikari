@@ -1,10 +1,19 @@
 /* HkVirtualKeyboard — the remote session's on-screen keyboard.
  *
- * Keys are real buttons in the house panel grammar: the same hairline
- * border, fine radius and surface tokens as every control, so an
- * on-screen keyboard reads as hikari chrome rather than a toy widget.
- * The only layout-specific styling is the cluster grid (ergonomic) and
- * the oversized keys of the gaming pad.
+ * Keys are real buttons in the house button grammar (the same surface
+ * fill, hairline border, fine radius and primary press tint as HkButton's
+ * secondary control), so an on-screen keyboard reads as hikari chrome
+ * rather than a toy widget. Rows and blocks are shrinkable flex/grid
+ * tracks: every key shares the row width by its grow weight, so the board
+ * fits a phone-width popover with no horizontal scroll.
+ *
+ * Layout regions:
+ *   - native: no visible chrome at all — only the visually hidden input
+ *     (the host draws its own trigger and calls openSystemKeyboard());
+ *   - virtual: the always-visible standard rows plus the toggled extra
+ *     zones (function row above; navigation + numpad below in a wrapping
+ *     flex pair that stacks when narrow);
+ *   - gaming: the oversized held keys.
  */
 
 @use "../styles/polyfill" as *;
@@ -12,8 +21,11 @@
 .hk-virtual-keyboard {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.6rem;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.5rem;
   border-radius: var(--radius-md, 10px);
   border: 1px solid rgb(var(--color-border));
   background: rgb(var(--color-background) / 96%);
@@ -25,32 +37,22 @@
   }
 }
 
-/* ---- native: one summon button + the hidden system-keyboard input -- */
-.hk-virtual-keyboard__native {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+/* The native shape paints nothing: the host owns the visible summon
+ * control (its footer icon button), so an empty panel frame must not
+ * show up around the hidden input. */
+.hk-virtual-keyboard[data-layout="native"] {
+  display: block;
+  gap: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
 }
 
-.hk-virtual-keyboard__native-open {
-  padding: 0.5rem 0.9rem;
-  border-radius: var(--radius-sm, 6px);
-  border: 1px solid rgb(var(--color-primary) / 60%);
-  background: rgb(var(--color-primary) / 14%);
-  color: rgb(var(--color-primary));
-  font-size: 0.85rem;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--color-primary) / 70%);
-    outline-offset: 2px;
-  }
+/* ---- native: the hidden system-keyboard input ---------------------- */
+.hk-virtual-keyboard__native {
+  position: relative;
+  display: block;
+  line-height: 0;
 }
 
 /* Visually hidden but FOCUSABLE: `display: none` would refuse focus,
@@ -68,76 +70,113 @@
   pointer-events: none;
 }
 
-/* ---- ergonomic: the 104-key zones -------------------------------- */
-.hk-virtual-keyboard__zones {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 0.5rem;
-  align-items: start;
-}
-
-.hk-virtual-keyboard__cluster {
+/* ---- virtual: base rows + toggled zones ---------------------------- */
+.hk-virtual-keyboard__virtual {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.35rem;
-  border-radius: var(--radius-sm, 6px);
-  border: 1px solid rgb(var(--color-border) / 60%);
-  background: rgb(var(--color-surface, var(--color-background)) / 55%);
+  gap: 0.4rem;
+  min-width: 0;
 }
 
-.hk-virtual-keyboard__cluster-toggle {
+.hk-virtual-keyboard__toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.35rem;
-  padding: 0.2rem 0.35rem;
-  border: none;
-  border-radius: var(--radius-sm, 6px);
-  background: transparent;
-  color: rgb(var(--color-text));
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--color-primary) / 70%);
-    outline-offset: 1px;
-  }
+  justify-content: center;
+  min-width: 0;
 }
 
-.hk-virtual-keyboard__keys,
+.hk-virtual-keyboard__base,
+.hk-virtual-keyboard__zone,
 .hk-virtual-keyboard__gaming {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
+  min-width: 0;
 }
 
 .hk-virtual-keyboard__row {
   display: flex;
-  flex-wrap: wrap;
+  align-items: stretch;
   gap: 0.2rem;
+  min-width: 0;
 }
 
+/* Nav + numpad sit below the base: side by side when the popover is wide
+ * enough, stacked when it is not. Both are minmax(0, 1fr) grids, so no
+ * key can force a horizontal scrollbar at phone width. */
+.hk-virtual-keyboard__extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.4rem;
+  min-width: 0;
+
+  > .hk-virtual-keyboard__zone {
+    flex: 1 1 11rem;
+    min-width: 0;
+  }
+}
+
+.hk-virtual-keyboard__nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    "ins home pgup"
+    "del end pgdn"
+    ". up ."
+    "left down right";
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.hk-virtual-keyboard__numpad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    "num div mul sub"
+    "n7 n8 n9 add"
+    "n4 n5 n6 add"
+    "n1 n2 n3 ent"
+    "n0 n0 dec ent";
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+/* ---- the key button — the shared standard button token language ---- */
 .hk-virtual-keyboard__key {
-  min-width: 2rem;
-  height: 2.1rem;
-  padding: 0 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: var(--hk-vk-grow, 1) 1 0;
+  min-width: 0;
+  height: 2.2rem;
+  padding: 0 0.15rem;
   border-radius: var(--radius-sm, 6px);
   border: 1px solid rgb(var(--color-border));
   background: rgb(var(--color-surface, var(--color-background)));
   color: rgb(var(--color-text));
-  font-size: 0.75rem;
-  line-height: 1;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  /* A clip box (overflow hidden for the ellipsis) must leave the font's
+   * ink box room — the house descender-clip contract requires >= 1.3. */
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   touch-action: none;
+  @include user-select(none);
+  transition-property: background-color, border-color, color, opacity;
+  transition-duration: var(--duration-short, 0.15s);
+  transition-timing-function: var(--ease-standard, ease);
 
-  &[data-wide] {
-    min-width: 4.2rem;
+  &:hover:not(:disabled) {
+    border-color: rgb(var(--color-primary) / 45%);
   }
 
   &:active:not(:disabled) {
-    background: rgb(var(--color-primary) / 20%);
+    background: rgb(var(--color-primary) / 18%);
   }
 
   &[data-latched] {
@@ -157,6 +196,14 @@
   }
 }
 
+/* Grid keys fill their cell: a tall numpad +/Enter spans two rows. */
+.hk-virtual-keyboard__nav .hk-virtual-keyboard__key,
+.hk-virtual-keyboard__numpad .hk-virtual-keyboard__key {
+  width: 100%;
+  height: auto;
+  min-height: 2.2rem;
+}
+
 /* ---- gaming: big held keys --------------------------------------- */
 .hk-virtual-keyboard__gaming {
   gap: 0.35rem;
@@ -165,9 +212,11 @@
   .hk-virtual-keyboard__row {
     justify-content: center;
     gap: 0.35rem;
+    width: 100%;
   }
 
   .hk-virtual-keyboard__key {
+    flex: 0 1 auto;
     min-width: 3.4rem;
     height: 3.4rem;
     font-size: 1rem;

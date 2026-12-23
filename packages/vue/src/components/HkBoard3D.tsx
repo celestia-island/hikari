@@ -175,9 +175,10 @@ export interface Board3DEngine {
 
   // ── Models (GLB) ─────────────────────────────────────────────────────
   /** Load (or replace) a GLB under `id`; resolves to its root, or null
-   *  when the parse failed or a newer load superseded it. Registration
-   *  with the board (framing, picking, minimap) is the caller's job via
-   *  `setObject(id, { object })`. */
+   *  when the parse failed, a newer load superseded it, or the board is
+   *  already disposed (an engine held past unmount resolves "nothing
+   *  loaded" instead of throwing). Registration with the board (framing,
+   *  picking, minimap) is the caller's job via `setObject(id, { object })`. */
   loadModel(id: string, opts: Board3DModelOptions): Promise<THREE.Group | null>;
   /** Opacity 0..1 for a loaded model. */
   setModelOpacity(id: string, opacity: number): void;

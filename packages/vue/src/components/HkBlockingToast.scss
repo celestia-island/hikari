@@ -17,8 +17,10 @@
   z-index: var(--hk-overlay-z-blocking-toast, 50);
   /* Mirror of .hk-toast-container's width cap: the same stack geometry
    * (24rem reading width, clamped to the space between BOTH viewport
-   * gutters so a narrow screen never leaves the card flush to one edge). */
-  max-width: min(24rem, calc(100vw - 2 * var(--viewport-gutter, 16px)));
+   * gutters so a narrow screen never leaves the card flush to one edge).
+   * 100% over 100vw for the same fixed-element scrollbar reason — see
+   * the long comment there. */
+  max-width: min(24rem, calc(100% - 2 * var(--viewport-gutter, 16px)));
   pointer-events: none;
 }
 

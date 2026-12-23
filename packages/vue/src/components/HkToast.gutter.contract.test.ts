@@ -12,14 +12,18 @@ import { describe, expect, it } from "vitest";
  * fallback away from the token's declared desktop magnitude.
  *
  * The WIDTH half of that same gutter (2026-12-23 user report: a long error
- * toast on a phone ran flush to the LEFT screen edge while the right side
- * kept its gutter). Both stacks are right-anchored (inset-inline-end), so
- * a max-width of 24rem alone only bounds the stack when the viewport is
- * wide enough to hold 24rem PLUS the right gutter — on a narrow viewport
- * the stack's left edge lands at 0. The width cap must therefore be the
- * smaller of the reading width and the space between BOTH gutters — the
- * same `calc(100vw - 2 * var(--viewport-gutter, 16px))` form the other
- * viewport-clamped popup hosts use (HkSelectPanel, HkModal, ...).
+ * toast ran flush to the OPPOSITE screen edge — the left one in LTR —
+ * while the anchored side kept its gutter). Both stacks anchor at
+ * inset-inline-end (right in LTR, left in RTL), so a max-width of 24rem
+ * alone only bounds the stack when the viewport is wide enough to hold
+ * 24rem PLUS the anchored gutter — on a narrow viewport the opposite edge
+ * lands at 0. The width cap must therefore be the smaller of the reading
+ * width and the space between BOTH gutters. The percentage form is
+ * deliberate: these are position:fixed elements, so `100%` resolves
+ * against the initial containing block and EXCLUDES a classic scrollbar,
+ * while `100vw` includes it and would overflow the opposite edge by the
+ * scrollbar's width on a narrow desktop window; HkModal's inline width
+ * clamp is the house precedent for the `calc(100% - 2 * gutter)` form.
  *
  * happy-dom has no layout engine, so the widths are asserted here as
  * source text (the same technique as HkSelectPanel.popoutwidth.test.ts).
@@ -42,7 +46,7 @@ describe("toast container viewport gutter contract", () => {
 const toastScss = readFileSync(join(here, "HkToast.scss"), "utf-8");
 const blockingScss = readFileSync(join(here, "HkBlockingToast.scss"), "utf-8");
 
-const CLAMP = "max-width: min(24rem, calc(100vw - 2 * var(--viewport-gutter, 16px)));";
+const CLAMP = "max-width: min(24rem, calc(100% - 2 * var(--viewport-gutter, 16px)));";
 
 function blockOf(scss: string, selector: string): string {
   const escaped = selector.replace(/\./g, "\\.");

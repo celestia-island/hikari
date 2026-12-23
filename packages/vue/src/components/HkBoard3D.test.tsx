@@ -1452,16 +1452,23 @@ describe("HkBoard3D transparent background", () => {
     expect(root.style.background).toBe("");
   });
 
+});
+
+describe("HkBoard3D disposed engine", () => {
   it("resolves null for a loadModel call after unmount (stale engine, no throw)", async () => {
     let engine: Board3DEngine | null = null;
-    const { app } = mountBoard(
+    const { app, container } = mountBoard(
       { minimap: false },
       { ready: ((e: Board3DEngine) => { engine = e; }) as never },
     );
     await nextTick();
     expect(engine).not.toBeNull();
     app.unmount();
+    // Same teardown shape as the other manual-unmount tests: drop the
+    // mount record AND remove the container (afterEach would otherwise
+    // double-unmount an already-unmounted app).
     mounts.splice(mounts.findIndex((m) => m.app === app), 1);
+    container.remove();
     // The model layer dies with the component; a late async caller still
     // holding the engine gets "nothing loaded" instead of a raw
     // "Cannot read properties of null (reading 'loadModel')" throw.

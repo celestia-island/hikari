@@ -9,9 +9,9 @@ import HkMediaSlider from "./HkMediaSlider";
 /**
  * HkMediaSlider contract (the seek/volume primitive): the 2026-11-11
  * rail-inset geometry — thumb parked on 0/1 rests ON the rail, buffered and
- * fill widths anchor at the rail start (flat cap), presses map into the
- * inset rail. The nested precision editor this shares visual language with
- * is pinned in hikari's HkSlider suite.
+ * fill widths anchor at the rail start (rounded pill caps), presses map
+ * into the inset rail. The nested precision editor this shares visual
+ * language with is pinned in hikari's HkSlider suite.
  *
  * Repo test convention: raw createApp + document queries.
  */
@@ -57,14 +57,18 @@ afterEach(() => {
 });
 
 describe("HkMediaSlider — the inset rail", () => {
-  it("keeps endpoint thumbs ON the rail with a flat-start fill", () => {
-    // Source contract: the pill cap on a thin saturated bar read as a
-    // pointed nib at the rail start (2026-11-11 user report).
+  it("keeps endpoint thumbs ON the rail with pill fills", () => {
+    // Source contract: fill and buffered caps are rounded like the track's
+    // left cap (2026-12-23 user report: a flat start squared it off).
     const here = dirname(fileURLToPath(import.meta.url));
     const scss = readFileSync(join(here, "HkMediaSlider.scss"), "utf-8");
     const fill = scss.match(/\.hk-media-slider-fill\s*{[^}]*}/)?.[0] ?? "";
-    expect(fill).toContain("border-radius: 0 var(--radius-full, 9999px)");
+    expect(fill).toContain("border-radius: var(--radius-full, 9999px);");
+    expect(fill).not.toContain("border-radius: 0 ");
     expect(fill).toContain("inset: 0 auto 0 var(--hk-media-slider-rail-inset, 6px)");
+    const buffered = scss.match(/\.hk-media-slider-buffered\s*{[^}]*}/)?.[0] ?? "";
+    expect(buffered).toContain("border-radius: var(--radius-full, 9999px);");
+    expect(buffered).not.toContain("border-radius: 0 ");
 
     const atEnd = mountSlider(1);
     expect(

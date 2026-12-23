@@ -95,13 +95,15 @@ describe("HkSlider", () => {
     expect(last).toBe("calc(100% - 8px)");
   });
 
-  it("draws the fill with a flat start cap and a rounded end cap", () => {
-    // Source contract: the pill cap on a 6px saturated bar read as a
-    // pointed nib at the rail start (2026-11-11 user report).
+  it("draws the fill as a pill matching the rail caps at both ends", () => {
+    // Source contract: the fill's start cap is rounded like the track's
+    // left cap (2026-12-23 user report: a flat start squared it off).
+    // MUT:slider-fill-radius — the fill is a pill at both ends and never a flat-start bar.
     const here = dirname(fileURLToPath(import.meta.url));
     const scss = readFileSync(join(here, "HkSlider.scss"), "utf-8");
     const fill = scss.match(/\.hk-slider-fill\s*{[^}]*}/)?.[0] ?? "";
-    expect(fill).toContain("border-radius: 0 var(--radius-full, 9999px)");
+    expect(fill).toContain("border-radius: var(--radius-full, 9999px);");
+    expect(fill).not.toContain("border-radius: 0 ");
     expect(fill).toContain("left: var(--hk-slider-rail-inset, 7px)");
   });
 

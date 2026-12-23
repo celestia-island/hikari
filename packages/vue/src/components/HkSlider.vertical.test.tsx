@@ -79,7 +79,7 @@ describe("HkSlider vertical", () => {
       h(HkSlider, { modelValue: 100, min: 100, max: 300, step: 25, vertical: true }),
     );
     expect(styleOf(low, ".hk-slider-thumb").top).toBe("calc(100% - 7px)");
-    // The fill is the covered RAIL LENGTH (flat cap at the bottom edge):
+    // The fill is the covered RAIL LENGTH (rounded cap at the bottom edge):
     // nothing at the low end, the whole inset rail at the high end.
     expect(styleOf(low, ".hk-slider-fill").height).toBe("calc(0% - 0px)");
     const high = mount(() =>
@@ -226,7 +226,10 @@ describe("HkSlider vertical", () => {
     expect(block("\\.hk-slider\\.is-vertical")).toContain("height: 100%");
     expect(block("\\.hk-slider\\.is-vertical::before")).toContain("height: auto");
     expect(block("\\.hk-slider\\.is-vertical \\.hk-slider-fill")).toContain(
-      "border-radius: var(--radius-full, 9999px) 0 0 var(--radius-full, 9999px)",
+      "border-radius: var(--radius-full, 9999px);",
+    );
+    expect(block("\\.hk-slider\\.is-vertical \\.hk-slider-fill")).not.toContain(
+      "border-radius: var(--radius-full, 9999px) 0 0",
     );
     const thumb = block("\\.hk-slider\\.is-vertical \\.hk-slider-thumb");
     expect(thumb).toContain("transform: none");

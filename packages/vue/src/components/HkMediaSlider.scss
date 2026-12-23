@@ -37,19 +37,18 @@
 .hk-media-slider-buffered {
   position: absolute;
   inset: 0 auto 0 var(--hk-media-slider-rail-inset, 6px);
-  // Flat start (hidden under the fill), rounded end cap: the buffered edge
-  // is visible past the fill at partial playback.
-  border-radius: 0 var(--radius-full, 9999px) var(--radius-full, 9999px) 0;
+  // A pill at both ends, matching the rail's caps; the buffered edge stays
+  // visible past the fill at partial playback.
+  border-radius: var(--radius-full, 9999px);
   background: rgb(var(--color-muted) / 40%);
 }
 
 .hk-media-slider-fill {
   position: absolute;
   inset: 0 auto 0 var(--hk-media-slider-rail-inset, 6px);
-  // The LEFT cap stays FLAT — a pill cap on a thin saturated bar reads as a
-  // pointed nib at the rail start (2026-11-11 user report) — while the end
-  // cap stays round and closes the rail off at 100%.
-  border-radius: 0 var(--radius-full, 9999px) var(--radius-full, 9999px) 0;
+  // A pill at both ends, matching the rail's caps (2026-12-23 user report:
+  // the former flat start squared off the rail's left cap).
+  border-radius: var(--radius-full, 9999px);
   background: rgb(var(--color-primary));
 }
 

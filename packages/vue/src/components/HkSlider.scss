@@ -49,14 +49,13 @@
   position: absolute;
   top: 50%;
   // Anchored at the rail's left edge; the width (inline from the
-  // component) is the rail fraction. The LEFT cap stays FLAT — a pill
-  // cap on a 6px saturated bar reads as a pointed nib on screen (the
-  // same report that inset the rail) — while the right cap stays round
-  // and closes the rail off at 100%.
+  // component) is the rail fraction. Both caps are round pills matching
+  // the track's rounded caps, so the fill starts flush on the rail's
+  // left cap instead of squaring it off (2026-12-23 user report).
   left: var(--hk-slider-rail-inset, 7px);
   height: 6px;
   transform: translateY(-50%);
-  border-radius: 0 var(--radius-full, 9999px) var(--radius-full, 9999px) 0;
+  border-radius: var(--radius-full, 9999px);
   background: rgb(var(--color-primary));
   pointer-events: none;
 }
@@ -114,13 +113,11 @@
 }
 
 // ── Vertical mode ─────────────────────────────────────────────────────
-// The same rail geometry turned 90° (2026-12-02; first host = the 3D
-// minimap's field-of-view column). Values climb bottom→top: the fill keeps
-// its flat cap at the LOW end (the bottom) and its round cap on top, the
-// track's `::before` becomes an upright rail, and every position the
-// component positions inline moves from `left` to `top`. The HOST sizes the
-// height — the control only owns its thickness (the horizontal sizes'
-// heights, re-used as widths).
+// The same rail geometry turned 90° (2026-12-02). Values climb bottom→top:
+// the fill is a round pill at both ends, the track's `::before` becomes an
+// upright rail, and every position the component positions inline moves from
+// `left` to `top`. The HOST sizes the height — the control only owns its
+// thickness (the horizontal sizes' heights, re-used as widths).
 .hk-slider.is-vertical {
   width: 18px;
   height: 100%;
@@ -148,8 +145,8 @@
   // The extent (height) arrives inline from the component.
   width: 6px;
   transform: translateX(-50%);
-  // Flat BOTTOM cap (the rail's low edge), rounded top.
-  border-radius: var(--radius-full, 9999px) 0 0 var(--radius-full, 9999px);
+  // Round caps at both ends, matching the upright track.
+  border-radius: var(--radius-full, 9999px);
 }
 
 .hk-slider[data-size="sm"].is-vertical .hk-slider-fill {

@@ -19,8 +19,9 @@
 //
 // Rail geometry (2026-11-11, mirrored from Vue): the drawable rail is inset
 // by the thumb radius (6px) at each end — a thumb parked on 0/1 rests ON the
-// rail and the fill starts flat at the rail edge (a rounded cap on a thin
-// saturated bar reads as a pointed nib).
+// rail and the fill/buffered bars are pills matching the rail's caps at both
+// ends (2026-12-23 user report: the former flat start squared off the rail's
+// left cap).
 //
 // Vue prop mapping: `ratio` → [`MediaSliderProps::ratio`], `buffered` /
 // `disabled` / `ariaLabel` / `size` one-to-one, `update:ratio` →

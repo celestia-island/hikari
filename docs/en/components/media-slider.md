@@ -31,7 +31,7 @@ Vue requires `ratio`; `buffered`, `disabled`, `ariaLabel` and `size` are optiona
 
 ## The rail and the two fills
 
-The drawable rail is inset by the thumb radius — 6px, because the thumb is 12px at every size — at each end, through the inline `--hk-media-slider-rail-inset` variable. That is what makes a thumb parked at 0 or 1 rest **on** the rail's cap instead of hanging off it, and what makes the fill start flat at the rail edge: a rounded cap on a thin saturated bar reads as a pointed nib.
+The drawable rail is inset by the thumb radius — 6px, because the thumb is 12px at every size — at each end, through the inline `--hk-media-slider-rail-inset` variable. That is what makes a thumb parked at 0 or 1 rest **on** the rail's cap instead of hanging off it, and both fills are pills with rounded caps matching the rail at both ends.
 
 The fill and the buffered lane are drawn as `calc(F% - Npx)` and the thumb as `calc(F% ± Npx)` — a linear expansion of `inset + (100% - 2·inset)·f` that keeps the geometry exact without layout reads.
 

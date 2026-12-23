@@ -19,17 +19,16 @@ import "./HkSlider.scss";
  * Rail geometry (2026-11-11 user report): the rail is INSET by the thumb
  * radius at each end — the native range-input shape. A thumb parked on
  * the first/last stop then rests ON the rail instead of hanging off its
- * cap, the endpoint tick dots stay inside the rail, and the fill starts
- * flat at the rail's left edge (a pill cap on a 6px saturated bar reads
- * as a pointed nib on screen). The inset lives in the
- * `--hk-slider-rail-inset` var (set inline here, mirrored by the
- * constants below — the stylesheet consumes the var for the track/fill
- * edges; keep the numbers in sync).
+ * cap, the endpoint tick dots stay inside the rail, and the fill is a
+ * rounded pill matching the rail's caps at both ends (2026-12-23 user
+ * report: the former flat start squared off the rail's left cap). The
+ * inset lives in the `--hk-slider-rail-inset` var (set inline here,
+ * mirrored by the constants below — the stylesheet consumes the var for
+ * the track/fill edges; keep the numbers in sync).
  *
- * Vertical mode (`vertical`, 2026-12-02 — the 3D minimap's field-of-view
- * column is its first host): the SAME rail geometry turned 90°. Values
- * climb bottom→top (the slider's convention, so ArrowUp still means "more"
- * and the fill keeps its flat cap at the LOW end), positions move from
+ * Vertical mode (`vertical`, 2026-12-02): the SAME rail geometry turned
+ * 90°. Values climb bottom→top (the slider's convention, so ArrowUp still means "more"
+ * and the fill is a pill at both ends), positions move from
  * `left` to `top`, and the pointer maps off the track's bottom edge. The
  * host sizes the height; the horizontal output is byte-identical to before
  * (no `is-vertical` class, no `aria-orientation`, `left` / `width` inline).

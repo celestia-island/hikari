@@ -31,7 +31,7 @@ Vue exige `ratio` ; `buffered`, `disabled`, `ariaLabel` et `size` sont facultati
 
 ## Le rail et les deux remplissages
 
-Le rail dessinable est en retrait du rayon du curseur — 6 px, parce que le curseur fait 12 px à toutes les tailles — à chaque extrémité, par la variable en ligne `--hk-media-slider-rail-inset`. C'est ce qui fait reposer un curseur garé à 0 ou 1 **sur** le bout du rail au lieu de pendre au-delà, et ce qui fait démarrer le remplissage à plat sur le bord du rail : une extrémité arrondie sur une barre saturée fine se lit comme une plume pointue.
+Le rail dessinable est en retrait du rayon du curseur — 6 px, parce que le curseur fait 12 px à toutes les tailles — à chaque extrémité, par la variable en ligne `--hk-media-slider-rail-inset`. C'est ce qui fait reposer un curseur garé à 0 ou 1 **sur** le bout du rail au lieu de pendre au-delà ; les deux remplissages sont eux aussi des pilules aux deux bouts, assorties aux extrémités arrondies du rail.
 
 Le remplissage et la voie tampon se dessinent en `calc(F% - Npx)` et le curseur en `calc(F% ± Npx)` — un développement linéaire de `inset + (100% - 2·inset)·f` qui garde la géométrie exacte sans lectures de mise en page.
 

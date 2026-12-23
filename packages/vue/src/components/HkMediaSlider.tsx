@@ -12,8 +12,9 @@ import "./HkMediaSlider.scss";
  * rail is inset by the thumb radius (6px — the thumb is 12px at every size)
  * at each end via the inline `--hk-media-slider-rail-inset` var, so a thumb
  * parked on 0/1 rests ON the rail instead of hanging off its cap, and the
- * fill starts FLAT at the rail edge (a rounded cap on a thin saturated bar
- * reads as a pointed nib). The emitted positions use the linear calc
+ * fill and buffered bar are pills matching the rail's caps at both ends
+ * (2026-12-23 user report: the former flat start squared off the rail's
+ * left cap). The emitted positions use the linear calc
  * expansion `calc(F% ± Npx)` — identical geometry to
  * `inset + (100% - 2·inset)·f`, and the form jsdom/cssstyle parses for the
  * contract tests.

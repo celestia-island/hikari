@@ -19,7 +19,22 @@
   /* Toast band — the topmost popup z band (POPUP_Z_BANDS.toast; mirror in
      theme.scss). The live value arrives inline from the popup manager. */
   z-index: var(--hk-overlay-z-toast, 100);
-  max-width: 24rem;
+  /* One width cap for the whole stack: 24rem on wide viewports, and on a
+   * narrow viewport the space between BOTH viewport gutters. The stack
+   * anchors to the inline end (right in LTR, left in RTL), so capping at
+   * 24rem alone let a phone-width error toast run flush to the OPPOSITE
+   * screen edge (2026-12-23 user report). min() keeps the 24rem reading
+   * width wherever it fits and leaves equal gutters on both sides
+   * wherever it does not.
+   * The percentage is deliberate, NOT 100vw: this is a position:fixed
+   * element, so 100% resolves against the initial containing block — the
+   * layout viewport, which EXCLUDES a classic scrollbar — while 100vw
+   * includes it and would overflow the opposite edge by the scrollbar's
+   * width on a narrow desktop window (measured in LTR: 375px window +
+   * 15px scrollbar → 100vw cap free-side gap −7px, 100% cap 8/8; mirrored
+   * in RTL). HkModal's inline width clamp is the house precedent for
+   * exactly this reasoning. */
+  max-width: min(24rem, calc(100% - 2 * var(--viewport-gutter, 16px)));
   pointer-events: none;
 }
 

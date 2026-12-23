@@ -178,11 +178,21 @@ describe("HkVirtualKeyboard native layout", () => {
   });
 
   it("expose is a no-op when disabled", async () => {
+    const calls: string[] = [];
+    Object.defineProperty(window.navigator, "virtualKeyboard", {
+      configurable: true,
+      value: { show: () => calls.push("show") },
+    });
     const mounted = mountExposed({ layout: "native", disabled: true });
     const input = need<HTMLInputElement>(mounted.container, ".hk-virtual-keyboard__native-input");
     mounted.keyboard().openSystemKeyboard();
     await nextTick();
     expect(document.activeElement).not.toBe(input);
+    // The disabled leg is the component's own refusal, not the input's
+    // `disabled` attribute bouncing the focus: the API call must never
+    // fire either (mut: dropping the `props.disabled` guard only
+    // reddens this half).
+    expect(calls).toEqual([]);
   });
 
   it("reports every keystroke typed into the native input", async () => {
@@ -217,6 +227,32 @@ describe("HkVirtualKeyboard native layout", () => {
     w.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 7, bubbles: true }));
     w.dispatchEvent(new PointerEvent("pointerup", { pointerId: 7, bubbles: true }));
     expect(mounted.emitted).toEqual([["KeyW", true], ["KeyW", false]]);
+  });
+
+  it("captures the pointer on press so sliding off a key keeps the hold", async () => {
+    // jsdom performs no capture redirection, so the hold itself cannot
+    // tell capture from no capture here — the pin is the CALL: the key
+    // must ask for the pointer it pressed with (mut: dropping
+    // `setPointerCapture` leaves every other test green).
+    const mounted = mountKeyboard({ layout: "virtual" });
+    const shift = keyByCode(mounted.container, "ShiftLeft");
+    const captured: number[] = [];
+    shift.setPointerCapture = (id: number) => {
+      captured.push(id);
+    };
+    press(shift, 4);
+    expect(captured).toEqual([4]);
+    const keyA = keyByCode(mounted.container, "KeyA");
+    keyA.setPointerCapture = (id: number) => {
+      captured.push(id);
+    };
+    press(keyA, 5);
+    // A chord: the held Shift stays down under the second finger.
+    expect(captured).toEqual([4, 5]);
+    expect(mounted.emitted).toEqual([
+      ["ShiftLeft", true],
+      ["KeyA", true],
+    ]);
   });
 
   it("works without the Virtual Keyboard API (focus alone)", async () => {

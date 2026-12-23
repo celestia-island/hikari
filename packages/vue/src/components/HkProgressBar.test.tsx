@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { createApp, h, nextTick } from "vue";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createApp, h, nextTick, reactive } from "vue";
 
 import HkProgressBar from "./HkProgressBar";
 
@@ -248,31 +248,36 @@ describe("HkProgressBar overspend mode (CONTRACT §9 fixtures)", () => {
  * The no-overspend render must stay BYTE-identical to the pre-overspend
  * implementation. These markup strings were recorded from master e6263f45
  * (the commit this change branches from) BEFORE the component grew the
- * overspend branch; the `<!---->` placeholders are Vue's own v-if anchors,
- * so an extra conditional layer or a changed class list shows up here as a
- * diff, not just as a "close enough" layout. That is the pixel-equivalence
- * guard the contract asks for.
+ * overspend branch; the placeholder comment nodes are Vue's own v-if
+ * anchors, so an extra conditional layer or a changed class list shows up
+ * here as a diff, not just as a "close enough" layout. That is the
+ * pixel-equivalence guard the contract asks for.
+ *
+ * DELIBERATE DIFF (ghost prop, 2026-12-11): the plain-path goldens now
+ * carry ONE MORE v-if anchor inside the track - the trailing ghost layer's
+ * slot, inert while the prop is off. Any other default-render diff is
+ * still an accident and must not ship.
  */
 describe("HkProgressBar no-overspend regression (byte-identical render)", () => {
   const RECORDED: Array<[string, Record<string, unknown>, string]> = [
     ["0", { value: 0, max: 100 },
-      '<div class="hk-progress-bar" data-size="sm"><!----><div class="hk-progress-bar-track"><!----><div class="hk-progress-bar-fill hk-progress-bar-fill-loading" style="width: 0%;"></div></div></div>'],
+      '<div class="hk-progress-bar" data-size="sm"><!----><div class="hk-progress-bar-track"><!----><!----><div class="hk-progress-bar-fill hk-progress-bar-fill-loading" style="width: 0%;"></div></div></div>'],
     ["half", { value: 50, max: 100 },
-      '<div class="hk-progress-bar" data-size="sm"><!----><div class="hk-progress-bar-track"><!----><div class="hk-progress-bar-fill hk-progress-bar-fill-loading" style="width: 50%;"></div></div></div>'],
+      '<div class="hk-progress-bar" data-size="sm"><!----><div class="hk-progress-bar-track"><!----><!----><div class="hk-progress-bar-fill hk-progress-bar-fill-loading" style="width: 50%;"></div></div></div>'],
     ["full", { value: 100, max: 100 },
-      '<div class="hk-progress-bar" data-size="sm"><!----><div class="hk-progress-bar-track"><!----><div class="hk-progress-bar-fill hk-progress-bar-fill-loading" style="width: 100%;"></div></div></div>'],
+      '<div class="hk-progress-bar" data-size="sm"><!----><div class="hk-progress-bar-track"><!----><!----><div class="hk-progress-bar-fill hk-progress-bar-fill-loading" style="width: 100%;"></div></div></div>'],
     ["indeterminate", {},
       '<div class="hk-progress-bar" data-size="sm"><!----><div class="hk-progress-bar-track"><div class="hk-progress-bar-indeterminate hk-progress-bar-indeterminate-loading"></div></div></div>'],
     ["secondary + label + size + status", { value: 40, max: 100, secondary: 80, status: "done", size: "md", showLabel: true },
-      '<div class="hk-progress-bar" data-size="md"><span class="hk-progress-bar-label">40%</span><div class="hk-progress-bar-track"><div class="hk-progress-bar-secondary hk-progress-bar-secondary-done" style="width: 80%;"></div><div class="hk-progress-bar-fill hk-progress-bar-fill-done" style="width: 40%;"></div></div></div>'],
+      '<div class="hk-progress-bar" data-size="md"><span class="hk-progress-bar-label">40%</span><div class="hk-progress-bar-track"><!----><div class="hk-progress-bar-secondary hk-progress-bar-secondary-done" style="width: 80%;"></div><div class="hk-progress-bar-fill hk-progress-bar-fill-done" style="width: 40%;"></div></div></div>'],
     ["segments", { segments: [{ value: 30, color: "#f00" }, { value: 20, class: "b" }] },
       '<div class="hk-progress-bar" data-size="sm"><!----><div class="hk-progress-bar-track hk-progress-bar-track--segments"><div class="hk-progress-bar-seg" style="width: 30%; background: #f00;"></div><div class="hk-progress-bar-seg b" style="width: 20%;"></div></div></div>'],
     ["max=0 (the legacy NaN-width quirk stays put)", { value: 0, max: 0 },
-      '<div class="hk-progress-bar" data-size="sm"><!----><div class="hk-progress-bar-track"><!----><div class="hk-progress-bar-fill hk-progress-bar-fill-loading"></div></div></div>'],
+      '<div class="hk-progress-bar" data-size="sm"><!----><div class="hk-progress-bar-track"><!----><!----><div class="hk-progress-bar-fill hk-progress-bar-fill-loading"></div></div></div>'],
     ["custom label never leaks without showLabel", { value: 65, max: 100, label: "自定义" },
-      '<div class="hk-progress-bar" data-size="sm"><!----><div class="hk-progress-bar-track"><!----><div class="hk-progress-bar-fill hk-progress-bar-fill-loading" style="width: 65%;"></div></div></div>'],
+      '<div class="hk-progress-bar" data-size="sm"><!----><div class="hk-progress-bar-track"><!----><!----><div class="hk-progress-bar-fill hk-progress-bar-fill-loading" style="width: 65%;"></div></div></div>'],
     ["xs + error status", { value: 12, max: 100, size: "xs", status: "error" },
-      '<div class="hk-progress-bar" data-size="xs"><!----><div class="hk-progress-bar-track"><!----><div class="hk-progress-bar-fill hk-progress-bar-fill-error" style="width: 12%;"></div></div></div>'],
+      '<div class="hk-progress-bar" data-size="xs"><!----><div class="hk-progress-bar-track"><!----><!----><div class="hk-progress-bar-fill hk-progress-bar-fill-error" style="width: 12%;"></div></div></div>'],
   ];
 
   for (const [name, props, golden] of RECORDED) {
@@ -285,3 +290,129 @@ describe("HkProgressBar no-overspend regression (byte-identical render)", () => 
     expect(await renderHtml({ value: 140, max: 100, overValue: 0 })).toBe(RECORDED[2]![2]);
   });
 });
+
+/**
+ * The bursty-tick smoothing pipeline (opt-in): monotone hold, leading +
+ * trailing debounce, and the bus-driven trailing ghost. Every mechanism
+ * rides the shared animation context (runtime/animationBus); with all of
+ * them off the render stays byte-identical (the regression block above).
+ */
+describe("HkProgressBar bursty-tick smoothing (opt-in)", () => {
+  /** A rerenderable harness: mutate `props.value` and flush. */
+  function mountLive(props: Record<string, unknown>) {
+    const state = reactive({ ...props });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({ render: () => h(HkProgressBar, state as never) });
+    app.mount(container);
+    mounts.push({ app, container });
+    return { state, container };
+  }
+
+  const fillWidth = (c: HTMLElement): string =>
+    (c.querySelector(".hk-progress-bar-fill:not(.hk-progress-bar-trail)") as HTMLElement).style.width;
+  const trailWidth = (c: HTMLElement): string =>
+    (c.querySelector(".hk-progress-bar-trail") as HTMLElement | null)?.style.width ?? "(none)";
+
+  it("monotone holds the running maximum and clears on a null value", async () => {
+    const { state, container } = mountLive({ value: 50, monotone: true });
+    await nextTick();
+    expect(fillWidth(container)).toBe("50%");
+
+    // A late older sample: the display holds instead of jumping back.
+    state.value = 20;
+    await nextTick();
+    expect(fillWidth(container)).toBe("50%");
+
+    // A newer sample still advances.
+    state.value = 70;
+    await nextTick();
+    expect(fillWidth(container)).toBe("70%");
+
+    // Null clears the hold: the next pass restarts from its own value.
+    state.value = null;
+    await nextTick();
+    state.value = 10;
+    await nextTick();
+    expect(fillWidth(container)).toBe("10%");
+  });
+
+  it("without monotone the display follows the prop verbatim (byte-identical default)", async () => {
+    const { state, container } = mountLive({ value: 50 });
+    await nextTick();
+    state.value = 20;
+    await nextTick();
+    expect(fillWidth(container)).toBe("20%");
+  });
+
+  it("debounce applies the leading edge and coalesces the burst into one trailing apply", async () => {
+    const { state, container } = mountLive({ value: 10, debounceMs: 80 });
+    await nextTick();
+    expect(fillWidth(container)).toBe("10%");
+
+    // A burst inside the armed window: the leading value holds on screen.
+    state.value = 40;
+    await nextTick();
+    expect(fillWidth(container)).toBe("10%");
+    state.value = 70;
+    await nextTick();
+    expect(fillWidth(container)).toBe("10%");
+
+    // The bus-ridden window closes: ONE trailing apply of the latest value.
+    await new Promise((ok) => setTimeout(ok, 200));
+    await nextTick();
+    expect(fillWidth(container)).toBe("70%");
+  });
+
+  it("applies values instantly while the bus is parked (reduced motion)", async () => {
+    const media = vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
+    try {
+      const { state, container } = mountLive({ value: 10, debounceMs: 80 });
+      await nextTick();
+      expect(fillWidth(container)).toBe("10%");
+      state.value = 55;
+      await nextTick();
+      // No window wait: instant fills ARE the reduced-motion bar.
+      expect(fillWidth(container)).toBe("55%");
+    } finally {
+      media.mockRestore();
+    }
+  });
+
+  it("the ghost layer trails the solid fill on the bus and settles at the value", async () => {
+    const { state, container } = mountLive({ value: 40, ghost: true });
+    await nextTick();
+    // The trail renders from mount (armed at 0) and the bus frames ease it
+    // toward the value; mid-flight it has covered part of the gap.
+    expect(trailWidth(container)).not.toBe("(none)");
+    await new Promise((ok) => setTimeout(ok, 500));
+    const midFlight = Number.parseFloat(trailWidth(container));
+    expect(midFlight).toBeGreaterThan(15);
+    expect(midFlight).toBeLessThan(40);
+    // Settle: the exponential approach (tau 0.3s) snaps within 0.2 points
+    // of a 40-point gap in ~1.6s of frames.
+    await new Promise((ok) => setTimeout(ok, 1800));
+    expect(Number.parseFloat(trailWidth(container))).toBeGreaterThan(39.5);
+    // A value change re-arms the approach; the wider gap needs its own
+    // settle window.
+    state.value = 90;
+    await new Promise((ok) => setTimeout(ok, 2200));
+    expect(Number.parseFloat(trailWidth(container))).toBeGreaterThan(89);
+  });
+
+  it("renders no trail layer without the ghost prop and none under reduced motion", async () => {
+    const plain = mountLive({ value: 40 });
+    await nextTick();
+    expect(trailWidth(plain.container)).toBe("(none)");
+
+    const media = vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
+    try {
+      const reduced = mountLive({ value: 40, ghost: true });
+      await nextTick();
+      expect(trailWidth(reduced.container)).toBe("(none)");
+    } finally {
+      media.mockRestore();
+    }
+  });
+});
+

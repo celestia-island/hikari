@@ -146,6 +146,26 @@ rsx! {
 }
 ```
 
+## Bursty sources: monotone, debounce and the ghost trail
+
+Producers whose ticks arrive in bursts (or over a lossy event channel) have three opt-in mechanisms, all of them riding the shared animation context and all of them off by default:
+
+- `monotone` holds the displayed value at its running maximum - progress only ever moves forward while the pass runs; a `null` value clears the hold, so a new pass restarts from scratch. For producers whose event channel can deliver an older sample after a newer one.
+- `debounceMs` coalesces bursts: the first change of a burst applies immediately, and everything landing inside the armed window applies as ONE trailing update. The window itself is a bus-ridden one-shot, so it parks with the rest of the animation context under reduced motion, where values apply instantly instead.
+- `ghost` renders a translucent trailing layer under the solid fill, one beat behind: the bus frames ease it toward the live value exponentially, so a burst reads as one smooth comet-trail motion and a backward correction shrinks gently instead of snapping. It renders only in the plain determinate path, and not at all under reduced motion - instant fills ARE the reduced-motion bar.
+
+```hikari tsx
+import { HkProgressBar } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ display: "grid", gap: "16px" }}>
+    <HkProgressBar value={40} monotone debounceMs={120} ghost />
+  </div>
+);
+```
+
+In Rust the same fields exist on ProgressBar (monotone, debounce_ms, ghost, trail): the trail position is fed by the host's own animation clock, since the smoothing runtime lives where the frames live.
+
 ## Accessibility
 
 - The track exposes no ARIA role of its own: a bar that carries a number must say so in text. Use `showLabel` with a `label` of your own ("12 of 40 files") rather than relying on the fill's width.
@@ -173,6 +193,9 @@ rsx! {
 | `overValue` | `Number` | `null` | — |
 | `overspendLabel` | `String` | `undefined` | — |
 | `overspendTone` | `String as PropType<OverspendTone>` | `"muted"` | — |
+| `ghost` | `Boolean` | `false` | — |
+| `debounceMs` | `Number` | `0` | — |
+| `monotone` | `Boolean` | `false` | — |
 
 ### Rust
 
@@ -191,6 +214,10 @@ rsx! {
 | `over_value` | `Option<f64>` | `None` | Overspend amount, in the same unit as `value`/`max`: how far the measured quantity runs past `max`. |
 | `overspend_label` | `Option<String>` | `None` | Caption for the overspend stretch ("超支 0.8 度"). |
 | `overspend_tone` | `ProgressBarOverspendTone` | `ProgressBarOverspendTone::Muted` | Overspend block tone; see `ProgressBarOverspendTone`. |
+| `ghost` | `bool` | `false` | Trailing ghost layer (determinate value mode): a half-strength primary fill under the solid one, whose width rides the trail position prop. |
+| `debounce_ms` | `u32` | `0` | Debounce window (ms) for value changes, host-side: the first change of a burst applies immediately, everything landing inside the window coalesces into one trailing apply. |
+| `monotone` | `bool` | `false` | Hold the displayed value at its running maximum - progress only ever moves forward while the pass runs; a None value clears the hold. |
+| `trail` | `Option<f64>` | `None` | The ghost layer's position in pct units, as animated by the host's clock (exponential approach toward value). |
 
 <!-- api:end -->
 

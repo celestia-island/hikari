@@ -31,6 +31,8 @@
 //                                     sheet carves the divider out of the
 //                                     block, see its comment)
 //       ── value mode ──
+//       [div.hk-progress-bar-trail                     (ghost + trail set;
+//                                    style: width %; aria-hidden=true)]
 //       div.hk-progress-bar-secondary .hk-progress-bar-secondary-{status}
 //                                    (style: width %; only when secondary)
 //       div.hk-progress-bar-fill .hk-progress-bar-fill-{status}
@@ -180,6 +182,32 @@ pub struct ProgressBarProps {
     /// Overspend block tone; see [`ProgressBarOverspendTone`].
     #[default]
     pub overspend_tone: ProgressBarOverspendTone,
+
+    /// Trailing ghost layer (determinate value mode): a half-strength
+    /// primary fill under the solid one, whose width rides the trail
+    /// position prop. Off by default; the default render is identical to
+    /// the legacy bar.
+    #[default]
+    pub ghost: bool,
+
+    /// Debounce window (ms) for value changes, host-side: the first change
+    /// of a burst applies immediately, everything landing inside the window
+    /// coalesces into one trailing apply. 0 (default) is off. The runtime
+    /// pacing lives in the host's animation clock, mirroring the Vue
+    /// component's animation-bus window.
+    #[default]
+    pub debounce_ms: u32,
+
+    /// Hold the displayed value at its running maximum - progress only
+    /// ever moves forward while the pass runs; a None value clears the
+    /// hold. For hosts whose event channel can deliver an older sample
+    /// after a newer one.
+    #[default]
+    pub monotone: bool,
+
+    /// The ghost layer's position in pct units, as animated by the host's
+    /// clock (exponential approach toward value). None hides the layer.
+    pub trail: Option<f64>,
 }
 
 fn clamp_pct(value: f64, max: f64) -> f64 {
@@ -375,6 +403,19 @@ pub fn ProgressBar(props: ProgressBarProps) -> Element {
                         "aria-hidden": "true",
                     }
                 } else if let Some(pct) = pct {
+                    // The trailing ghost (opt-in ghost + a trail position
+                    // from the host's clock): half-strength ink UNDER the
+                    // solid fill, one beat behind. None hides the layer,
+                    // and reduced-motion hosts simply never feed it.
+                    if props.ghost {
+                        if let Some(trail) = props.trail {
+                            div {
+                                class: "hk-progress-bar-trail",
+                                style: format!("width:{}%", pct_text(clamp_arg(trail))),
+                                "aria-hidden": "true",
+                            }
+                        }
+                    }
                     if let Some(secondary) = secondary_pct {
                         div {
                             class: format!("hk-progress-bar-secondary hk-progress-bar-secondary-{status}"),

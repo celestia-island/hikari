@@ -1378,6 +1378,212 @@ describe("HkMenu sidebar branchMode cascade", () => {
     expect(picked).toEqual([]);
     expect(sheets()).toHaveLength(1);
   });
++
+  it("abandons a desktop cascade panel back-guard rewind when a root leaf selects", async () => {
+    // MUT:sidebar-root-leaf-abandons — a root leaf row clicked while a
+    // cascade panel is open is outside that panel (its release runs from
+    // the outside click), so the leaf select must still abandon the queued
+    // rewind before the action's async navigation commits.
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked);
+    await settle();
+    branchRow(container, "Language").click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+    expect(window.history.state?.__hkBack).toBeDefined();
+
+    const share = Array.from(container.querySelectorAll(".hk-menu-sidebar-row")).find((r) =>
+      r.textContent?.includes("Share"),
+    ) as HTMLButtonElement;
+    share.click();
+    await settle();
+    expect(picked).toEqual(["share"]);
+    await until(() => popouts().length === 0);
+    await settle();
+    expect(window.history.state?.__hkBack).toBeDefined();
+    const len = window.history.length;
+    window.history.pushState({ router: true }, "");
+    await settle();
+    expect(window.history.length).toBe(len + 1);
+    expect(window.history.state?.router).toBe(true);
+  });
+
+  it("keeps sidebar cascade layers data-driven even when a default slot exists", async () => {
+    // MUT:sidebar-cascade-ignores-default-slot — the sidebar variant ignored
+    // the default slot on its root before this change; its cascade panels
+    // must stay on the items list too (not paint the custom slot inside the
+    // popout).
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked, cascadeItems, {
+      slots: { default: () => [h("div", { class: "custom-row" }, "Custom Row")] },
+    });
+    await settle();
+    expect(container.querySelector(".custom-row")).toBeNull();
+    branchRow(container, "Language").click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+    expect(popouts()[0].querySelector(".custom-row")).toBeNull();
+    expect(popouts()[0].textContent).toContain("English");
+  });
+
+  it("keeps an open desktop cascade when a trailing lane beside its branch row is clicked", async () => {
+    // MUT:sidebar-cascade-lane-anchor — the branch row anchor includes its
+    // trailing lane, so clicking the lane control is not an outside click
+    // for the panel the row opened.
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked, cascadeItems, {
+      slots: {
+        "item-trailing": ({ item }: { item: HkMenuItem }) =>
+          item.key === "locale"
+            ? [h("button", { type: "button", class: "host-more" }, "more")]
+            : [],
+      },
+    });
+    await settle();
+    branchRow(container, "Language").click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+    const lane = container.querySelector(".hk-menu-sidebar-lane .host-more") as HTMLButtonElement;
+    expect(lane).not.toBeNull();
+    lane.click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+    expect(branchRow(container, "Language").getAttribute("aria-expanded")).toBe("true");
+    expect(picked).toEqual([]);
+  });
+
+  it("closes a desktop cascade on Escape from its focused branch row", async () => {
+    // MUT:sidebar-cascade-escape — the branch row keeps focus after
+    // activation; Escape there closes the cascade it opened.
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked);
+    await settle();
+    const locale = branchRow(container, "Language");
+    locale.focus();
+    locale.click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+    locale.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await settle();
+    await until(() => popouts().length === 0);
+    expect(popouts()).toHaveLength(0);
+    expect(locale.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("closes a mobile branch sheet on Escape from the focused branch row", async () => {
+    // MUT:sidebar-cascade-escape-mobile — same Escape contract on the phone
+    // sheet stack opened from the inline sidebar root.
+    window.innerWidth = 390;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked);
+    await settle();
+    const locale = branchRow(container, "Language");
+    locale.focus();
+    locale.click();
+    await settle();
+    expect(sheets()).toHaveLength(1);
+    locale.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await settle();
+    await until(() => sheets().length === 0);
+    expect(sheets()).toHaveLength(0);
+    expect(locale.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("tracks the deepest open panel after a runtime fold to cascade flip", async () => {
+    // MUT:sidebar-cascade-click-tracker — flipping branchMode to cascade at
+    // runtime must still install the deepest-panel click tracker, or a
+    // click inside a level-2 panel reads as outside for level 1 and tears
+    // the whole cascade down.
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const mode = ref<"fold" | "cascade">("fold");
+    const deepItems: HkMenuItem[] = [
+      {
+        key: "outer",
+        label: "Outer",
+        children: [{ key: "inner", label: "Inner", children: [{ key: "off", label: "Off", disabled: true }] }],
+      },
+    ];
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    containers.push(el);
+    const app = createApp({
+      render: () =>
+        h(HkMenu, {
+          variant: "sidebar",
+          branchMode: mode.value,
+          open: true,
+          title: "Menu",
+          items: deepItems,
+          onSelect: (key: string) => picked.push(key),
+        }),
+    });
+    mounts.push(app);
+    app.mount(el);
+    await settle();
+    mode.value = "cascade";
+    await settle();
+
+    const outer = Array.from(el.querySelectorAll(".hk-menu-sidebar-branch-toggle")).find((r) =>
+      r.textContent?.includes("Outer"),
+    ) as HTMLButtonElement;
+    outer.click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+    const inner = Array.from(popouts()[0].querySelectorAll(".hk-menu-row")).find((r) =>
+      r.textContent?.includes("Inner"),
+    ) as HTMLButtonElement;
+    inner.click();
+    await settle();
+    expect(popouts()).toHaveLength(2);
+    const off = Array.from(popouts()[1].querySelectorAll(".hk-menu-row")).find((r) =>
+      r.textContent?.includes("Off"),
+    ) as HTMLButtonElement;
+    off.click();
+    await settle();
+    expect(picked).toEqual([]);
+    expect(popouts()).toHaveLength(2);
+  });
+
+  it("drops an open desktop cascade when the sidebar collapses to the icon rail", async () => {
+    // MUT:sidebar-cascade-collapse-reset — expanding the rail back must not
+    // resurrect the branch cascade the user left when collapsing.
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const collapsed = ref(false);
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    containers.push(el);
+    const app = createApp({
+      render: () =>
+        h(HkMenu, {
+          variant: "sidebar",
+          branchMode: "cascade",
+          open: true,
+          collapsed: collapsed.value,
+          title: "Menu",
+          items: cascadeItems,
+          onSelect: (key: string) => picked.push(key),
+        }),
+    });
+    mounts.push(app);
+    app.mount(el);
+    await settle();
+    branchRow(el, "Language").click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+    collapsed.value = true;
+    await settle();
+    expect(popouts()).toHaveLength(0);
+    collapsed.value = false;
+    await settle();
+    expect(popouts()).toHaveLength(0);
+  });
+
 });
 
 describe("HkMenu sidebar defaultExpandGroups", () => {

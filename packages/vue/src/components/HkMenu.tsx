@@ -44,8 +44,13 @@ import "./HkMenu.scss";
  *   sheet layer. Each level owns one back-guard entry (via its panel), so
  *   the system/browser back gesture closes exactly one level; closing the
  *   last level closes the menu.
- * - Sidebar variant: an inline vertical nav list — always rendered, no
- *   popover machinery, no history.
+ * - Sidebar variant: an inline vertical nav list — always rendered; its
+ *   root rows never pop out and carry no history of their own. Items with
+ *   children fold inline by default. Opt into `branchMode="cascade"` to
+ *   send branch rows through the secondary layer instead (the same desktop
+ *   side cascade / phone bottom-sheet stack the popup variant uses), so a
+ *   drawer-hosted action menu never grows its submenu inside the drawer
+ *   on a phone.
  *
  * Data-driven mode (`items`) and composition mode (default slot) are
  * mutually exclusive per instance: when a default slot is provided its
@@ -179,6 +184,21 @@ export default defineComponent({
      * compatibility; the override no longer changes the mode.
      */
     mobileBreakpoint: { type: Number, default: 768 },
+    /**
+     * Sidebar variant only — how a BRANCH row (an item carrying non-empty
+     * `children`) presents its children. "fold" (the default) keeps the
+     * inline accordion: the row toggles its children open underneath
+     * itself. "cascade" delegates a branch to the menu's secondary layer
+     * instead — a bottom-sheet cascade on phones (one HkSelectPanel sheet
+     * per level, system back closes one level) or an anchored side cascade
+     * on wider viewports, the same presentation the popup variant gives
+     * its submenus. The ROOT rows stay inline either way, so an action
+     * menu hosted in a drawer never grows its submenu inside the drawer
+     * on a phone. No-op in the popup variant (sub-levels there are
+     * cascades already) and in the collapsed icon rail (the rail keeps
+     * its inline groups).
+     */
+    branchMode: { type: String as PropType<"fold" | "cascade">, default: "fold" },
     /** Vertical offset between anchor and the desktop panel. */
     offset: { type: Number, default: 6 },
     /**
@@ -298,6 +318,12 @@ export default defineComponent({
     /** Pushed sheet chain on mobile: the branch item of each level. */
     const mobileStack = ref<StackEntry[]>([]);
 
+    /** Root surface visibility. The popup variant drives every layer from
+     *  `open`; the sidebar variant's inline root is always rendered, and
+     *  its cascade layers (branchMode="cascade") read as open too — the
+     *  `open` watcher stands down for the sidebar variant. */
+    const surfaceOpen = computed(() => (props.variant === "sidebar" ? true : props.open));
+
     // ── leave-transition bookkeeping ─────────────────────────────────
     // Panels animate closed inside HkSelectPanel; this component must
     // therefore stay RENDERED a beat longer than `open` — unmounting the
@@ -371,6 +397,10 @@ export default defineComponent({
     watch(
       () => props.open,
       (open) => {
+        // The sidebar variant's root is always inline and ignores `open`;
+        // its cascade layers belong to branch state, so an `open` flip
+        // must not wipe them.
+        if (props.variant === "sidebar") return;
         if (open) {
           clearTimers();
           lingering.value = true;
@@ -392,6 +422,34 @@ export default defineComponent({
         }
       },
     );
+
+    watch(
+      () => props.collapsed,
+      (collapsed) => {
+        // The collapsed icon rail renders its own inline groups and no
+        // cascade layers; drop any open branch state so expanding back
+        // does not resurrect a cascade the user never asked for.
+        if (collapsed && props.variant === "sidebar") resetLevels();
+      },
+    );
+
+    watch(
+      () => props.branchMode,
+      (mode) => {
+        // Folding mode renders no secondary layer; drop any open branch
+        // state so flipping back to cascade cannot resurrect it. Popup-only
+        // props are a no-op here, as everywhere else in this variant.
+        if (props.variant === "sidebar" && mode !== "cascade") resetLevels();
+      },
+    );
+
+    watch(isMobile, () => {
+      // The sidebar cascade renders its layers on the current form factor's
+      // side only; crossing the breakpoint unmounts them (HkSelectPanel may
+      // close before or after this), so drop the branch state too — crossing
+      // back must not resurrect a cascade the user did not reopen.
+      if (props.variant === "sidebar" && props.branchMode === "cascade") resetLevels();
+    });
 
     onBeforeUnmount(clearTimers);
 
@@ -431,16 +489,28 @@ export default defineComponent({
       }, 0);
     }
 
-    // Snapshot at setup so add/remove stay exactly symmetric even if the
-    // (effectively static) variant prop were flipped at runtime.
-    const popoverVariant = props.variant !== "sidebar";
-    if (popoverVariant && typeof document !== "undefined") {
-      document.addEventListener("click", onDocumentClick, true);
+    // Track the deepest panel a click lands in while this menu owns any
+    // teleported layer — the popup variant always, and the sidebar variant
+    // in branchMode="cascade". Re-synced on prop changes so a runtime
+    // fold→cascade flip cannot leave the tracker uninstalled; add/remove
+    // stay exactly symmetric.
+    let trackingClicks = false;
+    function syncClickTracking(): void {
+      const should =
+        typeof document !== "undefined" &&
+        (props.variant !== "sidebar" || props.branchMode === "cascade");
+      if (should === trackingClicks) return;
+      trackingClicks = should;
+      if (should) document.addEventListener("click", onDocumentClick, true);
+      else document.removeEventListener("click", onDocumentClick, true);
     }
+    watch(
+      () => [props.variant, props.branchMode] as const,
+      syncClickTracking,
+      { immediate: true },
+    );
     onBeforeUnmount(() => {
-      if (popoverVariant) {
-        document.removeEventListener("click", onDocumentClick, true);
-      }
+      if (trackingClicks) document.removeEventListener("click", onDocumentClick, true);
     });
 
     function closeAll(): void {
@@ -459,8 +529,11 @@ export default defineComponent({
     function onSubCloseRequest(level: number): void {
       if (clickLevel.value > level) return; // a deeper panel owns this click
       // Keep the path (panels keep rendering) but close every level from
-      // here down; the sweep drops them once their leaves finish.
-      closedFrom.value = level;
+      // here down; the sweep drops them once their leaves finish. An
+      // outside click makes EVERY open level ask in the same dispatch —
+      // keep the shallowest request so a later (deeper) one cannot
+      // re-open a level that is already leaving.
+      closedFrom.value = closedFrom.value < 0 ? level : Math.min(closedFrom.value, level);
       scheduleSweep();
     }
 
@@ -471,6 +544,63 @@ export default defineComponent({
         i >= index ? { ...e, closing: true } : e,
       );
       scheduleSweep();
+    }
+
+    /** Close the branch layers a sidebar row opened, leaving the inline
+     *  root list in place (the sidebar root ignores `open`). */
+    function closeSidebarCascade(): void {
+      if (isMobile.value) {
+        if (!mobileStack.value.length) return;
+        mobileStack.value = mobileStack.value.map((e) => ({ ...e, closing: true }));
+        scheduleSweep();
+        return;
+      }
+      if (!desktopPath.value.length) return;
+      closedFrom.value = 1;
+      scheduleSweep();
+    }
+
+    /** A cascade-mode sidebar branch row was activated: open its secondary
+     *  layer (mobile sheet stack / desktop side cascade) instead of
+     *  folding its children into the inline list. */
+    function openSidebarBranch(item: HkMenuItem): void {
+      if (item.disabled) return;
+      if (isMobile.value) {
+        cancelDeferredCloses();
+        mobileStack.value = [{ item, closing: false }];
+        return;
+      }
+      // The row is this cascade level's own anchor, so HkSelectPanel's
+      // outside-click check skips the click (containment); the toggle-down
+      // request is issued here — keep it down and let the sweep clear the
+      // path.
+      if (isSidebarBranchOpen(item.key)) {
+        onSubCloseRequest(1);
+        return;
+      }
+      cancelDeferredCloses();
+      desktopPath.value = [item.key];
+    }
+
+    /** Whether a root branch's own secondary layer is currently open (a
+     *  deeper level mid-close keeps level 1 open): nothing closing
+     *  (closedFrom < 0) or a deeper level leaving (closedFrom > 1) leaves
+     *  the root branch open; only closedFrom === 1 closes the root branch. */
+    function isSidebarBranchOpen(key: string): boolean {
+      if (isMobile.value) {
+        return mobileStack.value.some((e) => e.item.key === key && !e.closing);
+      }
+      return (
+        desktopPath.value[0] === key &&
+        (closedFrom.value < 0 || closedFrom.value > 1)
+      );
+    }
+
+    /** Whether any sidebar branch layer is open right now (the Escape
+     *  contract reads the same rule the branch rows' aria-expanded uses). */
+    function sidebarCascadeOpen(): boolean {
+      if (isMobile.value) return mobileStack.value.some((e) => !e.closing);
+      return desktopPath.value.length > 0 && isSidebarBranchOpen(desktopPath.value[0]);
     }
 
     function onItem(item: HkMenuItem, level: number): void {
@@ -497,11 +627,18 @@ export default defineComponent({
       // the marker entry (the "Admin Panel menu leaf opens /backend and
       // silently stays on the chat view" regression). Plain close paths
       // (overlay tap, Escape, branch collapse) keep the release() rewind.
+      abandonOpenPanels();
+      emit("select", item.key, item);
+      if (props.variant === "sidebar") closeSidebarCascade();
+      else closeAll();
+    }
+
+    /** Leaf selection is an action (an async navigation / modal): cancel
+     *  any open panel's pending back-guard rewind before it can fire. */
+    function abandonOpenPanels(): void {
       for (const inst of Object.values(panelInsts.value)) {
         inst?.abandonBackGuard?.();
       }
-      emit("select", item.key, item);
-      closeAll();
     }
 
     /** Classic menubar hover semantics: hovering a row at a level collapses
@@ -701,7 +838,12 @@ export default defineComponent({
 
     function renderRow(item: HkMenuItem, level: number, reserved: boolean): VNode {
       const hasKids = !!item.children?.length;
-      const active = desktopPath.value[level] === item.key;
+      // The sidebar variant marks the activeKey row wherever it renders —
+      // inline (renderSidebarRow) and inside its cascade layers alike; the
+      // popup variant has no activeKey (it marks the open branch instead).
+      const active =
+        desktopPath.value[level] === item.key ||
+        (props.variant === "sidebar" && item.key === props.activeKey);
       const trailing = rowTrailing(item, level);
       const rowRef = hasKids
         ? (el: unknown) => {
@@ -819,7 +961,7 @@ export default defineComponent({
       const headWrap = level === 0 ? slotWrapper("head", head) : null;
       const footWrap = slotWrapper("foot", foot);
       if (headWrap) out.push(headWrap);
-      if (slots.default) {
+      if (props.variant !== "sidebar" && slots.default) {
         out.push(...slots.default());
       } else if (beforeItem) {
         const reserved = checkReserved(list);
@@ -865,6 +1007,46 @@ export default defineComponent({
     }
 
     // ── desktop popouts ──────────────────────────────────────────────
+    /** The anchored cascade levels (1..n) — shared by the popup variant's
+     *  root popout and the sidebar variant's cascade-mode branch rows (the
+     *  latter has no root popout: its root is the inline list). */
+    function renderCascadePanels(): VNode[] {
+      const panels: VNode[] = [];
+      // Composition mode replaces the item model entirely — popup-only;
+      // the sidebar variant never renders the default slot.
+      if (props.variant !== "sidebar" && slots.default) return panels;
+      for (let level = 1; level <= desktopPath.value.length; level++) {
+        const list = itemsAtLevel(level);
+        if (!list.length) continue;
+        const branch = branchAt(level);
+        // Levels mid-deferred-close render open=false so their panel
+        // plays the pop leave instead of unmounting instantly.
+        const levelOpen =
+          surfaceOpen.value && (closedFrom.value < 0 || level < closedFrom.value);
+        panels.push(
+          <HkSelectPanel
+            open={levelOpen}
+            anchorRef={rowAnchor(level - 1, desktopPath.value[level - 1])}
+            title={branch?.label ?? props.title}
+            placement="bottom-start"
+            offset={0}
+            maxHeight={props.maxHeight}
+            autoFlip={props.autoFlip}
+            aboveChrome={props.aboveChrome}
+            onUpdate:open={(v: boolean) => {
+              if (!v) onSubCloseRequest(level);
+            }}
+            ref={(inst: unknown) => {
+              panelInsts.value[level] = inst as PanelInstance | null;
+            }}
+          >
+            {levelSurface(level, list, levelOpen)}
+          </HkSelectPanel>,
+        );
+      }
+      return panels;
+    }
+
     function renderPanels(): VNode[] {
       const cfg = rootPanelConfig.value;
       const panels: VNode[] = [
@@ -888,40 +1070,41 @@ export default defineComponent({
           {rootLevelSlots()}
         </HkSelectPanel>,
       ];
-      if (!slots.default) {
-        for (let level = 1; level <= desktopPath.value.length; level++) {
-          const list = itemsAtLevel(level);
-          if (!list.length) continue;
-          const branch = branchAt(level);
-          // Levels mid-deferred-close render open=false so their panel
-          // plays the pop leave instead of unmounting instantly.
-          const levelOpen = props.open && (closedFrom.value < 0 || level < closedFrom.value);
-          panels.push(
-            <HkSelectPanel
-              open={levelOpen}
-              anchorRef={rowAnchor(level - 1, desktopPath.value[level - 1])}
-              title={branch?.label ?? props.title}
-              placement="bottom-start"
-              offset={0}
-              maxHeight={props.maxHeight}
-              autoFlip={props.autoFlip}
-              aboveChrome={props.aboveChrome}
-              onUpdate:open={(v: boolean) => {
-                if (!v) onSubCloseRequest(level);
-              }}
-              ref={(inst: unknown) => {
-                panelInsts.value[level] = inst as PanelInstance | null;
-              }}
-            >
-              {levelSurface(level, list, levelOpen)}
-            </HkSelectPanel>,
-          );
-        }
-      }
+      panels.push(...renderCascadePanels());
       return panels;
     }
 
     // ── mobile sheet layers ──────────────────────────────────────────
+    /** The stacked sub-sheets (levels 1..n) — shared by the popup variant
+     *  (above its root sheet) and the sidebar variant's cascade-mode branch
+     *  rows (whose root is the inline list, so no root sheet exists). */
+    function renderStackSheets(): VNode[] {
+      const sheets: VNode[] = [];
+      mobileStack.value.forEach((entry, i) => {
+        const level = i + 1;
+        const layerOpen = surfaceOpen.value && !entry.closing;
+        sheets.push(
+          <HkSelectPanel
+            open={layerOpen}
+            // Sub-levels carry no title of their own — the parent item's
+            // label names the sheet.
+            title={entry.item.label}
+            maxHeight={props.maxHeight}
+            aboveChrome={props.aboveChrome}
+            onUpdate:open={(v: boolean) => {
+              if (!v) onStackCloseRequest(i);
+            }}
+            ref={(inst: unknown) => {
+              panelInsts.value[level] = inst as PanelInstance | null;
+            }}
+          >
+            {levelSurface(level, entry.item.children ?? [], layerOpen)}
+          </HkSelectPanel>,
+        );
+      });
+      return sheets;
+    }
+
     function renderSheets(): VNode[] {
       const sheets: VNode[] = [
         <HkSelectPanel
@@ -940,27 +1123,7 @@ export default defineComponent({
           {rootLevelSlots()}
         </HkSelectPanel>,
       ];
-      mobileStack.value.forEach((entry, i) => {
-        const level = i + 1;
-        sheets.push(
-          <HkSelectPanel
-            open={props.open && !entry.closing}
-            // Sub-levels carry no title of their own — the parent item's
-            // label names the sheet.
-            title={entry.item.label}
-            maxHeight={props.maxHeight}
-            aboveChrome={props.aboveChrome}
-            onUpdate:open={(v: boolean) => {
-              if (!v) onStackCloseRequest(i);
-            }}
-            ref={(inst: unknown) => {
-              panelInsts.value[level] = inst as PanelInstance | null;
-            }}
-          >
-            {levelSurface(level, entry.item.children ?? [], props.open && !entry.closing)}
-          </HkSelectPanel>,
-        );
-      });
+      sheets.push(...renderStackSheets());
       return sheets;
     }
 
@@ -1200,7 +1363,13 @@ export default defineComponent({
       const trailing = rowTrailing(item, depth);
       const select = () => {
         if (item.disabled) return;
+        // A root leaf can be clicked while a cascade layer is open (the
+        // row is outside that panel, so the panel's release may already
+        // have queued a rewind). Abandon every open panel's claim before
+        // the action runs, and close the branch layers alongside it.
+        abandonOpenPanels();
         emit("select", item.key, item);
+        closeSidebarCascade();
       };
       if (trailing.length > 0) {
         // The sidebar's trailing-lane shape (see the `item-trailing` slot
@@ -1254,8 +1423,55 @@ export default defineComponent({
         </button>
       );
     }
+
+    /** A cascade-mode sidebar branch row: a normal sidebar row wearing the
+     *  branch chevron; activating it opens the secondary layer instead of
+     *  folding children inline (see branchMode). */
+    function renderSidebarBranchRow(item: HkMenuItem, depth: number) {
+      const open = isSidebarBranchOpen(item.key);
+      const trailing = rowTrailing(item, depth);
+      const setRowRef = (el: unknown) => {
+        rowRefs.value[`${depth}:${item.key}`] = el as HTMLElement | null;
+      };
+      const rowButton = () => (
+        <button
+          key={item.key}
+          type="button"
+          class="hk-menu-sidebar-row hk-menu-sidebar-branch-toggle"
+          data-depth={depth || undefined}
+          data-active={item.key === props.activeKey || undefined}
+          data-checked={item.checked || undefined}
+          data-danger={item.danger || undefined}
+          data-disabled={item.disabled || undefined}
+          aria-disabled={item.disabled || undefined}
+          aria-haspopup={isMobile.value ? "dialog" : "menu"}
+          aria-expanded={open}
+          style={sidebarDepthStyle(depth)}
+          ref={trailing.length > 0 ? undefined : setRowRef}
+          onClick={() => openSidebarBranch(item)}
+        >
+          {sidebarRowBody(item)}
+          <ChevronRight size={14} class="hk-menu-more" />
+        </button>
+      );
+      if (trailing.length > 0) {
+        return (
+          <div
+            key={item.key}
+            class="hk-menu-sidebar-lane"
+            data-depth={depth || undefined}
+            ref={trailing.length > 0 ? setRowRef : undefined}
+          >
+            {rowButton()}
+            {trailingLane(trailing)}
+          </div>
+        );
+      }
+      return rowButton();
+    }
     function renderSidebarItem(item: HkMenuItem, depth: number) {
       if (!isGroup(item)) return renderSidebarRow(item, depth);
+      if (props.branchMode === "cascade") return renderSidebarBranchRow(item, depth);
       // Accordion mode: auto-expanded when containing the active row
       // (fresh mount shows where you are). defaultExpandGroups mode:
       // everything starts open instead. Either way the user's first
@@ -1491,7 +1707,11 @@ export default defineComponent({
         );
       }
       return (
-        <nav class="hk-menu-sidebar" aria-label={props.title || "menu"}>
+        <nav
+          class="hk-menu-sidebar"
+          aria-label={props.title || "menu"}
+          onKeydown={props.branchMode === "cascade" ? onSidebarKeydown : undefined}
+        >
           {/* Header slot (identity block, section label, …) above the
               rows — mirrors the popup variant's level-0 header (same
               .hk-menu-slot wrapper), so an account menu renders the same
@@ -1503,8 +1723,32 @@ export default defineComponent({
       );
     }
 
+    /** Escape from a focused sidebar row (the branch row keeps focus after
+     *  a mouse/keyboard activation) closes its open cascade layers; Escape
+     *  inside a layer is left to that HkSelectPanel's own surface handler. */
+    function onSidebarKeydown(e: KeyboardEvent): void {
+      if (e.key !== "Escape") return;
+      if (!sidebarCascadeOpen()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeSidebarCascade();
+    }
+
     return () => {
-      if (props.variant === "sidebar") return renderSidebar();
+      if (props.variant === "sidebar") {
+        const nav = renderSidebar();
+        if (props.branchMode !== "cascade" || props.collapsed) return nav;
+        // Branch layers teleport themselves (HkSelectPanel) — the inline
+        // root list stays exactly where it is. On phones the first branch
+        // level is the bottom sheet a cascade-mode row opens.
+        const layers = isMobile.value ? renderStackSheets() : renderCascadePanels();
+        return (
+          <>
+            {nav}
+            {layers}
+          </>
+        );
+      }
       // Stay mounted through the leave window after a close (`lingering`)
       // so every level's HkSelectPanel can play its pop/slide-out —
       // unmounting here would snap the whole cascade shut.

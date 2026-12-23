@@ -1026,7 +1026,11 @@ export default defineComponent({
           cb(bgRaw, primaryRaw);
           return () => themeHooks.delete(cb);
         },
-        loadModel: (id, opts) => modelLayer!.loadModel(id, opts),
+        // Optional chain, like the sibling model calls below: the board's
+        // model layer is torn down with the component, and a late async
+        // caller holding the engine must get "nothing loaded" rather than a
+        // raw "Cannot read properties of null (reading 'loadModel')" throw.
+        loadModel: (id, opts) => modelLayer?.loadModel(id, opts) ?? Promise.resolve(null),
         setModelOpacity: (id, opacity) => modelLayer?.setOpacity(id, opacity),
         highlightModel: (id, color) => modelLayer?.highlight(id, color),
         clearHighlights: () => modelLayer?.clearHighlights(),

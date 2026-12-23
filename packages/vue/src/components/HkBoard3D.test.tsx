@@ -1451,4 +1451,22 @@ describe("HkBoard3D transparent background", () => {
     const root = container.querySelector(".hk-board3d") as HTMLElement;
     expect(root.style.background).toBe("");
   });
+
+  it("resolves null for a loadModel call after unmount (stale engine, no throw)", async () => {
+    let engine: Board3DEngine | null = null;
+    const { app } = mountBoard(
+      { minimap: false },
+      { ready: ((e: Board3DEngine) => { engine = e; }) as never },
+    );
+    await nextTick();
+    expect(engine).not.toBeNull();
+    app.unmount();
+    mounts.splice(mounts.findIndex((m) => m.app === app), 1);
+    // The model layer dies with the component; a late async caller still
+    // holding the engine gets "nothing loaded" instead of a raw
+    // "Cannot read properties of null (reading 'loadModel')" throw.
+    await expect(
+      engine!.loadModel("late", { source: new ArrayBuffer(0) }),
+    ).resolves.toBeNull();
+  });
 });

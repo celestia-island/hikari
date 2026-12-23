@@ -26,6 +26,10 @@
   @include user-select(none);
   outline: none;
   position: relative;
+  /* Glyph-label optical alignment knob (see the optical section below).
+     Declared on the button so a host can retune or zero it per surface,
+     the same way the menu-item spec's --hk-menu-item-optical works. */
+  --hk-btn-glyph-optical: 0.5px;
 }
 
 .hk-btn:focus-visible {
@@ -55,7 +59,11 @@
    scale. HkButton.tsx itself renders every size's glyph identically. */
 
 .hk-btn-xs {
-  padding: var(--space-4) var(--space-8);
+  /* 12px inline (up from 8px): 8px read cramped against the rung's 12px
+     CJK labels — the padding-to-font ratio evens out across the ladder
+     (xs 12/12, sm 12/12, md 16/14). The icon-only square keeps its own
+     padding: 0 below. */
+  padding: var(--space-4) var(--space-12);
   font-size: var(--text-xs);
   min-height: 1.375rem;
 }
@@ -131,6 +139,30 @@
    already carries the svg's intrinsic size. */
 .hk-btn > svg {
   flex: none;
+}
+
+/* ---- Glyph-label optical alignment ----
+   Flex centers the glyph BOXES (the icon/suffix seats and a raw slot
+   svg) on the button's midline, but the label's INK does not sit at its
+   box center: font-metric baseline placement leaves compact CJK and
+   Latin text hanging below the box center on web text stacks. Measured
+   on Chromium/DirectWrite with Microsoft YaHei at 4x headless
+   supersampling: the xs rung's label ink sat +0.44px below the glyph's
+   ink center (+0.75px by ink extent), the md rung +0.48px, and Latin
+   lowercase labels hang the same way. A half-pixel optical translate on
+   the GLYPH — never the button — re-centers the perceived pair without
+   touching layout (translate is an independent property: it composes
+   with the transition's transform leg instead of competing for it), and
+   the knob lets a host whose rasterizer hangs ink the other way stand
+   it down without forking the sheet.
+
+   The icon-only square and the responsive label-collapse faces carry no
+   label: their lone glyph stays box-centered. The loading ring rides
+   along — it pairs with the same label ink. */
+.hk-btn:not(.hk-btn-icon-only):not(.hk-btn-label-collapse-sm):not(.hk-btn-label-collapse-md):not(.hk-btn-label-collapse-lg):not(.hk-btn-label-collapse-xl) > svg,
+.hk-btn:not(.hk-btn-icon-only):not(.hk-btn-label-collapse-sm):not(.hk-btn-label-collapse-md):not(.hk-btn-label-collapse-lg):not(.hk-btn-label-collapse-xl) .hk-btn-icon,
+.hk-btn:not(.hk-btn-icon-only):not(.hk-btn-label-collapse-sm):not(.hk-btn-label-collapse-md):not(.hk-btn-label-collapse-lg):not(.hk-btn-label-collapse-xl) .hk-btn-suffix {
+  translate: 0 var(--hk-btn-glyph-optical);
 }
 
 /* ---- Icon-only square ---- */

@@ -8,6 +8,10 @@
   padding: 2px var(--space-8, 0.5rem);
   border-radius: var(--radius-full, 9999px);
   font-size: var(--text-2xs, 0.625rem);
+  /* The LED meets its label ink: the 10px label hangs +0.43px below the
+     box-centered dot on the measured web stack (see HkButton.scss's
+     optical section for the measurement). */
+  --hk-status-pill-dot-optical: 0.5px;
   line-height: 1.4;
   color: rgb(var(--color-text));
   background: var(--hi-color-bg-subtle);
@@ -22,6 +26,7 @@
   border-radius: 50%;
   flex-shrink: 0;
   background: rgb(var(--color-muted));
+  translate: 0 var(--hk-status-pill-dot-optical);
 }
 
 .hk-status-pill-warn .hk-status-pill-dot {

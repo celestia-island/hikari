@@ -54,7 +54,7 @@ function blockOf(scss: string, selector: string): string {
 }
 
 describe("toast stack symmetric viewport gutter", () => {
-  it("does not cap the toast stack at 24rem alone (the flush-left shape)", () => {
+  it("does not cap the toast stack at 24rem alone (flush to the opposite edge)", () => {
     const block = blockOf(toastScss, ".hk-toast-container");
     expect(block, "the toast container block must exist").not.toBe("");
     expect(block).not.toContain("max-width: 24rem;");

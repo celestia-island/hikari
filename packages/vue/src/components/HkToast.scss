@@ -20,9 +20,10 @@
    * element, so 100% resolves against the initial containing block — the
    * layout viewport, which EXCLUDES a classic scrollbar — while 100vw
    * includes it and would overflow the opposite edge by the scrollbar's
-   * width on a narrow desktop window (measured: 375px window + 15px
-   * scrollbar → 100vw cap left gap −7px, 100% cap 8/8). HkModal's inline
-   * width clamp is the house precedent for exactly this reasoning. */
+   * width on a narrow desktop window (measured in LTR: 375px window +
+   * 15px scrollbar → 100vw cap free-side gap −7px, 100% cap 8/8; mirrored
+   * in RTL). HkModal's inline width clamp is the house precedent for
+   * exactly this reasoning. */
   max-width: min(24rem, calc(100% - 2 * var(--viewport-gutter, 16px)));
   pointer-events: none;
 }

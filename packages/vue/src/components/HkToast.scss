@@ -9,7 +9,14 @@
   /* Toast band — the topmost popup z band (POPUP_Z_BANDS.toast; mirror in
      theme.scss). The live value arrives inline from the popup manager. */
   z-index: var(--hk-overlay-z-toast, 100);
-  max-width: 24rem;
+  /* One width cap for the whole stack: 24rem on wide viewports, and on a
+   * narrow viewport the space between BOTH viewport gutters. The stack
+   * anchors to the inline end, so capping at 24rem alone let a
+   * phone-width error toast run flush to the opposite screen edge (the
+   * left gap was 0 while the right kept its gutter — 2026-12-23 user
+   * report). min() keeps the 24rem reading width wherever it fits and
+   * leaves equal gutters on both sides wherever it does not. */
+  max-width: min(24rem, calc(100vw - 2 * var(--viewport-gutter, 16px)));
   pointer-events: none;
 }
 

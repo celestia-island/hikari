@@ -25,7 +25,10 @@
    * 8px mobile) — the toast stack is a floating layer too. */
   inset-inline-end: var(--viewport-gutter, 16px);
   z-index: var(--hk-overlay-z-blocking-toast, 50);
-  max-width: 24rem;
+  /* Mirror of .hk-toast-container's width cap: the same stack geometry
+   * (24rem reading width, clamped to the space between BOTH viewport
+   * gutters so a narrow screen never leaves the card flush to one edge). */
+  max-width: min(24rem, calc(100vw - 2 * var(--viewport-gutter, 16px)));
   pointer-events: none;
 }
 

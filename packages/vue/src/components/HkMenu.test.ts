@@ -1130,6 +1130,256 @@ describe("HkMenu sidebar variant", () => {
   });
 });
 
++
+describe("HkMenu sidebar branchMode cascade", () => {
+  const cascadeItems: HkMenuItem[] = [
+    {
+      key: "locale",
+      label: "Language",
+      children: [
+        { key: "en", label: "English", checked: false },
+        { key: "zh", label: "中文", checked: true },
+      ],
+    },
+    { key: "share", label: "Share" },
+    {
+      key: "account",
+      label: "Account",
+      children: [
+        {
+          key: "more",
+          label: "More",
+          children: [{ key: "leaf", label: "Leaf" }],
+        },
+        { key: "logout", label: "Sign out", danger: true },
+      ],
+    },
+  ];
+
+  function mountCascade(
+    picked: string[],
+    items: HkMenuItem[] = cascadeItems,
+    options: MountOptions = {},
+  ) {
+    return mountMenu(
+      ref(true),
+      items,
+      { onSelect: (key: string) => picked.push(key) },
+      {
+        ...options,
+        props: {
+          variant: "sidebar",
+          branchMode: "cascade",
+          ...(options.props ?? {}),
+        },
+      },
+    );
+  }
+
+  const branchRows = (root: ParentNode) =>
+    Array.from(root.querySelectorAll(".hk-menu-sidebar-branch-toggle")) as HTMLButtonElement[];
+  const branchRow = (root: ParentNode, label: string) =>
+    branchRows(root).find((r) => r.textContent?.includes(label))!;
+
+  it("sends a branch row to a bottom-sheet layer on phones instead of folding it inline", async () => {
+    // MUT:sidebar-cascade-sheet — with branchMode="cascade" at phone width
+    // the branch row opens one HkSelectPanel sheet (titled by the branch
+    // row) instead of expanding .hk-menu-sidebar-children inside the root
+    // list, and a leaf inside the sheet selects and closes it.
+    window.innerWidth = 390;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked);
+    await settle();
+    expect(container.querySelector(".hk-menu-sidebar")).not.toBeNull();
+    expect(container.querySelector(".hk-menu-sidebar-children")).toBeNull();
+    expect(container.textContent).not.toContain("English");
+    expect(sheets()).toHaveLength(0);
+
+    const locale = branchRow(container, "Language");
+    expect(locale, "the branch row renders as a row button").toBeDefined();
+    expect(locale.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(locale.getAttribute("aria-expanded")).toBe("false");
+    expect(locale.querySelector(".hk-menu-more")).not.toBeNull();
+
+    locale.click();
+    await settle();
+    expect(sheets()).toHaveLength(1);
+    expect(sheets()[0].getAttribute("aria-label")).toBe("Language");
+    expect(sheets()[0].textContent).toContain("English");
+    expect(container.textContent, "the inline root list never grows the children").not.toContain("English");
+    expect(locale.getAttribute("aria-expanded")).toBe("true");
+
+    const en = Array.from(sheets()[0].querySelectorAll(".hk-menu-row")).find((r) =>
+      r.textContent?.includes("English"),
+    ) as HTMLButtonElement;
+    en.click();
+    await settle();
+    expect(picked).toEqual(["en"]);
+    await until(() => sheets().length === 0);
+    expect(sheets()).toHaveLength(0);
+    expect(container.querySelector(".hk-menu-sidebar")).not.toBeNull();
+    expect(locale.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("stacks one sheet per cascade level and closes every sheet when a leaf selects", async () => {
+    // MUT:sidebar-cascade-stack — a branch inside the first sheet opens a
+    // SECOND sheet (level 2), and selecting its leaf closes the whole stack
+    // while the root sidebar list stays mounted.
+    window.innerWidth = 390;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked);
+    await settle();
+
+    branchRow(container, "Account").click();
+    await settle();
+    expect(sheets()).toHaveLength(1);
+    expect(sheets()[0].getAttribute("aria-label")).toBe("Account");
+
+    const more = Array.from(sheets()[0].querySelectorAll(".hk-menu-row")).find((r) =>
+      r.textContent?.includes("More"),
+    ) as HTMLButtonElement;
+    more.click();
+    await settle();
+    expect(sheets()).toHaveLength(2);
+    expect(sheets()[1].getAttribute("aria-label")).toBe("More");
+    expect(sheets()[1].textContent).toContain("Leaf");
+
+    const leaf = Array.from(sheets()[1].querySelectorAll(".hk-menu-row")).find((r) =>
+      r.textContent?.includes("Leaf"),
+    ) as HTMLButtonElement;
+    leaf.click();
+    await settle();
+    expect(picked).toEqual(["leaf"]);
+    await until(() => sheets().length === 0);
+    expect(sheets()).toHaveLength(0);
+    expect(container.querySelector(".hk-menu-sidebar")).not.toBeNull();
+  });
+
+  it("opens an anchored side cascade on desktop and swaps to a sibling branch clicked on the sidebar", async () => {
+    // MUT:sidebar-cascade-desktop — at desktop width the same branch row
+    // opens an anchored HkSelectPanel popout (never a bottom sheet), and
+    // activating a sibling branch row swaps the popout to that branch.
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const items: HkMenuItem[] = [
+      { key: "one", label: "Branch One", children: [{ key: "one-a", label: "One A" }] },
+      { key: "two", label: "Branch Two", children: [{ key: "two-a", label: "Two A" }] },
+    ];
+    const { container } = mountCascade(picked, items);
+    await settle();
+    expect(container.querySelector(".hk-menu-sidebar")).not.toBeNull();
+    expect(container.textContent).not.toContain("One A");
+
+    const one = branchRow(container, "Branch One");
+    expect(one.getAttribute("aria-haspopup")).toBe("menu");
+    one.click();
+    await settle();
+    expect(sheets()).toHaveLength(0);
+    expect(popouts()).toHaveLength(1);
+    expect(popouts()[0].textContent).toContain("One A");
+    expect(container.textContent).not.toContain("One A");
+    expect(one.getAttribute("aria-expanded")).toBe("true");
+
+    branchRow(container, "Branch Two").click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+    expect(popouts()[0].textContent).toContain("Two A");
+    expect(popouts()[0].textContent).not.toContain("One A");
+
+    const selected = Array.from(popouts()[0].querySelectorAll(".hk-menu-row")).find((r) =>
+      r.textContent?.includes("Two A"),
+    ) as HTMLButtonElement;
+    selected.click();
+    await settle();
+    expect(picked).toEqual(["two-a"]);
+    await until(() => popouts().length === 0);
+    expect(popouts()).toHaveLength(0);
+  });
+
+  it("closes the open desktop cascade when its own branch row is activated again", async () => {
+    // MUT:sidebar-cascade-same-branch — the row of the open branch is an
+    // outside click for its popout; activating it again leaves the
+    // cascade shut instead of bouncing it back open.
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked);
+    await settle();
+    const locale = branchRow(container, "Language");
+    locale.click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+
+    locale.click();
+    await settle();
+    await until(() => popouts().length === 0);
+    expect(popouts()).toHaveLength(0);
+    expect(locale.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("keeps root leaf rows selecting directly without opening any layer", async () => {
+    window.innerWidth = 390;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked);
+    await settle();
+    const share = Array.from(container.querySelectorAll(".hk-menu-sidebar-row")).find((r) =>
+      r.textContent?.includes("Share"),
+    ) as HTMLButtonElement;
+    share.click();
+    await settle();
+    expect(picked).toEqual(["share"]);
+    expect(sheets()).toHaveLength(0);
+    expect(popouts()).toHaveLength(0);
+  });
+
+  it("keeps the inline accordion when branchMode is fold", async () => {
+    // MUT:sidebar-fold-explicit — passing the default value explicitly
+    // still folds inline: the cascade path is opt-in, not prop-presence.
+    window.innerWidth = 390;
+    const picked: string[] = [];
+    mountCascade(picked, cascadeItems, { props: { branchMode: "fold" } });
+    await settle();
+    const toggle = document.querySelector(".hk-menu-sidebar-group-toggle") as HTMLButtonElement;
+    expect(toggle).not.toBeNull();
+    toggle.click();
+    await settle();
+    expect(document.body.textContent).toContain("English");
+    expect(sheets()).toHaveLength(0);
+  });
+
+  it("keeps a trailing lane beside the branch row and inside sheet rows, and stops its clicks", async () => {
+    // MUT:sidebar-cascade-lane — the host lane rides a cascade branch row
+    // in the sidebar-lane sibling shape and a sheet leaf in the popup lane;
+    // activating either host control never opens/selects the row.
+    window.innerWidth = 390;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked, cascadeItems, {
+      slots: {
+        "item-trailing": ({ item }: { item: HkMenuItem }) =>
+          item.key === "locale" || item.key === "en"
+            ? [h("button", { type: "button", class: "host-more" }, "more")]
+            : [],
+      },
+    });
+    await settle();
+    const lane = container.querySelector(".hk-menu-sidebar-lane .host-more") as HTMLButtonElement;
+    expect(lane).not.toBeNull();
+    lane.click();
+    await settle();
+    expect(sheets()).toHaveLength(0);
+    expect(picked).toEqual([]);
+
+    branchRow(container, "Language").click();
+    await settle();
+    expect(sheets()).toHaveLength(1);
+    const rowLane = sheets()[0].querySelector(".hk-menu-row-trailing .host-more") as HTMLButtonElement;
+    expect(rowLane, "the sheet row carries the lane").not.toBeNull();
+    rowLane.click();
+    await settle();
+    expect(picked).toEqual([]);
+    expect(sheets()).toHaveLength(1);
+  });
+});
+
 describe("HkMenu sidebar defaultExpandGroups", () => {
   /** Two INDEPENDENT groups, no active row anywhere — the shape where
    *  accordion mode keeps everything closed and table-of-contents mode

@@ -12,7 +12,7 @@ component:
 
 `HkMenu` 是本库的级联菜单：给它每个动作一条条目（会分叉的那些再带上 `children`），它就渲染出一个菜单——桌面端是贴着锚点的浮出层，移动端是一叠底部面板——一次只显示一层，更深的层级锚定在打开它的那一行上。呈现方式不是这个组件自己的：每一层都通过 `HkSelectPanel` 渲染，也就是本库的选择框所用的同一个下拉表面，所以点击外部关闭、Escape、弹层 z 轴堆叠以及逐层返回守卫的历史条目都是共用的，而不是各写一遍。
 
-- 它的另一个变体 `variant="sidebar"` 根本不是弹层：它是带可折叠分组的行内纵向导航列表，用于抽屉或设置侧栏这类没有东西要弹出的地方。
+- 它的另一个变体 `variant="sidebar"` 根本不是弹层：它是带可折叠分组的行内纵向导航列表，用于抽屉或设置侧栏这类没有东西要弹出的地方。传入 `branchMode="cascade"` 会把分支行交给这套二级层来呈现，而不是在里面折叠：桌面端打开贴行的侧向级联、手机端打开底部面板（`HkSelectPanel`，每层一张），根层行仍留在行内。
 - 行由这个组件绘制；单行语法属于 [MenuActionItem](./menu-action-item.md)（动作行）、[MenuIdentityItem](./menu-identity-item.md)（人物 / 工作区头部行）与 [MenuSection](./menu-section.md)（带标题的一组行），这些行所在的普通容器是 [MenuPanel](./menu-panel.md)。
 - Rust crate 的 `Menu` 与本页同名，却是另一个组件：见 [Menu 菜单（Rust 版）](./menu-rust.md)。
 
@@ -129,7 +129,7 @@ export default () => {
 - `header` 是行**上方**的一条可滚动带，位于面板的滚动区内部——分区标签或身份卡放这里。
 - `pinnedHeader` 是不应滚动的外壳：把实时筛选的搜索框转发到这里，列表就会在它下面滚动，而不是把它一起带走。
 - `before-item` 是有作用域的（`{ key }`），在**每个根行**之前紧邻调用；它的节点被拼接为该行的直接前驱，没有包装层也没有分隔线，所以行的标记由宿主自己提供。它专为那种必须正好压在另一行上方的一次性行而设——例如「退出登录」上方的一条账户动作。在级联层、移动端子面板里，以及默认插槽替换了条目模型时，它是惰性的。
-- `item-trailing` 是有作用域的（`{ item, level }`），对弹层每一层的每个行（分支或叶子）以及展开 sidebar 变体的每个叶子行与每个分组开关调用——根弹层、级联面板、移动端子面板与展开的 sidebar 一视同仁（折叠的图标栏模式不读车道：纯图标行放不下控件）。它的节点渲染为该行末尾的一条尾随车道，所以宿主控件（某行的 ⋯ 更多按钮、一个开关）会跟着它的行出现在菜单画到的任何地方。空输出——`[]`、`undefined`，或模板 `v-if` 留下的注释 vnode——保持该行不变。弹层里接收了节点的行不能再是 `<button>`——交互元素不得嵌套在其中——于是它渲染为 `div[role="menuitem"]`，带 `tabindex`，并保留与它所替代的按钮相同的 Enter / Space 激活，且只响应该行自己的按键。sidebar 里接收了节点的行**仍是原生 `<button>`**，车道成为它在纯布局包装层（`.hk-menu-sidebar-lane`）里的**兄弟**——不借用任何 ARIA 角色，于是分组开关的 `aria-expanded` 仍有意义，车道控件也留在无障碍树里。车道在它自己的包装层上拦下点击与这两个键，控件因此绝不会同时触发它所在的行；其余按键继续冒泡到面板。
+- `item-trailing` 是有作用域的（`{ item, level }`），对弹层每一层的每个行（分支或叶子）以及展开 sidebar 变体的每个叶子行、级联模式分支行与每个分组开关调用——根弹层、级联面板、移动端子面板与展开的 sidebar 一视同仁（折叠的图标栏模式不读车道：纯图标行放不下控件）。它的节点渲染为该行末尾的一条尾随车道，所以宿主控件（某行的 ⋯ 更多按钮、一个开关）会跟着它的行出现在菜单画到的任何地方。空输出——`[]`、`undefined`，或模板 `v-if` 留下的注释 vnode——保持该行不变。弹层里接收了节点的行不能再是 `<button>`——交互元素不得嵌套在其中——于是它渲染为 `div[role="menuitem"]`，带 `tabindex`，并保留与它所替代的按钮相同的 Enter / Space 激活，且只响应该行自己的按键。sidebar 里接收了节点的行**仍是原生 `<button>`**，车道成为它在纯布局包装层（`.hk-menu-sidebar-lane`）里的**兄弟**——不借用任何 ARIA 角色，于是分组开关的 `aria-expanded` 仍有意义，车道控件也留在无障碍树里。车道在它自己的包装层上拦下点击与这两个键，控件因此绝不会同时触发它所在的行；其余按键继续冒泡到面板。
 
 级联层与移动端子面板既不携带 `header` 也不携带 `pinnedHeader`。
 
@@ -165,7 +165,7 @@ export default () => {
 };
 ```
 
-sidebar 变体读的是同一个 `header` 插槽——它自己在行上方的那条带，包装类也相同——所以一个账户菜单不论在桌面端弹出还是躺在抽屉里，都保持同一套语法。**`pinnedHeader` 与 `before-item` 只属于弹层变体的根层**；sidebar 会忽略它们。`item-trailing` 两个变体的每一层都会读——弹层的分支行与叶子行、展开 sidebar 的叶子行与分组开关；图标栏不读。
+sidebar 变体读的是同一个 `header` 插槽——它自己在行上方的那条带，包装类也相同——所以一个账户菜单不论在桌面端弹出还是躺在抽屉里，都保持同一套语法。**`pinnedHeader` 与 `before-item` 只属于弹层变体的根层**；sidebar 会忽略它们。`item-trailing` 两个变体的每一层都会读——弹层的分支行与叶子行、展开 sidebar 的叶子行、级联模式分支行与分组开关；图标栏不读。
 
 ## 面板机制替你管好的行为
 
@@ -195,6 +195,7 @@ sidebar 变体读的是同一个 `header` 插槽——它自己在行上方的�
 | `anchorRef` | <code>Object as PropType&lt;PanelAnchor &#124; null&gt;</code> | `null` | — |
 | `placement` | <code>String as PropType&lt; "bottom-start" &#124; "bottom-end" &#124; "top-start" &#124; "top-end" &#124; "right-start" &#124; "left-start" &gt;</code> | `"bottom-start"` | — |
 | `mobileBreakpoint` | `Number` | `768` | — |
+| `branchMode` | <code>String as PropType&lt;"fold" &#124; "cascade"&gt;</code> | `"fold"` | — |
 | `offset` | `Number` | `6` | — |
 | `selectMode` | <code>[String, Boolean] as PropType&lt;"auto" &#124; boolean&gt;</code> | `"auto"` | — |
 | `matchAnchorWidth` | `Boolean` | `false` | — |
@@ -218,7 +219,7 @@ sidebar 变体读的是同一个 `header` 插槽——它自己在行上方的�
 - 弹层变体的各层都是 `HkSelectPanel`：根层用 `title` 作可访问名，级联层用打开它的那个分支行的名字，移动端面板用该行的标签作头部。没有 `title` 时，桌面浮出层是无名的。
 - `HkMenu` 把它的行渲染成那个面板里的普通按钮（`button.hk-menu-row`）——而不是 `role="menu"` / `role="menuitem"` 结构。面板提供了容器语义（移动端面板上是对话框，以标题为名），但不提供菜单的方向键导航，所以不要承诺 Menu 键行为：行是用 Tab 到达的。
 - 弹层里带 `item-trailing` 车道的行是按钮规则唯一的例外：它是 `div[role="menuitem"]`，带 `tabindex="0"`，与它所替代的按钮一样由 Enter 与 Space 激活；`disabled` 的这种行去掉 tabindex 并保留 `aria-disabled`。sidebar 变体里车道行仍是原生 `<button>`（禁用时带 `aria-disabled`），车道是它在 `.hk-menu-sidebar-lane` 里的兄弟。两个变体里车道的控件都是各自独立的可聚焦控件，行不对它作出反应。
-- sidebar 变体是一个由 `title` 命名的 `<nav>`（没有时回退为字面量 "menu"）。它的行是按钮，它的分组开关也是按钮，带 `aria-expanded` 和 `aria-haspopup="true"`——开合状态会被播报，折叠是一段高度过渡，遵守减少动效偏好与全局动画开关。
+- sidebar 变体是一个由 `title` 命名的 `<nav>`（没有时回退为字面量 "menu"）。它的行是按钮，它的分组开关也是按钮，带 `aria-expanded` 和 `aria-haspopup="true"`——开合状态会被播报，折叠是一段高度过渡，遵守减少动效偏好与全局动画开关。在 `branchMode="cascade"` 下，分支行是带 `aria-expanded` 的按钮，手机端的 `aria-haspopup` 为 `"dialog"`（二级层是底部面板）、桌面端为 `"menu"`（贴行侧向级联）；行内折叠与分组开关随这一模式退场。
 - 在图标轨道模式下，每一行通过提示气泡把标签（加上徽标计数）作为 `aria-label`，活动行还带 `aria-current="page"`，所以纯图标列依然可读。
 - sidebar 行上的 `checked` 画一个 `aria-hidden` 的勾选格；这个状态不会写进行的可访问名，所以当状态重要时，请把视觉上的勾与标签里的文字配成一对。
 - `disabled` 的行是原生禁用的按钮；`danger` 只是颜色，所以破坏性的行需要文字本身说明这一点。

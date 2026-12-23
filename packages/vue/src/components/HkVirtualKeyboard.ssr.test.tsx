@@ -13,7 +13,7 @@ import HkVirtualKeyboard from "./HkVirtualKeyboard";
  */
 describe("HkVirtualKeyboard SSR", () => {
   it("renders every layout without a DOM", async () => {
-    for (const layout of ["native", "ergonomic", "gaming"] as const) {
+    for (const layout of ["native", "virtual", "gaming"] as const) {
       const app = createSSRApp({
         render: () => h(HkVirtualKeyboard, { layout }),
       });

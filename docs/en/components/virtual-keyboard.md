@@ -22,17 +22,25 @@ component:
 import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/hikari";
 ```
 
-`HkVirtualKeyboard` takes two props and one event:
+`HkVirtualKeyboard` takes two props, one event and one exposed method:
 
-- `layout` (`"native"`, `"ergonomic"` or `"gaming"`, default `"native"`) picks the keyboard shape;
+- `layout` (`"native"`, `"virtual"` or `"gaming"`, default `"native"`) picks the keyboard shape;
 - `disabled` (default `false`) mutes every key;
-- `key` reports `(code: string, down: boolean)` with DOM `code` names — `KeyW`, `ShiftLeft`, `Digit1`, `Numpad7`, … The NATIVE layout adds a third argument, the `KeyboardEvent.key` the hidden input reported: the OS soft keyboard's Shift/Caps and every non-US layout live in `key`, never in `code`, so a host that translates printable text (an X11 keysym lane, a text field) must prefer it and fall back to `code` for the button layouts, which emit two arguments.
+- `key` reports `(code: string, down: boolean)` with DOM `code` names — `KeyW`, `ShiftLeft`, `Digit1`, `Numpad7`, …. The NATIVE layout adds a third argument, the `KeyboardEvent.key` the hidden input reported: the OS soft keyboard's Shift/Caps and every non-US layout live in `key`, never in `code`, so a host that translates printable text (an X11 keysym lane, a text field) must prefer it and fall back to `code` for the button layouts, which emit two arguments;
+- `openSystemKeyboard()` (exposed on the component ref) focuses the hidden input and calls `navigator.virtualKeyboard.show()` where the Virtual Keyboard API exists. It is a no-op while `disabled`. The component draws no summon button of its own: the host renders the trigger in its own footer (an `HkIconButton` is the house control) and calls this method when the layout is `native`.
 
 ## The three layouts
 
-**native** is one row: a button that focuses a hidden `<input>` — what every mobile browser needs before it will show the OS keyboard — and calls `navigator.virtualKeyboard.show()` where the Virtual Keyboard API exists. Keystrokes typed into that input are reported through `key` like any other press, so the host consumes one stream whatever the layout.
+**native** is only a visually hidden `<input>` — what every mobile browser needs before it will show the OS keyboard. The host's own footer button calls `openSystemKeyboard()` to focus it. Keystrokes typed into that input are reported through `key` like any other press, so the host consumes one stream whatever the layout.
 
-**ergonomic** is the physical 104-key board split into five zones: the function row, the left-hand block, the right-hand block, the navigation cluster and the number pad. Each zone collapses on its own, and the navigation cluster and the number pad start FOLDED — the three main groups alone already fill a phone's anchored popover. Shift, ctrl, alt and meta are toggle-lock modifiers with a visible latch (`aria-pressed`): the first tap emits `down` once and the second emits `up`. The study renders 98 of the board's 104 keys; six (ContextMenu, MetaRight, NumpadEnter, Pause, PrintScreen, ScrollLock) get no dedicated control, and the navigation cluster and the number pad start folded so 72 keys render initially.
+**virtual** is a standard ANSI-ish on-screen keyboard. Its five base rows are always visible and follow the physical board: the digit row (backquote, `1`–`0`, `-`, `=`, Backspace), the QWERTY row (`Tab`, `Q`–`P`, brackets, backslash), the home row (`Caps`, `A`–`L`, `;`, `'`, Enter), the Shift row (`Shift`, `Z`–`M`, `,`, `.`, `/`, `Shift`) and the bottom row (`Ctrl`, `Win`, `Alt`, Space, `Alt`, `Win`, `Ctrl`). The extra zones — the function row (`Esc` + `F1`–`F12`), the navigation cluster (`Ins` / `Home` / `PgUp`, `Del` / `End` / `PgDn` and the arrows) and the number pad — are toggled by an `HkIconButtonGroup` of icon buttons with standard tooltips and default **off**. The function row renders above the base rows; the navigation cluster and number pad render below it, side by side when the popover is wide and stacked when it is narrow. Every row and block is a shrinkable flex or grid track, so the board fits a phone-width popover without horizontal scrolling.
+
+Modifier keys (`Shift`, `Ctrl`, `Alt`, `Meta`; `Caps Lock` stays a momentary tap) follow a hold/latch state machine:
+
+- `pointerdown` emits `down` immediately and captures the pointer, so sliding a finger off the key never loses the hold; `pointerup` / `pointercancel` ends it.
+- Holding a modifier with one finger while tapping another key is a **chord**: the key's `down` / `up` follows the modifier's already-emitted `down`, and the modifier's own `up` arrives when its pointer is released. It does not latch.
+- A short tap with no other key pressed **latches** the modifier: it stays down until the next non-modifier key completes, whose `up` is emitted first and then every latched modifier's `up` in reverse latch order. Latching is visible (`aria-pressed="true"`, `data-latched`).
+- Tapping the same latched modifier again unlatches it (its `up` is emitted); `pointercancel` and lost capture cancel a hold without latching.
 
 **gaming** is the pad a game needs: WASD under the left hand, a wide Space under the thumb, Shift and Ctrl beside it, and digits 1–6 above them. Its modifiers are **held** while pressed instead of latched, because a game consumes a held shift — releasing the key releases the modifier.
 
@@ -40,8 +48,8 @@ import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/
 import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/hikari";
 import { ref } from "vue";
 
-const layouts: VirtualKeyboardLayout[] = ["native", "ergonomic", "gaming"];
-const current = ref<VirtualKeyboardLayout>("gaming");
+const layouts: VirtualKeyboardLayout[] = ["native", "virtual", "gaming"];
+const current = ref<VirtualKeyboardLayout>("virtual");
 const log = ref<string[]>([]);
 
 export default () => (
@@ -66,14 +74,13 @@ export default () => (
 
 ## The key contract
 
-Every key is a real `<button>`: it is focusable, it is announced with the key's own name, and a keyboard user can activate it. A momentary key (letters, digits, space, the arrows) presses on `pointerdown` and releases on `pointerup`, `pointerleave` and `pointercancel`, so dragging off a key releases it instead of stranding it. Multiple presses of the same key while it is held report nothing — the down/up pair is balanced.
+Every key is a real `<button>`: it is focusable, it is announced with the key's own name, and a keyboard user can activate it. Each key shows its physical legend (`Shift`, `Ctrl`, `Esc`, `Space`, …) while its accessible name is the localized key name. A momentary key (letters, digits, space, the arrows) presses on `pointerdown` and releases on `pointerup`, `pointercancel` and lost pointer capture; the pointer is captured on press, so dragging off a key keeps the hold until release. Multiple presses of the same key while it is held report nothing — the down/up pair is balanced.
 
-A latched modifier is the exception: it has no hold path at all. A tap emits `down` once and latches visibly; a second tap emits `up`. `aria-pressed` carries the latch state, so assistive technology reads it as a toggle.
+A modifier follows the hold/latch machine described under `virtual`: a short tap latches it, holding it chords the next key, tapping it again unlatches it, and the next completed non-modifier key releases every latch after that key's `up`. `aria-pressed` carries the latch state, so assistive technology reads a latched modifier as toggled; a held modifier is not a toggle and does not expose it.
 
-`disabled` mutes the keyboard: every key is refused, no `key` event leaves the component, and the cluster headers still fold (collapsing a zone emits nothing). Turning `disabled` on, changing the `layout`, or unmounting the component releases whatever was held or latched — including keys held in the native input, tracked through a focus move — because a removed keyboard must never leave the remote's modifier stuck down.
+`disabled` mutes the keyboard: every key is refused, no `key` event leaves the component, and the zone toggles stay operable because toggling a zone emits nothing. Turning `disabled` on, changing the `layout`, or unmounting the component releases whatever was held or latched — including keys held in the native input, tracked through a focus move — because a removed keyboard must never leave the remote's modifier stuck down. A layout switch also resets the extra zones to off.
 
-
-Hosts translate these events. An RDP-style host maps `code` to a scan code directly and ignores the glyph. A console-lane host (X11 keysyms) prefers the glyph the NATIVE layout attaches — the already-shifted, layout-correct character — and maps the printable `code`s itself only for the BUTTON layouts, which carry no glyph (a button is a physical position). Treat the glyph as text only when it is exactly one printable character: the native input also reports `Dead`, `Unidentified`, `Process` and multi-character values such as `Enter`, and a host must not translate those. The native layout forwards whatever the OS keyboard reports, including codes outside the fixed study; a host ignores the codes it does not know.
+Hosts translate these events. An RDP-style host maps `code` to a scan code directly and ignores the glyph. A console-lane host (X11 keysyms) prefers the glyph the NATIVE layout attaches — the already-shifted, layout-correct character — and maps the printable `code`s itself only for the BUTTON layouts, which carry no glyph (a button is a physical position). Treat the glyph as text only when it is exactly one printable character: the native input also reports `Dead`, `Unidentified`, `Process` and multi-character values such as `Enter`, and a host must not translate those. The native layout forwards whatever the OS keyboard reports, including codes outside the base rows; a host ignores the codes it does not know.
 
 <!-- api:start -->
 ## API
@@ -97,11 +104,11 @@ Hosts translate these events. An RDP-style host maps `code` to a scan code direc
 
 ## Accessibility
 
-- The whole keyboard is a labelled `group` ("Virtual keyboard"); each cluster is a labelled `group` inside it, and each cluster header is a `<button>` with `aria-expanded`.
-- Keys are buttons with an accessible name: single-character keys use their legend, named keys their localized name (`Escape`, `Page Up`, `Num Lock`, …).
-- A latched modifier exposes `aria-pressed`; a held key does not, because a hold is not a toggle.
-- The native layout's hidden input is the only target that summons the OS keyboard; it is visually hidden and out of the tab order (`tabindex="-1"`, still focusable programmatically by the summon button). Screen-reader and keyboard users get the labelled summon button, not the hidden input.
-- Honest limits: there are no dead keys, no compose sequences and no international layouts in the ergonomic and gaming study — the keyboard sends plain DOM codes, and the remote's own layout decides what they print.
+- The whole keyboard is a labelled `group` ("Virtual keyboard"); the extra zones are labelled `group`s and the zone toggle group is an `HkIconButtonGroup` (multiple mode) whose icon buttons carry standard tooltips and `aria-pressed`.
+- Keys are buttons with an accessible name: symbol keys use their legend, named keys their localized name (`Escape`, `Page Up`, `Num Lock`, …).
+- A latched modifier exposes `aria-pressed`; a held key or held modifier does not, because a hold is not a toggle.
+- The native layout's hidden input is the only target that summons the OS keyboard; it is visually hidden and out of the tab order (`tabindex="-1"`, still focusable programmatically by `openSystemKeyboard()`). The host's own footer button is the visible control; the component renders none.
+- Honest limits: there are no dead keys, no compose sequences and no international layouts in the `virtual` and `gaming` shapes — the keyboard sends plain DOM codes, and the remote's own layout decides what they print.
 
 ## Related components
 

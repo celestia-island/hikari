@@ -157,6 +157,7 @@ Dock 列的座席是宿主的詞彙——Dock 知道如何成為 Dock，卻不�
 - `popover`——Dock 在該座席彈出層裡渲染的**插槽名稱**。
 
 Dock 為每個座席渲染一個 `HkPopover`，錨定在按鈕上方（`placement="top"`），而且同時只開一個。元件不帶任何面板：模式選擇器、剪貼簿歷史、檔案瀏覽器——每個面板都是宿主內容，而這些彈出層裡模式選擇器的標準做法是 `HkTabs variant="segmented"`（分段單選群組），絕不要新造控制項。
+每個座位都是包在標準 `HkTooltip` 裡的 `HkIconButton`，tooltip 文字就是座位的 `label`；v1 撥號盤也帶同一個 tooltip 作為無障礙名稱。打開的面板內容在 popover 內部受限（`max-height: min(60dvh, 32rem)`、`overflow-y: auto`、`overscroll-behavior: contain`），因此高面板——開了額外鍵區的虛擬鍵盤、一條很長的歷史——會在內部捲動，而不會蓋住整個螢幕；`HkPopover` 自己的面板對其它使用方保持不變。
 
 `collapsed` 會把任一種形態收成宿主底邊約 6px 的細條，整寬，標籤為 “Show remote tools”。指標進入底邊（或輕點它）會展開 Dock 並送出 `update:collapsed(false)`；Escape 或外部 pointerdown 會把這次抓取重新收起並送出 `update:collapsed(true)`。收起的 Dock 絕不會因為無關互動而展開——底邊是打開它的那條邊；把鍵盤焦點放到把手上是文件記載的第二條打開路徑，並把焦點移到第一個控制項。只有按鍵瞄準 Dock 或它打開的座席面板時，Dock 才會吞下 Escape；焦點在別處時按鍵繼續傳遞，所以懸停抓取不會偷走遠端的 Esc。
 
@@ -225,6 +226,7 @@ export default () => (
 - 鍵盤按鈕**僅限指標**：它們回應 `pointerdown` / `pointerup`，不回應 `click` 或鍵盤按壓。鍵盤使用者能聚焦它們（它們是真按鈕），但啟動什麼都不做，那是長按手勢的誠實限制而不是疏漏。滾輪按鈕反之是普通 `onClick` 處理器，從鍵盤確實有效。
 - 鍵盤與模式群組是卡片內兩個具名 `group`，所以卡片宣告「Remote input controls」與它的兩個簇各自的名稱。
 - `actions` 不在時鍵盤按鈕是 `disabled`，那把它們移出 Tab 順序並播報為不可用——撥號盤不只是看起來無作用。
+- 每個僅圖示的座位與撥號盤都包在標準 `HkTooltip` 裡（`HkIconButtonGroup` 的做法），所以座位的無障礙 `label` 同時也是懸停提示；座位自身的 `aria-label` 仍是無障礙名稱。
 - Escape 關閉卡片，並在背景監聽器上膛時呼叫 `preventDefault` + `stopPropagation`；隱藏的撥號盤什麼都不吞。焦點路徑是瀏覽器預設：沒有東西被鎖住，也沒有東西被還原。
 - 撥號盤是 `position: absolute` 且 z-index 3，在工作階段表面之上、也在虛擬游標之上——它是表面之上的外觀，所以它接住本來會驅動它自己區域下方工作階段的指標事件。
 

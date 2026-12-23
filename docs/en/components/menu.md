@@ -28,11 +28,11 @@ import { HkMenu, type HkMenuItem } from "@celestia-island/hikari";
 
 An item is `{ key, label, icon?, iconNoScale?, flag?, checked?, disabled?, danger?, badge?, children? }`. `icon` is a **component**, not a name (pass the imported glyph, e.g. `Settings`), drawn at 16px in the row's icon cell; `iconNoScale` marks a glyph whose size carries meaning (a status dot) so the sidebar's rail flip travels it without tweening it. `badge` is a right-aligned count pill and only the sidebar variant renders it. An item with a non-empty `children` is a branch, not an action.
 
-`open` is required and controlled: the menu renders the panel tree while it is true and stays mounted for one leave window (320ms) after it flips false, so the panels can animate shut. A close — an outside click, Escape, a leaf selection — emits `update:open` with `false`; the host writes the value back. A leaf press also emits `select` with the item's key and the item itself.
+`open` is required and controlled: the menu renders the panel tree while it is true and stays mounted for one leave window (320ms) after it flips false, so the panels can animate shut. A close — an outside click, Escape, a leaf selection — emits `update:open` with `false`; the host writes the value back. A leaf press also emits `select` with the item's key and the item itself. The sidebar variant ignores `open`: its inline root and cascade layers stay live, and it emits no `update:open`.
 
 `checked` opts a level into the leading check column: `checked: true` draws the mark, a `false` item draws an empty placeholder so labels stay aligned, and `"auto"` reserves the column only when some item of that level sets `checked` at all. A plain action menu therefore shows no check column.
 
-`activeKey` (sidebar variant) marks the current row; groups containing it open by themselves on mount, so a fresh sidebar shows where you are. Under `branchMode="cascade"` branch rows do not fold inline, so `activeKey` marks leaf rows only.
+`activeKey` (sidebar variant) marks the current row; groups containing it open by themselves on mount, so a fresh sidebar shows where you are. Under `branchMode="cascade"` groups do not fold or auto-expand, so an `activeKey` inside a branch opens nothing (the matching row still carries the active state).
 
 ```hikari tsx
 import { HkMenu } from "@celestia-island/hikari";

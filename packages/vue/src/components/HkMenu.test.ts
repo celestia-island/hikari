@@ -1433,7 +1433,7 @@ describe("HkMenu sidebar branchMode cascade", () => {
     expect(picked).toEqual([]);
     expect(sheets()).toHaveLength(1);
   });
-+
+
   it("abandons a desktop cascade panel back-guard rewind when a root leaf selects", async () => {
     // MUT:sidebar-root-leaf-abandons — a root leaf row clicked while a
     // cascade panel is open is outside that panel (its release runs from
@@ -1602,6 +1602,77 @@ describe("HkMenu sidebar branchMode cascade", () => {
     await settle();
     expect(picked).toEqual([]);
     expect(popouts()).toHaveLength(2);
+    mode.value = "fold";
+    await settle();
+    expect(popouts()).toHaveLength(0);
+    mode.value = "cascade";
+    await settle();
+    expect(popouts()).toHaveLength(0);
+  });
+
+  it("reopens a desktop branch clicked again inside the leave window", async () => {
+    // MUT:sidebar-cascade-reopen-midleave — a closed branch row is not stuck
+    // shut while its panel is still animating out: clicking the row inside
+    // the leave window reopens it and cancels the pending sweep.
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked);
+    await settle();
+    const locale = branchRow(container, "Language");
+    locale.click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+    locale.click();
+    await nextTick();
+    expect(locale.getAttribute("aria-expanded")).toBe("false");
+    expect(popouts().length, "the leaving popout stays mounted during its leave window").toBeGreaterThan(0);
+    locale.click();
+    await nextTick();
+    expect(locale.getAttribute("aria-expanded")).toBe("true");
+    await new Promise((resolve) => setTimeout(resolve, 360));
+    await settle();
+    expect(popouts()).toHaveLength(1);
+  });
+
+  it("keeps the root branch expanded while a deeper cascade level is closing", async () => {
+    // MUT:sidebar-cascade-deeper-close-aria — closing level 2 leaves level 1
+    // open (and its branch row aria-expanded true) until the sweep trims it.
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const deepItems: HkMenuItem[] = [
+      {
+        key: "outer",
+        label: "Outer",
+        children: [{ key: "inner", label: "Inner", children: [{ key: "leaf", label: "Leaf" }] }],
+      },
+    ];
+    const { container } = mountCascade(picked, deepItems);
+    await settle();
+    const outerRow = branchRow(container, "Outer");
+    outerRow.click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+    const innerRow = Array.from(popouts()[0].querySelectorAll(".hk-menu-row")).find((r) =>
+      r.textContent?.includes("Inner"),
+    ) as HTMLButtonElement;
+    innerRow.click();
+    await settle();
+    expect(popouts()).toHaveLength(2);
+    expect(outerRow.getAttribute("aria-expanded")).toBe("true");
+    const leafRow = Array.from(popouts()[1].querySelectorAll(".hk-menu-row")).find((r) =>
+      r.textContent?.includes("Leaf"),
+    ) as HTMLButtonElement;
+    leafRow.focus();
+    leafRow.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(outerRow.getAttribute("aria-expanded"), "level 1 stays expanded while level 2 leaves").toBe("true");
+    expect(
+      (popouts()[1].querySelector(".hk-menu-level") as HTMLElement).hasAttribute("inert"),
+      "level 2 is inert while it leaves",
+    ).toBe(true);
+    await until(() => popouts().length === 1);
+    expect(popouts()).toHaveLength(1);
+    expect(outerRow.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("drops an open desktop cascade when the sidebar collapses to the icon rail", async () => {
@@ -1637,6 +1708,30 @@ describe("HkMenu sidebar branchMode cascade", () => {
     collapsed.value = false;
     await settle();
     expect(popouts()).toHaveLength(0);
+  });
+
+  it("clears an open cascade when the viewport crosses the mobile breakpoint", async () => {
+    // MUT:sidebar-cascade-breakpoint — crossing to phone width closes the
+    // desktop cascade; crossing back must not resurrect it with a fresh
+    // back-guard entry.
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked);
+    await settle();
+    branchRow(container, "Language").click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+    window.innerWidth = 390;
+    window.dispatchEvent(new Event("resize"));
+    await settle();
+    expect(popouts()).toHaveLength(0);
+    expect(sheets()).toHaveLength(0);
+    window.innerWidth = 1024;
+    window.dispatchEvent(new Event("resize"));
+    await settle();
+    expect(popouts()).toHaveLength(0);
+    expect(sheets()).toHaveLength(0);
+    expect(branchRow(container, "Language").getAttribute("aria-expanded")).toBe("false");
   });
 
 });

@@ -28,11 +28,11 @@ import { HkMenu, type HkMenuItem } from "@celestia-island/hikari";
 
 一个条目是 `{ key, label, icon?, iconNoScale?, flag?, checked?, disabled?, danger?, badge?, children? }`。`icon` 是**组件**而不是名字（传导入的字形，例如 `Settings`），以 16px 画在该行的图标格里；`iconNoScale` 标记一个尺寸本身有含义的字形（状态圆点），这样侧栏翻到图标轨道时它会平移过去而不被缩放。`badge` 是右对齐的计数药丸，只有 sidebar 变体渲染它。带非空 `children` 的条目是一个分支，而不是一个动作。
 
-`open` 是必填且受控的：为真时菜单渲染整棵面板树，翻成假之后仍会多挂载一个离场窗口（320ms），好让面板能动着收起。一次关闭——点击外部、Escape、选中叶子——会带着 `false` 发出 `update:open`；由宿主把值写回去。按下叶子还会带着条目的键和条目本身发出 `select`。
+`open` 是必填且受控的：为真时菜单渲染整棵面板树，翻成假之后仍会多挂载一个离场窗口（320ms），好让面板能动着收起。一次关闭——点击外部、Escape、选中叶子——会带着 `false` 发出 `update:open`；由宿主把值写回去。按下叶子还会带着条目的键和条目本身发出 `select`。sidebar 变体忽略 `open`：它的行内根列表与级联层始终可用，也不发 `update:open`。
 
 `checked` 让某一层启用前置勾选列：`checked: true` 画出勾，`false` 的条目画一个空占位以保持标签对齐，而 `"auto"` 只在该层有任何一个条目设了 `checked` 时才保留这一列。因此一个普通的动作菜单不显示勾选列。
 
-`activeKey`（sidebar 变体）标出当前行；包含它的分组会在挂载时自动展开，所以新打开的侧栏一上来就告诉你在哪。在 `branchMode="cascade"` 下分支行不再行内开合，`activeKey` 只标叶子行。
+`activeKey`（sidebar 变体）标出当前行；包含它的分组会在挂载时自动展开，所以新打开的侧栏一上来就告诉你在哪。在 `branchMode="cascade"` 下分组不再行内折叠或自动展开，`activeKey` 落在分支里不会打开任何层（匹配的行仍带活动态）。
 
 ```hikari tsx
 import { HkMenu } from "@celestia-island/hikari";

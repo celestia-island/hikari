@@ -433,6 +433,23 @@ export default defineComponent({
       },
     );
 
+    watch(
+      () => props.branchMode,
+      (mode) => {
+        // Folding mode renders no secondary layer; drop any open branch
+        // state so flipping back to cascade cannot resurrect it.
+        if (mode !== "cascade") resetLevels();
+      },
+    );
+
+    watch(isMobile, () => {
+      // The sidebar cascade renders its layers on the current form factor's
+      // side only; crossing the breakpoint unmounts them (HkSelectPanel may
+      // close before or after this), so drop the branch state too — crossing
+      // back must not resurrect a cascade the user did not reopen.
+      if (props.variant === "sidebar" && props.branchMode === "cascade") resetLevels();
+    });
+
     onBeforeUnmount(clearTimers);
 
     // ── outside-click attribution ────────────────────────────────────
@@ -553,12 +570,25 @@ export default defineComponent({
       // outside-click check skips the click (containment); the toggle-down
       // request is issued here — keep it down and let the sweep clear the
       // path.
-      if (desktopPath.value[0] === item.key) {
+      if (isSidebarBranchOpen(item.key)) {
         onSubCloseRequest(1);
         return;
       }
       cancelDeferredCloses();
       desktopPath.value = [item.key];
+    }
+
+    /** Whether a root branch's own secondary layer is currently open (a
+     *  deeper level mid-close keeps level 1 open; only closedFrom <= 1 or a
+     *  negative state closes the root branch itself). */
+    function isSidebarBranchOpen(key: string): boolean {
+      if (isMobile.value) {
+        return mobileStack.value.some((e) => e.item.key === key && !e.closing);
+      }
+      return (
+        desktopPath.value[0] === key &&
+        (closedFrom.value < 0 || closedFrom.value > 1)
+      );
     }
 
     function onItem(item: HkMenuItem, level: number): void {
@@ -1381,9 +1411,7 @@ export default defineComponent({
      *  branch chevron; activating it opens the secondary layer instead of
      *  folding children inline (see branchMode). */
     function renderSidebarBranchRow(item: HkMenuItem, depth: number) {
-      const open = isMobile.value
-        ? mobileStack.value.some((e) => e.item.key === item.key && !e.closing)
-        : desktopPath.value[0] === item.key && closedFrom.value < 0;
+      const open = isSidebarBranchOpen(item.key);
       const trailing = rowTrailing(item, depth);
       const setRowRef = (el: unknown) => {
         rowRefs.value[`${depth}:${item.key}`] = el as HTMLElement | null;
@@ -1394,6 +1422,9 @@ export default defineComponent({
           type="button"
           class="hk-menu-sidebar-row hk-menu-sidebar-branch-toggle"
           data-depth={depth || undefined}
+          data-active={item.key === props.activeKey || undefined}
+          data-checked={item.checked || undefined}
+          data-danger={item.danger || undefined}
           data-disabled={item.disabled || undefined}
           aria-disabled={item.disabled || undefined}
           aria-haspopup={isMobile.value ? "dialog" : "menu"}

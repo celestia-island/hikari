@@ -31,7 +31,7 @@ Vue requiere `ratio`; `buffered`, `disabled`, `ariaLabel` y `size` son opcionale
 
 ## El carril y los dos rellenos
 
-El carril dibujable está sangrado por el radio del pulgar —6px, porque el pulgar mide 12px en todos los tamaños— en cada extremo, mediante la variable en línea `--hk-media-slider-rail-inset`. Eso es lo que hace que un pulgar aparcado en 0 o en 1 descanse **sobre** el tope del carril en lugar de colgar de él, y lo que hace que el relleno empiece plano en el borde del carril: un tope redondeado en una barra fina y saturada se lee como una pluma puntiaguda.
+El carril dibujable está sangrado por el radio del pulgar —6px, porque el pulgar mide 12px en todos los tamaños— en cada extremo, mediante la variable en línea `--hk-media-slider-rail-inset`. Eso es lo que hace que un pulgar aparcado en 0 o en 1 descanse **sobre** el tope del carril en lugar de colgar de él; los dos rellenos también son píldoras con topes redondeados en ambos extremos, a juego con los del carril.
 
 El relleno y el carril de búfer se dibujan como `calc(F% - Npx)` y el pulgar como `calc(F% ± Npx)`: una expansión lineal de `inset + (100% - 2·inset)·f` que mantiene la geometría exacta sin lecturas de disposición.
 

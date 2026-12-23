@@ -41,8 +41,8 @@
 // Rail geometry (2026-11-11, mirrored from Vue): the drawable rail is
 // inset by the thumb radius at each end, so a thumb parked on the
 // first/last stop rests ON the rail, the endpoint tick dot centers sit
-// one dot-radius further inside (never past the caps), and the fill
-// starts FLAT at the rail edge with a rounded end cap. The sheet
+// one dot-radius further inside (never past the caps), and the fill is a
+// rounded pill matching the rail's caps at both ends. The sheet
 // consumes the inline `--hk-slider-rail-inset` var for the track/fill
 // edges; the position strings are the linear calc expansion of
 // `inset + (100% - 2·inset)·f` (identical geometry, cssstyle-stable).
@@ -948,7 +948,7 @@ mod tests {
             "calc(100% - 7px)",
             "the low end parks at the BOTTOM"
         );
-        // The fill is the covered RAIL LENGTH (flat cap at the bottom edge):
+        // The fill is the covered RAIL LENGTH (rounded cap at the bottom edge):
         // nothing at the low end, the whole inset rail at the high end.
         assert_eq!(
             inline_prop(&low, "hk-slider-fill", "height"),
@@ -1184,10 +1184,8 @@ mod tests {
         );
         let fill = block(".hk-slider.is-vertical .hk-slider-fill");
         assert!(
-            fill.contains(
-                "border-radius: var(--radius-full, 9999px) 0 0 var(--radius-full, 9999px)"
-            ),
-            "the fill keeps its flat LOW cap: {css}"
+            fill.contains("border-radius: var(--radius-full, 9999px);"),
+            "the fill matches the upright track's pill caps: {css}"
         );
         let thumb = block(".hk-slider.is-vertical .hk-slider-thumb");
         assert!(thumb.contains("transform: none"), "{css}");

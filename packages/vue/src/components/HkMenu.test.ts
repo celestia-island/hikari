@@ -1921,6 +1921,80 @@ describe("HkMenu sidebar branchMode cascade", () => {
     expect(popouts()).toHaveLength(2);
     expect(open.value).toBe(true);
   });
+
+  it("leaves Escape alone on a focused sidebar row when nothing is open on phones", async () => {
+    // MUT:sidebar-cascade-escape-idle-mobile — with no branch layer open the
+    // nav's Escape handler is inert: the key is not swallowed and nothing opens.
+    window.innerWidth = 390;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked);
+    await settle();
+    const locale = branchRow(container, "Language");
+    const seen: string[] = [];
+    document.body.addEventListener("keydown", (e) => seen.push((e as KeyboardEvent).key));
+    const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    locale.dispatchEvent(event);
+    await settle();
+    document.body.removeEventListener("keydown", (e) => seen.push((e as KeyboardEvent).key));
+    expect(event.defaultPrevented).toBe(false);
+    expect(seen).toContain("Escape");
+    expect(sheets()).toHaveLength(0);
+  });
+
+  it("marks no activeKey row inside popup cascade panels", async () => {
+    // MUT:popup-active-key-gated — activeKey is a sidebar-variant prop: the
+    // popup variant leaves the matching row unmarked in its cascade panel.
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked, [
+      { key: "locale", label: "Language", children: [{ key: "en", label: "English" }] },
+    ], { props: { variant: "popup", activeKey: "en", anchorRef: { getBoundingClientRect: () => new DOMRect(10, 10, 10, 10), contains: () => false } } });
+    await settle();
+    rowByLabel("Language")!.click();
+    await settle();
+    expect(popouts()).toHaveLength(2);
+    const en = Array.from(popouts()[1].querySelectorAll(".hk-menu-row")).find((r) =>
+      r.textContent?.includes("English"),
+    ) as HTMLButtonElement;
+    expect(en.hasAttribute("data-active")).toBe(false);
+  });
+
+  it("replaces the open sub-level sheet when a sibling branch inside the first sheet is activated", async () => {
+    // MUT:sidebar-cascade-mobile-sublevel-replace — a branch row INSIDE the
+    // first sheet swaps the second sheet to that branch instead of stacking a
+    // third.
+    window.innerWidth = 390;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked, [
+      {
+        key: "outer",
+        label: "Outer",
+        children: [
+          { key: "a", label: "Branch A", children: [{ key: "a-leaf", label: "A Leaf" }] },
+          { key: "b", label: "Branch B", children: [{ key: "b-leaf", label: "B Leaf" }] },
+        ],
+      },
+    ]);
+    await settle();
+    branchRow(container, "Outer").click();
+    await settle();
+    const rowOf = (sheet: HTMLElement, label: string) =>
+      Array.from(sheet.querySelectorAll(".hk-menu-row")).find((r) =>
+        r.textContent?.includes(label),
+      ) as HTMLButtonElement;
+    rowOf(sheets()[0], "Branch A").click();
+    await settle();
+    expect(sheets()).toHaveLength(2);
+    expect(sheets()[1].getAttribute("aria-label")).toBe("Branch A");
+
+    rowOf(sheets()[0], "Branch B").click();
+    await settle();
+    expect(sheets()).toHaveLength(2);
+    expect(sheets()[1].getAttribute("aria-label")).toBe("Branch B");
+    expect(sheets()[1].textContent).toContain("B Leaf");
+    expect(sheets()[1].textContent).not.toContain("A Leaf");
+  });
+
 });
 
 describe("HkMenu sidebar defaultExpandGroups", () => {

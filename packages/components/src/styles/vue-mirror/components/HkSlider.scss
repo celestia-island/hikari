@@ -123,13 +123,11 @@
 }
 
 // ── Vertical mode ─────────────────────────────────────────────────────
-// The same rail geometry turned 90° (2026-12-02; first host = the 3D
-// minimap's field-of-view column). Values climb bottom→top: the fill is a
-// round pill at both ends, the track's `::before` becomes an upright rail,
-// and every position the
-// component positions inline moves from `left` to `top`. The HOST sizes the
-// height — the control only owns its thickness (the horizontal sizes'
-// heights, re-used as widths).
+// The same rail geometry turned 90° (2026-12-02). Values climb bottom→top:
+// the fill is a round pill at both ends, the track's `::before` becomes an
+// upright rail, and every position the component positions inline moves from
+// `left` to `top`. The HOST sizes the height — the control only owns its
+// thickness (the horizontal sizes' heights, re-used as widths).
 .hk-slider.is-vertical {
   width: 18px;
   height: 100%;

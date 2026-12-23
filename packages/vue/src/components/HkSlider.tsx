@@ -26,9 +26,8 @@ import "./HkSlider.scss";
  * mirrored by the constants below — the stylesheet consumes the var for
  * the track/fill edges; keep the numbers in sync).
  *
- * Vertical mode (`vertical`, 2026-12-02 — the 3D minimap's field-of-view
- * column is its first host): the SAME rail geometry turned 90°. Values
- * climb bottom→top (the slider's convention, so ArrowUp still means "more"
+ * Vertical mode (`vertical`, 2026-12-02): the SAME rail geometry turned
+ * 90°. Values climb bottom→top (the slider's convention, so ArrowUp still means "more"
  * and the fill is a pill at both ends), positions move from
  * `left` to `top`, and the pointer maps off the track's bottom edge. The
  * host sizes the height; the horizontal output is byte-identical to before

@@ -98,6 +98,7 @@ describe("HkSlider", () => {
   it("draws the fill as a pill matching the rail caps at both ends", () => {
     // Source contract: the fill's start cap is rounded like the track's
     // left cap (2026-12-23 user report: a flat start squared it off).
+    // MUT:slider-fill-radius — the fill is a pill at both ends and never a flat-start bar.
     const here = dirname(fileURLToPath(import.meta.url));
     const scss = readFileSync(join(here, "HkSlider.scss"), "utf-8");
     const fill = scss.match(/\.hk-slider-fill\s*{[^}]*}/)?.[0] ?? "";

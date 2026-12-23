@@ -267,8 +267,8 @@ mod tests {
         let trailing = html.find("data-side=\"trailing\"").expect("trailing");
         assert!(leading < slider && slider < trailing, "{html}");
         // The value rides the inset-rail geometry (2026-11-11): the rail
-        // var on the root, the fill anchored at the rail start (flat cap),
-        // the thumb center ON the rail — Vue's exact emission strings.
+        // var on the root, the fill pill-rounded at both ends, the thumb
+        // center ON the rail — Vue's exact emission strings.
         assert!(html.contains("--hk-slider-rail-inset:7px"), "{html}");
         assert!(html.contains("style=\"width:calc(30% - 4.2px)\""), "{html}");
         assert!(html.contains("style=\"left:calc(30% + 2.8px)\""), "{html}");

@@ -157,14 +157,36 @@
   display: flex;
 }
 
+/* The HkTooltip wrapper is the seat's flex child now: pin it so a narrow
+ * bar can never compress the tooltip wrapper (and the icon button inside)
+ * into a squished sliver — the HkIconButtonGroup pattern. */
+.hk-remote-input-dock__item > .hk-tooltip-wrapper {
+  flex: none;
+}
+
 .hk-remote-input-dock__item-btn {
   flex: none;
 }
 
+/* A seat's popover content is host-sized, not dock-sized: bound it
+ * INSIDE the anchored panel so a long panel (the virtual keyboard, a
+ * history list, a file browser) scrolls internally instead of growing
+ * past HkPopover's 70vh panel cap and covering the screen. Dock-local on
+ * purpose — HkPopover's own panel stays untouched for other consumers. */
 .hk-remote-input-dock__pop {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  max-height: min(60vh, 32rem);
+  max-height: min(60dvh, 32rem);
+  overflow-y: auto;
+  /* Native scroll mechanics, no native bar (house scrollbar contract). */
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* ── the milled handle (takeover state) ───────────────────────────────

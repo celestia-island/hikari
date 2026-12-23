@@ -19,6 +19,7 @@ import { useI18n } from "../i18n/context";
 import HkDockBar from "./HkDockBar";
 import HkIconButton from "./HkIconButton";
 import HkPopover from "./HkPopover";
+import HkTooltip from "./HkTooltip";
 import {
   MASK_LEFT,
   MASK_MIDDLE,
@@ -498,21 +499,23 @@ export default defineComponent({
                 data-open={openKey.value === item.key || undefined}
                 ref={bindAnchor(item.key)}
               >
-                <HkIconButton
+                <HkTooltip text={item.label} placement="top">
+                  <HkIconButton
                     size={36}
                     variant={openKey.value === item.key ? "primary" : "secondary"}
-                  class="hk-remote-input-dock__item-btn"
-                  aria-label={item.label}
-                  aria-haspopup="dialog"
-                  aria-expanded={openKey.value === item.key}
-                  aria-controls={
-                    openKey.value === item.key ? popoverPanelId(item.key) : undefined
-                  }
-                  disabled={item.disabled}
-                  onClick={() => toggleItem(item)}
+                    class="hk-remote-input-dock__item-btn"
+                    aria-label={item.label}
+                    aria-haspopup="dialog"
+                    aria-expanded={openKey.value === item.key}
+                    aria-controls={
+                      openKey.value === item.key ? popoverPanelId(item.key) : undefined
+                    }
+                    disabled={item.disabled}
+                    onClick={() => toggleItem(item)}
                   >
-                  {h(item.icon, { size: 18, "aria-hidden": "true" })}
-                </HkIconButton>
+                    {h(item.icon, { size: 18, "aria-hidden": "true" })}
+                  </HkIconButton>
+                </HkTooltip>
                 <HkPopover
                   modelValue={openKey.value === item.key}
                   onUpdate:modelValue={(value: boolean) => setItemOpen(item, value)}
@@ -537,16 +540,18 @@ export default defineComponent({
     function renderDial() {
       return (
         <div class="hk-remote-input-dock" ref={rootRef} onKeydown={onRootKeydown}>
-          <button
-            type="button"
-            class="hk-remote-input-dock__dial"
-            data-open={open.value || undefined}
-            aria-expanded={open.value}
-            aria-label={t("hikari::remoteInput.dial", "Remote input")}
-            onClick={() => setOpen(!open.value)}
-          >
-            <MousePointerClick size={20} aria-hidden="true" />
-          </button>
+          <HkTooltip text={t("hikari::remoteInput.dial", "Remote input")} placement="top">
+            <button
+              type="button"
+              class="hk-remote-input-dock__dial"
+              data-open={open.value || undefined}
+              aria-expanded={open.value}
+              aria-label={t("hikari::remoteInput.dial", "Remote input")}
+              onClick={() => setOpen(!open.value)}
+            >
+              <MousePointerClick size={20} aria-hidden="true" />
+            </button>
+          </HkTooltip>
           {open.value ? (
             <div
               class="hk-remote-input-dock__card"

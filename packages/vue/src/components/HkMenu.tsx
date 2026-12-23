@@ -437,8 +437,9 @@ export default defineComponent({
       () => props.branchMode,
       (mode) => {
         // Folding mode renders no secondary layer; drop any open branch
-        // state so flipping back to cascade cannot resurrect it.
-        if (mode !== "cascade") resetLevels();
+        // state so flipping back to cascade cannot resurrect it. Popup-only
+        // props are a no-op here, as everywhere else in this variant.
+        if (props.variant === "sidebar" && mode !== "cascade") resetLevels();
       },
     );
 
@@ -528,8 +529,11 @@ export default defineComponent({
     function onSubCloseRequest(level: number): void {
       if (clickLevel.value > level) return; // a deeper panel owns this click
       // Keep the path (panels keep rendering) but close every level from
-      // here down; the sweep drops them once their leaves finish.
-      closedFrom.value = level;
+      // here down; the sweep drops them once their leaves finish. An
+      // outside click makes EVERY open level ask in the same dispatch —
+      // keep the shallowest request so a later (deeper) one cannot
+      // re-open a level that is already leaving.
+      closedFrom.value = closedFrom.value < 0 ? level : Math.min(closedFrom.value, level);
       scheduleSweep();
     }
 
@@ -579,8 +583,9 @@ export default defineComponent({
     }
 
     /** Whether a root branch's own secondary layer is currently open (a
-     *  deeper level mid-close keeps level 1 open; only closedFrom <= 1 or a
-     *  negative state closes the root branch itself). */
+     *  deeper level mid-close keeps level 1 open): nothing closing
+     *  (closedFrom < 0) or a deeper level leaving (closedFrom > 1) leaves
+     *  the root branch open; only closedFrom === 1 closes the root branch. */
     function isSidebarBranchOpen(key: string): boolean {
       if (isMobile.value) {
         return mobileStack.value.some((e) => e.item.key === key && !e.closing);
@@ -589,6 +594,13 @@ export default defineComponent({
         desktopPath.value[0] === key &&
         (closedFrom.value < 0 || closedFrom.value > 1)
       );
+    }
+
+    /** Whether any sidebar branch layer is open right now (the Escape
+     *  contract reads the same rule the branch rows' aria-expanded uses). */
+    function sidebarCascadeOpen(): boolean {
+      if (isMobile.value) return mobileStack.value.some((e) => !e.closing);
+      return desktopPath.value.length > 0 && isSidebarBranchOpen(desktopPath.value[0]);
     }
 
     function onItem(item: HkMenuItem, level: number): void {
@@ -826,7 +838,12 @@ export default defineComponent({
 
     function renderRow(item: HkMenuItem, level: number, reserved: boolean): VNode {
       const hasKids = !!item.children?.length;
-      const active = desktopPath.value[level] === item.key;
+      // The sidebar variant marks the activeKey row wherever it renders —
+      // inline (renderSidebarRow) and inside its cascade layers alike; the
+      // popup variant has no activeKey (it marks the open branch instead).
+      const active =
+        desktopPath.value[level] === item.key ||
+        (props.variant === "sidebar" && item.key === props.activeKey);
       const trailing = rowTrailing(item, level);
       const rowRef = hasKids
         ? (el: unknown) => {
@@ -1711,10 +1728,7 @@ export default defineComponent({
      *  inside a layer is left to that HkSelectPanel's own surface handler. */
     function onSidebarKeydown(e: KeyboardEvent): void {
       if (e.key !== "Escape") return;
-      const open = isMobile.value
-        ? mobileStack.value.some((entry) => !entry.closing)
-        : desktopPath.value.length > 0 && closedFrom.value < 0;
-      if (!open) return;
+      if (!sidebarCascadeOpen()) return;
       e.preventDefault();
       e.stopPropagation();
       closeSidebarCascade();

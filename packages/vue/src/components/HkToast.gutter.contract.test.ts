@@ -27,6 +27,11 @@ import { describe, expect, it } from "vitest";
  *
  * happy-dom has no layout engine, so the widths are asserted here as
  * source text (the same technique as HkSelectPanel.popoutwidth.test.ts).
+ *
+ * MUT:gutter-clamp — deleting the clamp from either sheet reddens this file
+ * (mut lane R1 MUT-1/MUT-2a/MUT-2b; re-proven on the 100% form in the R2
+ * delta review, which also confirmed a later 100vw override stays a known
+ * source-text residual).
  */
 
 const here = dirname(fileURLToPath(import.meta.url));

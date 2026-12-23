@@ -33,10 +33,7 @@
    * width on a narrow desktop window (measured in LTR: 375px window +
    * 15px scrollbar → 100vw cap free-side gap −7px, 100% cap 8/8; mirrored
    * in RTL). HkModal's inline width clamp is the house precedent for
-   * exactly this reasoning.
-   * MUT:gutter-clamp — deleting this cap reddens
-   * HkToast.gutter.contract.test.ts (mut lane R1 MUT-1; re-proven on the
-   * 100% form in the R2 delta review). */
+   * exactly this reasoning. */
   max-width: min(24rem, calc(100% - 2 * var(--viewport-gutter, 16px)));
   pointer-events: none;
 }

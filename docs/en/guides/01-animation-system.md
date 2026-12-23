@@ -1,48 +1,51 @@
-# 01-动画系统架构：三大 Builder 联动机制
+# 01-Animation: the three builders and how they cooperate
 
-## 目录
+## Table of Contents
 
-- [概述](#概述)
-- [设计理念](#设计理念)
-- [核心组件](#核心组件)
-- [联动工作机制](#联动工作机制)
-- [完整工作流程](#完整工作流程)
-- [性能优化](#性能优化)
-- [使用示例](#使用示例)
+- [Overview](#overview)
+- [Design philosophy](#design-philosophy)
+- [Core components](#core-components)
+- [How the builders cooperate](#how-the-builders-cooperate)
+- [The complete workflow](#the-complete-workflow)
+- [Performance](#performance)
+- [Usage examples](#usage-examples)
+- [Summary](#summary)
 
-## 概述
+## Overview
 
-Hikari 动画系统采用了**三大 Builder 联动架构**，实现了类似 GSAP 的精细动画控制能力。这个架构将动画的三个维度分离：
+Hikari's animation system splits motion across three builders that share one vocabulary:
 
-1. **ClassesBuilder** - 布局和间距的工具类
-2. **StyleStringBuilder** - 动态样式的内联样式
-3. **AnimationBuilder** - 时间轴和状态机的高级控制
+1. **ClassesBuilder** - utility classes for layout and spacing (`hikari-palette`)
+2. **StyleStringBuilder** - inline styles built from values computed at render time (`tairitsu_style`, re-exported by `hikari-animation::style` and `hikari-components::style_builder`)
+3. **AnimationBuilder** - a browser-side frame loop and state store for values that change every frame (`hikari-animation::builder`)
 
-这三个组件各司其职，通过精心设计的接口协同工作，实现了从简单过渡到复杂状态机的全覆盖。
+Each builder owns one output form - a class string, a style string, or a stream of per-frame style writes - and the three compose: a component builds its classes with `ClassesBuilder`, its inline style with `StyleStringBuilder`, and hands the elements it wants to animate to `AnimationBuilder`.
 
-## 设计理念
+**Note**: `AnimationBuilder`, `AnimationContext` and the `hikari_animation::style` module compile only on `wasm32-unknown-unknown` with the `wasm` feature (`packages/animation/src/lib.rs`). `StyleStringBuilder` and `CssProperty` come from `tairitsu_style`, so they are available on every target through `hikari-components::style_builder`.
 
-### 三层分离架构
+## Design philosophy
+
+### Three-layer separation
 
 ```mermaid
 graph TB
-    subgraph "应用层"
-        A[组件]
+    subgraph "Application layer"
+        A[component]
     end
 
-    subgraph "Builder 层"
+    subgraph "Builder layer"
         B1[ClassesBuilder]
         B2[StyleStringBuilder]
         B3[AnimationBuilder]
     end
 
-    subgraph "引擎层"
-        C1[CSS 变量]
-        C2[CSS Transitions]
+    subgraph "Engine layer"
+        C1[CSS custom properties]
+        C2[CSS transitions]
         C3[requestAnimationFrame]
     end
 
-    subgraph "渲染层"
+    subgraph "Render layer"
         D[DOM]
     end
 
@@ -59,83 +62,87 @@ graph TB
     B3 --> C2
 ```
 
-### 职责分离
+### Separation of responsibilities
 
-| Builder | 主要职责 | 输出 | 使用场景 |
-|---------|-----------|------|----------|
-| **ClassesBuilder** | 静态工具类 | 类名字符串 | 布局、间距、显示控制 |
-| **StyleStringBuilder** | 动态 CSS 样式 | 内联样式字符串 | 覆盖全局样式、动态计算的值 |
-| **AnimationBuilder** | 时间轴和状态机 | 动画闭包/状态更新 | 淡入淡出、缩放、鼠标跟随 |
+| Builder | Main responsibility | Output | Typical use |
+|---------|----------------------|--------|-------------|
+| **ClassesBuilder** | static utility classes | class-name string | layout, spacing, display control |
+| **StyleStringBuilder** | CSS declarations computed at render time | inline-style string | overriding, computed values |
+| **AnimationBuilder** | frame loop and state store over live elements | style/class writes per frame, plus a stop function | fades, scaling, mouse following |
 
-## 核心组件
+## Core components
 
-### 1. ClassesBuilder - 工具类生成器
+### 1. ClassesBuilder - the utility-class generator
 
-**作用**：生成类型安全的工具类名称（如 `hi-flex`, `hi-p-4`）
+**Role**: builds type-safe utility class names (such as `hk-flex`, `hk-p-4`).
 
-**特点**：
-- 编译时类型检查
-- 枚举驱动防止拼写错误
-- SCSS 预定义类映射
+**Properties**:
+- compile-time type checking
+- enum-driven, so a misspelled class cannot reach the DOM
+- the SCSS sheets carry the matching `.hk-*` rules
 
-**API**：
+**API**:
+
 ```rust
-use hikari_palette::classes::{ClassesBuilder, Display, Flex, Gap};
+use hikari_palette::classes::{ClassesBuilder, Display, FlexDirection, Gap};
 
 let classes = ClassesBuilder::new()
-    .add(Display::Flex)           // .hi-flex
-    .add(Flex::FlexCol)          // .hi-flex-col
-    .add(Gap::Gap4)             // .hi-gap-4
+    .add(Display::Flex)           // hk-flex
+    .add(FlexDirection::Column)   // hk-flex-col
+    .add(Gap::Gap4)               // hk-gap-4
     .build();
 
-// 输出: "hi-flex hi-flex-col hi-gap-4"
+// Output: "hk-flex hk-flex-col hk-gap-4"
 ```
 
-### 2. StyleStringBuilder - 动态样式构建器
+`Flex` is the `flex:` shorthand enum (`Flex1`, `Auto`, `None`, `Grow0`, `Grow1`, `Shrink0`, `Shrink1`); the direction comes from `FlexDirection::Column`.
 
-**作用**：生成类型安全的内联样式（支持 CSS 变量）
+### 2. StyleStringBuilder - the inline-style builder
 
-**特点**：
-- 类型安全的 CSS 属性（`CssProperty` 枚举）
-- 像素值自动转换（`add_px`）
-- CSS 变量支持
-- 紧凑输出（`build_clean`）
+**Role**: builds type-safe inline styles, including custom properties.
 
-**API**：
+**Properties**:
+- typed CSS properties through the `CssProperty` enum (403 W3C standard properties from `tairitsu_style`)
+- pixel helper: `add_px(property, u32)` appends `px`
+- custom properties: `add_var(name, value)` writes `--name:value`; `add_custom(name, value)` keeps the name as given
+- compact output: `build_clean()` joins declarations with `;` and adds no trailing `;`; `build()` ends with one
+
+**API**:
+
 ```rust
-use hikari_animation::style::{StyleStringBuilder, CssProperty};
+use hikari_animation::style::{CssProperty, StyleStringBuilder};
 
 let style = StyleStringBuilder::new()
-    .add(CssProperty::Opacity, "var(--hi-dropdown-opacity)")
-    .add(CssProperty::Transform, "scale(var(--hi-dropdown-scale))")
+    .add(CssProperty::Opacity, "0")
+    .add(CssProperty::Transform, "scale(0.95)")
     .add(CssProperty::TransformOrigin, "top center")
     .build_clean();
 
-// 输出: "opacity:var(--hi-dropdown-opacity);transform:scale(var(--hi-dropdown-scale));transform-origin:top center"
+// Output: "opacity:0;transform:scale(0.95);transform-origin:top center"
 ```
 
-### 3. AnimationBuilder - 高级动画构建器
+### 3. AnimationBuilder - the high-level animation builder
 
-**作用**：声明式动画构建，支持动态值、状态机、时间轴
+**Role**: declarative animation building with dynamic values, a state store and a frame loop.
 
-**特点**：
-- 多元素同时控制
-- 动态值运行时计算
-- 状态机模式
-- requestAnimationFrame 循环
-- 防抖和节流优化
+**Properties**:
+- several elements at once, addressed by name
+- dynamic values computed at runtime from `AnimationContext`
+- stateful values backed by `AnimationDataStore`
+- a `requestAnimationFrame` loop with a throttle and a value cache
 
-**API**：
+**API**:
+
 ```rust
 use hikari_animation::{AnimationBuilder, AnimationContext};
 use hikari_animation::style::CssProperty;
 
-// 静态样式
+// Static styles
 AnimationBuilder::new(&elements)
     .add_style("button", CssProperty::Opacity, "0.8")
     .apply_with_transition("300ms", "ease-in-out");
 
-// 动态值（鼠标跟随）
+// Dynamic values (mouse following)
 AnimationBuilder::new(&elements)
     .add_style_dynamic("button", CssProperty::Transform, |ctx| {
         let x = ctx.mouse_x();
@@ -145,119 +152,135 @@ AnimationBuilder::new(&elements)
     .start_animation_loop();
 ```
 
-## 联动工作机制
+`elements` is a `HashMap<String, JsValue>` keyed by the names the builder's closures address (`packages/animation/src/builder/animation.rs`). `apply_with_transition(duration, easing)` first writes `transition: all <duration> <easing>` on each targeted element, then applies the accumulated actions; `start_animation_loop()` returns `Box<dyn FnOnce()>`, the stop function. `start_continuous_animation()` is the same call under its other name.
 
-### 机制一：CSS 变量驱动动画
+**Note**: today `AnimationContext` exposes `mouse_x()` and `mouse_y()`, but both are computed from `mouse_x_viewport()` / `mouse_y_viewport()`, which return `0.0` (see the placeholder in `packages/animation/src/context.rs`). Anything that really tracks a pointer has to read the pointer event itself - `Glow` does exactly that and writes `--glow-x` / `--glow-y` from its own handler (`packages/components/src/feedback/glow.rs`).
 
-**原理**：通过切换 class 改变 CSS 变量值，CSS transition 自动处理过渡
+## How the builders cooperate
+
+### Mechanism one: state drives a style value, CSS owns the transition
+
+**Principle**: a component only changes a value - a style string, or a custom property on the element. A `transition` declaration (inline, or in the sheet that reads the value) does the interpolation; nothing runs per frame in Rust.
 
 ```mermaid
 sequenceDiagram
-    participant C as 组件
+    participant C as Component
     participant S as use_signal
     participant M as use_memo
     participant D as DOM
 
-    C->>S: 创建 is_visible 信号
-    S->>M: 监听 is_visible 变化
-    M->>M: 生成动态 class
-    Note over M: .hi-dropdown-hidden<br/>或 .hi-dropdown-visible
-    M->>D: 更新 class 属性
-    D->>D: CSS transition<br/>opacity: 0→1<br/>scale: 0.95→1.0
-    Note over D: 浏览器自动处理<br/>200ms ease-in-out
+    C->>S: create the state signal
+    S->>M: state changes
+    M->>M: recompute the style values
+    Note over M: Appearing -> ("0", "0.95")<br/>Visible -> ("1", "1")
+    M->>D: inline style with<br/>transition: opacity 0.2s ease-in-out,<br/>transform 0.2s ease-in-out
+    D->>D: the browser interpolates<br/>opacity: 0 -> 1<br/>scaleY: 0.95 -> 1
 ```
 
-**实现示例**：
-
-```scss
-// dropdown.scss
-.hi-dropdown-hidden {
-  --hi-dropdown-opacity: 0;
-  --hi-dropdown-scale: 0.95;
-}
-
-.hi-dropdown-visible {
-  --hi-dropdown-opacity: 1;
-  --hi-dropdown-scale: 1.0;
-}
-```
+The portal dropdown (`packages/components/src/portal/render.rs`) is the worked instance. Its state enum is `PortalAnimationState::{Appearing, Visible, Disappearing}` (`packages/components/src/portal/types.rs`); one signal holds the state and one memo turns it into the two values the style needs:
 
 ```rust
-// mod.rs
-let dropdown_classes = use_memo(move || {
-    let base = ClassesBuilder::new()
-        .add(DropdownClass::Dropdown)
-        .build();
+// packages/components/src/portal/render.rs
+let internal_animation_state = use_signal(|| initial_state);
 
-    if *is_visible.read() {
-        format!("{} hi-dropdown-visible", base)
-    } else {
-        format!("{} hi-dropdown-hidden", base)
-    }
-});
-
-let content_style = StyleStringBuilder::new()
-    .add(CssProperty::Opacity, "var(--hi-dropdown-opacity)")
-    .add(CssProperty::Transform, "scale(var(--hi-dropdown-scale))")
-    .build_clean();
+let computed_opacity_scale = use_memo(move || {
+    let state = internal_animation_state_for_memo.read();
+    let (opacity, scale) = match state {
+        PortalAnimationState::Appearing => ("0".to_string(), "0.95".to_string()),
+        PortalAnimationState::Visible => ("1".to_string(), "1".to_string()),
+        PortalAnimationState::Disappearing => ("0".to_string(), "0.95".to_string()),
+    };
+    (opacity, scale)
+})
+.signal()
+.clone();
 ```
 
-### 机制二：AnimationBuilder 的三种模式
+and the content style carries the transition itself, written inline:
 
-#### 模式 A：静态动画（一次性）
+```rust
+format!(
+    "{} opacity: {}; transform: scaleY({}); transform-origin: {}; \
+     transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;",
+    pos, opacity, scale, transform_origin
+)
+```
+
+Switching from `Appearing` to `Visible` changes `opacity` from `0` to `1` and `scaleY` from `0.95` to `1`; the `transition` already on the element makes the browser tween it.
+
+The same pattern drives the icon-button-group slider (`packages/components/src/basic/icon_button_group.rs` writes `--hk-icon-group-active-index:<n>` through `thumb_style()`), where the sheet turns the index into a position and declares the transition:
+
+```scss
+// packages/components/src/styles/vue-mirror/components/HkIconButtonGroup.scss
+.hk-icon-group-slider-thumb {
+  transform: translateX(
+    calc(
+      var(--hk-icon-group-active-index, 0) *
+        (var(--hk-icon-group-item-size) + var(--hk-icon-group-slider-gap))
+    )
+  );
+  transition: transform var(--duration-short, 0.15s) ease;
+}
+```
+
+### Mechanism two: AnimationBuilder's three modes
+
+#### Mode A: static animation (one-shot)
 
 ```mermaid
 sequenceDiagram
-    participant C as 组件
+    participant C as Component
     participant A as AnimationBuilder
-    participant E as Elements
+    participant E as elements
     participant D as DOM
 
-    C->>A: 创建 AnimationBuilder
-    A->>A: 累积动作<br/>(静态样式、类)
-    C->>A: 调用 apply()
-    A->>E: 遍历所有元素
-    E->>D: 应用样式和类
-    Note over D: 静态值立即生效
-    Note over D: CSS transition 处理动画
+    C->>A: AnimationBuilder::new(&elements)
+    A->>A: accumulate actions<br/>(static styles, classes)
+    C->>A: apply() / apply_with_transition()
+    A->>E: walk every element named in the actions
+    E->>D: add the classes through class_list()
+    Note over D: style values are evaluated (see the note below)
+    Note over D: apply_with_transition() writes transition: all <duration> <easing> first
 ```
 
-**代码示例**：
+**Code example**:
 ```rust
 AnimationBuilder::new(&elements)
     .add_style("overlay", CssProperty::Opacity, "0.5")
     .add_style("content", CssProperty::Opacity, "0")
     .add_style("content", CssProperty::Transform, "scale(0.95)")
-    .add_class("overlay", "hi-overlay-dimmed")
+    .add_class("content", "hk-flex")
     .apply_with_transition("200ms", "ease-in-out");
 ```
 
-#### 模式 B：动态值（每帧计算）
+**Note**: `apply()` and `apply_with_transition()` evaluate every `Style` action but add the value to a *clone* of the element's `StyleBuilder` (`builder.clone().add(*prop, &value_str)`, `packages/animation/src/builder/animation.rs`), and that clone is dropped - the style values do not reach the element today. The `Class` branch does land (`class_list().add_1`), and `apply_with_transition()` writes its `transition` declaration through a plain `StyleBuilder` chain. `start_animation_loop()` builds and applies its own `StyleBuilder`, so the loop path writes styles.
+
+#### Mode B: dynamic values (computed every frame)
 
 ```mermaid
 sequenceDiagram
-    participant C as 组件
+    participant C as Component
     participant A as AnimationBuilder
-    participant F as 闭包
+    participant F as closure
     participant D as DOM
     participant T as requestAnimationFrame
 
-    C->>A: 创建 AnimationBuilder
-    A->>A: 累积动态值动作
-    C->>A: 调用 start_animation_loop()
-    A->>F: 创建动画循环闭包
-    F->>T: 注册回调
-    loop 每帧执行
-        T->>F: 调用闭包
-        F->>F: 计算动态值<br/>访问 AnimationContext
-        Note over F: 读取鼠标位置、<br/>时间增量等
-        F->>D: 更新 DOM 样式
-        F->>T: 请求下一帧
+    C->>A: AnimationBuilder::new(&elements)
+    A->>A: accumulate dynamic-value actions
+    C->>A: start_animation_loop()
+    A->>F: build the frame closure
+    F->>T: request the first frame
+    loop every frame
+        T->>F: run the closure
+        F->>F: evaluate the dynamic values<br/>from AnimationContext
+        Note over F: reads element size, delta time,<br/>the state store ...
+        F->>D: write the changed styles
+        F->>T: request the next frame
     end
-    Note over A: 返回 stop 函数
+    Note over A: returns the stop function
 ```
 
-**代码示例**：
+**Code example**:
 ```rust
 AnimationBuilder::new(&elements)
     .add_style_dynamic("button", CssProperty::Transform, |ctx| {
@@ -266,50 +289,53 @@ AnimationBuilder::new(&elements)
         format!("translate({}px, {}px)", x, y)
     })
     .add_style_dynamic("glow", CssProperty::BoxShadow, |ctx| {
-        let time = ctx.elapsed_ms() / 1000.0;
+        let time = ctx.now() / 1000.0;
         let hue = (time * 60.0) % 360.0;
         format!("0 0 12px hsla({}, 70%, 50%, 0.5)", hue)
     })
     .start_animation_loop();
 ```
 
-#### 模式 C：状态机（带状态变量）
+#### Mode C: state machine (with a state store)
 
 ```mermaid
 sequenceDiagram
-    participant S as AnimationState
+    participant C as Component
+    participant S as AnimationDataStore
     participant A as AnimationBuilder
-    participant F as 闭包
+    participant F as closure
     participant D as DOM
     participant T as requestAnimationFrame
 
-    A->>S: 创建状态容器
+    A->>S: hold the state store
     Note over S: angle: 0.0<br/>direction: 1
-    A->>A: 累积状态ful 动作
-    C->>A: 调用 start_animation_loop()
-    A->>F: 创建动画循环
-    loop 每帧执行
-        T->>F: 调用闭包
-        F->>F: 读取状态 (read)
-        Note over F: 计算新值<br/>更新状态 (write)
-        F->>D: 应用样式
-        F->>T: 请求下一帧
+    A->>A: accumulate stateful actions
+    C->>A: start_animation_loop()
+    A->>F: build the frame closure
+    loop every frame
+        T->>F: run the closure
+        F->>F: read the state (get_f64) and<br/>write it back (add_f64)
+        Note over F: computes the new value
+        F->>D: write the style
+        F->>T: request the next frame
     end
 ```
 
-**代码示例**：
+**Code example**:
 ```rust
-let mut state = AnimationState::new();
+use hikari_animation::AnimationDataStore;
+
+let mut state = AnimationDataStore::new();
 state.set_f64("angle", 0.0);
 state.set_i32("direction", 1);
 
 AnimationBuilder::new_with_state(&elements, state)
     .add_stateful_style("background", CssProperty::BackgroundPosition, |ctx, state| {
-        // 更新角度
+        // advance the angle
         let delta = ctx.delta_seconds() * 60.0;
         state.add_f64("angle", delta);
 
-        // 读取角度并计算位置
+        // read the angle and compute the position
         let angle = state.get_f64("angle", 0.0);
         let x = 50.0 + 10.0 * angle.cos();
         let y = 50.0 + 10.0 * angle.sin();
@@ -319,294 +345,275 @@ AnimationBuilder::new_with_state(&elements, state)
     .start_animation_loop();
 ```
 
-### 机制三：防抖和节流优化
+### Mechanism three: throttling
 
 ```mermaid
 sequenceDiagram
-    participant T as 时间线
+    participant T as timeline
     participant R as requestAnimationFrame
-    participant C as 闭包
+    participant C as closure
     participant D as DOM
 
-    Note over T,D: 目标: 60fps (~16.67ms)
-    loop 每次触发
-        R->>C: 执行闭包
-        C->>C: 计算 time_since_last_update
-        alt 更新间隔 < 16.67ms
-            C->>C: 跳过此帧<br/>（节流）
-            C->>R: 继续请求下一帧
-        else 更新间隔 >= 16.67ms
-            C->>D: 更新 DOM 样式
-            C->>C: 记录最后更新时间
-            C->>R: 继续请求下一帧
+    Note over T,D: target 60fps (~16.67ms)
+    loop on every frame
+        R->>C: run the closure
+        C->>C: compute time_since_last_update
+        alt update interval < 16.67ms
+            C->>C: skip this frame<br/>(throttled)
+            C->>R: request the next frame
+        else update interval >= 16.67ms
+            C->>D: write the changed styles
+            C->>C: record the update time
+            C->>R: request the next frame
         end
     end
 ```
 
-**性能优化实现**：
+**The real throttle** lives inside `AnimationBuilder::start_animation_loop` (`packages/animation/src/builder/animation.rs`):
+
 ```rust
-const THROTTLE_MS: f64 = 16.67; // ~60fps
+const THROTTLE_MS: f64 = 16.67;
 
-let animation_closure = Closure::wrap(Box::new(move || {
-    let current_time = window.performance().map(|p| p.now()).unwrap_or(0.0);
-    let time_since_last_update = current_time - previous_time;
+let current_time = window.performance().map(|p| p.now()).unwrap_or(0.0);
+let time_since_last_update = current_time - timing_ref.2;
 
-    // 节流：只在足够时间过去后才更新
-    if time_since_last_update < THROTTLE_MS {
-        // 跳过此帧
-        return;
+if time_since_last_update < THROTTLE_MS {
+    timing_ref.1 = current_time;
+    // still schedule the next frame
+    if let Some(callback) = &*f.borrow() {
+        let _ = web_sys::window().and_then(|w| w.request_animation_frame(callback).ok());
     }
-
-    // 更新 DOM
-    update_dom_styles();
-
-    // 记录时间
-    previous_time = current_time;
-}));
-
-window.request_animation_frame(&animation_closure)?;
+    return;
+}
 ```
 
-### 机制四：值缓存避免不必要的 DOM 更新
+The crate also ships standalone `debounce(manager, delay, callback)` and `throttle(manager, interval, callback)` helpers over `TimerManager` (`packages/animation/src/timer.rs`) for work that must not run on every call.
+
+### Mechanism four: the value cache skips redundant DOM writes
 
 ```mermaid
 sequenceDiagram
+    participant F as closure
     participant C as cached_values
-    participant F as 闭包
     participant D as DOM
 
-    Note over C: HashMap<element_name,<br/>HashMap<property, value>>
+    Note over C: HashMap<element_name,<br/>HashMap<CssProperty, String>>
 
-    loop 每帧执行
-        F->>F: 计算新值
-        alt 值未变化
-            F->>C: 检查缓存
-            C-->>F: 值相同
-            Note over F: 跳过 DOM 更新
-        else 值变化
-            F->>D: 更新 DOM 样式
-            F->>C: 更新缓存
+    loop every frame
+        F->>F: evaluate the new value
+        alt the cached value matches
+            F->>C: look up the property
+            C-->>F: same value
+            Note over F: no DOM write this frame
+        else the value changed
+            F->>D: write the style
+            F->>C: store the new value
         end
     end
 ```
 
-**实现示例**：
+**The real cache** (`packages/animation/src/builder/animation.rs`):
+
 ```rust
 let cached_values: Rc<RefCell<HashMap<String, HashMap<CssProperty, String>>>> =
     Rc::new(RefCell::new(HashMap::new()));
 
-// 在动画循环中
-let new_value = compute_value(&ctx, &mut state);
-let element_cache = cached_values.borrow();
-let cached = element_cache.get(element_name)?.get(property);
-
-if cached.as_ref() != Some(&new_value) {
-    // 值确实变化了，才更新 DOM
-    element.style().set_property(property.as_str(), &new_value);
-    element_cache.borrow_mut()
-        .entry(element_name.to_string())
-        .or_insert_with(HashMap::new)
-        .insert(property, new_value);
+// per element, inside the frame loop
+let element_cache = cached_ref.entry(element_name.clone()).or_default();
+let new_value = value.evaluate(&ctx, &mut state);
+if element_cache.get(prop) != Some(&new_value) {
+    new_styles.push((*prop, new_value.clone()));
+    element_cache.insert(*prop, new_value);
 }
+// the collected pairs go through one StyleBuilder pass
 ```
 
-## 完整工作流程
+## The complete workflow
 
-### 场景：Dropdown 淡入动画
+### Scenario: the portal dropdown fade-in
 
 ```mermaid
 sequenceDiagram
-    participant U as 用户
-    participant C as 组件
-    participant S as 信号系统
-    participant M as use_memo
+    participant U as user
+    participant P as portal
+    participant S as PortalAnimationState
     participant D as DOM
-    participant B as CSS 引擎
+    participant B as CSS engine
 
-    U->>C: 触发 Dropdown 打开
-    C->>S: is_visible.set(false)
-    Note over S: 初始状态
+    U->>P: open the dropdown
+    P->>S: use_signal(PortalAnimationState::Appearing)
+    Note over S: opacity "0"<br/>scaleY "0.95"
 
-    C->>D: 渲染元素
-    Note over D: class="hi-dropdown hi-dropdown-hidden"<br/>style="opacity:var(--hi-dropdown-opacity);..."
+    P->>D: render overlay and content
+    Note over D: style carries opacity 0 and scaleY(0.95)<br/>plus transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out
 
-    D->>B: 应用 CSS 规则
-    Note over B: .hi-dropdown-hidden {<br/>  --hi-dropdown-opacity: 0;<br/>  --hi-dropdown-scale: 0.95;<br/>}
+    P->>P: use_effect runs
+    P->>P: request_animation_frame schedules the flip
 
-    C->>C: use_effect 执行
-    C->>C: requestAnimationFrame 注册
+    Note over D: next frame
+    P->>S: set(PortalAnimationState::Visible)
+    Note over S: opacity "1"<br/>scaleY "1"
+    P->>D: the memo recomputes the inline style
+    D->>B: the computed opacity/transform changed
+    B->>B: CSS transition interpolates
+    Note over B: opacity: 0 -> 1<br/>scaleY: 0.95 -> 1<br/>0.2s ease-in-out
 
-    Note over D: 第 1 帧
-    D->>S: 回调触发
-    S->>S: is_visible.set(true)
-    Note over S: 状态更新
-
-    S->>M: 通知 use_memo
-    M->>M: 重新计算 class
-    Note over M: is_visible=true<br/>→ .hi-dropdown-visible
-
-    M->>D: 更新 class 属性
-    D->>D: class="hi-dropdown hi-dropdown-visible"
-
-    D->>B: CSS 变量值变化
-    Note over B: .hi-dropdown-visible {<br/>  --hi-dropdown-opacity: 1;<br/>  --hi-dropdown-scale: 1.0;<br/>}
-
-    B->>B: CSS transition 处理
-    Note over B: opacity: 0 → 1<br/>scale: 0.95 → 1.0<br/>duration: 200ms<br/>easing: ease-in-out
-
-    Note over D: 第 2-N 帧
-    B-->>U: 动画完成
+    U->>P: close the dropdown
+    P->>S: set(PortalAnimationState::Disappearing)
+    P->>P: set_timeout(remove_entry, 200)
+    Note over D: the entry is removed after 200ms
 ```
 
-### 场景：复杂状态机动画（旋转背景）
+`use_animated_portal_entry` (`packages/components/src/portal/render.rs`) owns the whole cycle: `Appearing` -> one `request_animation_frame` hop -> `Visible`, and on `Disappearing` a `set_timeout(..., 200)` removes the entry. The 200ms matches the `0.2s` transition written into the content style.
+
+### Scenario: a complex state-machine animation (rotating background)
 
 ```mermaid
 sequenceDiagram
-    participant S as AnimationState
+    participant S as AnimationDataStore
     participant A as AnimationBuilder
-    participant C as 闭包
-    participant T as RAF
+    participant C as closure
+    participant T as rAF
     participant D as DOM
 
-    Note over S: 初始状态<br/>angle: 0.0
+    Note over S: initial state<br/>angle: 0.0
 
-    A->>A: 累积状态ful 动作
+    A->>A: accumulate stateful actions
     A->>A: start_animation_loop()
 
-    Note over C: 注册动画循环
+    Note over C: register the frame closure
 
-    loop 第 1 帧
-        T->>C: 调用闭包
-        C->>S: state.read()
-        Note over S: angle: 0.0
+    loop frame 1
+        T->>C: run the closure
+        C->>C: compute delta_seconds
+        Note over C: 16.67ms -> 0.01667s
 
-        C->>C: 计算 delta_time
-        Note over C: 16.67ms → 0.01667s
+        C->>S: add_f64("angle", delta)
+        Note over S: 0.0 + 0.01667 * 60 = 1.0
 
-        C->>C: 计算新角度
-        Note over C: 0.0 + 0.01667 * 60 = 1.0
-
-        C->>S: state.write()
+        C->>S: get_f64("angle", 0.0)
         Note over S: angle: 1.0
 
-        C->>D: 更新 background-position
-        Note over D: 51.7% 50.0%
+        C->>D: write background-position
+        Note over D: 55.4% 58.4%
 
         C->>T: requestAnimationFrame
     end
 
-    loop 第 2 帧
-        T->>C: 调用闭包
-        C->>S: state.read()
-        Note over S: angle: 1.0
-
-        C->>C: 计算 delta_time
+    loop frame 2
+        T->>C: run the closure
+        C->>C: compute delta_seconds
         Note over C: 0.01667s
 
-        C->>C: 计算新角度
-        Note over C: 1.0 + 1.0 = 2.0
+        C->>S: add_f64("angle", delta)
+        Note over S: 1.0 + 1.0 = 2.0
 
-        C->>D: 更新 background-position
-        Note over D: 52.5% 50.0%
+        C->>D: write background-position
+        Note over D: 45.8% 59.1%
     end
 
-    Note over C: 持续运行...<br/>每一帧都基于上一帧<br/>增量计算，无累积误差
+    Note over C: keeps running ... every frame advances the stored angle
 ```
 
-## 性能优化
+`x = 50 + 10 * cos(angle)` and `y = 50 + 10 * sin(angle)` are evaluated in radians, so the sample's `angle` advances one radian per 16.67ms frame and the position is `55.4% 58.4%` after the first frame and `45.8% 59.1%` after the second.
 
-### 1. 节流（Throttling）
+## Performance
 
-**原理**：限制更新频率，避免不必要的 DOM 操作
+### 1. Throttling
 
-```
-目标帧率：60fps
-最小间隔：16.67ms
-实际更新：只有当 time_since_last_update >= 16.67ms 时才更新
-```
-
-**效果**：
-- 减少重绘（reflows）
-- 降低 CPU 使用率
-- 保持流畅视觉体验
-
-### 2. 值缓存（Value Caching）
-
-**原理**：比较新旧值，只在值变化时更新 DOM
+**Principle**: cap the update rate so the loop never runs more than once per 16.67ms.
 
 ```
-每帧计算 → 检查缓存 → 值不同？ → 更新 DOM → 更新缓存
-                               ↓ 值相同
-                               跳过
+target frame time: 16.67ms (~60fps)
+minimum interval:  16.67ms
+actual update:     only when time_since_last_update >= 16.67ms
 ```
 
-**效果**：
-- 避免冗余 DOM 操作
-- 减少浏览器重排
-- 提升动画性能
+**Effect**:
+- fewer repaints (reflows)
+- lower CPU use
+- the shortened frames still schedule the next frame, so the loop never stalls
 
-### 3. CSS 变量（CSS Variables）
+### 2. Value caching
 
-**原理**：通过切换 class 改变 CSS 变量，利用浏览器 CSS 引擎
+**Principle**: compare the new value with the cached one and only write when it changed.
 
 ```
-.hi-dropdown-hidden → --hi-dropdown-opacity: 0
-.hi-dropdown-visible → --hi-dropdown-opacity: 1
+compute the value -> look up the cache -> different?
+                                        | same
+                                        v
+                                     skip
 ```
 
-**效果**：
-- CSS transition 由 GPU 加速
-- 无需 JavaScript 动画循环
-- 极小的性能开销
+**Effect**:
+- no redundant DOM writes
+- fewer browser reflows
+- smoother animation on long loops
 
-## 使用示例
+### 3. CSS custom properties
 
-### 示例 1：淡入淡出（CSS 变量模式）
+**Principle**: let the browser interpolate. Write a custom property (or a declaration) and let the sheet's `transition` do the tweening.
+
+```
+--hk-icon-group-active-index: 1
+  -> transform: translateX(calc(var(--hk-icon-group-active-index) * (item-size + slider-gap)))
+  -> transition: transform var(--duration-short, 0.15s) ease
+```
+
+**Effect**:
+- opacity and transform transitions are compositor work, not layout work
+- no per-frame JavaScript is needed for the tween
+- the values are re-tuned from one token (`--hk-pop-in-duration`, `--duration-short`, ...) without touching the components
+
+**Two token namespaces**: `--hk-*` is component-local — a component writes it and its own sheet reads it back (`--hk-icon-group-active-index` above), and a sheet may seed one from the theme (`--hk-badge-bg: var(--hi-color-bg-subtle)` in `HkBadge.scss`). The theme's own tokens are spelled `--hi-*` and live in `packages/theme/styles/base.scss` (`--hi-color-*`) and `packages/theme/styles/foundation.scss` (`--hi-spacing-*`); the theme never reads a `--hk-*` value.
+
+## Usage examples
+
+### Example 1: fade in and out (inline transition)
 
 ```rust
-let is_visible = use_signal(|| false);
+// trimmed from use_animated_portal_entry (packages/components/src/portal/render.rs)
+// `request_animation_frame` comes from hikari-components' platform module,
+// which picks the web/wit/stub backend for the target.
+let state = use_signal(|| PortalAnimationState::Appearing);
 
+let state_for_effect = state.clone();
 use_effect(move || {
-    if *is_visible.read() {
-        let _ = web_sys::window()
-            .unwrap()
-            .request_animation_frame(Closure::once_into_js(move || {
-                // 下一帧开始动画
-            }));
+    if state_for_effect.get() == PortalAnimationState::Appearing {
+        let next = state_for_effect.clone();
+        request_animation_frame(move || next.set(PortalAnimationState::Visible));
     }
 });
 
-let classes = use_memo(move || {
-    format!("hi-dropdown {}", if *is_visible.read() {
-        "hi-dropdown-visible"
-    } else {
-        "hi-dropdown-hidden"
-    }
+let state_for_memo = state.clone();
+let style = use_memo(move || {
+    let (opacity, scale) = match state_for_memo.get() {
+        PortalAnimationState::Appearing => ("0", "0.95"),
+        PortalAnimationState::Visible => ("1", "1"),
+        PortalAnimationState::Disappearing => ("0", "0.95"),
+    };
+    StyleStringBuilder::new()
+        .add(CssProperty::Opacity, opacity)
+        .add(CssProperty::Transform, &format!("scaleY({scale})"))
+        .add(CssProperty::Transition, "opacity 0.2s ease-in-out, transform 0.2s ease-in-out")
+        .build_clean()
 });
 
-let style = StyleStringBuilder::new()
-    .add(CssProperty::Opacity, "var(--hi-dropdown-opacity)")
-    .add(CssProperty::Transform, "scale(var(--hi-dropdown-scale))")
-    .build_clean();
+// then read it into the element: style: style.read()
 ```
 
 ```scss
-.hi-dropdown-hidden {
-  --hi-dropdown-opacity: 0;
-  --hi-dropdown-scale: 0.95;
-}
-
-.hi-dropdown-visible {
-  --hi-dropdown-opacity: 1;
-  --hi-dropdown-scale: 1.0;
+// the sheet's own transition is what makes the value change animate
+.dropdown-overlay {
+  transition: opacity 0.2s ease-in-out;
 }
 ```
 
-### 示例 2：鼠标跟随（动态值模式）
+### Example 2: mouse following (dynamic values)
 
 ```rust
 let mut elements = HashMap::new();
-elements.insert("button", button_element);
+elements.insert("button".to_string(), button_element);
 
 AnimationBuilder::new(&elements)
     .add_style_dynamic("button", CssProperty::Transform, |ctx| {
@@ -617,15 +624,17 @@ AnimationBuilder::new(&elements)
     .start_animation_loop();
 ```
 
-### 示例 3：旋转渐变（状态机模式）
+Remember the caveat from [Core components](#core-components): `mouse_x()` and `mouse_y()` read the pointer through `mouse_x_viewport()` / `mouse_y_viewport()`, which return `0.0` today. A pointer-tracking effect in this tree reads the event itself and writes a custom property - see `Glow` (`packages/components/src/feedback/glow.rs`).
+
+### Example 3: rotating gradient (state machine)
 
 ```rust
-let mut state = AnimationState::new();
+let mut state = AnimationDataStore::new();
 state.set_f64("angle", 0.0);
 
 AnimationBuilder::new_with_state(&elements, state)
     .add_stateful_style("background", CssProperty::BackgroundPosition, |ctx, state| {
-        let delta = ctx.delta_seconds() * 60.0; // 每秒 60 度
+        let delta = ctx.delta_seconds() * 60.0;
         state.add_f64("angle", delta);
 
         let angle = state.get_f64("angle", 0.0);
@@ -637,48 +646,43 @@ AnimationBuilder::new_with_state(&elements, state)
     .start_animation_loop();
 ```
 
-### 示例 4：组合使用
+### Example 4: putting the three together
 
 ```rust
-// 1. ClassesBuilder 生成基础布局
+// 1. ClassesBuilder builds the base layout
 let base_classes = ClassesBuilder::new()
     .add(Display::Flex)
-    .add(Flex::FlexCol)
+    .add(FlexDirection::Column)
     .add(Gap::Gap4)
     .build();
 
-// 2. StyleStringBuilder 添加动态样式
+// 2. StyleStringBuilder adds the dynamic style
 let style = StyleStringBuilder::new()
-    .add(CssProperty::Opacity, "var(--hi-dropdown-opacity)")
-    .add(CssProperty::Transform, "scale(var(--hi-dropdown-scale))")
+    .add(CssProperty::Opacity, if is_visible.get() { "1" } else { "0" })
+    .add(CssProperty::Transform, if is_visible.get() { "scale(1)" } else { "scale(0.95)" })
+    .add(CssProperty::Transition, "opacity 0.2s ease-in-out, transform 0.2s ease-in-out")
     .build_clean();
 
-// 3. use_memo 动态切换 class
+// 3. use_memo switches the classes reactively
 let full_classes = use_memo(move || {
-    format!("{} {}", base_classes, if *is_visible.read() {
-        "hi-dropdown-visible"
-    } else {
-        "hi-dropdown-hidden"
-    })
+    format!("{} {}", base_classes, if is_visible.get() { "hk-flex-row" } else { "hk-flex-col" })
 });
 
-// 4. 渲染
+// 4. render
 rsx! {
-    div {
-        class: "{full_classes}",
-        style: "{style}",
-        "内容"
+    div { class: full_classes, style: style,
+        "content"
     }
 }
 ```
 
-## 总结
+## Summary
 
-Hikari 动画系统的三大 Builder 联动机制实现了：
+Hikari's three-builder animation stack delivers:
 
-1. **职责分离**：每个 Builder 负责特定领域
-2. **类型安全**：编译时检查，运行时零开销
-3. **性能优化**：节流、缓存、CSS 变量
-4. **灵活性**：从简单过渡到复杂状态机全覆盖
+1. **Separation of responsibilities** - each builder owns one output form
+2. **Type safety** - class names and CSS properties are enums, not strings
+3. **Performance** - throttling, a value cache, and CSS transitions instead of per-frame work
+4. **Range** - from a one-shot style write to a stateful frame loop
 
-这套架构既保持了代码的简洁性，又提供了 GSAP 级别的精细控制能力，是现代前端动画的优雅解决方案。
+This keeps component code short while leaving the tweening to the browser.

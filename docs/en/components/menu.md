@@ -32,7 +32,7 @@ An item is `{ key, label, icon?, iconNoScale?, flag?, checked?, disabled?, dange
 
 `checked` opts a level into the leading check column: `checked: true` draws the mark, a `false` item draws an empty placeholder so labels stay aligned, and `"auto"` reserves the column only when some item of that level sets `checked` at all. A plain action menu therefore shows no check column.
 
-`activeKey` (sidebar variant) marks the current row; groups containing it open by themselves on mount, so a fresh sidebar shows where you are.
+`activeKey` (sidebar variant) marks the current row; groups containing it open by themselves on mount, so a fresh sidebar shows where you are. Under `branchMode="cascade"` branch rows do not fold inline, so `activeKey` marks leaf rows only.
 
 ```hikari tsx
 import { HkMenu } from "@celestia-island/hikari";

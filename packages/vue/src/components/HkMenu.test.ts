@@ -1130,7 +1130,6 @@ describe("HkMenu sidebar variant", () => {
   });
 });
 
-+
 describe("HkMenu sidebar branchMode cascade", () => {
   const cascadeItems: HkMenuItem[] = [
     {
@@ -1329,6 +1328,62 @@ describe("HkMenu sidebar branchMode cascade", () => {
     expect(picked).toEqual(["share"]);
     expect(sheets()).toHaveLength(0);
     expect(popouts()).toHaveLength(0);
+  });
+
+  it("never opens a layer from a disabled branch row", async () => {
+    // MUT:sidebar-cascade-disabled — the disabled branch row answers neither
+    // a sheet nor a popout and keeps aria-expanded false.
+    window.innerWidth = 390;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked, [
+      { key: "blocked", label: "Blocked", disabled: true, children: [{ key: "hidden", label: "Hidden" }] },
+    ]);
+    await settle();
+    const blocked = branchRow(container, "Blocked");
+    blocked.click();
+    await settle();
+    expect(sheets()).toHaveLength(0);
+    expect(popouts()).toHaveLength(0);
+    expect(blocked.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("opens a branch sheet even when the sidebar open prop is false", async () => {
+    // MUT:sidebar-cascade-surface-open — the sidebar variant root ignores
+    // open; its cascade layers read as open too.
+    window.innerWidth = 390;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked, cascadeItems, { props: { open: false } });
+    await settle();
+    branchRow(container, "Language").click();
+    await settle();
+    expect(sheets()).toHaveLength(1);
+    expect(sheets()[0].textContent).toContain("English");
+  });
+
+  it("lets a branch reopen after its desktop cascade closed on leaf select", async () => {
+    // MUT:sidebar-cascade-desktop-sweep — after the leave window sweeps the
+    // closed path, the same branch row opens the cascade again.
+    window.innerWidth = 1024;
+    const picked: string[] = [];
+    const { container } = mountCascade(picked);
+    await settle();
+    const locale = branchRow(container, "Language");
+    locale.click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
+    const en = Array.from(popouts()[0].querySelectorAll(".hk-menu-row")).find((r) =>
+      r.textContent?.includes("English"),
+    ) as HTMLButtonElement;
+    en.click();
+    await settle();
+    expect(picked).toEqual(["en"]);
+    await until(() => popouts().length === 0);
+    await new Promise((resolve) => setTimeout(resolve, 360));
+    await settle();
+    expect(locale.getAttribute("aria-expanded")).toBe("false");
+    locale.click();
+    await settle();
+    expect(popouts()).toHaveLength(1);
   });
 
   it("keeps the inline accordion when branchMode is fold", async () => {

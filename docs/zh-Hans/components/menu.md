@@ -32,7 +32,7 @@ import { HkMenu, type HkMenuItem } from "@celestia-island/hikari";
 
 `checked` 让某一层启用前置勾选列：`checked: true` 画出勾，`false` 的条目画一个空占位以保持标签对齐，而 `"auto"` 只在该层有任何一个条目设了 `checked` 时才保留这一列。因此一个普通的动作菜单不显示勾选列。
 
-`activeKey`（sidebar 变体）标出当前行；包含它的分组会在挂载时自动展开，所以新打开的侧栏一上来就告诉你在哪。
+`activeKey`（sidebar 变体）标出当前行；包含它的分组会在挂载时自动展开，所以新打开的侧栏一上来就告诉你在哪。在 `branchMode="cascade"` 下分支行不再行内开合，`activeKey` 只标叶子行。
 
 ```hikari tsx
 import { HkMenu } from "@celestia-island/hikari";

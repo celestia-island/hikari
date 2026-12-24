@@ -310,6 +310,12 @@
 }
 
 .hk-file-picker-row {
+  /* A <button> shrink-wraps to its content even as a grid container, so
+     the row's three columns collapsed to the left while the list head's
+     spanned the full width (user report 2026-12-24: the cells read as
+     right-aligned against a far-away head). Fill the row so both grids
+     are the same width and the columns line up. */
+  width: 100%;
   border: none;
   border-bottom: 1px solid var(--border-faint);
   background: transparent;

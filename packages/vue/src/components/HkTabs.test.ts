@@ -931,6 +931,10 @@ describe("HkTabs attached trigger actions (2026-11-19)", () => {
     const inset = container.querySelector<HTMLElement>(".hk-supplement-inset")!;
     expect(inset).toBeTruthy();
     expect(inset.hasAttribute("data-revealed")).toBe(false);
+    // The option's lane is RESERVED (2026-12-24 ruling): the strip's
+    // width is identical before and after the reveal, so a row of
+    // hover-action options never reflows when the pointer arrives.
+    expect(inset.hasAttribute("data-reserve"), "an option with actions reserves its lane").toBe(true);
     const trigger = container.querySelector<HTMLElement>(".hk-tabs-trigger")!;
     trigger.click();
     await nextTick();

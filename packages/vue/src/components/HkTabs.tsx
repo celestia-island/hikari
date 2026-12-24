@@ -900,7 +900,7 @@ export default defineComponent({
               data-disabled={props.disabled || disabled || undefined}
               style={{ "--hk-tabs-span": String(slotSpan(tab)) }}
             >
-              <HkSupplementInset closed={state === "closed"} revealed={isRevealed}>
+              <HkSupplementInset closed={state === "closed"} revealed={isRevealed} reserve>
                 {{
                   default: () => trigger,
                   supplement: () => actions.map((action) => (

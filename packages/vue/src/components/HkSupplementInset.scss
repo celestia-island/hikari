@@ -24,6 +24,19 @@
   justify-content: center;
 }
 
+/* Reserved lane (2026-12-24 ruling): the supplement column keeps its
+   measured width at rest — only its content hides — so the surface's
+   outer width is identical revealed or not (no layout jump for the host
+   when the pointer arrives). The main region mirrors that width as
+   start padding so the centred content does not drift off-centre. */
+.hk-supplement-inset[data-reserve] .hk-supplement-inset-supplement {
+  max-width: var(--hk-supplement-w, 32px);
+}
+
+.hk-supplement-inset[data-reserve] .hk-supplement-inset-main {
+  padding-inline-start: var(--hk-supplement-w, 32px);
+}
+
 .hk-supplement-inset-supplement {
   /* The column collapses to 0 and animates to the measured content width
      (--hk-supplement-w, set from a ResizeObserver on the inner) — the

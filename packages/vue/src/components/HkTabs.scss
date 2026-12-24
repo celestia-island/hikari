@@ -133,9 +133,11 @@
 }
 
 .hk-tabs-cell > .hk-supplement-inset {
-  /* The inset fills the cell and owns the reveal: at rest its supplement
-     takes no space, so the option's own content stays exactly centred (a
-     reserved lane here was what pushed the auto option off-centre). */
+  /* The inset fills the cell and owns the reveal. The lane is RESERVED
+     (2026-12-24 ruling): the option's width is the same revealed or not, so
+     a strip of options carrying hover actions never reflows its neighbours
+     when the pointer arrives; the inset mirrors the lane as start padding
+     so the option's own content stays centred. */
   width: 100%;
 
   .hk-supplement-inset-supplement-inner {

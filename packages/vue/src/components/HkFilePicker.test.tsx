@@ -555,6 +555,13 @@ describe("HkFilePicker style contracts (source pins)", () => {
     expect(scss).toMatch(/inset -2px 0 0 rgb\(var\(--color-primary\)\)/);
   });
 
+  it("list rows fill the list so their columns line up with the head", () => {
+    // MUT:row-width-dropped — a <button> shrink-wraps even as a grid
+    // container, so the row's three columns used to collapse leftwards
+    // while the head spanned the full width (user report 2026-12-24).
+    expect(scss).toMatch(/\.hk-file-picker-row\s*{[^}]*width:\s*100%/);
+  });
+
   it("ships the ≤767px relaxation block after the desktop rules", () => {
     const at = scss.indexOf("@media (max-width: 767px)");
     expect(at).toBeGreaterThan(-1);

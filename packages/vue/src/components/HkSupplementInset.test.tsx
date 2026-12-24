@@ -133,4 +133,32 @@ describe("HkSupplementInset", () => {
       /@media \(prefers-reduced-motion: reduce\)\s*{[^}]*\.hk-supplement-inset-supplement\s*{[^}]*transition:\s*none/s,
     );
   });
+
+  it("the reserve prop keeps the lane open at rest (no width jump on reveal)", () => {
+    // MUT:reserve-dropped — removing `data-reserve` from the root reddens
+    // the attribute assertion; deleting the two reserved rules reddens the
+    // scss pins. The lane stays at its measured width while hidden, and the
+    // main region mirrors it so the centred content does not drift.
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      setup() {
+        return () => h(HkSupplementInset, { reserve: true }, {
+          default: () => h("span", { class: "probe-main" }, "main"),
+          supplement: () => h("span", { class: "probe-supplement" }, "more"),
+        });
+      },
+    });
+    app.mount(container);
+    const inset = container.querySelector<HTMLElement>(".hk-supplement-inset")!;
+    expect(inset.hasAttribute("data-reserve")).toBe(true);
+    app.unmount();
+    const scss = readFileSync(join(here, "HkSupplementInset.scss"), "utf-8");
+    expect(scss).toMatch(
+      /\.hk-supplement-inset\[data-reserve\] \.hk-supplement-inset-supplement\s*{[^}]*max-width:\s*var\(--hk-supplement-w,\s*32px\)/,
+    );
+    expect(scss).toMatch(
+      /\.hk-supplement-inset\[data-reserve\] \.hk-supplement-inset-main\s*{[^}]*padding-inline-start:\s*var\(--hk-supplement-w,\s*32px\)/,
+    );
+  });
 });

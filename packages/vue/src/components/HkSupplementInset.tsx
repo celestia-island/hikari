@@ -52,6 +52,11 @@ export default defineComponent({
     closed: { type: Boolean, default: false },
     /** Reveal on hover / focus-within (CSS-only). Default on. */
     revealOnHover: { type: Boolean, default: true },
+    /** Reserve the supplement lane at rest (2026-12-24 ruling): the column
+     *  keeps its measured width while hidden, so the surface never changes
+     *  width on reveal — the host's layout stays put. The main region
+     *  gets the mirrored start padding so its content stays centred. */
+    reserve: { type: Boolean, default: false },
   },
   setup(props, { slots }) {
     const innerRef = ref<HTMLElement | null>(null);
@@ -98,6 +103,7 @@ export default defineComponent({
         data-revealed={props.revealed || undefined}
         data-closed={props.closed || undefined}
         data-hover-reveal={props.revealOnHover || undefined}
+        data-reserve={props.reserve || undefined}
         style={{ "--hk-supplement-w": `${supplementWidth.value}px` }}
       >
         <div class="hk-supplement-inset-main">{slots.default?.()}</div>

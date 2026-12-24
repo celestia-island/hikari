@@ -154,6 +154,8 @@ The rendered Rust card carries two hunks and two interactive gap dividers (`37 u
 
 **[D] no `scroll-map` in Rust.** The emit is a *measured pixel* map for a scroll container; without a layout engine there is nothing to measure. A Rust host that needs a proportional scrollbar builds it from `total_lines` and the hunk ranges.
 
+**[D] no `annotations` in Rust.** The gutter badge is an interactive affordance for a consumer that owns a discussion model (which lines carry threads, how many, which need attention); the mirror renders a diff and has no such model to consult. A Rust host that needs it composes the badge outside the mirror.
+
 <!-- api:start -->
 ## API
 
@@ -202,7 +204,6 @@ The rendered Rust card carries two hunks and two interactive gap dividers (`37 u
 - The unparseable-input fallback is a `<pre>` with the raw diff — no roles, no interactive elements, fully readable as plain text.
 - The hunk heads, the interactive gap dividers and every annotation badge are focusable; the rows themselves are not stops, so a long file is a reasonable number of stops rather than one per line. A screen reader hears a badge's label between its line number and the sign.
 
-**[D] no `annotations` in Rust.** The gutter badge is an interactive affordance for a consumer that owns a discussion model (which lines carry threads, how many, which need attention); the mirror renders a diff and has no such model to consult. A Rust host that needs it composes the badge outside the mirror.
 - The scroll map (Vue) is a data channel, not an accessibility feature: it improves the scrollbar's honesty for sighted users and adds nothing to the accessibility tree.
 
 ## Related components

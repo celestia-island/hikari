@@ -54,7 +54,9 @@
 }
 
 .hk-diff-viewer__no {
-  // The cell is the anchor of the annotation badge below.
+  // The cell is the anchor of the annotation badge below. Its `opacity` below
+  // makes EVERY cell a stacking context, so the badge cannot lift itself above
+  // the next cell — the cell that carries an old-side badge is lifted instead.
   position: relative;
   padding: 0 0.8ch;
   text-align: end;
@@ -73,11 +75,9 @@
 // colour stays here and never in the markup.
 .hk-diff-viewer__anno {
   position: absolute;
-  // The badge overhangs into the NEXT number cell, which is also positioned
-  // and so paints ABOVE it in tree order — without a z-index the outer half
-  // of the old-side pill is hit-occluded by the new-side cell (measured in
-  // Chrome; jsdom dispatches clicks without hit-testing, so no test sees it).
-  z-index: 1;
+  // Stacking is decided on the CELLS, not here: see the [data-annotated]
+  // rule after this block (a z-index on the badge would be scoped inside its
+  // own cell, which is a stacking context through its opacity).
   inset-inline-end: -0.7ch;
   top: 0;
   bottom: 0;
@@ -113,6 +113,16 @@
     background: var(--hi-color-warning, #894800);
     color: var(--hi-color-text-on-warning, #ffffff);
   }
+}
+
+// The old-side badge overhangs into the NEW number cell, which paints later
+// in tree order and is itself a stacking context (opacity). Lifting the
+// old-side CELL is what makes the whole pill hit-testable (measured in Chrome:
+// 10/10 points on the button, LTR and RTL); the lifted box IS the row box, so
+// nothing bleeds across rows.
+.hk-diff-viewer__line[data-annotated="old"] > .hk-diff-viewer__no:first-child,
+.hk-diff-viewer__line[data-annotated="both"] > .hk-diff-viewer__no:first-child {
+  z-index: 1;
 }
 
 // An annotated row carries a subtle inline-start marker; `data-annotated`

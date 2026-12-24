@@ -1,4 +1,4 @@
-import { computed, defineComponent, onMounted, ref, watch } from "vue";
+import { computed, defineComponent, onMounted, ref, watch, type PropType, type VNode } from "vue";
 import { AlertTriangle, ChevronDown, ChevronRight, UnfoldVertical } from "lucide-vue-next";
 import HkSpinner from "./HkSpinner";
 import { useI18n } from "../i18n/context";
@@ -77,6 +77,24 @@ interface GapState {
   lines: Map<number, string>;
 }
 
+/**
+ * One consumer-supplied line annotation. The viewer knows a COUNT and a
+ * TONE and nothing else — what an annotation means (a review thread, a
+ * checklist item, a bot finding) stays the consumer's business.
+ */
+export interface DiffAnnotation {
+  /** Annotations on this line; 1 renders as a dot, 2+ as the number. */
+  count: number;
+  /** `info` (default) is a neutral marker; `attention` marks a line that still needs action. */
+  tone?: "info" | "attention";
+}
+
+/** Payload of the `line-click` emit: which numbering space, which line. */
+export interface DiffLineClick {
+  side: "new" | "old";
+  line: number;
+}
+
 export default defineComponent({
   name: "HkDiffViewer",
   props: {
@@ -96,6 +114,26 @@ export default defineComponent({
      * 1-based new-side numbering. Null/throw = failure (inline + retry).
      */
     loadContext: { type: Function, default: null },
+    /**
+     * Per-line annotation badges keyed by numbering space and line —
+     * `new:<line>` / `old:<line>`, the two spaces the gutter already
+     * renders — so a consumer can mark the lines that carry a discussion
+     * without the viewer knowing what a discussion is. A line with N
+     * annotations shows a badge beside THAT side's number (1 = a dot, 2+ =
+     * the number; `tone` only picks a colour), and the row carries
+     * `data-annotated="new|old|both"`. A line the current fold does not
+     * render shows no badge and reappears when its context expands — rows
+     * render from the current segment list, so nothing is tracked here.
+     *
+     * Why a keyed data prop and not a per-line render slot: a slot would
+     * make every consumer re-implement the badge and tie the viewer's row
+     * count and VDOM shape to whatever the consumer renders; the keyed prop
+     * keeps the rows stable and the badge semantics in one place.
+     */
+    annotations: {
+      type: Object as PropType<Record<string, DiffAnnotation> | null>,
+      default: null,
+    },
   },
   emits: {
     /**
@@ -110,6 +148,13 @@ export default defineComponent({
      * Bind it to a HkScrollContainer's `mapSegments`.
      */
     "scroll-map": null as OverlayScrollMapSegment[] | null,
+    /**
+    * An annotation badge was activated — badges only: a plain row emits
+    * nothing (a consumer wanting row clicks composes that later).
+    */
+    "line-click"(payload: DiffLineClick) {
+      return (payload.side === "new" || payload.side === "old") && Number.isInteger(payload.line);
+    },
   },
   setup(props, { emit }) {
     const host = ref<HTMLElement | null>(null);
@@ -121,6 +166,19 @@ export default defineComponent({
 
     const parsed = computed(() => parseUnifiedDiff(props.diff));
     const gaps = computed(() => computeGaps(parsed.value, props.totalLines ?? null));
+    /**
+     * The annotation lookup, built once per `annotations` change so no row
+     * ever re-scans the consumer's record; rows consult it by
+     * `<side>:<line>` for the numbers they actually render.
+     */
+    const annotationMap = computed(() => {
+      const map = new Map<string, DiffAnnotation>();
+      const source = props.annotations;
+      if (source) {
+        for (const [key, annotation] of Object.entries(source)) map.set(key, annotation);
+      }
+      return map;
+    });
     const collapsedHunks = ref<Set<number>>(new Set());
 
     /**
@@ -294,16 +352,70 @@ export default defineComponent({
       }
     }
 
+    /** The gutter badge for one side's annotated line: a real button, so the
+     *  click is a real activation and a keyboard user can reach it. The
+     *  count is the label; the body shows a digit only from 2 up. */
+    function renderBadge(side: "old" | "new", line: number, annotation: DiffAnnotation) {
+      const label = (
+        side === "new"
+          ? t("hikari::diff.annotationsNew", "Annotations on new-side line {line}: {count}")
+          : t("hikari::diff.annotationsOld", "Annotations on old-side line {line}: {count}")
+      )
+        .replace("{line}", String(line))
+        .replace("{count}", String(annotation.count));
+      return (
+        <button
+          type="button"
+          class="hk-diff-viewer__anno"
+          data-side={side}
+          data-tone={annotation.tone ?? "info"}
+          aria-label={label}
+          onClick={() => emit("line-click", { side, line })}
+        >
+          {annotation.count > 1 ? String(annotation.count) : ""}
+        </button>
+      );
+    }
+
+    /**
+     * One gutter cell: the number, plus the badge when the consumer marked
+     * this line on this side. A single child expression on purpose — an
+     * un-annotated cell is the bare text node master always rendered (no
+     * conditional placeholder), and an annotated one is the pair.
+     */
+    function numberCell(
+      side: "old" | "new",
+      no: number | null,
+      annotation: DiffAnnotation | undefined,
+    ): string | number | Array<string | number | VNode> {
+      if (no === null || !annotation) return no ?? "";
+      return [no, renderBadge(side, no, annotation)];
+    }
+
     function renderLine(line: DiffLine, key: string) {
       const sign = line.kind === "add" ? "+" : line.kind === "del" ? "−" : "";
       // Memoized: a fold toggle re-renders the row, it does not re-parse it.
       const html = props.language
         ? memoHighlight(line.text, props.language, highlightEpoch.value)
         : null;
+      // Only a side that renders a number can carry that side's badge (an
+      // addition has no old number, a deletion no new one).
+      const oldAnnotation =
+        line.oldNo !== null ? annotationMap.value.get(`old:${line.oldNo}`) : undefined;
+      const newAnnotation =
+        line.newNo !== null ? annotationMap.value.get(`new:${line.newNo}`) : undefined;
+      const annotated =
+        oldAnnotation && newAnnotation
+          ? "both"
+          : oldAnnotation
+            ? "old"
+            : newAnnotation
+              ? "new"
+              : undefined;
       return (
-        <div class="hk-diff-viewer__line" data-kind={line.kind} key={key}>
-          <span class="hk-diff-viewer__no">{line.oldNo ?? ""}</span>
-          <span class="hk-diff-viewer__no">{line.newNo ?? ""}</span>
+        <div class="hk-diff-viewer__line" data-kind={line.kind} data-annotated={annotated} key={key}>
+          <span class="hk-diff-viewer__no">{numberCell("old", line.oldNo, oldAnnotation)}</span>
+          <span class="hk-diff-viewer__no">{numberCell("new", line.newNo, newAnnotation)}</span>
           <span class="hk-diff-viewer__sign">{sign}</span>
           {html !== null ? (
             <span class="hk-diff-viewer__code" v-html={html} />

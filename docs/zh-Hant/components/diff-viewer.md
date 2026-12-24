@@ -154,6 +154,8 @@ rsx! {
 
 **[D] Rust 沒有 `scroll-map`。** 那個 emit 是給捲動容器用的*實測像素*對映；沒有版面引擎就沒有東西可量。需要比例捲動條的 Rust 宿主，用 `total_lines` 與各差異塊範圍自己建。
 
+**[D] Rust 側沒有 `annotations`。** 行側徽標是給擁有討論模型的消費者用的互動元素（哪些列有執行緒、幾條、哪些需要注意）；鏡像只渲染 diff，沒有這樣的模型可查。需要它的 Rust 宿主在鏡像之外自行組合徽標。
+
 <!-- api:start -->
 ## API
 
@@ -168,12 +170,14 @@ rsx! {
 | `totalLines` | `Number` | `null` | — |
 | `contextChunk` | `Number` | `40` | — |
 | `loadContext` | `Function` | `null` | — |
+| `annotations` | <code>Object as PropType&lt;Record&lt;string, DiffAnnotation&gt; &#124; null&gt;</code> | `null` | — |
 
 **事件**
 
 | 事件 | 負載 |
 | --- | --- |
 | `scroll-map` | <code>OverlayScrollMapSegment[] &#124; null</code> |
+| `line-click` | `DiffLineClick` |
 
 ### Rust
 
@@ -198,7 +202,7 @@ rsx! {
 - 行號是純 `<span>`，一個給舊側、一個給新側，某一側沒有號碼時就放空 span（刪除沒有新行）。它們依文件順序被讀成文字，所以螢幕閱讀器會為一筆刪除聽到 `2`、*（空）*、`−`、`println!("old");`——符號槽才是承載意義的東西。
 - 空隙分隔線可互動時是 `<button>`，靜態時是 `<div>`。標籤是唯一的文字（`5 unchanged lines`），所以可作用的分隔線播報它的計數，卻不說明按下會做什麼；若這個區別要緊，請把周圍的 context（「load more context」）留在宿主。裡面的圖示是裝飾。
 - 無法解析輸入的回落是帶原樣 diff 的 `<pre>`——沒有角色、沒有互動元素，作為純文字完全可讀。
-- 元件裡除了差異塊標頭與可互動的空隙分隔線之外沒有東西可聚焦；列本身不是停靠點，所以長檔案是合理數量的停靠點，而不是每行一個。
+- 差異塊標頭、可互動的空隙分隔線以及每個註記徽標都可聚焦；列本身不是停靠點，所以一份長檔案是合理數量的停靠點而不是每列一個。螢幕閱讀器會在列號與符號之間讀到徽標的標籤。
 - 捲動對映（Vue）是資料通道，不是無障礙特性：它為明眼使用者改善捲動條的誠實度，對無障礙樹沒有任何增加。
 
 ## 相關元件

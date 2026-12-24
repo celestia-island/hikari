@@ -376,6 +376,8 @@
   "hikari::tokenField.editValue": "Editar o valor",
   "hikari::diff.unchangedLines": "{count} linhas inalteradas",
   "hikari::diff.loadFailed": "Falha ao carregar, clique para tentar novamente",
+  "hikari::diff.annotationsNew": "Anotações na linha {line} do lado novo: {count}",
+  "hikari::diff.annotationsOld": "Anotações na linha {line} do lado anterior: {count}",
   "hikari::search.trigger": "Pesquisar",
   "hikari::search.clear": "Limpar pesquisa",
   "hikari::search.apply": "Aplicar",

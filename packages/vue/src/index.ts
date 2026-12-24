@@ -1212,6 +1212,7 @@ export type { HkStatusRowTone } from "./components/HkStatusRow";
 export type { WindowControlsVariant } from "./components/HkWindowControls";
 export { default as HkDivider } from "./components/HkDivider";
 export { default as HkDiffViewer } from "./components/HkDiffViewer";
+export type { DiffAnnotation, DiffLineClick } from "./components/HkDiffViewer";
 export { parseUnifiedDiff, computeGaps } from "./components/diffParse";
 export type { DiffLine, DiffHunk, ParsedDiff, UnchangedGap } from "./components/diffParse";
 export { default as HkBarChart } from "./components/HkBarChart";

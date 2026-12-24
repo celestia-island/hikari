@@ -109,6 +109,7 @@
     "seconds"
   ],
   "diff-viewer": [
+    "annotations",
     "contextChunk",
     "language",
     "loadContext"

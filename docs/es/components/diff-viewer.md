@@ -154,6 +154,8 @@ La tarjeta de Rust renderizada lleva dos hunks y dos separadores de hueco intera
 
 **[D] sin `scroll-map` en Rust.** La emisión es un mapa de *píxeles medidos* para un contenedor de desplazamiento; sin motor de disposición no hay nada que medir. Un host de Rust que necesite una barra de desplazamiento proporcional la construye a partir de `total_lines` y los rangos de hunk.
 
+**[D] sin `annotations` en Rust.** La insignia del margen es una affordance interactiva para un consumidor que posee un modelo de discusión (qué líneas llevan hilos, cuántos y cuáles requieren atención); el espejo renderiza un diff y no tiene tal modelo que consultar. Un host de Rust que la necesite compone la insignia fuera del espejo.
+
 <!-- api:start -->
 ## API
 
@@ -168,12 +170,14 @@ La tarjeta de Rust renderizada lleva dos hunks y dos separadores de hueco intera
 | `totalLines` | `Number` | `null` | — |
 | `contextChunk` | `Number` | `40` | — |
 | `loadContext` | `Function` | `null` | — |
+| `annotations` | <code>Object as PropType&lt;Record&lt;string, DiffAnnotation&gt; &#124; null&gt;</code> | `null` | — |
 
 **Eventos**
 
 | Evento | Argumento |
 | --- | --- |
 | `scroll-map` | <code>OverlayScrollMapSegment[] &#124; null</code> |
+| `line-click` | `DiffLineClick` |
 
 ### Rust
 
@@ -198,7 +202,7 @@ La tarjeta de Rust renderizada lleva dos hunks y dos separadores de hueco intera
 - Los números de línea son `<span>`s simples, uno para el lado antiguo y uno para el nuevo, con un span vacío donde un lado no tiene número (un borrado no tiene línea nueva). Se leen como texto en orden de documento, así que un lector de pantalla oye `2`, *(vacío)*, `−`, `println!("old");` para un borrado: el canal de signo es lo que lleva el significado.
 - Los separadores de hueco son `<button>`s cuando son interactivos y `<div>`s cuando son estáticos. La etiqueta es el único texto (`5 unchanged lines`), así que un separador accionable anuncia su recuento y nada sobre qué hace pulsarlo; mantenga el contexto circundante («load more context») en el host si esa distinción importa. El icono de dentro es decorativo.
 - La reserva de entrada inanalizable es un `<pre>` con el diff en crudo: sin roles, sin elementos interactivos, plenamente legible como texto plano.
-- Nada del componente es enfocable salvo las cabeceras de hunk y los separadores de hueco interactivos; las filas mismas no son paradas, así que un fichero largo es un número razonable de paradas en lugar de una por línea.
+- Las cabeceras de hunk, los separadores de hueco interactivos y cada insignia de anotación son enfocables; las filas mismas no son paradas, así que un fichero largo es un número razonable de paradas en vez de una por línea. Un lector de pantalla oye la etiqueta de la insignia entre el número de línea y el signo.
 - El mapa de desplazamiento (Vue) es un canal de datos, no una función de accesibilidad: mejora la honestidad de la barra de desplazamiento para usuarios videntes y no añade nada al árbol de accesibilidad.
 
 ## Componentes relacionados

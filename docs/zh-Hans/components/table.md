@@ -234,7 +234,7 @@ rsx! {
 
 分组的 `key` 必须唯一：它们既是分组表体的 Vue key，也是拖拽引擎解析被限定的条带的方式。
 
-`collapsibleSections` 让每个分组带变成披露控件（真正的 `<button>`，带 `aria-expanded` 与装饰性 chevron）：列在 `collapsedSections`（`v-model:collapsedSections`）里或由 `defaultCollapsedSections` 播种的分组保留色带、隐藏其行，而选择与 `reorder` 所用的平坦索引空间（含各组偏移）保持原样。`update:collapsedSections` 携带整份新的收起键列表，`section-toggle` 携带 `{ key, collapsed }`。`sectionCells` 把色带画成每列一个与列头对齐的单元格（而不是单个 `colspan` 头格）：第一个数据列承载披露控件 + 标签，除非它自己的 `section-<key>` 插槽接管该格；每个 `section-<key>` 插槽收到 `{ section, index, col, collapsed, toggle }`——按列聚合的落位。带标签内容由 `band-label` 插槽（载荷 `{ section, index, collapsed }`）在披露控件内替换；`section` 插槽在色带模式接管整个色带（载荷 `{ section, index, collapsed, toggle }`），在 `sectionCells` 模式落在第一个带格。有折叠节时，滚动进度药丸的分母是可见行数。`band-label` 内容保持短语级——它骑在披露按钮里。
+`collapsibleSections` 让每个分组带变成披露控件（真正的 `<button>`，带 `aria-expanded` 与装饰性 chevron）：列在 `collapsedSections`（`v-model:collapsedSections`）里或由 `defaultCollapsedSections` 播种的分组保留色带、隐藏其行，而选择与 `reorder` 所用的平坦索引空间（含各组偏移）保持原样。`update:collapsedSections` 携带整份新的收起键列表，`section-toggle` 携带 `{ key, collapsed }`。`sectionCells` 把色带画成每列一个与列头对齐的单元格（而不是单个 `colspan` 头格）：第一个数据列承载披露控件 + 标签，除非它自己的 `section-<key>` 插槽接管该格；每个 `section-<key>` 插槽收到 `{ section, index, col, collapsed, toggle }`——按列聚合的落位。带标签内容由 `band-label` 插槽（载荷 `{ section, index, collapsed }`）在披露控件内替换；`section` 插槽在色带模式接管整个色带（载荷 `{ section, index, collapsed, toggle }`），在 `sectionCells` 模式落在第一个带格（载荷另带 `col`；该列同时给出 `section-<key>` 插槽时按列插槽优先）。折叠节实际隐藏了行时，滚动进度药丸的分母是可见行数。`band-label` 内容保持短语级——节可折叠时它骑在披露按钮里。
 
 ```hikari tsx
 import { HkTable, type HkTableSection } from "@celestia-island/hikari";

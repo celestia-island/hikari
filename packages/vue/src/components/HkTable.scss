@@ -257,7 +257,8 @@
 
 /* Collapsible bands (2026-12-24): the disclosure control wraps the label
    content — a real button wearing quiet band chrome (keyboard +
-   aria-expanded). The chevron is decorative; the label content names it. */
+   aria-expanded). The chevron is decorative; the label content (or the
+   button's aria-label fallback to the section key) names it. */
 .hk-table-section-toggle {
   display: inline-flex;
   align-items: center;

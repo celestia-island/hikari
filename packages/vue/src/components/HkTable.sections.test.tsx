@@ -903,7 +903,7 @@ describe("HkTable collapsible sections", () => {
     expect(bodyOf(c, "panel-a").querySelectorAll(".hk-table-row")).toHaveLength(2);
   });
 
-  it("feeds the section-label slot into the toggle and keeps the default label outside the button", () => {
+  it("feeds the band-label slot into the toggle and keeps the default label outside the button", () => {
     const seen: Array<{ key: string; collapsed: boolean }> = [];
     const labeled = mount(
       h(
@@ -1060,6 +1060,49 @@ describe("HkTable collapsible sections", () => {
     );
     const toggle = c.querySelector<HTMLButtonElement>(".hk-table-section-toggle")!;
     expect(toggle.getAttribute("aria-label")).toBe("bare");
+    // A whitespace-only label is as empty as a missing one: it does not
+    // name the disclosure and falls back to the section key
+    // (MUT:blank-label-untrimmed).
+    const blank = mount(
+      h(HTable, {
+        columns: COLS,
+        sections: [{ key: "blank", label: "   ", rows: [{ name: "x", region: "eu" }] }],
+        collapsibleSections: true,
+      }),
+    );
+    expect(
+      blank.querySelector<HTMLButtonElement>(".hk-table-section-toggle")!.getAttribute("aria-label"),
+    ).toBe("blank");
+  });
+
+  it("lets a per-column section-<key> slot win over the whole-band section slot in cells mode", () => {
+    // MUT:cells-per-column-wins — when BOTH the whole-band `section` slot
+    // and the first column's `section-<key>` slot are supplied, the more
+    // specific per-column seat takes the cell and the whole-band slot is
+    // not called (its cells-mode fallback only applies when no per-column
+    // slot claims the cell).
+    let wholeBandCalls = 0;
+    const c = mount(
+      h(
+        HTable,
+        {
+          columns: COLS,
+          sections: SECTIONS,
+          sectionCells: true,
+        },
+        {
+          section: () => {
+            wholeBandCalls += 1;
+            return h("span", { class: "probe-whole" }, "whole");
+          },
+          "section-name": () => h("span", { class: "probe-percol" }, "percol"),
+        },
+      ),
+    );
+    const band = c.querySelector<HTMLElement>(".hk-table-section-row")!;
+    expect(band.querySelector(".probe-percol")?.textContent).toBe("percol");
+    expect(band.querySelector(".probe-whole")).toBeNull();
+    expect(wholeBandCalls).toBe(0);
   });
 
   it("treats a null collapsedSections as uncontrolled on both read and write", async () => {

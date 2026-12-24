@@ -15,9 +15,8 @@ import HkSearchTrigger from "../components/HkSearchTrigger";
  * Two halves:
  * - extraction: labels come from the existing localized tooltip / aria-label
  *   strings and glyphs from the button the page already rendered (no second
- *   naming registry); an unlabeled action is never dropped and never becomes
- *   an unnamed menu row (comment-gate-ok: behaviour pinned by the
- *   "keeps an unlabeled trailing action visible" case below);
+ *   naming registry); unlabeled actions stay visible instead of folding
+ *   (the "keeps an unlabeled trailing action visible" case below pins it).
  * - folding: the resolved balanced-header tracks drive the fold count; the
  *   folded originals stay mounted (hidden) so a menu row can click the real
  *   button and popovers keep their anchor; menu order is the fold order.

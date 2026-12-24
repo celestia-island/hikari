@@ -429,8 +429,8 @@ describe("HkTerminal", () => {
   });
 
   it("never embeds a browser clipboard path in the component (source pin)", () => {
-    // MUT:clipboard-negative-pin: behavioural delegation is proven above; this
-    // source pin only guards
+    // MUT:clipboard-negative-pin: this negative pin never replaces the
+    // behavioural delegation assertions above; it only guards
     // against the component growing a parallel browser clipboard path
     // (navigator.clipboard / bracket lookup / execCommand copy) while xterm
     // owns paste and the consumer owns selection copy.

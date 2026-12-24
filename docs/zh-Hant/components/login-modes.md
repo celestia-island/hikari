@@ -106,7 +106,7 @@ const text = oauthErrorText(code, t);                           // a sentence, i
 | `JAR_ERROR_CODES` | 供已簽章請求物件使用的 RFC 9101 §7 集合——恰好四個，該節定義的也只有這四個：`invalid_request_uri`、`invalid_request_object`、`request_not_supported`、`request_uri_not_supported` |
 | `BEARER_ERROR_CODES` | 受 Bearer 保護的資源在 hand-off 期間回傳的 RFC 6750 集合：`invalid_token`、`insufficient_scope` |
 | `OIDC_REQUEST_NOT_SUPPORTED_CODE` | `request_not_supported_oidc`——OpenID Connect 對 RFC 9101 的 `request_not_supported` 的拼法。兩者都在表裡；OIDC 那條帶了命名空間，因為 `hikari::oauthError.*` 家族放不下兩個同名鍵 |
-| `HIKARI_HANDOFF_ERROR_CODES` | 家族自己的 hand-off 原因——ayane 後端寫進 `?oauth_error=` 的**全部**線上取值：`denied`、`state`、`code`、`binding`、`mismatch_provider`、`token`、`identity`、`unreachable`、`unlinked`、`already_linked`、`link_failed`、`store`、`unconfigured`、`unknown_provider`、`not_configured` |
+| `HIKARI_HANDOFF_ERROR_CODES` | 家族自己的 hand-off 原因——ayane 後端寫進 `?oauth_error=` 的**全部**線上詞彙：`denied`、`state`、`code`、`binding`、`mismatch_provider`、`token`、`identity`、`unreachable`、`unlinked`、`already_linked`、`link_failed`、`store`、`unconfigured`、`unknown_provider`、`not_configured` |
 | `KNOWN_OAUTH_ERROR_CODES` | 以上全部的聯集——37 個錯誤碼，沒有重複 |
 | `oauthErrorText(code, t?)` | 可讀的句子；沒有傳入翻譯器時使用英文。寬鬆的線上拼寫（`" access_denied "`、`"Access_Denied"`）會折疊到對應的錯誤碼 |
 | `oauthErrorLine(code, t?)` | 與 `oauthErrorText` 相同的句子（別名——原始拼寫可從 `oauthErrorCodeLabel` 取得，供想把它寫入日誌的宿主使用） |
@@ -114,9 +114,9 @@ const text = oauthErrorText(code, t);                           // a sentence, i
 | `oauthErrorCodeLabel(code)` | 螢幕上應顯示的原始錯誤碼（`""` / `null` / `undefined` 時為空白） |
 | `oauthErrorCodeFromQuery(query)` | 從回呼 URL 取出的錯誤碼：先讀 `error`，再讀 `oauth_error` |
 
-轉向背後的三組 RFC 集合之所以在表裡，是因為服務端的 relay 會**轉發**它們：relay 自己換取權杖，所以提供方的 §5.2 回應從不會以轉向的形式到達瀏覽器——relay 改用自己的 `error` 欄位重新送出。JAR 拒絕（§9101）以及在 hand-off 期間發出的受 Bearer 保護呼叫（§6750）也一樣。這樣到達的錯誤碼是真正的線上取值，不是服務端的怪癖，所以這三組讀起來都是句子，而不是 "未知登入錯誤"。
+轉向背後的三組 RFC 集合之所以在表裡，是因為服務端的 relay 會**轉發**它們：relay 自己換取權杖，所以提供方的 §5.2 回應從不會以轉向的形式到達瀏覽器——relay 改用自己的 `error` 欄位重新送出。JAR 拒絕（§9101）以及在 hand-off 期間發出的受 Bearer 保護呼叫（§6750）也一樣。這樣到達的錯誤碼是真正的線上取值，不是服務端的怪癖，所以這三組讀起來都是句子，而不是「未知登入錯誤」。
 
-每個錯誤碼在 11 種語言裡都有自己的句子。**未知的錯誤碼會 fail-open，但不會被吞掉**：它會渲染通用句子，*並保留原錯誤碼*——"未知登入錯誤 (xyz123)"——因為重複報出錯誤碼的客服工單可以診斷，只說"它失敗了"的工單則不行。沒有任何句子帶 `{code}` 佔位符：錯誤碼是由函式附加的，所以即使 hikari 自己的 `t()` 不做插值也能運作。在跳轉螢幕上將它作為 `description` 傳入即可渲染：
+每個錯誤碼在 11 種語言裡都有自己的句子。**未知的錯誤碼會 fail-open，但不會被吞掉**：它會渲染通用句子，*並保留原錯誤碼*——「未知登入錯誤 (xyz123)」——因為重複報出錯誤碼的客服工單可以診斷，只說「它失敗了」的工單則不行。沒有任何句子帶 `{code}` 佔位符：錯誤碼是由函式附加的，所以即使 hikari 自己的 `t()` 不做插值也能運作。在跳轉螢幕上將它作為 `description` 傳入即可渲染：
 
 ```tsx
 import { HkAuthHandoff, oauthErrorCodeFromQuery, oauthErrorLine, useI18n } from "@celestia-island/hikari";

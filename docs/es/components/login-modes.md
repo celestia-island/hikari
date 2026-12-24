@@ -108,7 +108,7 @@ const text = oauthErrorText(code, t);                           // a sentence, i
 | `OIDC_REQUEST_NOT_SUPPORTED_CODE` | `request_not_supported_oidc` — la grafía de OpenID Connect para el `request_not_supported` de RFC 9101. Ambos están en la tabla; el de OIDC lleva espacio de nombres porque la familia `hikari::oauthError.*` no puede contener una clave dos veces |
 | `HIKARI_HANDOFF_ERROR_CODES` | los motivos de traspaso propios de la familia — **todo** el vocabulario del protocolo que el backend de ayane escribe en `?oauth_error=`: `denied`, `state`, `code`, `binding`, `mismatch_provider`, `token`, `identity`, `unreachable`, `unlinked`, `already_linked`, `link_failed`, `store`, `unconfigured`, `unknown_provider`, `not_configured` |
 | `KNOWN_OAUTH_ERROR_CODES` | la unión de todos los anteriores — 37 códigos, sin duplicados |
-| `oauthErrorText(code, t?)` | la frase legible; inglés cuando no se pasa traductor. Las grafías descuidadas (`" access_denied "`, `"Access_Denied"`) se pliegan a su código |
+| `oauthErrorText(code, t?)` | la frase legible; inglés cuando no se pasa traductor. Las grafías descuidadas del protocolo (`" access_denied "`, `"Access_Denied"`) se pliegan a su código |
 | `oauthErrorLine(code, t?)` | la misma frase que `oauthErrorText` (un alias — la grafía en bruto está disponible en `oauthErrorCodeLabel` para los anfitriones que quieran registrarla) |
 | `oauthErrorKey(code)` | la clave `hikari::oauthError.*` detrás de la frase |
 | `oauthErrorCodeLabel(code)` | el código en bruto tal como la pantalla debe imprimirlo (en blanco para `""` / `null` / `undefined`) |
@@ -116,7 +116,7 @@ const text = oauthErrorText(code, t);                           // a sentence, i
 
 Los tres conjuntos de RFC que hay detrás de la redirección están ahí porque un relay del lado del servidor **los reenvía**: este intercambia el código por su cuenta, así que la respuesta §5.2 del proveedor nunca llega al navegador como redirección — el relay la reemite en su propio campo `error`. Lo mismo vale para un rechazo JAR (§9101) y para una llamada protegida por bearer realizada durante el traspaso (§6750). Un código que llega así es un valor real del protocolo, no una peculiaridad del servidor, de modo que los tres se leen como frases y no como «Error de inicio de sesión desconocido».
 
-Cada código tiene su propia frase en los 11 idiomas. **Un código desconocido falla en abierto pero no se traga**: renderiza la frase genérica *con el código conservado* — «Error de inicio de sesión desconocido (xyz123)» — porque una llamada a soporte que repite un código es diagnosticable y una que dice «falló» no. Ninguna frase lleva un marcador de posición `{code}`: el código lo añade la función, así que funciona con el propio `t()` de hikari, que no interpola. Renderízalo en una pantalla de traspaso pasándolo como `description`:
+Cada código tiene su propia frase en los 11 idiomas. **Un código desconocido falla de forma abierta pero no se silencia**: renderiza la frase genérica *con el código conservado* — «Error de inicio de sesión desconocido (xyz123)» — porque una llamada a soporte que repite un código es diagnosticable y una que dice «falló» no. Ninguna frase lleva un marcador de posición `{code}`: el código lo añade la función, así que funciona con el propio `t()` de hikari, que no interpola. Renderízalo en una pantalla de traspaso pasándolo como `description`:
 
 ```tsx
 import { HkAuthHandoff, oauthErrorCodeFromQuery, oauthErrorLine, useI18n } from "@celestia-island/hikari";

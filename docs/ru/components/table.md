@@ -230,6 +230,8 @@ rsx! {
 
 `key` секций должны быть уникальны: это ключи Vue тел секций и то, по чему движок перетаскивания разрешает ограниченную полосу.
 
+`collapsibleSections` превращает каждую полосу в раскрывающий элемент (настоящая `<button>` с `aria-expanded` и декоративным шевроном): секция из `collapsedSections` (`v-model:collapsedSections`) или заданная в `defaultCollapsedSections` сохраняет полосу, но скрывает свои строки, а плоское индексное пространство, которым пользуются выбор и `reorder` (включая смещения секций), остаётся прежним. `update:collapsedSections` несёт весь следующий список свёрнутых ключей, а `section-toggle` — `{ key, collapsed }`. `sectionCells` рисует полосу как по одной ячейке на столбец, выровненной под шапкой столбцов, вместо одной ячейки-шапки с `colspan`: первый столбец данных несёт раскрывающий элемент + метку, если только его собственный слот `section-<key>` не забирает эту ячейку; каждый слот `section-<key>` получает `{ section, index, col, collapsed, toggle }` — место для агрегата по столбцу. Содержимое метки полосы заменяет слот `section-label` (полезная нагрузка `{ section, index, collapsed }`) внутри раскрывающего элемента; слот `section` по-прежнему забирает всю полосу (полезная нагрузка `{ section, index, collapsed, toggle }`).
+
 ```hikari tsx
 import { HkTable, type HkTableSection } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
@@ -426,6 +428,10 @@ rsx! {
 | `columns` | `Array as PropType<Column[]>` | — | ✓ |
 | `rows` | `Array as PropType<readonly HkTableRow[]>` | `() => []` | — |
 | `sections` | `Array as PropType<HkTableSection[]>` | `undefined` | — |
+| `collapsibleSections` | `Boolean` | `false` | — |
+| `collapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `defaultCollapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `sectionCells` | `Boolean` | `false` | — |
 | `rowKey` | `String` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `size` | <code>String as PropType&lt;"sm" &#124; "md" &#124; "lg"&gt;</code> | `"md"` | — |
@@ -448,6 +454,8 @@ rsx! {
 | `update:selectedRows` | `Record<string, unknown>[]` |
 | `reorder` | `number, number` |
 | `manage` | `Record<string, unknown>, HTMLElement` |
+| `update:collapsedSections` | `string[]` |
+| `section-toggle` | `{ key: string; collapsed: boolean }` |
 
 ### Rust
 
@@ -482,7 +490,7 @@ rsx! {
 <!-- api:end -->
 Три вещи, которые сгенерированные таблицы выше показать не могут, потому что это не объявления свойств:
 
-- **Слоты.** `cell-<key>`, `header-<key>` (полезная нагрузка `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row` (полезная нагрузка `{ row, index }`), `section` (полезная нагрузка `{ section, index }`) и `empty` — слоты Vue этого компонента: передавайте их объектом детей (`{{ "cell-state": … , empty: () => … }}`), никогда свойствами — ни один из них не появляется в таблице свойств. Слот `footer-<key>` рисует ячейку подвала своего столбца (полезная нагрузка `{ col, colIndex }`): при наличии хотя бы одного такого слота таблица рисует строку `<tfoot>` (остальные ячейки пустые).
+- **Слоты.** `cell-<key>`, `header-<key>` (полезная нагрузка `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row` (полезная нагрузка `{ row, index }`), `section` (полезная нагрузка `{ section, index, collapsed, toggle }`) и `empty` — слоты Vue этого компонента: передавайте их объектом детей (`{{ "cell-state": … , empty: () => … }}`), никогда свойствами — ни один из них не появляется в таблице свойств. Слот `footer-<key>` рисует ячейку подвала своего столбца (полезная нагрузка `{ col, colIndex }`): при наличии хотя бы одного такого слота таблица рисует строку `<tfoot>` (остальные ячейки пустые).
 - **Поля столбца.** Интерфейс `Column` (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`) — тип элемента `columns`; таблица перечисляет свойство, а не форму его элемента — форма в разделе `Columns and rows` выше.
 - **Нет свойства `selectedRows`.** Компонент объявляет `update:selectedRows` в `emits` и только его, поэтому поддерживаемая привязка — `v-model:selectedRows`; литеральная пара `selectedRows` / `onUpdate:selectedRows` проваливает проверку типов с `TS2322` (проверено на собственном примере этой страницы).
 

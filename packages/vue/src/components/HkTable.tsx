@@ -1,4 +1,4 @@
-import { Check, ChevronUp, GripVertical } from "lucide-vue-next";
+import { Check, ChevronDown, ChevronRight, ChevronUp, GripVertical } from "lucide-vue-next";
 
 import { computed, defineComponent, inject, onBeforeUnmount, onMounted, ref, watch, type PropType } from "vue";
 
@@ -183,6 +183,27 @@ export default defineComponent({
      *  keeps its band (callers show unreachable/empty panels), and when
      *  every section is empty the trailing empty row still renders. */
     sections: { type: Array as PropType<HkTableSection[]>, default: undefined },
+    /** Collapsible section bodies (2026-12-24 user direction): when true a
+     *  band carries a disclosure control and the section's rows hide while
+     *  it is collapsed. The state rides `collapsedSections` (controlled,
+     *  v-model) or `defaultCollapsedSections` (seeded once, uncontrolled).
+     *  Collapsed rows stay in the flat index space (selection, reorder and
+     *  section offsets do not shift); they simply do not render. */
+    collapsibleSections: { type: Boolean, default: false },
+    /** The collapsed section keys (controlled, `v-model:collapsedSections`).
+     *  Omit to let the component own the state (see
+     *  `defaultCollapsedSections`). */
+    collapsedSections: { type: Array as PropType<readonly string[]>, default: undefined },
+    /** The collapsed section keys seeding the uncontrolled state. Ignored
+     *  while `collapsedSections` is passed. */
+    defaultCollapsedSections: { type: Array as PropType<readonly string[]>, default: undefined },
+    /** Render a section band as ONE CELL PER COLUMN aligned under the
+     *  column headers (instead of a single colspan header cell), so a
+     *  consumer can place per-column aggregates in `section-<key>` slots
+     *  under their own columns. The first data column carries the
+     *  disclosure + label unless its own slot takes the cell over; pinned
+     *  columns keep their pin. */
+    sectionCells: { type: Boolean, default: false },
     rowKey: { type: String, default: undefined },
     caption: { type: String, default: undefined },
     size: { type: String as PropType<"sm" | "md" | "lg">, default: "md" },
@@ -264,6 +285,10 @@ export default defineComponent({
     /** `manageable`: the row's ⋯ trigger was pressed. The opener is the
      *  trigger button (focus-restore anchor for a manage window). */
     manage: (_row: Record<string, unknown>, _opener: HTMLElement) => true,
+    /** The whole collapsed-keys list after a section disclosure toggle. */
+    "update:collapsedSections": (_keys: string[]) => true,
+    /** A section band's disclosure control was pressed. */
+    "section-toggle": (_payload: { key: string; collapsed: boolean }) => true,
   },
   setup(props, { emit, slots }) {
     // The scroll scope captured ONCE at setup (null without a scope):
@@ -276,6 +301,25 @@ export default defineComponent({
     const sortKey = ref<string | null>(null);
     const sortDirection = ref<"asc" | "desc">("asc");
     const selectedRowKeys = ref<Set<string>>(new Set());
+    /** The uncontrolled collapse set (seeded once); `collapsedSections`
+     *  wins while it is passed. */
+    const uncontrolledCollapsed = ref<Set<string>>(new Set(props.defaultCollapsedSections ?? []));
+    const collapsedSectionKeys = computed<Set<string>>(
+      () => new Set(props.collapsedSections ?? uncontrolledCollapsed.value),
+    );
+    /** Toggle one section's collapsed state (inert unless
+     *  `collapsibleSections`). Emits the whole next key list plus the
+     *  pressed key's own payload; the controlled prop never mutates. */
+    function toggleSection(key: string): void {
+      if (!props.collapsibleSections) return;
+      const next = new Set(collapsedSectionKeys.value);
+      const collapsed = !next.has(key);
+      if (collapsed) next.add(key);
+      else next.delete(key);
+      if (props.collapsedSections === undefined) uncontrolledCollapsed.value = next;
+      emit("update:collapsedSections", [...next]);
+      emit("section-toggle", { key, collapsed });
+    }
 
     /** A `footer-<key>` slot puts a real <tfoot> row under the grid — the
      *  summary row a composed consumer (HkDataTable's column totals) needs.
@@ -389,7 +433,23 @@ export default defineComponent({
     const progressRegistrar = inject(HK_SCROLL_PROGRESS_REGISTRAR, null);
     const progressHandle: HkScrollProgressHandle = {
       getRoot: () => wrapperHostRef.value ?? null,
-      getTotal: () => props.total,
+      // Collapsed section bodies do not render: the pill's range walks the
+      // visible rows, so a folded grouped table reports the visible row
+      // count as the denominator (a loaded total of 214 with every band
+      // closed would otherwise read "Row 1 → 5 of 214"). Untouched or
+      // unsectioned tables keep `props.total` exactly as before.
+      getTotal: () => {
+        if (props.collapsibleSections && props.sections) {
+          const visible = sectionView.value.reduce(
+            (count, view) =>
+              count + (collapsedSectionKeys.value.has(view.section.key) ? 0 : view.rows.length),
+            0,
+          );
+          const total = props.sections.reduce((count, section) => count + section.rows.length, 0);
+          if (visible < total) return visible;
+        }
+        return props.total;
+      },
       // Sectioned bodies lead with a band `<tr>` that is not a data row:
       // hand the pill the data rows only. Unsectioned returns undefined so
       // the dock keeps its `selector` path unchanged.
@@ -1349,6 +1409,104 @@ export default defineComponent({
         </tr>
       );
     }
+    /** The band's label content: the `section-label` slot when supplied
+     *  (payload `{ section, index, collapsed }`), else the section's own
+     *  label. Shared by the band header and the cells-mode first column. */
+    function renderSectionLabel(view: SectionView, collapsed: boolean) {
+      if (slots["section-label"]) {
+        return slots["section-label"]({
+          section: view.section,
+          index: view.index,
+          collapsed,
+        });
+      }
+      return view.section.label != null ? (
+        <span class="hk-table-section-label">{view.section.label}</span>
+      ) : null;
+    }
+
+    /** The disclosure control wrapping the band label: a real button whose
+     *  aria-expanded state follows the section; the chevron is decorative. */
+    function renderSectionDisclosure(view: SectionView, collapsed: boolean) {
+      return (
+        <button
+          type="button"
+          class="hk-table-section-toggle"
+          aria-expanded={!collapsed}
+          onClick={() => toggleSection(view.section.key)}
+        >
+          {collapsed ? (
+            <ChevronRight class="hk-table-section-chevron" size={14} aria-hidden="true" />
+          ) : (
+            <ChevronDown class="hk-table-section-chevron" size={14} aria-hidden="true" />
+          )}
+          {renderSectionLabel(view, collapsed)}
+        </button>
+      );
+    }
+
+    /** One band row in `sectionCells` mode: one cell per column so a
+     *  per-column `section-<key>` slot lines up under its own column header
+     *  (pinned columns keep their pin and inset). The first data column
+     *  carries the disclosure + label unless its own slot takes the cell
+     *  over; utility columns emit empty cells to keep alignment. */
+    function renderSectionCells(view: SectionView, collapsed: boolean) {
+      const sectionPayload = {
+        section: view.section,
+        index: view.index,
+        collapsed,
+        toggle: () => toggleSection(view.section.key),
+      };
+      return (
+        <tr class="hk-table-section-row">
+          {props.draggable && <td class="hk-table-cell hk-table-drag-cell" />}
+          {props.selectable && <td class="hk-table-cell" style={{ width: "40px" }} />}
+          {props.columns.map((col, colIndex) => {
+            const stickyEdge = col.sticky;
+            const stickyInset = stickyOffsets.value[colIndex];
+            const slot = slots[`section-${col.key}`];
+            const content = slot
+              ? slot({ ...sectionPayload, col })
+              : colIndex === 0
+                ? props.collapsibleSections
+                  ? renderSectionDisclosure(view, collapsed)
+                  : renderSectionLabel(view, collapsed)
+                : null;
+            const stickyStyle = {
+              ...(stickyEdge === "start" ? { insetInlineStart: stickyInset } : {}),
+              ...(stickyEdge === "end" ? { insetInlineEnd: stickyInset } : {}),
+            };
+            const cellClass = [
+              "hk-table-section-cell",
+              col.align ? `hk-text-${col.align}` : "",
+              stickyEdge ? "hk-table-cell-pinned" : "",
+            ];
+            return colIndex === 0 ? (
+              <th
+                key={col.key}
+                scope="rowgroup"
+                class={cellClass}
+                data-sticky={stickyEdge}
+                style={stickyStyle}
+              >
+                {content}
+              </th>
+            ) : (
+              <td
+                key={col.key}
+                class={cellClass}
+                data-sticky={stickyEdge}
+                style={stickyStyle}
+              >
+                {content}
+              </td>
+            );
+          })}
+          {props.manageable && <td class="hk-table-cell hk-table-manage-cell" />}
+        </tr>
+      );
+    }
+
 
     return () => {
       return (
@@ -1470,41 +1628,56 @@ export default defineComponent({
           </thead>
           {props.sections ? (
             <>
-              {sectionView.value.map((view) => (
-                <tbody
-                  key={view.section.key}
-                  class="hk-table-body hk-table-section-body"
-                  data-section-key={view.section.key}
-                >
-                  {/* The band: a real rowgroup header, never a data row.
-                      It carries no `.hk-table-row`, so the copy layer,
-                      hover paint, drag-strip measurement, selection and the
-                      ⋯ column all ignore it by construction. */}
-                  <tr class="hk-table-section-row">
-                    <th
-                      class="hk-table-section-cell"
-                      scope="rowgroup"
-                      colspan={totalCols.value}
-                    >
-                      {slots.section
-                        ? slots.section({ section: view.section, index: view.index })
-                        : view.section.label != null
-                          ? (
-                            <span class="hk-table-section-label">{view.section.label}</span>
-                          )
-                          : null}
-                    </th>
-                  </tr>
-                  {view.rows.map((row, localIndex) =>
-                    renderDataRow(
-                      row,
-                      localIndex,
-                      view.offset + localIndex,
-                      view.section.key,
-                    ),
-                  )}
-                </tbody>
-              ))}
+              {sectionView.value.map((view) => {
+                const collapsed =
+                  props.collapsibleSections && collapsedSectionKeys.value.has(view.section.key);
+                return (
+                  <tbody
+                    key={view.section.key}
+                    class="hk-table-body hk-table-section-body"
+                    data-section-key={view.section.key}
+                    data-section-collapsed={collapsed ? "" : undefined}
+                  >
+                    {/* The band: a real rowgroup header, never a data row.
+                        It carries no `.hk-table-row`, so the copy layer,
+                        hover paint, drag-strip measurement, selection and the
+                        ⋯ column all ignore it by construction. `sectionCells`
+                        turns the single colspan band into one aligned cell per
+                        column (collapsible sections, 2026-12-24). */}
+                    {props.sectionCells ? (
+                      renderSectionCells(view, collapsed)
+                    ) : (
+                      <tr class="hk-table-section-row">
+                        <th
+                          class="hk-table-section-cell"
+                          scope="rowgroup"
+                          colspan={totalCols.value}
+                        >
+                          {slots.section
+                            ? slots.section({
+                                section: view.section,
+                                index: view.index,
+                                collapsed,
+                                toggle: () => toggleSection(view.section.key),
+                              })
+                            : props.collapsibleSections
+                              ? renderSectionDisclosure(view, collapsed)
+                              : renderSectionLabel(view, collapsed)}
+                        </th>
+                      </tr>
+                    )}
+                    {!collapsed &&
+                      view.rows.map((row, localIndex) =>
+                        renderDataRow(
+                          row,
+                          localIndex,
+                          view.offset + localIndex,
+                          view.section.key,
+                        ),
+                      )}
+                  </tbody>
+                );
+              })}
               {displayRows.value.length === 0 && (
                 <tbody class="hk-table-body">{renderEmptyRow()}</tbody>
               )}

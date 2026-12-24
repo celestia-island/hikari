@@ -234,6 +234,8 @@ rsx! {
 
 區段的 `key` 必須唯一：它們是區段內容體的 Vue key，也是拖曳引擎解析夾限條帶的方式。
 
+`collapsibleSections` 讓每條帶成為揭露控制（真正的 `<button>`，帶 `aria-expanded` 與裝飾性的 chevron）：列在 `collapsedSections`（`v-model:collapsedSections`）中或由 `defaultCollapsedSections` 播種的區段保留它的帶但隱藏其列，而選擇與 `reorder` 所用的平坦索引空間（含各區段偏移）維持不變。`update:collapsedSections` 攜帶整份新的收合鍵清單，`section-toggle` 攜帶 `{ key, collapsed }`。`sectionCells` 把帶畫成每欄一格、與欄頁首對齊（而非單一 `colspan` 頭格）：第一個資料欄承載揭露控制＋標籤，除非它自己的 `section-<key>` 插槽接手該格；每個 `section-<key>` 插槽收到 `{ section, index, col, collapsed, toggle }`——逐欄彙總的座位。帶的標籤內容由 `section-label` 插槽（負載 `{ section, index, collapsed }`）在揭露控制內替換；`section` 插槽仍接管整條帶（負載 `{ section, index, collapsed, toggle }`）。
+
 ```hikari tsx
 import { HkTable, type HkTableSection } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
@@ -432,6 +434,10 @@ rsx! {
 | `columns` | `Array as PropType<Column[]>` | — | ✓ |
 | `rows` | `Array as PropType<readonly HkTableRow[]>` | `() => []` | — |
 | `sections` | `Array as PropType<HkTableSection[]>` | `undefined` | — |
+| `collapsibleSections` | `Boolean` | `false` | — |
+| `collapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `defaultCollapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `sectionCells` | `Boolean` | `false` | — |
 | `rowKey` | `String` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `size` | <code>String as PropType&lt;"sm" &#124; "md" &#124; "lg"&gt;</code> | `"md"` | — |
@@ -454,6 +460,8 @@ rsx! {
 | `update:selectedRows` | `Record<string, unknown>[]` |
 | `reorder` | `number, number` |
 | `manage` | `Record<string, unknown>, HTMLElement` |
+| `update:collapsedSections` | `string[]` |
+| `section-toggle` | `{ key: string; collapsed: boolean }` |
 
 ### Rust
 
@@ -489,7 +497,7 @@ rsx! {
 
 上面生成的表展示不了的三件事，因為它們不是 prop 宣告：
 
-- **插槽。** `cell-<key>`、`header-<key>`（載荷 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`）, `span-row`（負載 `{ row, index }`）、`section`（負載 `{ section, index }`）與 `empty` 是這個元件的 Vue 插槽：以 children 物件傳它們（`{{ "cell-state": … , empty: () => … }}`），永不以 props——它們沒有一個出現在 props 表裡。 `footer-<key>` 插槽渲染該欄的頁尾儲存格（載荷 `{ col, colIndex }`）：只要有一個頁尾插槽，表格就渲染一列 `<tfoot>`（其餘欄留空）。
+- **插槽。** `cell-<key>`、`header-<key>`（載荷 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`）, `span-row`（負載 `{ row, index }`）、`section`（負載 `{ section, index, collapsed, toggle }`）與 `empty` 是這個元件的 Vue 插槽：以 children 物件傳它們（`{{ "cell-state": … , empty: () => … }}`），永不以 props——它們沒有一個出現在 props 表裡。 `footer-<key>` 插槽渲染該欄的頁尾儲存格（載荷 `{ col, colIndex }`）：只要有一個頁尾插槽，表格就渲染一列 `<tfoot>`（其餘欄留空）。
 - **欄欄位。** `Column` 介面（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`）是 `columns` 的元素型別；表格列的是 prop，不是它的元素形狀——形狀是上面的 `Columns and rows` 一節。
 - **沒有 `selectedRows` prop。** 元件在 `emits` 只宣告 `update:selectedRows`，所以支援的綁定是 `v-model:selectedRows`；字面的 `selectedRows` / `onUpdate:selectedRows` 對在型別檢查以 `TS2322` 失敗（對本頁自己的範例探測過）。
 

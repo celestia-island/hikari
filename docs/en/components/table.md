@@ -234,6 +234,8 @@ The mirror's `sort_column` + `sort_direction` are **controlled**, and the click 
 
 Section `key`s must be unique: they are the Vue keys of the section bodies and how the drag engine resolves a clamped strip.
 
+`collapsibleSections` turns each band into a disclosure control (a real `<button>` carrying `aria-expanded` and a decorative chevron): a section listed in `collapsedSections` (`v-model:collapsedSections`) or seeded by `defaultCollapsedSections` keeps its band but hides its rows, while the flat index space selection and `reorder` speak — section offsets included — stays exactly as it was. `update:collapsedSections` carries the whole next collapsed-key list and `section-toggle` carries `{ key, collapsed }`. `sectionCells` draws the band as one cell per column aligned under the column headers instead of one `colspan` header cell: the first data column carries the disclosure + label unless its own `section-<key>` slot takes the cell over, and every `section-<key>` slot receives `{ section, index, col, collapsed, toggle }` — the seat for a per-column aggregate. The band label content is replaced by the `section-label` slot (payload `{ section, index, collapsed }`) inside the disclosure; the `section` slot still takes the whole band (payload `{ section, index, collapsed, toggle }`).
+
 ```hikari tsx
 import { HkTable, type HkTableSection } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
@@ -432,6 +434,10 @@ The slot replaces the label's inline wrapper: a block-level root can push the ta
 | `columns` | `Array as PropType<Column[]>` | — | ✓ |
 | `rows` | `Array as PropType<readonly HkTableRow[]>` | `() => []` | — |
 | `sections` | `Array as PropType<HkTableSection[]>` | `undefined` | — |
+| `collapsibleSections` | `Boolean` | `false` | — |
+| `collapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `defaultCollapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `sectionCells` | `Boolean` | `false` | — |
 | `rowKey` | `String` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `size` | <code>String as PropType&lt;"sm" &#124; "md" &#124; "lg"&gt;</code> | `"md"` | — |
@@ -454,6 +460,8 @@ The slot replaces the label's inline wrapper: a block-level root can push the ta
 | `update:selectedRows` | `Record<string, unknown>[]` |
 | `reorder` | `number, number` |
 | `manage` | `Record<string, unknown>, HTMLElement` |
+| `update:collapsedSections` | `string[]` |
+| `section-toggle` | `{ key: string; collapsed: boolean }` |
 
 ### Rust
 
@@ -489,7 +497,7 @@ The slot replaces the label's inline wrapper: a block-level root can push the ta
 
 Three things the generated tables above cannot show, because they are not prop declarations:
 
-- **Slots.** `cell-<key>` (payload `{ row, value, index }`), `header-<key>` (payload `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row` (payload `{ row, index }`: section-local display index), `section` (payload `{ section, index }`) and `empty` are this component's Vue slots: pass them as the children object (`{{ "cell-state": … , empty: () => … }}`), never as props — none of them appears in the props table. A `footer-<key>` slot renders that column's footer cell (payload `{ col, colIndex }`): with any footer slot present the table renders a `<tfoot>` row, empty cells included.
+- **Slots.** `cell-<key>` (payload `{ row, value, index }`), `header-<key>` (payload `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row` (payload `{ row, index }`: section-local display index), `section` (payload `{ section, index, collapsed, toggle }`) and `empty` are this component's Vue slots: pass them as the children object (`{{ "cell-state": … , empty: () => … }}`), never as props — none of them appears in the props table. A `footer-<key>` slot renders that column's footer cell (payload `{ col, colIndex }`): with any footer slot present the table renders a `<tfoot>` row, empty cells included.
 - **Column fields.** The `Column` interface (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`, `sticky`) is the element type of `columns`; the table lists the prop, not its element shape — the shape is the `Columns and rows` section above.
 - **No `selectedRows` prop.** The component declares only `update:selectedRows` in `emits`, so the supported binding is `v-model:selectedRows`; a literal `selectedRows` / `onUpdate:selectedRows` pair fails type-checking with `TS2322` (probed against this page's own example).
 

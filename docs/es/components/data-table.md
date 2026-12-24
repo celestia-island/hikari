@@ -68,7 +68,7 @@ Cada celda de encabezado lleva un control de orden que cicla ascendente → desc
 
 ## Agrupación, páginas y tablas grandes
 
-`groupBy` coloca las filas bajo bandas nombradas por ese campo (agrupadas por el valor MOSTRADO: el resultado de una fórmula, el texto de una relación, el mismo valor que leen la búsqueda, los filtros y el orden; la etiqueta de la banda es ese valor, en orden de primera aparición). `pageSize` con `page` (`v-model:page`) renderiza un paginador bajo la rejilla; el anfitrión posee la página y recibe `update:page`. `virtual` toma `{ height, rowHeight, overscan }`: una altura positiva convierte la tabla en su propia zona de desplazamiento de altura fija, y solo se renderiza la porción visible entre espaciadores. `groupBy` apaga solo esa VENTANA, no la zona de desplazamiento: una tabla agrupada conserva la misma ventana de altura fija y renderiza todas las filas agrupadas, porque una banda de sección debe permanecer unida a sus filas. `scrollDock` monta [HkScrollProgressDock](./scroll-progress-dock.md) sobre esa ventana (su píldora cuenta las filas cargadas) y le deja tomar el subárbol de la tabla incluso bajo un acople del armazón de documento. `summaries` asigna un modo a los campos numéricos y renderiza una fila de pie sobre todas las filas que dejan pasar la búsqueda y los filtros (todas las páginas); un slot `footer-<key>` sustituye una celda.
+`groupBy` coloca las filas bajo bandas nombradas por ese campo (agrupadas por el valor MOSTRADO: el resultado de una fórmula, el texto de una relación, el mismo valor que leen la búsqueda, los filtros y el orden; la etiqueta de la banda es ese valor, en orden de primera aparición). `pageSize` con `page` (`v-model:page`) renderiza un paginador bajo la rejilla; el anfitrión posee la página y recibe `update:page`. `virtual` toma `{ height, rowHeight, overscan }`: una altura positiva convierte la tabla en su propia zona de desplazamiento de altura fija, y solo se renderiza la porción visible entre espaciadores. `groupBy` apaga solo esa VENTANA, no la zona de desplazamiento: una tabla agrupada conserva la misma ventana de altura fija y renderiza todas las filas agrupadas, porque una banda de sección debe permanecer unida a sus filas. `scrollDock` monta [HkScrollProgressDock](./scroll-progress-dock.md) sobre esa ventana (su píldora cuenta las filas cargadas) y le deja tomar el subárbol de la tabla incluso bajo un acople del armazón de documento. `summaries` asigna un modo a los campos numéricos y renderiza una fila de pie sobre todas las filas que dejan pasar la búsqueda y los filtros (todas las páginas); un slot `footer-<key>` sustituye una celda. `collapsibleSections`, `collapsedSections` (`v-model:collapsedSections`), `defaultCollapsedSections` y `sectionCells` se transmiten a HkTable, igual que los slots `section` / `section-label` / `section-<key>`; `update:collapsedSections` y `section-toggle` se reemiten.
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -183,6 +183,10 @@ El nombre del control de orden está localizado y refleja su estado (orden ascen
 | `caption` | `String` | `undefined` | — |
 | `copyCells` | `Boolean` | `false` | — |
 | `groupBy` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
+| `collapsibleSections` | `Boolean` | `false` | — |
+| `collapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `defaultCollapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `sectionCells` | `Boolean` | `false` | — |
 | `pageSize` | `Number` | `0` | — |
 | `page` | `Number` | `1` | — |
 | `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
@@ -201,6 +205,8 @@ El nombre del control de orden está localizado y refleja su estado (orden ascen
 | `update:multiSort` | `HkDataSort[]` |
 | `sorts-change` | `HkDataSort[]` |
 | `update:page` | `number` |
+| `update:collapsedSections` | `string[]` |
+| `section-toggle` | `{ key: string; collapsed: boolean }` |
 
 ### Rust
 

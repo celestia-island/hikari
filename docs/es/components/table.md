@@ -234,6 +234,8 @@ rsx! {
 
 Las `key`s de sección deben ser únicas: son las claves de Vue de los cuerpos de sección y cómo el motor de arrastre resuelve una tira fijada.
 
+`collapsibleSections` convierte cada banda en un control de despliegue (un `<button>` real con `aria-expanded` y un chevrón decorativo): una sección listada en `collapsedSections` (`v-model:collapsedSections`) o sembrada por `defaultCollapsedSections` conserva su banda pero oculta sus filas, mientras que el espacio de índices planos que usan la selección y `reorder` (incluidos los desplazamientos de sección) queda igual. `update:collapsedSections` lleva la lista completa siguiente de claves contraídas y `section-toggle` lleva `{ key, collapsed }`. `sectionCells` dibuja la banda como una celda por columna alineada bajo las cabeceras de columna en lugar de una sola celda de cabecera `colspan`: la primera columna de datos lleva el control de despliegue + la etiqueta, salvo que su propio slot `section-<key>` tome la celda; cada slot `section-<key>` recibe `{ section, index, col, collapsed, toggle }` — el asiento de un agregado por columna. El contenido de la etiqueta de banda lo reemplaza el slot `section-label` (carga `{ section, index, collapsed }`) dentro del control de despliegue; el slot `section` sigue tomando toda la banda (carga `{ section, index, collapsed, toggle }`).
+
 ```hikari tsx
 import { HkTable, type HkTableSection } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
@@ -432,6 +434,10 @@ El slot sustituye la envoltura en línea de la etiqueta: una raíz de nivel bloq
 | `columns` | `Array as PropType<Column[]>` | — | ✓ |
 | `rows` | `Array as PropType<readonly HkTableRow[]>` | `() => []` | — |
 | `sections` | `Array as PropType<HkTableSection[]>` | `undefined` | — |
+| `collapsibleSections` | `Boolean` | `false` | — |
+| `collapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `defaultCollapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `sectionCells` | `Boolean` | `false` | — |
 | `rowKey` | `String` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `size` | <code>String as PropType&lt;"sm" &#124; "md" &#124; "lg"&gt;</code> | `"md"` | — |
@@ -454,6 +460,8 @@ El slot sustituye la envoltura en línea de la etiqueta: una raíz de nivel bloq
 | `update:selectedRows` | `Record<string, unknown>[]` |
 | `reorder` | `number, number` |
 | `manage` | `Record<string, unknown>, HTMLElement` |
+| `update:collapsedSections` | `string[]` |
+| `section-toggle` | `{ key: string; collapsed: boolean }` |
 
 ### Rust
 
@@ -489,7 +497,7 @@ El slot sustituye la envoltura en línea de la etiqueta: una raíz de nivel bloq
 
 Tres cosas que las tablas generadas de arriba no pueden mostrar, porque no son declaraciones de props:
 
-- **Slots.** `cell-<key>`, `header-<key>` (carga útil `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row` (carga `{ row, index }`), `section` (carga `{ section, index }`) y `empty` son los slots de Vue de este componente: pásalos como el objeto de hijos (`{{ "cell-state": … , empty: () => … }}`), nunca como props; ninguno aparece en la tabla de props. Un slot `footer-<key>` renderiza la celda de pie de esa columna (carga útil `{ col, colIndex }`): con cualquier slot de pie presente, la tabla renderiza una fila `<tfoot>` (las demás celdas vacías).
+- **Slots.** `cell-<key>`, `header-<key>` (carga útil `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row` (carga `{ row, index }`), `section` (carga `{ section, index, collapsed, toggle }`) y `empty` son los slots de Vue de este componente: pásalos como el objeto de hijos (`{{ "cell-state": … , empty: () => … }}`), nunca como props; ninguno aparece en la tabla de props. Un slot `footer-<key>` renderiza la celda de pie de esa columna (carga útil `{ col, colIndex }`): con cualquier slot de pie presente, la tabla renderiza una fila `<tfoot>` (las demás celdas vacías).
 - **Campos de columna.** La interfaz `Column` (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`) es el tipo de elemento de `columns`; la tabla lista la prop, no la forma de su elemento: esa forma es la sección «Columnas y filas» de arriba.
 - **Ninguna prop `selectedRows`.** El componente solo declara `update:selectedRows` en `emits`, así que el enlace soportado es `v-model:selectedRows`; un par literal `selectedRows` / `onUpdate:selectedRows` falla la comprobación de tipos con `TS2322` (probado contra el ejemplo propio de esta página).
 

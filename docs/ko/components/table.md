@@ -234,6 +234,8 @@ rsx! {
 
 섹션 `key`는 고유해야 합니다. 섹션 본문의 Vue 키이고, 드래그 엔진이 한정된 스트립을 해석하는 방식이기도 합니다.
 
+`collapsibleSections`는 각 밴드를 공개 컨트롤(`aria-expanded`와 장식용 셰브런이 있는 실제 `<button>`)로 바꿉니다: `collapsedSections`(`v-model:collapsedSections`)에 나열되었거나 `defaultCollapsedSections`로 씨를 뿌린 섹션은 밴드를 유지한 채 행을 숨기며, 선택과 `reorder`가 쓰는 평탄 인덱스 공간(섹션 오프셋 포함)은 그대로입니다. `update:collapsedSections`는 다음 접힘 키 목록 전체를, `section-toggle`은 `{ key, collapsed }`를 싣습니다. `sectionCells`는 밴드를 단일 `colspan` 헤더 셀 대신 열 헤더에 맞춘 열당 한 셀로 그립니다: 첫 번째 데이터 열이 공개 컨트롤 + 라벨을 맡고, 그 열의 `section-<key>` 슬롯이 그 셀을 가져가면 예외입니다. 각 `section-<key>` 슬롯은 `{ section, index, col, collapsed, toggle }`를 받습니다 — 열별 집계를 둘 자리입니다. 밴드 라벨 내용은 `section-label` 슬롯(페이로드 `{ section, index, collapsed }`)이 공개 컨트롤 안에서 바꿉니다; `section` 슬롯은 여전히 밴드 전체를 맡습니다(페이로드 `{ section, index, collapsed, toggle }`).
+
 ```hikari tsx
 import { HkTable, type HkTableSection } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
@@ -432,6 +434,10 @@ rsx! {
 | `columns` | `Array as PropType<Column[]>` | — | ✓ |
 | `rows` | `Array as PropType<readonly HkTableRow[]>` | `() => []` | — |
 | `sections` | `Array as PropType<HkTableSection[]>` | `undefined` | — |
+| `collapsibleSections` | `Boolean` | `false` | — |
+| `collapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `defaultCollapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `sectionCells` | `Boolean` | `false` | — |
 | `rowKey` | `String` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `size` | <code>String as PropType&lt;"sm" &#124; "md" &#124; "lg"&gt;</code> | `"md"` | — |
@@ -454,6 +460,8 @@ rsx! {
 | `update:selectedRows` | `Record<string, unknown>[]` |
 | `reorder` | `number, number` |
 | `manage` | `Record<string, unknown>, HTMLElement` |
+| `update:collapsedSections` | `string[]` |
+| `section-toggle` | `{ key: string; collapsed: boolean }` |
 
 ### Rust
 
@@ -489,7 +497,7 @@ rsx! {
 
 위의 생성된 표들이 보여 줄 수 없는 세 가지가 있습니다. prop 선언이 아니기 때문입니다:
 
-- **슬롯.** `cell-<key>`, `header-<key>`(페이로드 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row`(페이로드 `{ row, index }`), `section`(페이로드 `{ section, index }`), `empty`는 이 컴포넌트의 Vue 슬롯입니다. children 객체로 넘기고(`{{ "cell-state": … , empty: () => … }}`) prop으로는 결코 넘기지 마십시오. 셋 다 props 표에 나타나지 않습니다. `footer-<key>` 슬롯은 그 열의 푸터 셀을 렌더링합니다(페이로드 `{ col, colIndex }`). 푸터 슬롯이 하나라도 있으면 표는 `<tfoot>` 행을 렌더링합니다(나머지 셀은 빈칸).
+- **슬롯.** `cell-<key>`, `header-<key>`(페이로드 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row`(페이로드 `{ row, index }`), `section`(페이로드 `{ section, index, collapsed, toggle }`), `empty`는 이 컴포넌트의 Vue 슬롯입니다. children 객체로 넘기고(`{{ "cell-state": … , empty: () => … }}`) prop으로는 결코 넘기지 마십시오. 셋 다 props 표에 나타나지 않습니다. `footer-<key>` 슬롯은 그 열의 푸터 셀을 렌더링합니다(페이로드 `{ col, colIndex }`). 푸터 슬롯이 하나라도 있으면 표는 `<tfoot>` 행을 렌더링합니다(나머지 셀은 빈칸).
 - **칼럼 필드.** `Column` 인터페이스(`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`)는 `columns`의 엘리먼트 타입입니다. 표는 prop을 나열할 뿐 그 엘리먼트의 모양은 나열하지 않으며, 그 모양은 위의 `Columns and rows` 절입니다.
 - **`selectedRows` prop 없음.** 컴포넌트는 `emits`에 `update:selectedRows`만 선언하므로 지원되는 바인딩은 `v-model:selectedRows`입니다. 리터럴 `selectedRows` / `onUpdate:selectedRows` 쌍은 타입 검사에서 `TS2322`로 실패합니다(이 페이지 자체 예제로 확인했습니다).
 

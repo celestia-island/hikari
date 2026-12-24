@@ -255,6 +255,28 @@
   font-weight: 500;
 }
 
+/* Collapsible bands (2026-12-24): the disclosure control wraps the label
+   content — a real button wearing quiet band chrome (keyboard +
+   aria-expanded). The chevron is decorative; the label content names it. */
+.hk-table-section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4, 4px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm, 4px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.hk-table-section-chevron {
+  flex: none;
+  color: var(--hi-color-text-tertiary, #8b949e);
+}
+
 .hk-table-sm .hk-table-section-cell {
   padding: var(--space-4, 4px) var(--space-8, 8px);
 }

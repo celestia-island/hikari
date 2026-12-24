@@ -234,6 +234,8 @@ rsx! {
 
 ومفاتيح الأقسام (`key`) يجب أن تكون فريدة: فهي مفاتيح Vue لمتون الأقسام وطريقة حلّ محرّك السحب لشريط مقيَّد.
 
+`collapsibleSections` يحوّل كل نطاق إلى عنصر نشر (زرّ `<button>` حقيقي يحمل `aria-expanded` وشِفرونًا زخرفيًا): القسم المدرج في `collapsedSections` (`v-model:collapsedSections`) أو المبدوء عبر `defaultCollapsedSections` يُبقي نطاقه ويُخفي صفوفه، بينما تبقى مساحة الفهارس المسطّحة التي يستعملها التحديد و`reorder` (بما فيها إزاحات الأقسام) على حالها. يحمل `update:collapsedSections` قائمة مفاتيح الطيّ التالية كاملةً، ويحمل `section-toggle` القيمة `{ key, collapsed }`. يرسم `sectionCells` النطاق خليةً لكل عمود محاذية تحت ترويسات الأعمدة بدل خلية ترويسة واحدة بـ `colspan`: العمود البياني الأول يحمل عنصر النشر + التسمية، إلا إذا استولت فتحته `section-<key>` على الخلية؛ وكل فتحة `section-<key>` تتلقى `{ section, index, col, collapsed, toggle }` — مقعد تجميع لكل عمود. وتستبدل فتحة `section-label` (بحمولة `{ section, index, collapsed }`) محتوى تسمية النطاق داخل عنصر النشر؛ أما فتحة `section` فما زالت تستولي على النطاق كله (بحمولة `{ section, index, collapsed, toggle }`).
+
 ```hikari tsx
 import { HkTable, type HkTableSection } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
@@ -429,6 +431,10 @@ rsx! {
 | `columns` | `Array as PropType<Column[]>` | — | ✓ |
 | `rows` | `Array as PropType<readonly HkTableRow[]>` | `() => []` | — |
 | `sections` | `Array as PropType<HkTableSection[]>` | `undefined` | — |
+| `collapsibleSections` | `Boolean` | `false` | — |
+| `collapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `defaultCollapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `sectionCells` | `Boolean` | `false` | — |
 | `rowKey` | `String` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `size` | <code>String as PropType&lt;"sm" &#124; "md" &#124; "lg"&gt;</code> | `"md"` | — |
@@ -451,6 +457,8 @@ rsx! {
 | `update:selectedRows` | `Record<string, unknown>[]` |
 | `reorder` | `number, number` |
 | `manage` | `Record<string, unknown>, HTMLElement` |
+| `update:collapsedSections` | `string[]` |
+| `section-toggle` | `{ key: string; collapsed: boolean }` |
 
 ### Rust
 
@@ -486,7 +494,7 @@ rsx! {
 
 ثلاثة أشياء لا تستطيع الجداول المولَّدة أعلاه إظهارها، لأنها ليست إعلانات خصائص:
 
-- **الفتحات.** `cell-<key>`, `header-<key>` (بحمولة `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row` (بحمولة `{ row, index }`)، و`section` (بحمولة `{ section, index }`) و`empty` فتحات هذا المكوّن في Vue: مرّرها ككائن الأبناء (`{{ "cell-state": … , empty: () => … }}`)، لا كخصائص أبداً — فلا واحدة منها تظهر في جدول الخصائص. slot باسم `footer-<key>` يرسم خلية تذييل عموده (بحمولة `{ col, colIndex }`): ووجود أي فتحة تذييل يجعل الجدول يرسم صف `<tfoot>` (والخلايا الأخرى فارغة).
+- **الفتحات.** `cell-<key>`, `header-<key>` (بحمولة `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`), `span-row` (بحمولة `{ row, index }`)، و`section` (بحمولة `{ section, index, collapsed, toggle }`) و`empty` فتحات هذا المكوّن في Vue: مرّرها ككائن الأبناء (`{{ "cell-state": … , empty: () => … }}`)، لا كخصائص أبداً — فلا واحدة منها تظهر في جدول الخصائص. slot باسم `footer-<key>` يرسم خلية تذييل عموده (بحمولة `{ col, colIndex }`): ووجود أي فتحة تذييل يجعل الجدول يرسم صف `<tfoot>` (والخلايا الأخرى فارغة).
 - **حقول الأعمدة.** واجهة `Column` (`key`، و`title`، و`headerLabel`، و`width`، و`sortable`، و`align`، و`copyable`، و`singleLine`، و`minWidth`) نوع العناصر في `columns`؛ والجدول يسرد الخاصية لا شكل عنصرها — والشكل هو قسم «الأعمدة والصفوف» أعلاه.
 - **لا خاصية `selectedRows`.** فالمكوّن يعلن `update:selectedRows` وحدها في `emits`، فالربط المدعوم `v-model:selectedRows`؛ وزوج `selectedRows` / `onUpdate:selectedRows` الحرفي يفشل في التحقّق النوعي بـ `TS2322` (مجرَّب على مثال هذه الصفحة نفسه).
 

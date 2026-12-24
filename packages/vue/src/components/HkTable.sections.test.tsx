@@ -713,6 +713,10 @@ describe("HkTable section band stylesheet", () => {
   // Comments may NAME a property the guard forbids ("no white-space …");
   // only declarations are contract.
   const bandCss = bandBlock.replace(/\/\*[\s\S]*?\*\//g, "");
+  // The 2026-12-24 disclosure control is a real <button>: its own
+  // cursor: pointer is the control affordance, not the band surface's —
+  // the band-wide negatives below read the surface rules only.
+  const bandSurfaceCss = bandCss.replace(/\.hk-table-section-toggle\s*\{[^}]*\}/g, "");
 
   function ruleBody(selector: string): string {
     const at = bandCss.indexOf(selector);
@@ -744,10 +748,10 @@ describe("HkTable section band stylesheet", () => {
 
     // The whole band block must not reintroduce those on any rule (sm/lg,
     // bordered, label), while the default-label span owns its own size.
-    expect(bandCss).not.toContain("text-transform");
-    expect(bandCss).not.toContain("letter-spacing");
-    expect(bandCss).not.toContain("white-space");
-    expect(bandCss).not.toContain("cursor");
+    expect(bandSurfaceCss).not.toContain("text-transform");
+    expect(bandSurfaceCss).not.toContain("letter-spacing");
+    expect(bandSurfaceCss).not.toContain("white-space");
+    expect(bandSurfaceCss).not.toContain("cursor");
     const label = ruleBody(".hk-table-section-label");
     expect(label).toContain("font-size: var(--text-sm");
     expect(label).toContain("font-weight: 500");
@@ -791,5 +795,240 @@ describe("HkTable section band stylesheet", () => {
     expect(compact).toContain(
       ".hk-table-striped .hk-table-section-body .hk-table-row:nth-child(odd) { background: var(--hi-color-bg-subtle, rgba(255, 255, 255, 0.03)); }",
     );
+  });
+});
+
+describe("HkTable collapsible sections", () => {
+  const bodyOf = (c: HTMLElement, key: string): HTMLElement => {
+    const body = Array.from(c.querySelectorAll<HTMLElement>("tbody.hk-table-section-body")).find(
+      (candidate) => candidate.dataset.sectionKey === key,
+    );
+    if (!body) throw new Error(`no section body for ${key}`);
+    return body;
+  };
+
+  it("hides a collapsed section's rows, keeps its band and reports aria-expanded", () => {
+    const c = mount(
+      h(HTable, {
+        columns: COLS,
+        sections: SECTIONS,
+        collapsibleSections: true,
+        collapsedSections: ["panel-a"],
+      }),
+    );
+    const a = bodyOf(c, "panel-a");
+    expect(a.querySelector(".hk-table-section-row")).not.toBeNull();
+    expect(a.querySelector(".hk-table-section-label")?.textContent).toBe("Panel A");
+    expect(a.querySelectorAll(".hk-table-row")).toHaveLength(0);
+    expect(a.dataset.sectionCollapsed).toBe("");
+    expect(a.querySelector(".hk-table-section-toggle")?.getAttribute("aria-expanded")).toBe("false");
+    // The sibling section is untouched.
+    const b = bodyOf(c, "panel-b");
+    expect(b.querySelectorAll(".hk-table-row")).toHaveLength(2);
+    expect(b.dataset.sectionCollapsed).toBeUndefined();
+    expect(b.querySelector(".hk-table-section-toggle")?.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("emits update:collapsedSections and section-toggle on a band press without mutating a controlled prop", async () => {
+    const updates: string[][] = [];
+    const toggles: Array<{ key: string; collapsed: boolean }> = [];
+    const c = mount(
+      h(
+        HTable,
+        {
+          columns: COLS,
+          sections: SECTIONS,
+          collapsibleSections: true,
+          collapsedSections: [],
+          "onUpdate:collapsedSections": (keys: string[]) => updates.push(keys),
+          onSectionToggle: (payload: { key: string; collapsed: boolean }) => toggles.push(payload),
+        },
+      ),
+    );
+    const toggle = bodyOf(c, "panel-a").querySelector<HTMLButtonElement>(".hk-table-section-toggle")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    toggle.click();
+    await settle();
+    expect(updates).toEqual([["panel-a"]]);
+    expect(toggles).toEqual([{ key: "panel-a", collapsed: true }]);
+    // Controlled: the prop still reads [], so the rows stay on screen.
+    expect(bodyOf(c, "panel-a").querySelectorAll(".hk-table-row")).toHaveLength(2);
+  });
+
+  it("seeds uncontrolled state from defaultCollapsedSections and flips it on press", async () => {
+    const updates: string[][] = [];
+    const c = mount(
+      h(
+        HTable,
+        {
+          columns: COLS,
+          sections: SECTIONS,
+          collapsibleSections: true,
+          defaultCollapsedSections: ["panel-b"],
+          "onUpdate:collapsedSections": (keys: string[]) => updates.push(keys),
+        },
+      ),
+    );
+    expect(bodyOf(c, "panel-b").querySelectorAll(".hk-table-row")).toHaveLength(0);
+    expect(bodyOf(c, "panel-a").querySelectorAll(".hk-table-row")).toHaveLength(2);
+    bodyOf(c, "panel-b").querySelector<HTMLButtonElement>(".hk-table-section-toggle")!.click();
+    await settle();
+    expect(updates).toEqual([[]]);
+    expect(bodyOf(c, "panel-b").querySelectorAll(".hk-table-row")).toHaveLength(2);
+    expect(
+      bodyOf(c, "panel-b").querySelector(".hk-table-section-toggle")?.getAttribute("aria-expanded"),
+    ).toBe("true");
+  });
+
+  it("leaves the band inert without collapsibleSections (no toggle, collapsedSections ignored)", () => {
+    const c = mount(
+      h(HTable, { columns: COLS, sections: SECTIONS, collapsedSections: ["panel-a"] }),
+    );
+    expect(c.querySelector(".hk-table-section-toggle")).toBeNull();
+    expect(bodyOf(c, "panel-a").querySelectorAll(".hk-table-row")).toHaveLength(2);
+  });
+
+  it("feeds the section-label slot into the toggle and keeps the default label outside the button", () => {
+    const seen: Array<{ key: string; collapsed: boolean }> = [];
+    const labeled = mount(
+      h(
+        HTable,
+        { columns: COLS, sections: SECTIONS, collapsibleSections: true, collapsedSections: ["panel-b"] },
+        {
+          "section-label": ({ section, collapsed }: { section: HkTableSection; collapsed: boolean }) => {
+            seen.push({ key: section.key, collapsed });
+            return h("span", { class: "probe-label" }, `${section.label} x ${section.rows.length}`);
+          },
+        },
+      ),
+    );
+    expect(
+      bodyOf(labeled, "panel-a").querySelector(".hk-table-section-toggle .probe-label")?.textContent,
+    ).toBe("Panel A x 2");
+    expect(seen.slice(0, 2)).toEqual([
+      { key: "panel-a", collapsed: false },
+      { key: "panel-b", collapsed: true },
+    ]);
+
+    const plain = mount(
+      h(
+        HTable,
+        { columns: COLS, sections: SECTIONS },
+        {
+          "section-label": ({ section }: { section: HkTableSection }) =>
+            h("span", { class: "probe-label" }, section.label),
+        },
+      ),
+    );
+    expect(plain.querySelector(".hk-table-section-toggle")).toBeNull();
+    expect(bodyOf(plain, "panel-a").querySelector(".probe-label")?.textContent).toBe("Panel A");
+  });
+
+  it("renders sectionCells as one aligned cell per column, the first column carrying the disclosure", () => {
+    const c = mount(
+      h(
+        HTable,
+        {
+          columns: COLS,
+          sections: SECTIONS,
+          collapsibleSections: true,
+          collapsedSections: ["panel-a"],
+          sectionCells: true,
+        },
+        {
+          "section-region": ({ section, col }: { section: HkTableSection; col: { key: string } }) =>
+            h("span", { class: "probe-agg" }, `${section.key}:${col.key}`),
+        },
+      ),
+    );
+    const band = c.querySelector<HTMLElement>("tbody.hk-table-section-body .hk-table-section-row")!;
+    const cells = Array.from(band.children).filter((el): el is HTMLElement =>
+      el.classList.contains("hk-table-section-cell"),
+    );
+    expect(cells).toHaveLength(COLS.length);
+    expect(cells[0]!.tagName).toBe("TH");
+    expect(cells[0]!.getAttribute("scope")).toBe("rowgroup");
+    expect(cells[0]!.querySelector(".hk-table-section-toggle")?.getAttribute("aria-expanded")).toBe("false");
+    expect(cells[0]!.querySelector(".hk-table-section-label")?.textContent).toBe("Panel A");
+    expect(cells[1]!.tagName).toBe("TD");
+    expect(cells[1]!.querySelector(".probe-agg")?.textContent).toBe("panel-a:region");
+    // Collapsed rows stay hidden in cells mode too; the second band starts expanded.
+    expect(bodyOf(c, "panel-a").querySelectorAll(".hk-table-row")).toHaveLength(0);
+    expect(bodyOf(c, "panel-b").querySelectorAll(".hk-table-row")).toHaveLength(2);
+    expect(c.querySelectorAll("tbody.hk-table-section-body .probe-agg")).toHaveLength(2);
+  });
+
+  it("keeps utility columns aligned in cells mode and passes col/toggle in the per-column payload", () => {
+    const seen: Array<{ key: string; col: string; collapsed: boolean; hasToggle: boolean }> = [];
+    const c = mount(
+      h(
+        HTable,
+        {
+          columns: COLS,
+          sections: SECTIONS,
+          collapsibleSections: true,
+          collapsedSections: [],
+          sectionCells: true,
+          draggable: true,
+          selectable: true,
+          manageable: true,
+        },
+        {
+          "section-region": (payload: {
+            section: HkTableSection;
+            col: { key: string };
+            collapsed: boolean;
+            toggle: () => void;
+          }) => {
+            seen.push({
+              key: payload.section.key,
+              col: payload.col.key,
+              collapsed: payload.collapsed,
+              hasToggle: typeof payload.toggle === "function",
+            });
+            return h("span", { class: "probe-agg" }, payload.col.key);
+          },
+        },
+      ),
+    );
+    const band = c.querySelector<HTMLElement>("tbody.hk-table-section-body .hk-table-section-row")!;
+    // drag cell + select cell + one cell per column + manage cell
+    expect(band.children).toHaveLength(COLS.length + 3);
+    expect(band.children[0]!.classList.contains("hk-table-drag-cell")).toBe(true);
+    expect((band.children[1] as HTMLElement).style.width).toBe("40px");
+    expect(band.querySelectorAll("th.hk-table-section-cell")).toHaveLength(1);
+    expect(band.querySelector(".hk-table-manage-cell")).not.toBeNull();
+    expect(seen.slice(0, 2)).toEqual([
+      { key: "panel-a", col: "region", collapsed: false, hasToggle: true },
+      { key: "panel-b", col: "region", collapsed: false, hasToggle: true },
+    ]);
+  });
+
+  it("reports the visible row count as the pill total while any section is collapsed", () => {
+    const handles: HkScrollProgressHandle[] = [];
+    const registrar: HkScrollProgressRegistrar = {
+      register: (handle) => handles.push(handle),
+      unregister: () => {},
+    };
+    const mountWith = (props: Record<string, unknown>) => {
+      const Provider = defineComponent({
+        setup() {
+          provide(HK_SCROLL_PROGRESS_REGISTRAR, registrar);
+          return () => h(HTable, { columns: COLS, sections: SECTIONS, ...props });
+        },
+      });
+      return mount(h(Provider));
+    };
+    mountWith({ collapsibleSections: true, collapsedSections: ["panel-a"], total: 4 });
+    expect(handles[0]!.getTotal()).toBe(2);
+    expect(handles[0]!.getRows?.()).toHaveLength(2);
+
+    handles.length = 0;
+    mountWith({ collapsibleSections: true, collapsedSections: [], total: 4 });
+    expect(handles[0]!.getTotal()).toBe(4);
+
+    handles.length = 0;
+    mountWith({ collapsedSections: ["panel-a"], total: 4 });
+    expect(handles[0]!.getTotal()).toBe(4);
   });
 });

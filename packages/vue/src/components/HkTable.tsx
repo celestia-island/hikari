@@ -246,13 +246,13 @@ export default defineComponent({
       default: false,
     },
     emptyText: { type: String, default: "" },
-   /** Authoritative row total the scroll-progress pill uses as its
-    *  denominator (the server count behind a paged list). Omitted: the
-    *  pill falls back to counting the delivered DOM rows. Every HkTable
-    *  self-registers with the nearest enclosing enabled
-    *  HkScrollProgressDock — no wrapper needed (2026-11-06: moved here
-    *  from HkAdminTablePage so the 17 bare-HkTable views inherit the
-    *  pill too; 2026-11-09: the feature became the standalone dock
+    /** Authoritative row total the scroll-progress pill uses as its
+     *  denominator (the server count behind a paged list). Omitted: the
+     *  pill falls back to counting the delivered DOM rows. Every HkTable
+     *  self-registers with the nearest enclosing enabled
+     *  HkScrollProgressDock — no wrapper needed (2026-11-06: moved here
+     *  from HkAdminTablePage so the 17 bare-HkTable views inherit the
+     *  pill too; 2026-11-09: the feature became the standalone dock
      *  component, the vocabulary unchanged). One exception rides the
      *  collapsible sections (2026-12-24): while a section is collapsed the
      *  pill's denominator is the VISIBLE row count — a folded group's rows
@@ -1416,7 +1416,7 @@ export default defineComponent({
         </tr>
       );
     }
-    /** The band's label content: the `section-label` slot when supplied
+    /** The band's label content: the `band-label` slot when supplied
      *  (payload `{ section, index, collapsed }`), else the section's own
      *  label. Shared by the band header and the cells-mode first column. */
     function renderSectionLabel(view: SectionView, collapsed: boolean) {
@@ -1440,7 +1440,7 @@ export default defineComponent({
     function renderSectionDisclosure(view: SectionView, collapsed: boolean) {
       const named =
         Boolean(slots["band-label"]) ||
-        (view.section.label != null && view.section.label !== "");
+        (view.section.label != null && view.section.label.trim() !== "");
       return (
         <button
           type="button"
@@ -1491,11 +1491,11 @@ export default defineComponent({
               ? slot({ ...sectionPayload, col })
               : wholeBand
                 ? wholeBand({ ...sectionPayload, col })
-              : colIndex === 0
-                ? props.collapsibleSections
-                  ? renderSectionDisclosure(view, collapsed)
-                  : renderSectionLabel(view, collapsed)
-                : null;
+                : colIndex === 0
+                  ? props.collapsibleSections
+                    ? renderSectionDisclosure(view, collapsed)
+                    : renderSectionLabel(view, collapsed)
+                  : null;
             const stickyStyle = {
               ...(stickyEdge === "start" ? { insetInlineStart: stickyInset } : {}),
               ...(stickyEdge === "end" ? { insetInlineEnd: stickyInset } : {}),

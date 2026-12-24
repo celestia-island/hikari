@@ -234,7 +234,7 @@ rsx! {
 
 區段的 `key` 必須唯一：它們是區段內容體的 Vue key，也是拖曳引擎解析夾限條帶的方式。
 
-`collapsibleSections` 讓每條帶成為揭露控制（真正的 `<button>`，帶 `aria-expanded` 與裝飾性的 chevron）：列在 `collapsedSections`（`v-model:collapsedSections`）中或由 `defaultCollapsedSections` 播種的區段保留它的帶但隱藏其列，而選擇與 `reorder` 所用的平坦索引空間（含各區段偏移）維持不變。`update:collapsedSections` 攜帶整份新的收合鍵清單，`section-toggle` 攜帶 `{ key, collapsed }`。`sectionCells` 把帶畫成每欄一格、與欄頁首對齊（而非單一 `colspan` 頭格）：第一個資料欄承載揭露控制＋標籤，除非它自己的 `section-<key>` 插槽接手該格；每個 `section-<key>` 插槽收到 `{ section, index, col, collapsed, toggle }`——逐欄彙總的座位。帶的標籤內容由 `band-label` 插槽（負載 `{ section, index, collapsed }`）在揭露控制內替換；`section` 插槽在帶模式接管整條帶（負載 `{ section, index, collapsed, toggle }`），在 `sectionCells` 模式落在第一個帶格。有收合節時，捲動進度藥丸的分母是可見列數。`band-label` 內容保持短語級——它騎在揭露按鈕裡。
+`collapsibleSections` 讓每條帶成為揭露控制（真正的 `<button>`，帶 `aria-expanded` 與裝飾性的 chevron）：列在 `collapsedSections`（`v-model:collapsedSections`）中或由 `defaultCollapsedSections` 播種的區段保留它的帶但隱藏其列，而選擇與 `reorder` 所用的平坦索引空間（含各區段偏移）維持不變。`update:collapsedSections` 攜帶整份新的收合鍵清單，`section-toggle` 攜帶 `{ key, collapsed }`。`sectionCells` 把帶畫成每欄一格、與欄頁首對齊（而非單一 `colspan` 頭格）：第一個資料欄承載揭露控制＋標籤，除非它自己的 `section-<key>` 插槽接手該格；每個 `section-<key>` 插槽收到 `{ section, index, col, collapsed, toggle }`——逐欄彙總的座位。帶的標籤內容由 `band-label` 插槽（負載 `{ section, index, collapsed }`）在揭露控制內替換；`section` 插槽在帶模式接管整條帶（負載 `{ section, index, collapsed, toggle }`），在 `sectionCells` 模式落在第一個帶格（負載另帶 `col`；該欄同時給出 `section-<key>` 插槽時按欄插槽優先）。有收合節時，捲動進度藥丸的分母是可見列數。`band-label` 內容保持短語級——節可收合時它騎在揭露按鈕裡。
 
 ```hikari tsx
 import { HkTable, type HkTableSection } from "@celestia-island/hikari";

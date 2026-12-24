@@ -203,7 +203,6 @@ The rendered Rust card carries two hunks and two interactive gap dividers (`37 u
 - Gap dividers are `<button>`s when interactive and `<div>`s when static. The label is the only text (`5 unchanged lines`), so an actionable divider announces its count and nothing about what pressing it does; keep the surrounding context ("load more context") in the host if that distinction matters. The icon inside is decorative.
 - The unparseable-input fallback is a `<pre>` with the raw diff — no roles, no interactive elements, fully readable as plain text.
 - The hunk heads, the interactive gap dividers and every annotation badge are focusable; the rows themselves are not stops, so a long file is a reasonable number of stops rather than one per line. A screen reader hears a badge's label between its line number and the sign.
-
 - The scroll map (Vue) is a data channel, not an accessibility feature: it improves the scrollbar's honesty for sighted users and adds nothing to the accessibility tree.
 
 ## Related components

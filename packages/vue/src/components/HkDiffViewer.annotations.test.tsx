@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 
 import HkDiffViewer, { type DiffAnnotation, type DiffLineClick } from "./HkDiffViewer";
+// The barrel must carry both types too: a consumer imports them from the package root.
+import { type DiffAnnotation as BarrelDiffAnnotation, type DiffLineClick as BarrelDiffLineClick } from "../index";
 
 /**
  * HkDiffViewer — the line-annotation gutter. A consumer marks lines with a
@@ -244,5 +246,15 @@ describe("HkDiffViewer line annotations", () => {
     await nextTick();
     expect(badges(container)).toHaveLength(0);
     expect(container.querySelector("[data-annotated]")).toBeNull();
+  });
+
+  it("exports the annotation types from the package barrel", () => {
+    // MUT: M-EXPORT — removing either type from packages/vue/src/index.ts
+    // reds this at type-check (vue-tsc), not at runtime.
+    const annotation: BarrelDiffAnnotation = { count: 1, tone: "attention" };
+    const click: BarrelDiffLineClick = { side: "new", line: 7 };
+    const direct: DiffAnnotation = annotation;
+    const directClick: DiffLineClick = click;
+    expect([direct, directClick]).toEqual([annotation, click]);
   });
 });

@@ -83,6 +83,11 @@
 // colour stays here and never in the markup.
 .hk-diff-viewer__anno {
   position: absolute;
+  // The badge overhangs into the NEXT number cell, which is also positioned
+  // and so paints ABOVE it in tree order — without a z-index the outer half
+  // of the old-side pill is hit-occluded by the new-side cell (measured in
+  // Chrome; jsdom dispatches clicks without hit-testing, so no test sees it).
+  z-index: 1;
   inset-inline-end: -0.7ch;
   top: 0;
   bottom: 0;

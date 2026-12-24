@@ -154,6 +154,8 @@ La carte Rust rendue porte deux morceaux et deux séparateurs d'écart interacti
 
 **[D] pas de `scroll-map` en Rust.** L'émission est une carte de *pixels mesurés* pour un conteneur de défilement ; sans moteur de mise en page, il n'y a rien à mesurer. Un hôte Rust qui a besoin d'une barre de défilement proportionnelle la bâtit à partir de `total_lines` et des intervalles de morceau.
 
+**[D] pas d'`annotations` en Rust.** L'insigne en marge est une affordance interactive pour un consommateur qui possède un modèle de discussion (quelles lignes portent des fils, combien, lesquelles demandent attention) ; le miroir rend un diff et n'a pas ce modèle à interroger. Un hôte Rust qui en a besoin compose l'insigne hors du miroir.
+
 <!-- api:start -->
 ## API
 
@@ -200,7 +202,7 @@ La carte Rust rendue porte deux morceaux et deux séparateurs d'écart interacti
 - Les numéros de ligne sont de simples `<span>`, un pour le côté ancien et un pour le côté nouveau, avec un span vide là où un côté n'a pas de numéro (une suppression n'a pas de nouvelle ligne). Ils se lisent comme du texte dans l'ordre du document, donc un lecteur d'écran entend `2`, *(vide)*, `−`, `println!("old");` pour une suppression — c'est la gouttière de signe qui porte le sens.
 - Les séparateurs d'écart sont des `<button>` quand ils sont interactifs et des `<div>` quand ils sont statiques. Le libellé est le seul texte (`5 unchanged lines`), donc un séparateur actionnable annonce son compte et rien sur ce que fait sa pression ; gardez le contexte environnant (« load more context ») dans l'hôte si cette distinction compte. L'icône dedans est décorative.
 - Le repli pour entrée inanalysable est un `<pre>` avec le diff brut — ni rôles, ni éléments interactifs, entièrement lisible comme texte ordinaire.
-- Rien dans le composant n'est focalisable sauf les têtes de morceau et les séparateurs d'écart interactifs ; les lignes elles-mêmes ne sont pas des étapes, donc un long fichier représente un nombre raisonnable d'étapes plutôt qu'une par ligne.
+- Les têtes de morceau, les séparateurs d'écart interactifs et chaque insigne d'annotation sont focalisables ; les lignes elles-mêmes ne sont pas des étapes, si bien qu'un fichier long compte un nombre raisonnable d'étapes plutôt qu'une par ligne. Un lecteur d'écran entend le libellé de l'insigne entre le numéro de ligne et le signe.
 - La carte de défilement (Vue) est un canal de données, pas une fonctionnalité d'accessibilité : elle améliore l'honnêteté de la barre de défilement pour les utilisateurs voyants et n'ajoute rien à l'arbre d'accessibilité.
 
 ## Composants associés

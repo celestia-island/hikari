@@ -229,7 +229,7 @@ El espejo `theme::logo` que documenta esta página toma una estructura distinta:
 | `href` | `Option<String>` | `None`: pasa por `safeHref` |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None`: reemite la pulsación del host |
 
-Esos cinco campos son los que documenta la propia cabecera del espejo y los que construyen sus pruebas unitarias; los fences de esta página no pueden ejercitarlos (véase [Import](#import)), y por eso esta tabla está citada de `packages/components/src/theme/logo.rs` en lugar de generada. [Logo (Rust)](./logo-rust.md) es la página que posee la lista de campos generada de arriba.
+Esos cinco campos son los que documenta la propia cabecera del espejo y los que construyen sus pruebas unitarias; los fences de esta página no pueden ejercitarlos (véase [Importación](#importación)), y por eso esta tabla está citada de `packages/components/src/theme/logo.rs` en lugar de generada. [Logo (Rust)](./logo-rust.md) es la página que posee la lista de campos generada de arriba.
 
 ## Accesibilidad
 

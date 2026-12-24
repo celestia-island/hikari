@@ -28,7 +28,7 @@ use hikari_components::*;          // Select, SelectOption, SelectPanelPlacement
 use hikari_components::prelude::*; // rsx!, VNode, Icon, MdiIcon, EventHandler
 ```
 
-La forme Rust est une fonction ordinaire, `Select(SelectProps { … })`. Chaque prop peut être omise dans `rsx!`, et une prop omise prend sa valeur par défaut. La forme Vue est contrôlée (`modelValue` + `update:modelValue`) ; la forme Rust est une image fixe, donc ses exemples passent la valeur que le champ tient. Les deux formes gardent l'état de divulgation — et, en Rust, la ligne surlignée — hors du composant ; voir [Ouverture et surlignage](#opening-and-highlighting).
+La forme Rust est une fonction ordinaire, `Select(SelectProps { … })`. Chaque prop peut être omise dans `rsx!`, et une prop omise prend sa valeur par défaut. La forme Vue est contrôlée (`modelValue` + `update:modelValue`) ; la forme Rust est une image fixe, donc ses exemples passent la valeur que le champ tient. Les deux formes gardent l'état de divulgation — et, en Rust, la ligne surlignée — hors du composant ; voir [Ouverture et surlignage](#ouverture-et-surlignage).
 
 ## Options et états
 

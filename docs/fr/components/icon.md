@@ -23,7 +23,7 @@ component:
 import { HkIcon } from "@celestia-island/hikari";
 ```
 
-Le nom Vue est exporté à la fois comme `HkIcon` et comme l'alias court `HIcon` ; les exemples utilisent `HkIcon`. Le composant rend un `<span>` qui enveloppe le composant lucide, si bien que le nom accessible d'un glyphe décoratif n'est le travail de personne — voir [Accessibilité](#accessibility).
+Le nom Vue est exporté à la fois comme `HkIcon` et comme l'alias court `HIcon` ; les exemples utilisent `HkIcon`. Le composant rend un `<span>` qui enveloppe le composant lucide, si bien que le nom accessible d'un glyphe décoratif n'est le travail de personne — voir [Accessibilité](#accessibilité).
 
 ## Tailles
 

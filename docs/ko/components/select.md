@@ -28,7 +28,7 @@ use hikari_components::*;          // Select, SelectOption, SelectPanelPlacement
 use hikari_components::prelude::*; // rsx!, VNode, Icon, MdiIcon, EventHandler
 ```
 
-Rust 형태는 평범한 함수 `Select(SelectProps { … })`입니다. `rsx!` 안에서는 모든 prop을 생략할 수 있으며, 생략된 prop은 기본값을 취합니다. Vue 형태는 제어형(`modelValue` + `update:modelValue`)이고, Rust 형태는 정지 화면이므로 예제들이 필드가 담고 있는 값을 전달합니다. 두 형태 모두 펼침 상태를 — 그리고 Rust에서는 하이라이트된 행을 — 컴포넌트 바깥에 둡니다. [열기와 하이라이트](#opening-and-highlighting)를 참조하십시오.
+Rust 형태는 평범한 함수 `Select(SelectProps { … })`입니다. `rsx!` 안에서는 모든 prop을 생략할 수 있으며, 생략된 prop은 기본값을 취합니다. Vue 형태는 제어형(`modelValue` + `update:modelValue`)이고, Rust 형태는 정지 화면이므로 예제들이 필드가 담고 있는 값을 전달합니다. 두 형태 모두 펼침 상태를 — 그리고 Rust에서는 하이라이트된 행을 — 컴포넌트 바깥에 둡니다. [열기와 하이라이트](#열기와-하이라이트)를 참조하십시오.
 
 ## 옵션과 상태
 

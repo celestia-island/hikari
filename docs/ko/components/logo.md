@@ -229,7 +229,7 @@ export default () => {
 | `href` | `Option<String>` | `None` — `safeHref`를 거칩니다 |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` — 호스트의 누름을 다시 발생시킵니다 |
 
-그 다섯 필드는 미러 자체의 헤더가 문서화하고 단위 테스트가 구성하는 필드입니다. 이 페이지의 펜스는 그것들을 사용할 수 없으므로([임포트](#import) 참조) 표는 생성되지 않고 `packages/components/src/theme/logo.rs`에서 인용됨니다. 위의 생성된 필드 목록을 소유하는 페이지는 [Logo (Rust 버전)](./logo-rust.md)입니다.
+그 다섯 필드는 미러 자체의 헤더가 문서화하고 단위 테스트가 구성하는 필드입니다. 이 페이지의 펜스는 그것들을 사용할 수 없으므로([임포트](#임포트) 참조) 표는 생성되지 않고 `packages/components/src/theme/logo.rs`에서 인용됨니다. 위의 생성된 필드 목록을 소유하는 페이지는 [Logo (Rust 버전)](./logo-rust.md)입니다.
 
 ## 접근성
 

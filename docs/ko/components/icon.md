@@ -23,7 +23,7 @@ component:
 import { HkIcon } from "@celestia-island/hikari";
 ```
 
-Vue 이름은 `HkIcon`으로도, 짧은 별칭 `HIcon`으로도 내보내지며 예제는 `HkIcon`을 씁니다. 컴포넌트는 lucide 컴포넌트를 감싼 `<span>`을 렌더링하므로, 장식 글리프의 접근 가능한 이름은 누구의 일도 아닙니다 — [접근성](#accessibility)을 참고하세요.
+Vue 이름은 `HkIcon`으로도, 짧은 별칭 `HIcon`으로도 내보내지며 예제는 `HkIcon`을 씁니다. 컴포넌트는 lucide 컴포넌트를 감싼 `<span>`을 렌더링하므로, 장식 글리프의 접근 가능한 이름은 누구의 일도 아닙니다 — [접근성](#접근성)을 참고하세요.
 
 ## 크기
 

@@ -23,7 +23,7 @@ component:
 import { HkIcon } from "@celestia-island/hikari";
 ```
 
-Vue 名稱同時以 `HkIcon` 與簡短別名 `HIcon` 匯出；範例用 `HkIcon`。元件渲染包住 lucide 元件的 `<span>`，所以裝飾字形的無障礙名稱不歸任何人負責——見[無障礙](#accessibility)。
+Vue 名稱同時以 `HkIcon` 與簡短別名 `HIcon` 匯出；範例用 `HkIcon`。元件渲染包住 lucide 元件的 `<span>`，所以裝飾字形的無障礙名稱不歸任何人負責——見[無障礙](#無障礙)。
 
 ## 尺寸
 

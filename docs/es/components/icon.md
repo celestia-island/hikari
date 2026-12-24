@@ -23,7 +23,7 @@ component:
 import { HkIcon } from "@celestia-island/hikari";
 ```
 
-El nombre de Vue se exporta tanto como `HkIcon` como con el alias corto `HIcon`; los ejemplos usan `HkIcon`. El componente renderiza un `<span>` que envuelve el componente lucide, así que el nombre accesible de un glifo decorativo no es tarea de nadie: véase [Accesibilidad](#accessibility).
+El nombre de Vue se exporta tanto como `HkIcon` como con el alias corto `HIcon`; los ejemplos usan `HkIcon`. El componente renderiza un `<span>` que envuelve el componente lucide, así que el nombre accesible de un glifo decorativo no es tarea de nadie: véase [Accesibilidad](#accesibilidad).
 
 ## Tamaños
 

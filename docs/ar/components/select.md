@@ -28,7 +28,7 @@ use hikari_components::*;          // Select, SelectOption, SelectPanelPlacement
 use hikari_components::prelude::*; // rsx!, VNode, Icon, MdiIcon, EventHandler
 ```
 
-شكل Rust دالة عادية، `Select(SelectProps { … })`. ويجوز داخل `rsx!` حذف كل خاصية، والخاصية المحذوفة تأخذ قيمتها الافتراضية. وشكل Vue متحكَّم به (`modelValue` + `update:modelValue`)؛ وشكل Rust لقطة ساكنة، فأمثلته تمرّر القيمة التي يحملها الحقل. وكلا الشكلين يُبقيان حالة الكشف — وفي Rust الصف المظلَّل — خارج المكوّن؛ انظر [الفتح والتظليل](#opening-and-highlighting).
+شكل Rust دالة عادية، `Select(SelectProps { … })`. ويجوز داخل `rsx!` حذف كل خاصية، والخاصية المحذوفة تأخذ قيمتها الافتراضية. وشكل Vue متحكَّم به (`modelValue` + `update:modelValue`)؛ وشكل Rust لقطة ساكنة، فأمثلته تمرّر القيمة التي يحملها الحقل. وكلا الشكلين يُبقيان حالة الكشف — وفي Rust الصف المظلَّل — خارج المكوّن؛ انظر [الفتح والتظليل](#الفتح-والتظليل).
 
 ## الخيارات والحالات
 

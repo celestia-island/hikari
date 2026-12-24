@@ -12,7 +12,7 @@ component:
 
 `HkCodeEditor` 是家族的可编辑代码面板：左侧是行号槽，旁边是一个普通 textarea，外观沿用 [CodeHighlight](./code-highlight.md) 的卡片框架，但内容*可编辑*。它服务于今天只能放一个裸 `<textarea>` 的原始文本位——JSON 选项弹窗、配置片段输入框——提供行号、受控 `v-model` 和一键美化排版。
 
-它目前是纯 Vue 组件（还没有 Rust 孪生）：所服务的页面尚无 SSR 渲染器。inline-end 一侧内置**内容小地图**（见[小地图](#minimap)一节），数据直接来自按行几何表（`HkCodeEditorLineGeometry`：每个逻辑行一条 `{line, top, height}` 记录）。这张表同时仍是组件唯一的公开成员（`ref.lineGeometry`），宿主可以从同样的行渲染自己的概览。
+它目前是纯 Vue 组件（还没有 Rust 孪生）：所服务的页面尚无 SSR 渲染器。inline-end 一侧内置**内容小地图**（见[小地图](#小地图)一节），数据直接来自按行几何表（`HkCodeEditorLineGeometry`：每个逻辑行一条 `{line, top, height}` 记录）。这张表同时仍是组件唯一的公开成员（`ref.lineGeometry`），宿主可以从同样的行渲染自己的概览。
 
 - 同一段文本的只读卡片是 [CodeHighlight](./code-highlight.md)；本组件是可编辑的那一半。
 - 结构化的 JSON *树* 是 [JsonTree](./json-tree.md)——对已解析负载的结构化编辑，不是对源码文本的编辑。

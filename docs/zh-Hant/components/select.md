@@ -28,7 +28,7 @@ use hikari_components::*;          // Select, SelectOption, SelectPanelPlacement
 use hikari_components::prelude::*; // rsx!, VNode, Icon, MdiIcon, EventHandler
 ```
 
-Rust 形態是普通函式 `Select(SelectProps { … })`。在 `rsx!` 裡每個 prop 都可以省略，而省略的 prop 取預設值。Vue 形態是受控的（`modelValue` + `update:modelValue`）；Rust 形態是靜止的，所以它的範例傳欄位所持有的值。兩種形態都把揭露狀態——以及 Rust 裡的高亮列——留在元件外；見[開啟與高亮](#opening-and-highlighting)。
+Rust 形態是普通函式 `Select(SelectProps { … })`。在 `rsx!` 裡每個 prop 都可以省略，而省略的 prop 取預設值。Vue 形態是受控的（`modelValue` + `update:modelValue`）；Rust 形態是靜止的，所以它的範例傳欄位所持有的值。兩種形態都把揭露狀態——以及 Rust 裡的高亮列——留在元件外；見[開啟與高亮](#開啟與高亮)。
 
 ## 選項與狀態
 

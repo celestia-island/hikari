@@ -229,7 +229,7 @@ export default () => {
 | `href` | `Option<String>` | `None` — `safeHref` を通ります |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` — ホストの押下を再発火します |
 
-この 5 つのフィールドは、写し自身のヘッダーが文書化しているもので、その単体テストが構築しているものです。このページのフェンスではそれらを動かせない（[インポート](#import)を参照）ので、表は生成物ではなく `packages/components/src/theme/logo.rs` から引用しています。上の生成されたフィールド一覧を所有するのは [Logo（Rust 版）](./logo-rust.md)のページです。
+この 5 つのフィールドは、写し自身のヘッダーが文書化しているもので、その単体テストが構築しているものです。このページのフェンスではそれらを動かせない（[インポート](#インポート)を参照）ので、表は生成物ではなく `packages/components/src/theme/logo.rs` から引用しています。上の生成されたフィールド一覧を所有するのは [Logo（Rust 版）](./logo-rust.md)のページです。
 
 ## アクセシビリティ
 

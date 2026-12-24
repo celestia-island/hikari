@@ -36,7 +36,7 @@ use hikari_components::prelude::*; // TerminalProps, rsx!, VNode
 
 Vue: `cols`（80）と `rows`（24）は初期グリッド、`autoFit`（true）は `ResizeObserver` を通じてグリッドをホストの箱に合わせ続け、`enableImages`（true）は kitty graphics / SIXEL / iTerm2 IIP を帯域内でデコードし、`fontSize`（13）と `fontFamily`（hikari の等幅スタック）がタイポグラフィを設定し、`scrollback`（2000）がバッファのサイズを、`cursorBlink`（true）がキャレットを決めます。`autoFit` と `enableImages` は**マウント時のみ**で、マウント後にトグルしても効果はありません。描画する前に設定してください。
 
-セットアップは命令的ハンドルを露出します。`write(data: string | Uint8Array)`、`writeln(data)`、`clear()`、`reset()`、`fit()`、`focus()`、そして `dimensions` ゲッター（`{ cols, rows } | null`、マウント前は null）です。2 つのイベントが返ります。キー入力と貼り付け（xterm が発する UTF-8）に対する `data(text)` と、グリッドが変わったとき（`autoFit` から、またはオプション変更から）の `resize({ cols, rows })` です。`term.resize()` がすでに xterm 自身のイベントを発火しているのにコンポーネントが再度 `resize` を発行することは意図的に避けられており、変更ごとに 1 回だけ受け取ります。
+セットアップは命令的ハンドルを露出します。`write(data: string | Uint8Array)`、`writeln(data)`、`clear()`、`reset()`、`fit()`、`focus()`、`hasSelection()`、`getSelection()`、`getSelectionPosition()`、`clearSelection()`、`paste(data)`、そして `dimensions` ゲッター（`{ cols, rows } | null`、マウント前は null）です。選択系メソッドは xterm の生の状態を読み（選択がなければ `hasSelection()` / `getSelection()` / `getSelectionPosition()` は `false` / `""` / `undefined` を返します）、`clearSelection()` が選択を消し、`paste(data)` は xterm 自身の貼り付け経路を通ってテキストを `data(text)` として返します。コンポーネントはブラウザのクリップボードに触れません。2 つのイベントが返ります。キー入力と貼り付け（xterm が発する UTF-8）に対する `data(text)` と、グリッドが変わったとき（`autoFit` から、またはオプション変更から）の `resize({ cols, rows })` です。`term.resize()` がすでに xterm 自身のイベントを発火しているのにコンポーネントが再度 `resize` を発行することは意図的に避けられており、変更ごとに 1 回だけ受け取ります。
 
 ```hikari tsx
 import { HkTerminal } from "@celestia-island/hikari";
@@ -110,6 +110,7 @@ Rust の `Terminal` は**行を渡す画面**であり、その差分リスト�
 - **`lines` が命令的な `write` を置き換えます。** 呼び出し側が確定した行を渡し、ミラーが描画します。`terminal_split_chunk` は生の PTY チャンクを保持するホストにとっての `write` の純粋な等価物で（CR による上書き、バックスペース、タブ、改行、ANSI 除去）、`terminal_trim_scrollback` が `scrollback` オプション、`terminal_wrap_line` が `cols` での自動折り返し、`terminal_tail_window` が `autoFit` とフォローを合わせたビューポートです。4 つとも純粋関数です。
 - **`autoFit` と `enableImages` はプロップではありません。** どちらもマウント時の DOM の振る舞いで、ミラーに相当するものがありません。何も変えないプロップは、存在しないプロップより悪いからです。代わりにフォローのピン留めは `follow: bool`（デフォルト true）です。`autoFit` は「ホストが描画する先の箱を渡す」ことになります。
 - **`data` イベントも `resize` イベントもありません。** キーボードがないので、ミラーはテキストを描画し、キー入力は決して収集しません。入力が必要な Rust ホストは入力フィールドを自分で所有し、結果の行を追加します。代わりに `data-cols` / `data-rows` / `data-follow` / `data-cursor-blink` がホスト CSS 用の属性として公開されます。
+- **選択と貼り付けは Vue 専用です。** `hasSelection()`、`getSelection()`、`getSelectionPosition()`、`clearSelection()`、`paste(data)` は Vue のハンドルにのみ存在します。行指向の Rust ミラーは選択状態を持たず入力も収集しないため、対応するものがありません。
 - **`aria_label` はミラー側の追加です。** Vue にそのようなプロップはありません（xterm の画面はラベル付き領域ではありません）。したがってミラーの `role="log"` と `aria_label` によって、Rust ホストは Vue 側には決してなかった名前を得ます（アクセシビリティの節を参照）。
 - **アイコンとグリフ:** キャレットは解決済みテーマから描画される `span.hk-terminal-cursor` で、他には何も描かれません。
 

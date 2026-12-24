@@ -36,7 +36,7 @@ use hikari_components::prelude::*; // TerminalProps, rsx!, VNode
 
 Vue：`cols`（80）與 `rows`（24）是初始網格，`autoFit`（true）經由 `ResizeObserver` 讓網格配合宿主盒，`enableImages`（true）在頻帶內解碼 kitty 圖形 / SIXEL / iTerm2 IIP，`fontSize`（13）與 `fontFamily`（hikari 等寬堆疊）設定字體，`scrollback`（2000）設定緩衝大小，`cursorBlink`（true）設定插入點。`autoFit` 與 `enableImages` 是**僅掛載時**——掛載後翻轉它們沒有效果，所以請在渲染之前設定。
 
-setup 暴露命令式手柄：`write(data: string | Uint8Array)`、`writeln(data)`、`clear()`、`reset()`、`fit()`、`focus()` 與 `dimensions` getter（`{ cols, rows } | null`，掛載前是 null）。回來兩個事件：`data(text)` 用於按鍵與貼上（xterm 發出的 UTF-8），而 `resize({ cols, rows })` 在網格改變時——來自 `autoFit` 或選項變更。`term.resize()` 已經觸發 xterm 自己的事件時，刻意避免元件再發第二次 `resize`；每次變更你只得到一個。
+setup 暴露命令式手柄：`write(data: string | Uint8Array)`、`writeln(data)`、`clear()`、`reset()`、`fit()`、`focus()`、`hasSelection()`、`getSelection()`、`getSelectionPosition()`、`clearSelection()`、`paste(data)` 與 `dimensions` getter（`{ cols, rows } | null`，掛載前是 null）。選取方法讀取 xterm 的即時狀態（無選取時 `hasSelection()` / `getSelection()` / `getSelectionPosition()` 回傳 `false` / `""` / `undefined`），`clearSelection()` 清除選取，`paste(data)` 走 xterm 自己的貼上路徑並由 `data(text)` 送出；元件本身不讀寫瀏覽器剪貼簿。回來兩個事件：`data(text)` 用於按鍵與貼上（xterm 發出的 UTF-8），而 `resize({ cols, rows })` 在網格改變時——來自 `autoFit` 或選項變更。`term.resize()` 已經觸發 xterm 自己的事件時，刻意避免元件再發第二次 `resize`；每次變更你只得到一個。
 
 ```hikari tsx
 import { HkTerminal } from "@celestia-island/hikari";
@@ -110,6 +110,7 @@ Rust 的 `Terminal` 是**你交行給它的螢幕**，而它的差異清單是�
 - **`lines` 取代命令式 `write`。** 呼叫方餵已提交的行而鏡像畫它們；`terminal_split_chunk` 是持有原始 PTY 區塊的宿主所用的 `write` 純等價物（CR 覆寫、退格、tab、換行、ANSI 剝除），`terminal_trim_scrollback` 是 `scrollback` 選項，`terminal_wrap_line` 是 `cols` 的自動換行，而 `terminal_tail_window` 是 `autoFit` 加跟隨的視窗區。四者都是純函式。
 - **`autoFit` 與 `enableImages` 不是 props。** 它們是沒有鏡像等價物的僅掛載 DOM 行為，而什麼都不改的 prop 比缺席的 prop 更糟。跟隨釘改為 `follow: bool`（預設 true）；`autoFit` 變成「把你渲染進去的盒子傳進來」。
 - **沒有 `data` 也沒有 `resize` 事件。** 沒有鍵盤：鏡像畫文字且永不收集按鍵，所以需要輸入的 Rust 宿主擁有輸入欄位並附加產生的行。`data-cols` / `data-rows` / `data-follow` / `data-cursor-blink` 改作為宿主 CSS 暴露成屬性。
+- **選取與貼上只存在於 Vue。** `hasSelection()`、`getSelection()`、`getSelectionPosition()`、`clearSelection()` 與 `paste(data)` 只掛在 Vue 手柄上：面向行的 Rust 鏡像沒有選取狀態，也不收集輸入，因此沒有對應物。
 - **`aria_label` 是鏡像側的添加。** Vue 沒有這種 prop——xterm 的螢幕不是具名區域——所以鏡像的 `role="log"` 加 `aria_label` 給 Rust 宿主一個 Vue 一側從未有過的名稱（見「無障礙」）。
 - **圖示與字形：** 插入點是從解析後主題繪出的 `span.hk-terminal-cursor`；別的沒有畫。
 

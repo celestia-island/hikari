@@ -17,6 +17,8 @@ import { createApp, defineComponent, h, nextTick, ref } from "vue";
  *      load when `enableImages` is false
  *   5. the terminal is disposed on unmount and observers disconnected
  *   6. the theme derivation turns channel triplets into hex colors
+ *   7. the exposed selection handle reads live xterm state and paste
+ *      delegates to xterm (which emits the pasted text through data)
  */
 
 const writeCalls: Array<string | Uint8Array> = [];
@@ -26,6 +28,10 @@ const resizeHandlers = new Set<(d: { cols: number; rows: number }) => void>();
 let disposed = 0;
 let lastOptions: Record<string, unknown> | null = null;
 let resizeCalls: Array<{ cols: number; rows: number }> = [];
+let selection = "";
+let selectionPosition: { start: { x: number; y: number }; end: { x: number; y: number } } | undefined;
+let clearSelectionCalls = 0;
+let pasteCalls: string[] = [];
 
 vi.mock("@xterm/xterm", () => ({
   Terminal: class {
@@ -63,6 +69,25 @@ vi.mock("@xterm/xterm", () => ({
     clear() {}
     reset() {}
     focus() {}
+    hasSelection() {
+      return selection.length > 0;
+    }
+    getSelection() {
+      return selection;
+    }
+    getSelectionPosition() {
+      return selectionPosition;
+    }
+    clearSelection() {
+      clearSelectionCalls += 1;
+      selection = "";
+      selectionPosition = undefined;
+    }
+    paste(data: string) {
+      pasteCalls.push(data);
+      // Real xterm's paste() emits the normalized text through onData.
+      for (const cb of [...dataHandlers]) cb(data);
+    }
     resize(cols: number, rows: number) {
       this.cols = cols;
       this.rows = rows;
@@ -97,8 +122,39 @@ import HkTerminal, { __testables } from "./HkTerminal";
 
 const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];
 
+interface ExposedTerminalHandle {
+  write: (data: string | Uint8Array) => void;
+  writeln: (data: string | Uint8Array) => void;
+  clear: () => void;
+  reset: () => void;
+  fit: () => void;
+  focus: () => void;
+  hasSelection: () => boolean;
+  getSelection: () => string;
+  getSelectionPosition:
+    () => { start: { x: number; y: number }; end: { x: number; y: number } } | undefined;
+  clearSelection: () => void;
+  paste: (data: string) => void;
+  dimensions: { cols: number; rows: number } | null;
+}
+
+const EMPTY_EXPOSED: ExposedTerminalHandle = {
+  write: () => {},
+  writeln: () => {},
+  clear: () => {},
+  reset: () => {},
+  fit: () => {},
+  focus: () => {},
+  hasSelection: () => false,
+  getSelection: () => "",
+  getSelectionPosition: () => undefined,
+  clearSelection: () => {},
+  paste: () => {},
+  dimensions: null,
+};
+
 interface TerminalHarness {
-  exposed: Record<string, unknown>;
+  exposed: ExposedTerminalHandle;
   unmount: () => void;
   props: Record<string, unknown>;
 }
@@ -106,14 +162,14 @@ interface TerminalHarness {
 function mountTerminal(props: Record<string, unknown> = {}): TerminalHarness {
   const container = document.createElement("div");
   document.body.appendChild(container);
-  const exposedRef = ref<Record<string, unknown> | null>(null);
+  const exposedRef = ref<ExposedTerminalHandle>(EMPTY_EXPOSED);
   const Host = defineComponent({
     setup() {
       return () =>
         h(HkTerminal, {
           ...props,
           ref: (el: unknown) => {
-            exposedRef.value = el as Record<string, unknown>;
+            if (el) exposedRef.value = el as ExposedTerminalHandle;
           },
         });
     },
@@ -123,7 +179,7 @@ function mountTerminal(props: Record<string, unknown> = {}): TerminalHarness {
   mounts.push({ app, container });
   return {
     get exposed() {
-      return exposedRef.value ?? {};
+      return exposedRef.value;
     },
     unmount: () => app.unmount(),
     props,
@@ -148,6 +204,10 @@ beforeEach(() => {
   disposed = 0;
   lastOptions = null;
   resizeCalls = [];
+  selection = "";
+  selectionPosition = undefined;
+  clearSelectionCalls = 0;
+  pasteCalls = [];
 });
 
 afterEach(() => {
@@ -216,7 +276,7 @@ describe("HkTerminal", () => {
     const t = mountTerminal();
     await nextTick();
     const bytes = new Uint8Array([0x1b, 0x5f, 0x47, 0xe4, 0xbd, 0xa0]);
-    (t.exposed.write as (d: Uint8Array) => void)(bytes);
+    t.exposed.write(bytes);
     expect(writeCalls).toHaveLength(1);
     expect(writeCalls[0]).toBe(bytes); // SAME object — no string round-trip
   });
@@ -325,6 +385,70 @@ describe("HkTerminal", () => {
     // Simulate xterm's own onResize (what fit() triggers internally).
     for (const cb of [...resizeHandlers]) cb({ cols: 120, rows: 40 });
     expect(resizeEvents).toEqual([{ cols: 120, rows: 40 }]);
+  });
+
+  it("exposes the live xterm selection state (empty and populated)", async () => {
+    const t = mountTerminal();
+    await nextTick();
+    expect(t.exposed.hasSelection()).toBe(false);
+    expect(t.exposed.getSelection()).toBe("");
+    expect(t.exposed.getSelectionPosition()).toBeUndefined();
+
+    selection = "echo hello";
+    selectionPosition = {
+      start: { x: 5, y: 2 },
+      end: { x: 15, y: 2 },
+    };
+    expect(t.exposed.hasSelection()).toBe(true);
+    expect(t.exposed.getSelection()).toBe("echo hello");
+    expect(t.exposed.getSelectionPosition()).toEqual(selectionPosition);
+  });
+
+  it("clears the live xterm selection through the exposed handle", async () => {
+    selection = "selected";
+    selectionPosition = {
+      start: { x: 1, y: 1 },
+      end: { x: 9, y: 1 },
+    };
+    const t = mountTerminal();
+    await nextTick();
+    t.exposed.clearSelection();
+    expect(clearSelectionCalls).toBe(1);
+    expect(t.exposed.hasSelection()).toBe(false);
+    expect(t.exposed.getSelection()).toBe("");
+    expect(t.exposed.getSelectionPosition()).toBeUndefined();
+  });
+
+  it("pastes through xterm.paste and emits the pasted text as data", async () => {
+    const seen: string[] = [];
+    const t = mountTerminal({ onData: (text: string) => seen.push(text) });
+    await nextTick();
+    t.exposed.paste("echo hi\r");
+    expect(pasteCalls).toEqual(["echo hi\r"]);
+    expect(seen).toEqual(["echo hi\r"]);
+  });
+
+  it("never embeds a browser clipboard path in the component (source pin)", () => {
+    // MUT:clipboard-negative-pin: this negative pin never replaces the
+    // behavioural delegation assertions above; it only guards
+    // against the component growing a parallel browser clipboard path
+    // (navigator.clipboard / bracket lookup / execCommand copy) while xterm
+    // owns paste and the consumer owns selection copy.
+    const src = require_fs_read("HkTerminal.tsx");
+    expect(src).not.toMatch(/navigator\s*(?:\.|\?\.)?\s*clipboard|navigator\s*\[\s*["']clipboard["']\s*\]/);
+    expect(src).not.toMatch(/document\.execCommand\s*\(\s*["'](?:copy|paste)["']/);
+  });
+
+  it("returns empty selection state and ignores paste after unmount", async () => {
+    const t = mountTerminal();
+    await nextTick();
+    const api = t.exposed;
+    t.unmount();
+    expect(api.hasSelection()).toBe(false);
+    expect(api.getSelection()).toBe("");
+    expect(api.getSelectionPosition()).toBeUndefined();
+    expect(() => api.paste("after")).not.toThrow();
+    expect(pasteCalls).toEqual([]);
   });
 });
 

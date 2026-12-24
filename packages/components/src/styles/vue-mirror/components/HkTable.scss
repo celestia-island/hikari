@@ -265,6 +265,34 @@
   font-weight: 500;
 }
 
+/* Collapsible bands (2026-12-24): the disclosure control wraps the label
+   content — a real button wearing quiet band chrome (keyboard +
+   aria-expanded). The chevron is decorative; the label content names it. */
+.hk-table-section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4, 4px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm, 4px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.hk-table-section-chevron {
+  flex: none;
+  color: var(--hi-color-text-tertiary, #8b949e);
+}
+
+/* The chevron points along the reading direction: mirror it in RTL like
+   the rest of the logical-direction grammar. */
+[dir="rtl"] .hk-table-section-chevron {
+  transform: scaleX(-1);
+}
+
 .hk-table-sm .hk-table-section-cell {
   padding: var(--space-4, 4px) var(--space-8, 8px);
 }
@@ -275,6 +303,17 @@
 
 .hk-table-bordered .hk-table-section-cell {
   border: 1px solid var(--hi-color-border, rgba(100,100,100,0.06));
+}
+
+/* `sectionCells` bands: the utility columns (drag / select / manage) are
+   plain `.hk-table-cell`s, so without this the band surface (track +
+   hairline) would stop at the first data column. Kept OUT of
+   `.hk-table-section-cell` on purpose — folding it into that class would
+   let the sm/lg padding rungs defeat the drag grip's `padding-right: 0`
+   trim (same specificity, later source order). */
+.hk-table-section-row > .hk-table-cell {
+  background: var(--hi-color-bg-subtle, rgba(255, 255, 255, 0.03));
+  border-bottom: 1px solid var(--hi-color-border, rgba(100,100,100,0.08));
 }
 
 /* ── Drag-to-reorder (draggable) ─────────────────────────────────────── */

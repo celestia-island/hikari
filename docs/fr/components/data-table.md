@@ -68,7 +68,7 @@ Chaque cellule d'en-tête porte un contrôle de tri qui boucle croissant → dé
 
 ## Regroupement, pages et grandes tables
 
-`groupBy` place les lignes sous des bandes nommées par ce champ (regroupées par la valeur AFFICHÉE — le résultat d'une formule, le texte d'une relation, la même valeur que lisent la recherche, les filtres et le tri ; le libellé de la bande est cette valeur, dans l'ordre de première apparition). `pageSize` avec `page` (`v-model:page`) rend une pagination sous la grille ; l'hôte possède la page et reçoit `update:page`. `virtual` prend `{ height, rowHeight, overscan }` : une hauteur positive fait de la table sa propre zone de défilement à hauteur fixe, et seule la tranche visible est rendue entre des espaceurs. `groupBy` ne coupe que cette FENÊTRE, pas la zone de défilement : une table regroupée garde la même fenêtre à hauteur fixe et rend toutes les lignes regroupées, car une bande de section doit rester attachée à ses lignes. `scrollDock` monte [HkScrollProgressDock](./scroll-progress-dock.md) au-dessus de cette fenêtre (sa pastille compte les lignes chargées) et le laisse prendre en charge le sous-arbre de la table même sous un ancrage de coque de document. `summaries` associe les champs numériques à un mode et rend une ligne de pied de tableau sur toutes les lignes laissées par la recherche et les filtres (toutes les pages) ; un slot `footer-<key>` en remplace une cellule.
+`groupBy` place les lignes sous des bandes nommées par ce champ (regroupées par la valeur AFFICHÉE — le résultat d'une formule, le texte d'une relation, la même valeur que lisent la recherche, les filtres et le tri ; le libellé de la bande est cette valeur, dans l'ordre de première apparition). `pageSize` avec `page` (`v-model:page`) rend une pagination sous la grille ; l'hôte possède la page et reçoit `update:page`. `virtual` prend `{ height, rowHeight, overscan }` : une hauteur positive fait de la table sa propre zone de défilement à hauteur fixe, et seule la tranche visible est rendue entre des espaceurs. `groupBy` ne coupe que cette FENÊTRE, pas la zone de défilement : une table regroupée garde la même fenêtre à hauteur fixe et rend toutes les lignes regroupées, car une bande de section doit rester attachée à ses lignes. `scrollDock` monte [HkScrollProgressDock](./scroll-progress-dock.md) au-dessus de cette fenêtre (sa pastille compte les lignes chargées) et le laisse prendre en charge le sous-arbre de la table même sous un ancrage de coque de document. `summaries` associe les champs numériques à un mode et rend une ligne de pied de tableau sur toutes les lignes laissées par la recherche et les filtres (toutes les pages) ; un slot `footer-<key>` en remplace une cellule. `collapsibleSections`, `collapsedSections` (`v-model:collapsedSections`), `defaultCollapsedSections` et `sectionCells` sont transmis à HkTable, de même que les slots `section` / `band-label` / `section-<key>` ; `update:collapsedSections` et `section-toggle` sont ré-émis.
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -183,6 +183,10 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `caption` | `String` | `undefined` | — |
 | `copyCells` | `Boolean` | `false` | — |
 | `groupBy` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
+| `collapsibleSections` | `Boolean` | `false` | — |
+| `collapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `defaultCollapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `sectionCells` | `Boolean` | `false` | — |
 | `pageSize` | `Number` | `0` | — |
 | `page` | `Number` | `1` | — |
 | `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
@@ -201,6 +205,8 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `update:multiSort` | `HkDataSort[]` |
 | `sorts-change` | `HkDataSort[]` |
 | `update:page` | `number` |
+| `update:collapsedSections` | `string[]` |
+| `section-toggle` | `{ key: string; collapsed: boolean }` |
 
 ### Rust
 

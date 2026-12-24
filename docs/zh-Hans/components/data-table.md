@@ -68,7 +68,7 @@ export default {
 
 ## 分组、分页与大表
 
-`groupBy` 把行放在以该字段为键的分组带下（按**显示值**分组——公式结果、关联文本，与搜索、过滤、排序读的是同一个值；带的标签就是该值，按首次出现顺序）。`pageSize` 配 `page`（`v-model:page`）在表格下方渲染分页器；页码归宿主所有，宿主收到 `update:page`。`virtual` 接受 `{ height, rowHeight, overscan }`：正的 height 让表格成为自己的固定高度滚动容器，只渲染可见切片、以上下占位保持滚动高度。`groupBy` 只关闭这个**窗口**、不关闭滚动容器：分组后的表格仍保有同一个固定高度视口，并渲染全部分组行——分组带必须和它的行待在一起。`scrollDock` 在该视口上挂载 [HkScrollProgressDock](./scroll-progress-dock.md)（药丸按已加载行计数），并让它在文档外壳停靠之下也接管表格自己的滚动区。`summaries` 把数字字段映射到汇总模式，并在搜索与过滤放行的所有行（全部页）上渲染一行页脚；`footer-<key>` 插槽可覆盖单个单元格。
+`groupBy` 把行放在以该字段为键的分组带下（按**显示值**分组——公式结果、关联文本，与搜索、过滤、排序读的是同一个值；带的标签就是该值，按首次出现顺序）。`pageSize` 配 `page`（`v-model:page`）在表格下方渲染分页器；页码归宿主所有，宿主收到 `update:page`。`virtual` 接受 `{ height, rowHeight, overscan }`：正的 height 让表格成为自己的固定高度滚动容器，只渲染可见切片、以上下占位保持滚动高度。`groupBy` 只关闭这个**窗口**、不关闭滚动容器：分组后的表格仍保有同一个固定高度视口，并渲染全部分组行——分组带必须和它的行待在一起。`scrollDock` 在该视口上挂载 [HkScrollProgressDock](./scroll-progress-dock.md)（药丸按已加载行计数），并让它在文档外壳停靠之下也接管表格自己的滚动区。`summaries` 把数字字段映射到汇总模式，并在搜索与过滤放行的所有行（全部页）上渲染一行页脚；`footer-<key>` 插槽可覆盖单个单元格。 `collapsibleSections`、`collapsedSections`（`v-model:collapsedSections`）、`defaultCollapsedSections` 与 `sectionCells` 原样转给 HkTable，`section` / `band-label` / `section-<key>` 插槽同样透传；`update:collapsedSections` 与 `section-toggle` 事件照原样转出。
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -183,6 +183,10 @@ rsx! {
 | `caption` | `String` | `undefined` | — |
 | `copyCells` | `Boolean` | `false` | — |
 | `groupBy` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
+| `collapsibleSections` | `Boolean` | `false` | — |
+| `collapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `defaultCollapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `sectionCells` | `Boolean` | `false` | — |
 | `pageSize` | `Number` | `0` | — |
 | `page` | `Number` | `1` | — |
 | `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
@@ -201,6 +205,8 @@ rsx! {
 | `update:multiSort` | `HkDataSort[]` |
 | `sorts-change` | `HkDataSort[]` |
 | `update:page` | `number` |
+| `update:collapsedSections` | `string[]` |
+| `section-toggle` | `{ key: string; collapsed: boolean }` |
 
 ### Rust
 

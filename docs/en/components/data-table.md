@@ -68,7 +68,7 @@ Every header cell carries a sort control that cycles ascending → descending �
 
 ## Grouping, pages and large tables
 
-`groupBy` puts the rows under band rows keyed by that field (grouped by the DISPLAY value — a formula result, a relation's text, the same value search, filters and the sort read; the band's label is that value, in order of first appearance). `pageSize` with `page` (`v-model:page`) renders a pager under the grid; the host owns the page and receives `update:page`. `virtual` takes `{ height, rowHeight, overscan }`: a positive height makes the table its own fixed-height scrollport, and only the visible slice renders between spacers. `groupBy` turns off only that WINDOW, not the scrollport: a grouped table keeps the same fixed-height viewport and renders every grouped row, because a section band must stay attached to its rows. `scrollDock` mounts [HkScrollProgressDock](./scroll-progress-dock.md) over that viewport (its pill counts the loaded rows) and lets it take over the table's own subtree even under a document-shell dock. `summaries` maps number fields to a mode and renders a footer row over every row the search and filters let through (all pages); a `footer-<key>` slot overrides one cell.
+`groupBy` puts the rows under band rows keyed by that field (grouped by the DISPLAY value — a formula result, a relation's text, the same value search, filters and the sort read; the band's label is that value, in order of first appearance). `pageSize` with `page` (`v-model:page`) renders a pager under the grid; the host owns the page and receives `update:page`. `virtual` takes `{ height, rowHeight, overscan }`: a positive height makes the table its own fixed-height scrollport, and only the visible slice renders between spacers. `groupBy` turns off only that WINDOW, not the scrollport: a grouped table keeps the same fixed-height viewport and renders every grouped row, because a section band must stay attached to its rows. `scrollDock` mounts [HkScrollProgressDock](./scroll-progress-dock.md) over that viewport (its pill counts the loaded rows) and lets it take over the table's own subtree even under a document-shell dock. `summaries` maps number fields to a mode and renders a footer row over every row the search and filters let through (all pages); a `footer-<key>` slot overrides one cell. `collapsibleSections`, `collapsedSections` (`v-model:collapsedSections`), `defaultCollapsedSections` and `sectionCells` forward to HkTable, as do the `section` / `band-label` / `section-<key>` slots; `update:collapsedSections` and `section-toggle` are re-emitted.
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -183,6 +183,10 @@ The sort control's name is localized and carries its state (sorted ascending / d
 | `caption` | `String` | `undefined` | — |
 | `copyCells` | `Boolean` | `false` | — |
 | `groupBy` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
+| `collapsibleSections` | `Boolean` | `false` | — |
+| `collapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `defaultCollapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `sectionCells` | `Boolean` | `false` | — |
 | `pageSize` | `Number` | `0` | — |
 | `page` | `Number` | `1` | — |
 | `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
@@ -201,6 +205,8 @@ The sort control's name is localized and carries its state (sorted ascending / d
 | `update:multiSort` | `HkDataSort[]` |
 | `sorts-change` | `HkDataSort[]` |
 | `update:page` | `number` |
+| `update:collapsedSections` | `string[]` |
+| `section-toggle` | `{ key: string; collapsed: boolean }` |
 
 ### Rust
 

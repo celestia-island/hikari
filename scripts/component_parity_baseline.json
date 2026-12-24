@@ -92,6 +92,9 @@
     "appear"
   ],
   "data-table": [
+    "collapsedSections",
+    "collapsibleSections",
+    "defaultCollapsedSections",
     "defaultSort",
     "editable",
     "filters",
@@ -102,6 +105,7 @@
     "relationDisplay",
     "scrollDock",
     "search",
+    "sectionCells",
     "summaries",
     "virtual"
   ],
@@ -297,7 +301,11 @@
     "modelValue"
   ],
   "table": [
+    "collapsedSections",
+    "collapsibleSections",
+    "defaultCollapsedSections",
     "rowKey",
+    "sectionCells",
     "sections",
     "total"
   ],

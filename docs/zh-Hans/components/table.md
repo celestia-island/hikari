@@ -234,6 +234,8 @@ rsx! {
 
 分组的 `key` 必须唯一：它们既是分组表体的 Vue key，也是拖拽引擎解析被限定的条带的方式。
 
+`collapsibleSections` 让每个分组带变成披露控件（真正的 `<button>`，带 `aria-expanded` 与装饰性 chevron）：列在 `collapsedSections`（`v-model:collapsedSections`）里或由 `defaultCollapsedSections` 播种的分组保留色带、隐藏其行，而选择与 `reorder` 所用的平坦索引空间（含各组偏移）保持原样。`update:collapsedSections` 携带整份新的收起键列表，`section-toggle` 携带 `{ key, collapsed }`。`sectionCells` 把色带画成每列一个与列头对齐的单元格（而不是单个 `colspan` 头格）：第一个数据列承载披露控件 + 标签，除非它自己的 `section-<key>` 插槽接管该格；每个 `section-<key>` 插槽收到 `{ section, index, col, collapsed, toggle }`——按列聚合的落位。带标签内容由 `band-label` 插槽（载荷 `{ section, index, collapsed }`）在披露控件内替换；`section` 插槽在色带模式接管整个色带（载荷 `{ section, index, collapsed, toggle }`），在 `sectionCells` 模式落在第一个带格。有折叠节时，滚动进度药丸的分母是可见行数。`band-label` 内容保持短语级——它骑在披露按钮里。
+
 ```hikari tsx
 import { HkTable, type HkTableSection } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
@@ -432,6 +434,10 @@ rsx! {
 | `columns` | `Array as PropType<Column[]>` | — | ✓ |
 | `rows` | `Array as PropType<readonly HkTableRow[]>` | `() => []` | — |
 | `sections` | `Array as PropType<HkTableSection[]>` | `undefined` | — |
+| `collapsibleSections` | `Boolean` | `false` | — |
+| `collapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `defaultCollapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `sectionCells` | `Boolean` | `false` | — |
 | `rowKey` | `String` | `undefined` | — |
 | `caption` | `String` | `undefined` | — |
 | `size` | <code>String as PropType&lt;"sm" &#124; "md" &#124; "lg"&gt;</code> | `"md"` | — |
@@ -454,6 +460,8 @@ rsx! {
 | `update:selectedRows` | `Record<string, unknown>[]` |
 | `reorder` | `number, number` |
 | `manage` | `Record<string, unknown>, HTMLElement` |
+| `update:collapsedSections` | `string[]` |
+| `section-toggle` | `{ key: string; collapsed: boolean }` |
 
 ### Rust
 
@@ -489,7 +497,7 @@ rsx! {
 
 上面生成的表格有三件事无法展示，因为它们不是 prop 声明：
 
-- **插槽。** `cell-<key>`（载荷 `{ row, value, index }`）、`header-<key>`（载荷 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`）、`span-row`（载荷 `{ row, index }`：section 内显示序号）、`section`（载荷 `{ section, index }`）与 `empty` 是本组件的 Vue 插槽：把它们作为子节点对象传入（`{{ "cell-state": … , empty: () => … }}`），绝不要作为 prop——它们没有一个出现在属性表里。 `footer-<key>` 插槽渲染该列的页脚单元格（载荷 `{ col, colIndex }`）：只要有一个页脚插槽，表格就渲染一行 `<tfoot>`（其余列留空）。
+- **插槽。** `cell-<key>`（载荷 `{ row, value, index }`）、`header-<key>`（载荷 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`）、`span-row`（载荷 `{ row, index }`：section 内显示序号）、`section`（载荷 `{ section, index, collapsed, toggle }`）与 `empty` 是本组件的 Vue 插槽：把它们作为子节点对象传入（`{{ "cell-state": … , empty: () => … }}`），绝不要作为 prop——它们没有一个出现在属性表里。 `footer-<key>` 插槽渲染该列的页脚单元格（载荷 `{ col, colIndex }`）：只要有一个页脚插槽，表格就渲染一行 `<tfoot>`（其余列留空）。 `band-label` 插槽（载荷 `{ section, index, collapsed }`）为披露控件的标签命名；`section-<key>` 插槽（载荷 `{ section, index, col, collapsed, toggle }`，`<key>` = 列 key）在 `sectionCells` 模式填一个带格。
 - **列字段。** `Column` 接口（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`、`sticky`）是 `columns` 的元素类型；表格列出的是这个 prop，而不是它的元素形状——形状在「列与行」一节里。
 - **没有 `selectedRows` prop。** 组件在 `emits` 里只声明了 `update:selectedRows`，所以受支持的绑定是 `v-model:selectedRows`；字面写一对 `selectedRows` / `onUpdate:selectedRows` 会以 `TS2322` 通不过类型检查（已针对本页自己的示例实测）。
 

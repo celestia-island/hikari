@@ -108,6 +108,16 @@ export default defineComponent({
      *  it turns the virtual WINDOW off; a `virtual.height` still gives the
      *  grouped rows the fixed-height scroll viewport (see `virtual`). */
     groupBy: { type: String as PropType<string | null>, default: null },
+    /** Collapsible section bodies (2026-12-24): forwarded to HkTable's
+     *  `collapsibleSections` / `collapsedSections` / `defaultCollapsedSections`.
+     *  `v-model:collapsedSections` reports the whole next collapsed-key list;
+     *  `section-toggle` carries the one pressed key. */
+    collapsibleSections: { type: Boolean, default: false },
+    collapsedSections: { type: Array as PropType<readonly string[]>, default: undefined },
+    defaultCollapsedSections: { type: Array as PropType<readonly string[]>, default: undefined },
+    /** Render section bands as one cell per column (HkTable `sectionCells`),
+     *  so a `section-<key>` slot lines up under its own column header. */
+    sectionCells: { type: Boolean, default: false },
     /** Rows per page; `0` disables pagination. The host owns `page`. */
     pageSize: { type: Number, default: 0 },
     /** The current 1-based page (v-model:page). The host owns it: a page
@@ -174,6 +184,10 @@ export default defineComponent({
     "sorts-change": (_sorts: HkDataSort[]) => true,
     /** The pager asked for a page (v-model:page); the host applies it. */
     "update:page": (_page: number) => true,
+    /** The whole collapsed-keys list after a section disclosure toggle. */
+    "update:collapsedSections": (_keys: string[]) => true,
+    /** A section band's disclosure control was pressed. */
+    "section-toggle": (_payload: { key: string; collapsed: boolean }) => true,
   },
   setup(props, { emit, slots }) {
     /** The UNCONTROLLED sort stack (priority first). A `defaultSort` seeds
@@ -704,7 +718,16 @@ export default defineComponent({
      *  first render. Called from the render, it re-reads the slot table. */
     const tableSlots = () => {
       const out: Record<string, Slot> = {};
+      // Section-band slots ride verbatim to HkTable (collapsible sections /
+      // per-column aggregates, 2026-12-24). `section-<key>` mirrors the
+      // header-/cell-/footer-<key> family per field.
+      const sectionSlot = slots.section;
+      if (sectionSlot) out.section = sectionSlot as unknown as Slot;
+      const sectionHeadingSlot = slots["band-label"];
+      if (sectionHeadingSlot) out["band-label"] = sectionHeadingSlot as unknown as Slot;
       props.fields.forEach((field, colIndex) => {
+        const consumerSection = slots[`section-${field.key}`];
+        if (consumerSection) out[`section-${field.key}`] = consumerSection as unknown as Slot;
         const consumerHeader = slots[`header-${field.key}`];
         out[`header-${field.key}`] = (consumerHeader
           ? () => consumerHeader(headerPayload(field, colIndex))
@@ -833,6 +856,14 @@ export default defineComponent({
           caption: props.caption,
           emptyText: props.emptyText,
           total: viewportTotal.value,
+          collapsibleSections: props.collapsibleSections,
+          collapsedSections: props.collapsedSections,
+          defaultCollapsedSections: props.defaultCollapsedSections,
+          sectionCells: props.sectionCells,
+          "onUpdate:collapsedSections": (keys: string[]) =>
+            emit("update:collapsedSections", keys),
+          onSectionToggle: (payload: { key: string; collapsed: boolean }) =>
+            emit("section-toggle", payload),
         },
         tableSlots() as Slots,
       );

@@ -644,6 +644,109 @@ describe("HkDataTable", () => {
     expect(plain.querySelectorAll("tbody.hk-table-section-body")).toHaveLength(0);
   });
 
+  it("forwards collapsible sections, section slots and the collapse events to HkTable", async () => {
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "g", label: "G", type: "text" },
+      { key: "n", label: "N", type: "number" },
+    ];
+    const records: HkDataRecord[] = [
+      { id: "r1", cells: { name: "a", g: "A", n: 1 } },
+      { id: "r2", cells: { name: "b", g: "B", n: 2 } },
+      { id: "r3", cells: { name: "c", g: "A", n: 3 } },
+    ];
+    const updates: string[][] = [];
+    const toggles: Array<{ key: string; collapsed: boolean }> = [];
+    const root = mount(() =>
+      h(
+        HkDataTable,
+        {
+          fields,
+          records,
+          groupBy: "g",
+          collapsibleSections: true,
+          collapsedSections: ["A"],
+          sectionCells: true,
+          "onUpdate:collapsedSections": (keys: string[]) => updates.push(keys),
+          onSectionToggle: (payload: { key: string; collapsed: boolean }) => toggles.push(payload),
+        },
+        {
+          "band-label": ({ section }: { section: { label?: string } }) =>
+            h("span", { class: "probe-band-label" }, `label:${section.label}`),
+          "section-n": ({ section }: { section: { label?: string } }) =>
+            h("span", { class: "probe-n-agg" }, `agg:${section.label}`),
+        },
+      ),
+    );
+    const bodies = root.querySelectorAll("tbody.hk-table-section-body");
+    expect(bodies).toHaveLength(2);
+    // Section A is collapsed (controlled); B stays open.
+    expect(bodies[0]!.querySelectorAll("tr.hk-table-row")).toHaveLength(0);
+    expect(bodies[1]!.querySelectorAll("tr.hk-table-row")).toHaveLength(1);
+    expect(root.querySelector(".probe-band-label")?.textContent).toBe("label:A");
+    expect([...root.querySelectorAll(".probe-n-agg")].map((el) => el.textContent)).toEqual([
+      "agg:A",
+      "agg:B",
+    ]);
+    const toggle = bodies[0]!.querySelector<HTMLButtonElement>(".hk-table-section-toggle")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    toggle.click();
+    await flush();
+    expect(updates).toEqual([[]]);
+    expect(toggles).toEqual([{ key: "A", collapsed: false }]);
+
+    // The uncontrolled seed reaches HkTable too.
+    const seeded = mount(() =>
+      h(HkDataTable, {
+        fields,
+        records,
+        groupBy: "g",
+        collapsibleSections: true,
+        defaultCollapsedSections: ["B"],
+      }),
+    );
+    const seededBodies = seeded.querySelectorAll("tbody.hk-table-section-body");
+    expect(seededBodies[0]!.querySelectorAll("tr.hk-table-row")).toHaveLength(2);
+    expect(seededBodies[1]!.querySelectorAll("tr.hk-table-row")).toHaveLength(0);
+  });
+
+  it("forwards the whole-band section slot for band-mode groups", async () => {
+    // MUT:dt-section-slot-forward — D5: the band-mode `section` slot rides
+    // through HkDataTable (its cells-mode twin is pinned above); the
+    // payload's collapsed/toggle extension is the HkTable contract.
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "g", label: "G", type: "text" },
+    ];
+    const records: HkDataRecord[] = [
+      { id: "r1", cells: { name: "a", g: "A" } },
+      { id: "r2", cells: { name: "b", g: "A" } },
+    ];
+    const seen: Array<{ key: string; collapsed: boolean; hasToggle: boolean }> = [];
+    const root = mount(() =>
+      h(
+        HkDataTable,
+        { fields, records, groupBy: "g", collapsibleSections: true },
+        {
+          section: (payload: {
+            section: { key: string };
+            collapsed: boolean;
+            toggle: () => void;
+          }) => {
+            seen.push({
+              key: payload.section.key,
+              collapsed: payload.collapsed,
+              hasToggle: typeof payload.toggle === "function",
+            });
+            return h("span", { class: "probe-band" }, payload.section.key);
+          },
+        },
+      ),
+    );
+    expect(root.querySelector(".probe-band")?.textContent).toBe("A");
+    expect(seen).toEqual([{ key: "A", collapsed: false, hasToggle: true }]);
+  });
+
   it("renders column summaries in a footer row over the filtered rows", () => {
     const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS, summaries: { size: "sum" } }));
     const footer = root.querySelector("tr.hk-table-footer-row") as HTMLElement;

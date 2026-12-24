@@ -68,7 +68,7 @@ export default {
 
 ## Группировка, страницы и большие таблицы
 
-`groupBy` размещает строки под полосами, названными этим полем (группировка по ОТОБРАЖАЕМОМУ значению — результату формулы, тексту связи; его же читают поиск, фильтры и сортировка. Метка полосы — это значение, в порядке первого появления). `pageSize` вместе с `page` (`v-model:page`) рисует постраничную навигацию под таблицей; страницей владеет хост и получает `update:page`. `virtual` принимает `{ height, rowHeight, overscan }`: положительная высота делает таблицу собственным портом прокрутки фиксированной высоты, и между распорками рисуется только видимый срез. `groupBy` отключает только это ОКНО, а не порт прокрутки: сгруппированная таблица сохраняет тот же порт фиксированной высоты и рисует все сгруппированные строки, потому что полоса секции должна оставаться вместе со своими строками. `scrollDock` монтирует [HkScrollProgressDock](./scroll-progress-dock.md) над этим портом (его пилюля считает загруженные строки) и позволяет ему принять поддерево таблицы даже под доком каркаса документа. `summaries` сопоставляет числовым полям режим и рисует строку итогов по всем строкам, пропущенным поиском и фильтрами (все страницы); слот `footer-<key>` заменяет одну ячейку.
+`groupBy` размещает строки под полосами, названными этим полем (группировка по ОТОБРАЖАЕМОМУ значению — результату формулы, тексту связи; его же читают поиск, фильтры и сортировка. Метка полосы — это значение, в порядке первого появления). `pageSize` вместе с `page` (`v-model:page`) рисует постраничную навигацию под таблицей; страницей владеет хост и получает `update:page`. `virtual` принимает `{ height, rowHeight, overscan }`: положительная высота делает таблицу собственным портом прокрутки фиксированной высоты, и между распорками рисуется только видимый срез. `groupBy` отключает только это ОКНО, а не порт прокрутки: сгруппированная таблица сохраняет тот же порт фиксированной высоты и рисует все сгруппированные строки, потому что полоса секции должна оставаться вместе со своими строками. `scrollDock` монтирует [HkScrollProgressDock](./scroll-progress-dock.md) над этим портом (его пилюля считает загруженные строки) и позволяет ему принять поддерево таблицы даже под доком каркаса документа. `summaries` сопоставляет числовым полям режим и рисует строку итогов по всем строкам, пропущенным поиском и фильтрами (все страницы); слот `footer-<key>` заменяет одну ячейку. `collapsibleSections`, `collapsedSections` (`v-model:collapsedSections`), `defaultCollapsedSections` и `sectionCells` передаются в HkTable, как и слоты `section` / `band-label` / `section-<key>`; события `update:collapsedSections` и `section-toggle` пробрасываются.
 
 ```hikari tsx
 import { HkDataTable, type HkDataField, type HkDataRecord } from "@celestia-island/hikari";
@@ -183,6 +183,10 @@ rsx! {
 | `caption` | `String` | `undefined` | — |
 | `copyCells` | `Boolean` | `false` | — |
 | `groupBy` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
+| `collapsibleSections` | `Boolean` | `false` | — |
+| `collapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `defaultCollapsedSections` | `Array as PropType<readonly string[]>` | `undefined` | — |
+| `sectionCells` | `Boolean` | `false` | — |
 | `pageSize` | `Number` | `0` | — |
 | `page` | `Number` | `1` | — |
 | `virtual` | `Object as PropType<{ height: number; rowHeight: number; overscan?: number }>` | `undefined` | — |
@@ -201,6 +205,8 @@ rsx! {
 | `update:multiSort` | `HkDataSort[]` |
 | `sorts-change` | `HkDataSort[]` |
 | `update:page` | `number` |
+| `update:collapsedSections` | `string[]` |
+| `section-toggle` | `{ key: string; collapsed: boolean }` |
 
 ### Rust
 

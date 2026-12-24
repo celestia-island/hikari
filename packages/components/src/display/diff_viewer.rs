@@ -42,6 +42,11 @@
 //     divider therefore has two states only — `idle` (interactive, an
 //     `on_expand_gap` handler is present) and `static`; the `loading` /
 //     `failed` states belonged to the fetch round-trip.
+//   * The `annotations` prop (and its `line-click` emit) is not reproduced:
+//     the gutter badge is an interactive affordance for a consumer that owns
+//     a discussion model (which lines carry threads, how many, which need
+//     attention); the mirror renders a diff and has no such model to consult.
+//     A host that needs it composes the badge outside the mirror.
 //   * The `scroll-map` emit is not reproduced: it is a MEASURED pixel map
 //     (`offsetHeight` of the three row kinds) for HkScrollContainer, which
 //     has no meaning without a layout engine.

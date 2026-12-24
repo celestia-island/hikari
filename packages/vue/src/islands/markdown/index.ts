@@ -236,7 +236,7 @@ function purifierFor(realm: DomRealm): { sanitize(input: string): string } {
 // `as const` would hand DOMPurify a readonly tuple, which its `Config` type
 // refuses; the lists are never mutated, and the sweep reads them by join().
 const SANITISE_PROFILE: { FORBID_TAGS: string[]; FORBID_ATTR: string[] } = {
-  FORBID_TAGS: ["form", "input", "button", "select", "textarea", "option", "label", "fieldset", "legend", "datalist", "output", "progress", "meter"],
+  FORBID_TAGS: ["form", "input", "button", "select", "option", "optgroup", "textarea", "label", "fieldset", "legend", "datalist", "output", "progress", "meter"],
   FORBID_ATTR: ["style"],
 };
 
@@ -286,10 +286,13 @@ function sweepDangerousMarkup(html: string, realm: DomRealm): string {
       element.remove();
       swept = true;
     }
-    // The profile's vocabulary, enforced HERE as well as in the sanitiser: the
-    // same measured happy-dom unreliability applies to a per-call config (an
-    // `<input>` after a text node comes back verbatim with the profile set), so
-    // the sweep is what makes the rule hold in every realm. A form element is
+    // The profile's vocabulary, enforced HERE and passed to the sanitiser too.
+    // The sweep is the half that holds in EVERY realm: the measured happy-dom
+    // unreliability applies to a per-call config (an `<input>` after a text
+    // node comes back verbatim with the profile set), so in the Node lane the
+    // sweep is the only enforcement and the config is unpinnable there. In a
+    // browser DOMPurify honours the config, so the sanitiser is the first
+    // line and this the second. A form element is
     // UNWRAPPED, not removed: its text (labels, button captions) is the
     // reader's content; only the element and its controls go.
     for (const element of [
@@ -522,6 +525,17 @@ function buildRenderer(): Renderer {
   renderer.table = function (this: Renderer, token: Tokens.Table): string {
     const inner = (engine().Renderer).prototype.table.call(this, token);
     return `<div class="hk-md-table-wrap"><div class="hk-md-table-scroll">${inner}</div></div>`;
+  };
+
+  // A GFM task item's checkbox is rendered as a SPAN, not marked's own
+  // `<input disabled type="checkbox">`: the profile below forbids `input`
+  // (a body author must not mount a form), and a blanket forbid would strip
+  // every task list's state. The span carries the state as data and ARIA so
+  // a reader's checkbox stays legible and assistive tech still reads it; it
+  // is never interactive (a markdown body is read-only).
+  renderer.checkbox = function (token: Tokens.Checkbox): string {
+    const checked = token.checked ? " checked" : "";
+    return `<span class="hk-md-task" role="checkbox" aria-checked="${token.checked ? "true" : "false"}"${checked}></span>`;
   };
 
   return renderer;

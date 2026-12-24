@@ -173,6 +173,9 @@ describe("the island's sanitiser", () => {
     expect(html).toContain("Token");
     expect(html).toContain("Go");
     expect(html).toContain("overlay");
+    // `optgroup` is in the list too (DOMPurify's defaults admit it).
+    expect(render("<select><optgroup label=\"g\"><option>a</option></optgroup></select>")).not.toContain("<optgroup");
+
     // The markdown vocabulary is untouched: a link, inline code, a fence and
     // a table all survive the narrower profile.
     const prose = render("**b** and `c` and [l](https://x.example/)\n\n```js\nlet x = 1;\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |");
@@ -180,6 +183,26 @@ describe("the island's sanitiser", () => {
     expect(prose).toContain("<code>c</code>");
     expect(prose).toContain('href="https://x.example/"');
     expect(prose).toContain("<table>");
+  });
+
+  it("keeps a GFM task list's state while forbidding input", () => {
+    // MUT:island-task-checkbox — with marked's own checkbox renderer (an
+    // `<input disabled type=checkbox>`), the profile strips it and both items
+    // lose their state; the island's span renderer keeps it and never emits
+    // an input. (Reach: the docs shell renders page bodies through this
+    // island, and the guides carry task lists.)
+    const html = render(["- [x] done", "- [ ] todo"].join(String.fromCharCode(10)));
+    expect(html).not.toContain("<input");
+    const boxes = html.match(/<span class="hk-md-task"[^>]*><\/span>/g) ?? [];
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0]).toContain('aria-checked="true"');
+    expect(boxes[0]).toMatch(/\schecked(=""|=checked)?[\s>]/);
+    expect(boxes[1]).toContain('aria-checked="false"');
+    expect(boxes[1]).not.toMatch(/\schecked/);
+    // The items keep their text and their list-item shape (the sanitiser
+    // may or may not keep a space between the span and the text).
+    expect(html).toMatch(/<\/span>\s*done<\/li>/);
+    expect(html).toMatch(/<\/span>\s*todo<\/li>/);
   });
 
   it("neutralises a dangerous link to an inert span with no href", () => {

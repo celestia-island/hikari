@@ -6,8 +6,8 @@
  * hides. On reveal the supplement's column animates open — pushing the
  * main content left — and the supplement content fades in. Everything
  * rides the animation context (duration/ease tokens; reduced-motion users
- * get the instant states), and the animation only arms after the first
- * measurement (`data-measured`) so a mount never animates the lane open.
+ * get the instant states), and the animation only arms (`data-armed`) a
+ * frame AFTER the first measurement so a mount never animates the lane open.
  */
 
 .hk-supplement-inset {
@@ -60,8 +60,12 @@
               visibility 0s linear var(--duration-normal);
 }
 
-.hk-supplement-inset:not([data-measured]) .hk-supplement-inset-supplement {
-  transition: none;
+/* Unarmed (mount window): no transition at all — it must outrank the
+   reveal/hover rules below, which otherwise arm transitions from the
+   after-change style the moment the measured var lands (a browser would
+   animate the lane from the fallback to the measured width). */
+.hk-supplement-inset:not([data-armed]) .hk-supplement-inset-supplement {
+  transition: none !important;
 }
 
 .hk-supplement-inset-supplement-inner {

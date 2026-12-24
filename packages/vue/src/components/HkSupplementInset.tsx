@@ -67,12 +67,15 @@ export default defineComponent({
     const innerRef = ref<HTMLElement | null>(null);
     /** The measured supplement content width — the animation's max-width
      *  target. Measurement (not a magic constant) keeps the mechanism
-     *  content-agnostic. The var is only bound once measured: before that
-     *  the stylesheet's fallback applies and NO transition runs (the
-     *  reveal animation is gated on `data-measured`), so a mount never
-     *  animates the lane open under the host's layout. */
+     *  content-agnostic. The var binds once measured, but transitions stay
+     *  suppressed (`data-armed` absent) until the NEXT frame: a browser
+     *  arms transitions from the after-change style, so binding the var and
+     *  arming in one patch would still animate the lane from the fallback
+     *  to the measured width. Two steps: measure (var bound, gate shut),
+     *  then arm on a frame — nothing moves between them. */
     const supplementWidth = ref(0);
     const measured = ref(false);
+    const armed = ref(false);
 
     let observer: ResizeObserver | null = null;
     const measure = () => {
@@ -82,6 +85,15 @@ export default defineComponent({
       // under-measure), +1 to cover the integer rounding floor.
       if (el) supplementWidth.value = el.offsetWidth + 1;
       measured.value = true;
+      // Arm one frame AFTER the measured var has been painted under the
+      // shut gate, so the var's own change never transitions.
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => {
+          armed.value = true;
+        });
+      } else {
+        armed.value = true;
+      }
     };
     onMounted(() => {
       measure();
@@ -114,6 +126,7 @@ export default defineComponent({
         data-hover-reveal={props.revealOnHover || undefined}
         data-reserve={props.reserve || undefined}
         data-measured={measured.value || undefined}
+        data-armed={armed.value || undefined}
         style={measured.value ? { "--hk-supplement-w": `${supplementWidth.value}px` } : undefined}
       >
         <div class="hk-supplement-inset-main">{slots.default?.()}</div>

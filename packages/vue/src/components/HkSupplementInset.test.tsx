@@ -74,7 +74,12 @@ describe("HkSupplementInset", () => {
     // happy-dom measures layout as 0, so assert the var EXISTS and is a px
     // value (the ResizeObserver keeps it fresh in real browsers).
     expect(inset.hasAttribute("data-measured")).toBe(true);
+    // Transitions stay shut through the measured patch and arm a frame later.
+    expect(inset.hasAttribute("data-armed")).toBe(false);
     expect(inset.style.getPropertyValue("--hk-supplement-w")).toMatch(/px$/);
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    await nextTick();
+    expect(inset.hasAttribute("data-armed")).toBe(true);
   });
 
   it("the `closed` prop forces the supplement shut even while hovered", () => {
@@ -169,10 +174,9 @@ describe("HkSupplementInset", () => {
   });
 
   it("a closed reserved lane collapses entirely (no mirrored padding, closed beats reserve)", () => {
-    // MUT:closed-reserve-order — both rules are single-attribute selectors;
-    // the sheet keeps `[data-closed]` LAST so the press-off still collapses
-    // the lane, and the reserved rules exclude `[data-closed]` so the
-    // mirrored start padding goes with it (no label jump on press-off).
+    // MUT:closed-reserve-order — the reserved rules EXCLUDE `[data-closed]`
+    // (so press-off collapses lane AND mirrored padding); the `[data-closed]`
+    // rule stays last as belt-and-braces for the lane itself.
     const scss = readFileSync(join(here, "HkSupplementInset.scss"), "utf-8");
     expect(scss).toMatch(/\.hk-supplement-inset\[data-reserve\]:not\(\[data-closed\]\) \.hk-supplement-inset-supplement\s*{[^}]*max-width:/);
     expect(scss).toMatch(/\.hk-supplement-inset\[data-reserve\]:not\(\[data-closed\]\) \.hk-supplement-inset-main\s*{[^}]*padding-inline-start:/);
@@ -185,6 +189,6 @@ describe("HkSupplementInset", () => {
     // MUT:measure-gate-dropped — without the gate a mount animates the
     // lane from 0 to its measured width under the host's layout.
     const scss = readFileSync(join(here, "HkSupplementInset.scss"), "utf-8");
-    expect(scss).toMatch(/\.hk-supplement-inset:not\(\[data-measured\]\) \.hk-supplement-inset-supplement\s*{[^}]*transition:\s*none/);
+    expect(scss).toMatch(/\.hk-supplement-inset:not\(\[data-armed\]\) \.hk-supplement-inset-supplement\s*{[^}]*transition:\s*none\s*!important/);
   });
 });

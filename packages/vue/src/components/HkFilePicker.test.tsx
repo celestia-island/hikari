@@ -562,6 +562,13 @@ describe("HkFilePicker style contracts (source pins)", () => {
     expect(scss).toMatch(/\.hk-file-picker-row\s*{[^}]*width:\s*100%/);
   });
 
+  it("opts the list/grid switch into the reserved action lane", () => {
+    // MUT:picker-reserve-opt-in — dropping `actionLane="reserve"` from the
+    // layout switch would bring back the hover reflow the user reported.
+    const tsx = readFileSync(join(here, "HkFilePicker.tsx"), "utf-8");
+    expect(tsx).toMatch(/<HTabs\s+variant="segmented"[\s\S]{0,400}?actionLane="reserve"/);
+  });
+
   it("ships the ≤767px relaxation block after the desktop rules", () => {
     const at = scss.indexOf("@media (max-width: 767px)");
     expect(at).toBeGreaterThan(-1);

@@ -110,6 +110,7 @@ Rust 的 `Terminal` 是**一个你往里递行的屏幕**，而它的差异清�
 - **`lines` 取代命令式的 `write`。** 调用方喂已提交的行、镜像把它们画出来；对一个握着原始 PTY 块的宿主，`terminal_split_chunk` 是 `write` 的纯等价物（回车覆写、退格、制表、换行、ANSI 剥离），`terminal_trim_scrollback` 是 `scrollback` 选项，`terminal_wrap_line` 是 `cols` 处的自动换行，`terminal_tail_window` 是「`autoFit` 加跟随」的视口。四个都是纯函数。
 - **`autoFit` 与 `enableImages` 不是 prop。** 它们是仅在挂载时生效的 DOM 行为，没有镜像等价物，而一个什么都不改的 prop 比缺席的 prop 更糟。钉住跟随改为 `follow: bool`（默认 true）；`autoFit` 变成「把你渲染进去的那个盒子传进来」。
 - **没有 `data`，也没有 `resize` 事件。** 没有键盘：镜像只画文字、从不收集按键，所以需要输入的 Rust 宿主自己拥有输入框，并把结果行追加进去。`data-cols` / `data-rows` / `data-follow` / `data-cursor-blink` 改为以属性形式暴露给宿主 CSS。
+- **选区与粘贴只存在于 Vue。** `hasSelection()`、`getSelection()`、`getSelectionPosition()`、`clearSelection()` 与 `paste(data)` 只挂在 Vue 句柄上：面向行的 Rust 镜像没有选区状态，也不收集输入，因此没有对应物。
 - **`aria_label` 是镜像一侧的新增。** Vue 没有这个 prop——xterm 的屏幕不是带标签的区域——所以镜像的 `role="log"` 加上 `aria_label` 给了 Rust 宿主一个 Vue 一侧从来没有的名字（见「无障碍」一节）。
 - **图标与字形：** 光标是一个从解析出的主题上色的 `span.hk-terminal-cursor`；别的什么都不画。
 

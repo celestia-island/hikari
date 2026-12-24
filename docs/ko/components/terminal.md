@@ -110,6 +110,7 @@ Rust의 `Terminal`은 **행을 넘겨주는 화면**이며, 그 델타 목록이
 - **`lines`가 명령형 `write`를 대체합니다.** 호출자가 확정된 행을 넣으면 미러가 그것을 칠합니다. `terminal_split_chunk`는 원시 PTY 청크를 가진 호스트를 위한 `write`의 순수 등가물이고(CR 덮어쓰기, 백스페이스, 탭, 라인 피드, ANSI 제거), `terminal_trim_scrollback`은 `scrollback` 옵션, `terminal_wrap_line`은 `cols`에서의 자동 줄바꿈, `terminal_tail_window`는 `autoFit`과 팔로우를 합친 뷰포트입니다. 네 가지 모두 순수 함수입니다.
 - **`autoFit`과 `enableImages`는 prop이 아닙니다.** 이들은 마운트 전용 DOM 동작이며 미러에 대응물이 없고, 아무것도 바꾸지 않는 prop은 없는 것보다 나쁩니다. 팔로우 고정은 대신 `follow: bool`(기본값 true)이며, `autoFit`은 "호스트가 렌더링되는 박스를 넘기라"는 의미가 됩니다.
 - **`data` 이벤트도 `resize` 이벤트도 없습니다.** 키보드가 없습니다. 미러는 텍스트를 칠하고 키 입력을 절대 수집하지 않으므로, 입력이 필요한 Rust 호스트는 입력 필드를 직접 소유하고 그 결과 행을 덧붙입니다. 대신 `data-cols` / `data-rows` / `data-follow` / `data-cursor-blink`가 호스트 CSS를 위해 속성으로 노출됩니다.
+- **선택과 붙여넣기는 Vue 전용입니다.** `hasSelection()`, `getSelection()`, `getSelectionPosition()`, `clearSelection()`, `paste(data)`는 Vue 핸들에만 있습니다. 행 지향 Rust 미러는 선택 상태가 없고 입력을 수집하지 않으므로 대응 항목이 없습니다.
 - **`aria_label`은 미러 쪽 추가입니다.** Vue에는 그런 prop이 없습니다(xterm의 화면은 레이블이 붙은 영역이 아닙니다). 그래서 미러의 `role="log"`와 `aria_label`은 Rust 호스트에게 Vue 쪽에는 없던 이름을 줍니다(접근성 절을 참조하십시오).
 - **아이콘과 글리프:** 캐럿은 해석된 테마로 칠한 `span.hk-terminal-cursor`이며 그 밖에는 아무것도 그리지 않습니다.
 

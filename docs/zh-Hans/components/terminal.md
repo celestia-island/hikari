@@ -36,7 +36,7 @@ use hikari_components::prelude::*; // TerminalProps, rsx!, VNode
 
 Vue：`cols`（80）与 `rows`（24）是初始网格，`autoFit`（true）经 `ResizeObserver` 让网格贴合宿主盒子，`enableImages`（true）在带内解码 kitty 图形 / SIXEL / iTerm2 IIP，`fontSize`（13）与 `fontFamily`（hikari 等宽字族）设定排版，`scrollback`（2000）定缓冲大小、`cursorBlink`（true）定光标闪烁。`autoFit` 与 `enableImages` 是**仅在挂载时生效**的——挂载后再切换没有作用，所以请在渲染之前就设好。
 
-setup 暴露一个命令式句柄：`write(data: string | Uint8Array)`、`writeln(data)`、`clear()`、`reset()`、`fit()`、`focus()` 与一个 `dimensions` 取值器（`{ cols, rows } | null`，挂载前为 null）。回来两个事件：`data(text)` 承载按键与粘贴（xterm 发出的 UTF-8）以及 `resize({ cols, rows })` 在网格变化时触发——无论来自 `autoFit` 还是选项变更。当 `term.resize()` 已经触发 xterm 自己的事件时，组件刻意不再发第二次 `resize`；每次变化你只收到一个。
+setup 暴露一个命令式句柄：`write(data: string | Uint8Array)`、`writeln(data)`、`clear()`、`reset()`、`fit()`、`focus()`、`hasSelection()`、`getSelection()`、`getSelectionPosition()`、`clearSelection()`、`paste(data)` 与一个 `dimensions` 取值器（`{ cols, rows } | null`，挂载前为 null）。选区方法读取 xterm 的实时状态（无选区时 `hasSelection()` / `getSelection()` / `getSelectionPosition()` 返回 `false` / `""` / `undefined`），`clearSelection()` 清除选区，`paste(data)` 走 xterm 自己的粘贴路径、由 `data(text)` 送出；组件自身不读写浏览器剪贴板。回来两个事件：`data(text)` 承载按键与粘贴（xterm 发出的 UTF-8）以及 `resize({ cols, rows })` 在网格变化时触发——无论来自 `autoFit` 还是选项变更。当 `term.resize()` 已经触发 xterm 自己的事件时，组件刻意不再发第二次 `resize`；每次变化你只收到一个。
 
 ```hikari tsx
 import { HkTerminal } from "@celestia-island/hikari";

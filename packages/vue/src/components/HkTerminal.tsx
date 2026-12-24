@@ -46,6 +46,11 @@ import "./HkTerminal.scss";
  * Exposed API
  * - `write(data: string | Uint8Array)` — binary-safe feed.
  * - `writeln`, `clear`, `reset`, `fit`, `focus`, `dimensions`.
+ * - `hasSelection`, `getSelection`, `getSelectionPosition`, `clearSelection`
+ *   — the LIVE xterm selection (never a cached copy).
+ * - `paste(data)` — xterm's paste path (applies its own newline
+ *   transformation and emits through `data`); the component never reads or
+ *   writes the browser clipboard itself.
  *
  * Theming: the canvas is a terminal and stays DARK in every app theme —
  * background/foreground default to the fixed terminal palette and may be
@@ -239,6 +244,28 @@ export default defineComponent({
       },
       focus() {
         term?.focus();
+      },
+      /** Whether xterm currently holds a selection. */
+      hasSelection(): boolean {
+        return term?.hasSelection() ?? false;
+      },
+      /** The selected text as xterm reports it ("" when none). */
+      getSelection(): string {
+        return term?.getSelection() ?? "";
+      },
+      /** Buffer cells of the live selection, or undefined when none. */
+      getSelectionPosition():
+        | { start: { x: number; y: number }; end: { x: number; y: number } }
+        | undefined {
+        return term?.getSelectionPosition();
+      },
+      /** Drop the live selection in xterm. */
+      clearSelection() {
+        term?.clearSelection();
+      },
+      /** Paste text through xterm's own path; xterm emits it as `data`. */
+      paste(data: string) {
+        term?.paste(data);
       },
       /** Current grid size (null before mount). */
       get dimensions(): { cols: number; rows: number } | null {

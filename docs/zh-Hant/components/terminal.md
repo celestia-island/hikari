@@ -36,7 +36,7 @@ use hikari_components::prelude::*; // TerminalProps, rsx!, VNode
 
 Vue：`cols`（80）與 `rows`（24）是初始網格，`autoFit`（true）經由 `ResizeObserver` 讓網格配合宿主盒，`enableImages`（true）在頻帶內解碼 kitty 圖形 / SIXEL / iTerm2 IIP，`fontSize`（13）與 `fontFamily`（hikari 等寬堆疊）設定字體，`scrollback`（2000）設定緩衝大小，`cursorBlink`（true）設定插入點。`autoFit` 與 `enableImages` 是**僅掛載時**——掛載後翻轉它們沒有效果，所以請在渲染之前設定。
 
-setup 暴露命令式手柄：`write(data: string | Uint8Array)`、`writeln(data)`、`clear()`、`reset()`、`fit()`、`focus()` 與 `dimensions` getter（`{ cols, rows } | null`，掛載前是 null）。回來兩個事件：`data(text)` 用於按鍵與貼上（xterm 發出的 UTF-8），而 `resize({ cols, rows })` 在網格改變時——來自 `autoFit` 或選項變更。`term.resize()` 已經觸發 xterm 自己的事件時，刻意避免元件再發第二次 `resize`；每次變更你只得到一個。
+setup 暴露命令式手柄：`write(data: string | Uint8Array)`、`writeln(data)`、`clear()`、`reset()`、`fit()`、`focus()`、`hasSelection()`、`getSelection()`、`getSelectionPosition()`、`clearSelection()`、`paste(data)` 與 `dimensions` getter（`{ cols, rows } | null`，掛載前是 null）。選取方法讀取 xterm 的即時狀態（無選取時 `hasSelection()` / `getSelection()` / `getSelectionPosition()` 回傳 `false` / `""` / `undefined`），`clearSelection()` 清除選取，`paste(data)` 走 xterm 自己的貼上路徑並由 `data(text)` 送出；元件本身不讀寫瀏覽器剪貼簿。回來兩個事件：`data(text)` 用於按鍵與貼上（xterm 發出的 UTF-8），而 `resize({ cols, rows })` 在網格改變時——來自 `autoFit` 或選項變更。`term.resize()` 已經觸發 xterm 自己的事件時，刻意避免元件再發第二次 `resize`；每次變更你只得到一個。
 
 ```hikari tsx
 import { HkTerminal } from "@celestia-island/hikari";

@@ -36,7 +36,7 @@ use hikari_components::prelude::*; // TerminalProps, rsx!, VNode
 
 Vue: `cols`（80）と `rows`（24）は初期グリッド、`autoFit`（true）は `ResizeObserver` を通じてグリッドをホストの箱に合わせ続け、`enableImages`（true）は kitty graphics / SIXEL / iTerm2 IIP を帯域内でデコードし、`fontSize`（13）と `fontFamily`（hikari の等幅スタック）がタイポグラフィを設定し、`scrollback`（2000）がバッファのサイズを、`cursorBlink`（true）がキャレットを決めます。`autoFit` と `enableImages` は**マウント時のみ**で、マウント後にトグルしても効果はありません。描画する前に設定してください。
 
-セットアップは命令的ハンドルを露出します。`write(data: string | Uint8Array)`、`writeln(data)`、`clear()`、`reset()`、`fit()`、`focus()`、そして `dimensions` ゲッター（`{ cols, rows } | null`、マウント前は null）です。2 つのイベントが返ります。キー入力と貼り付け（xterm が発する UTF-8）に対する `data(text)` と、グリッドが変わったとき（`autoFit` から、またはオプション変更から）の `resize({ cols, rows })` です。`term.resize()` がすでに xterm 自身のイベントを発火しているのにコンポーネントが再度 `resize` を発行することは意図的に避けられており、変更ごとに 1 回だけ受け取ります。
+セットアップは命令的ハンドルを露出します。`write(data: string | Uint8Array)`、`writeln(data)`、`clear()`、`reset()`、`fit()`、`focus()`、`hasSelection()`、`getSelection()`、`getSelectionPosition()`、`clearSelection()`、`paste(data)`、そして `dimensions` ゲッター（`{ cols, rows } | null`、マウント前は null）です。選択系メソッドは xterm の生の状態を読み（選択がなければ `hasSelection()` / `getSelection()` / `getSelectionPosition()` は `false` / `""` / `undefined` を返します）、`clearSelection()` が選択を消し、`paste(data)` は xterm 自身の貼り付け経路を通ってテキストを `data(text)` として返します。コンポーネントはブラウザのクリップボードに触れません。2 つのイベントが返ります。キー入力と貼り付け（xterm が発する UTF-8）に対する `data(text)` と、グリッドが変わったとき（`autoFit` から、またはオプション変更から）の `resize({ cols, rows })` です。`term.resize()` がすでに xterm 自身のイベントを発火しているのにコンポーネントが再度 `resize` を発行することは意図的に避けられており、変更ごとに 1 回だけ受け取ります。
 
 ```hikari tsx
 import { HkTerminal } from "@celestia-island/hikari";

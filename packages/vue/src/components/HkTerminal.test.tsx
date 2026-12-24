@@ -26,6 +26,10 @@ const resizeHandlers = new Set<(d: { cols: number; rows: number }) => void>();
 let disposed = 0;
 let lastOptions: Record<string, unknown> | null = null;
 let resizeCalls: Array<{ cols: number; rows: number }> = [];
+let selection = "";
+let selectionPosition: { start: { x: number; y: number }; end: { x: number; y: number } } | undefined;
+let clearSelectionCalls = 0;
+let pasteCalls: string[] = [];
 
 vi.mock("@xterm/xterm", () => ({
   Terminal: class {
@@ -63,6 +67,25 @@ vi.mock("@xterm/xterm", () => ({
     clear() {}
     reset() {}
     focus() {}
+    hasSelection() {
+      return selection.length > 0;
+    }
+    getSelection() {
+      return selection;
+    }
+    getSelectionPosition() {
+      return selectionPosition;
+    }
+    clearSelection() {
+      clearSelectionCalls += 1;
+      selection = "";
+      selectionPosition = undefined;
+    }
+    paste(data: string) {
+      pasteCalls.push(data);
+      // Real xterm's paste() emits the normalized text through onData.
+      for (const cb of [...dataHandlers]) cb(data);
+    }
     resize(cols: number, rows: number) {
       this.cols = cols;
       this.rows = rows;
@@ -148,6 +171,10 @@ beforeEach(() => {
   disposed = 0;
   lastOptions = null;
   resizeCalls = [];
+  selection = "";
+  selectionPosition = undefined;
+  clearSelectionCalls = 0;
+  pasteCalls = [];
 });
 
 afterEach(() => {
@@ -325,6 +352,85 @@ describe("HkTerminal", () => {
     // Simulate xterm's own onResize (what fit() triggers internally).
     for (const cb of [...resizeHandlers]) cb({ cols: 120, rows: 40 });
     expect(resizeEvents).toEqual([{ cols: 120, rows: 40 }]);
+  });
+
+  it("exposes the live xterm selection state (empty and populated)", async () => {
+    const t = mountTerminal();
+    await nextTick();
+    expect((t.exposed.hasSelection as () => boolean)()).toBe(false);
+    expect((t.exposed.getSelection as () => string)()).toBe("");
+    expect((t.exposed.getSelectionPosition as () => unknown)()).toBeUndefined();
+
+    selection = "echo hello";
+    selectionPosition = {
+      start: { x: 5, y: 2 },
+      end: { x: 15, y: 2 },
+    };
+    expect((t.exposed.hasSelection as () => boolean)()).toBe(true);
+    expect((t.exposed.getSelection as () => string)()).toBe("echo hello");
+    expect((t.exposed.getSelectionPosition as () => unknown)()).toEqual(selectionPosition);
+  });
+
+  it("clears the live xterm selection through the exposed handle", async () => {
+    selection = "selected";
+    selectionPosition = {
+      start: { x: 1, y: 1 },
+      end: { x: 9, y: 1 },
+    };
+    const t = mountTerminal();
+    await nextTick();
+    (t.exposed.clearSelection as () => void)();
+    expect(clearSelectionCalls).toBe(1);
+    expect((t.exposed.hasSelection as () => boolean)()).toBe(false);
+    expect((t.exposed.getSelection as () => string)()).toBe("");
+    expect((t.exposed.getSelectionPosition as () => unknown)()).toBeUndefined();
+  });
+
+  it("pastes through xterm.paste and emits the pasted text as data", async () => {
+    const seen: string[] = [];
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const exposedRef = ref<Record<string, unknown> | null>(null);
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(HkTerminal, {
+            onData: (text: string) => seen.push(text),
+            ref: (el: unknown) => {
+              exposedRef.value = el as Record<string, unknown>;
+            },
+          });
+      },
+    });
+    const app = createApp(Host);
+    app.mount(container);
+    mounts.push({ app, container });
+    await nextTick();
+    (exposedRef.value!.paste as (data: string) => void)("echo hi\r");
+    expect(pasteCalls).toEqual(["echo hi\r"]);
+    expect(seen).toEqual(["echo hi\r"]);
+  });
+
+  it("delegates paste/selection to xterm without owning browser clipboard logic", () => {
+    const src = require_fs_read("HkTerminal.tsx");
+    expect(src).not.toContain("navigator.clipboard");
+    expect(src).toContain("term?.hasSelection()");
+    expect(src).toContain("term?.getSelection()");
+    expect(src).toContain("term?.getSelectionPosition()");
+    expect(src).toContain("term?.clearSelection()");
+    expect(src).toContain("term?.paste(data)");
+  });
+
+  it("returns empty selection state and ignores paste after unmount", async () => {
+    const t = mountTerminal();
+    await nextTick();
+    const api = t.exposed;
+    t.unmount();
+    expect((api.hasSelection as () => boolean)()).toBe(false);
+    expect((api.getSelection as () => string)()).toBe("");
+    expect((api.getSelectionPosition as () => unknown)()).toBeUndefined();
+    expect(() => (api.paste as (data: string) => void)("after")).not.toThrow();
+    expect(pasteCalls).toEqual([]);
   });
 });
 

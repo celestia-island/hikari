@@ -129,13 +129,13 @@
   height: 1em;
   margin-inline-end: 0.35em;
   vertical-align: -0.125em;
-  border: 1px solid var(--hi-color-border, #8b949e);
+  border: 1px solid var(--hi-color-border, #646464);
   border-radius: 0.2em;
   background: var(--hi-color-surface, transparent);
 }
 .hk-md-task[checked] {
-  background: var(--hi-color-primary, #2da44e);
-  border-color: var(--hi-color-primary, #2da44e);
+  background: var(--hi-color-primary, #7aa2f7);
+  border-color: var(--hi-color-primary, #7aa2f7);
 }
 .hk-md-task[checked]::after {
   content: "";

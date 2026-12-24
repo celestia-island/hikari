@@ -66,15 +66,17 @@ describe("HkSupplementInset", () => {
   it("measures the supplement content into the animation width var", async () => {
     const { container } = mountInset();
     const inset = container.querySelector<HTMLElement>(".hk-supplement-inset")!;
-    // The var binds only once measured (one render after mount): the first
-    // paint carries no measured width so the lane never animates open.
+    // MUT:measure-gate-dropped — the var binds only once measured (one render
+    // after mount): the first paint carries no measured width so the lane
+    // never animates open.
     expect(inset.hasAttribute("data-measured")).toBe(false);
     expect(inset.style.getPropertyValue("--hk-supplement-w")).toBe("");
     await nextTick();
     // happy-dom measures layout as 0, so assert the var EXISTS and is a px
     // value (the ResizeObserver keeps it fresh in real browsers).
     expect(inset.hasAttribute("data-measured")).toBe(true);
-    // Transitions stay shut through the measured patch and arm a frame later.
+    // MUT:arm-frame-dropped — transitions stay shut through the measured patch
+    // and arm a frame later.
     expect(inset.hasAttribute("data-armed")).toBe(false);
     expect(inset.style.getPropertyValue("--hk-supplement-w")).toMatch(/px$/);
     await new Promise((r) => requestAnimationFrame(() => r(null)));

@@ -1371,8 +1371,9 @@ describe("HkTabs attached trigger actions (2026-11-19)", () => {
 
   it("pins the supplement-inset grammar and the absent lane (off-centre fix)", () => {
     const scss = readFileSync(join(here, "HkTabs.scss"), "utf8");
-    // THE OFF-CENTRE FIX holds on the TRIGGER: the lane is never padded on
-    // the trigger itself — at rest under the default `collapse` lane the
+    // MUT:trigger-lane-padding — THE OFF-CENTRE FIX holds on the TRIGGER: the
+    // lane is never padded on the trigger itself — at rest under the default
+    // `collapse` lane the
     // supplement takes no space; a `reserve` strip keeps the lane open through
     // the INSET (pinned above), never through trigger padding.
     expect(scss).not.toMatch(/\.hk-tabs-cell > \.hk-tabs-trigger[^}]*padding-inline-end/);

@@ -5,6 +5,7 @@ import { Filter, Search, Wrench } from "lucide-vue-next";
 import { actionClusterItemFromVNode, useActionCluster, type HkActionClusterItem } from "./useActionCluster";
 import HkButton from "../components/HkButton";
 import HkFilterTrigger from "../components/HkFilterTrigger";
+import HIcon from "../components/HkIcon";
 import HkIconButton from "../components/HkIconButton";
 import HkSearchTrigger from "../components/HkSearchTrigger";
 
@@ -51,7 +52,11 @@ vi.mock("../components/HkMenu", async () => {
         const onSelect = attrs.onSelect;
         return h(
           "div",
-          { class: "menu-stub" },
+          {
+            class: "menu-stub",
+            "data-above-chrome": attrs.aboveChrome === true ? "true" : "false",
+            "data-placement": typeof attrs.placement === "string" ? attrs.placement : "",
+          },
           items.map((item) =>
             h(
               "button",
@@ -117,14 +122,15 @@ function mockTracks(startPx: number, unitPx: number): void {
   vi.spyOn(window, "getComputedStyle").mockImplementation((el: Element) => {
     const original = originalGetComputedStyle(el);
     return new Proxy(original, {
-      get(target, prop, receiver) {
+      get(target, prop) {
         if (prop === "gridTemplateColumns" && el instanceof HTMLElement) {
           const rows = el.querySelectorAll(
             ".s-action, .hk-action-cluster-overflow, .s-fixed",
           ).length;
           return `${startPx}px 100px ${rows * unitPx}px`;
         }
-        return Reflect.get(target, prop, receiver);
+        const value: unknown = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
       },
     });
   });
@@ -190,6 +196,9 @@ describe("actionClusterItemFromVNode", () => {
     expect(trigger.label).toBe("Filters");
     expect(trigger.icon).toBe(Filter);
 
+    const defaultLabel = actionClusterItemFromVNode(h(HkFilterTrigger, { fields: [] }), "default");
+    expect(defaultLabel.label).toBe("Filters");
+
     const search = actionClusterItemFromVNode(h(HkSearchTrigger, {}), "search");
     expect(search.label).toBe("Search");
     expect(search.icon).toBe(Search);
@@ -248,6 +257,28 @@ describe("actionClusterItemFromVNode", () => {
     );
     expect(action.disabled).toBe(true);
   });
+
+  it("resolves an array-child icon and a named HIcon slot", () => {
+    const arrayChild = actionClusterItemFromVNode(
+      h(HkIconButton, { size: 28, variant: "ghost", "aria-label": "Array icon" }, [
+        h(Filter, { size: 16 }),
+      ]),
+      "array",
+    );
+    expect(arrayChild.icon).toBe(Filter);
+
+    const named = actionClusterItemFromVNode(
+      h(
+        HkIconButton,
+        { size: 28, variant: "ghost", "aria-label": "Named icon" },
+        { icon: () => h(HIcon, { name: "plus", size: 16 }) },
+      ),
+      "named",
+    );
+    const icon = must(named.icon, "named HIcon glyph");
+    const container = mount(h(icon, { size: 16 }));
+    expect(container.querySelector("svg")).not.toBeNull();
+  });
 });
 
 describe("useActionCluster", () => {
@@ -270,6 +301,8 @@ describe("useActionCluster", () => {
       "overflow trigger",
     );
     expect(trigger.getAttribute("aria-label")).toBe("More actions");
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
 
     // The folded originals stay mounted (hidden host) so their popovers and
     // click handlers remain live.
@@ -281,6 +314,10 @@ describe("useActionCluster", () => {
 
     trigger.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await settle();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    const menu = must(container.querySelector<HTMLElement>(".menu-stub"), "menu stub");
+    expect(menu.getAttribute("data-placement")).toBe("bottom-end");
+    expect(menu.getAttribute("data-above-chrome")).toBe("false");
     const rows = Array.from(container.querySelectorAll(".menu-stub-row"));
     expect(rows.map((row) => row.textContent)).toEqual(["Third", "Second", "First"]);
     // Each row carries the action's own glyph.
@@ -290,6 +327,9 @@ describe("useActionCluster", () => {
     firstRow.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await settle();
     expect(calls).toEqual(["third"]);
+    // HkMenu unmounts the focused row; focus lands on the "…" trigger
+    // before the original button runs, never on <body>.
+    expect(document.activeElement).toBe(trigger);
     expect(container.querySelector(".menu-stub")).toBeNull();
   });
 
@@ -309,9 +349,10 @@ describe("useActionCluster", () => {
     vi.spyOn(window, "getComputedStyle").mockImplementation((el: Element) => {
       const original = originalGetComputedStyle(el);
       return new Proxy(original, {
-        get(target, prop, receiver) {
+        get(target, prop) {
           if (prop === "gridTemplateColumns") return "10px 100px 300px";
-          return Reflect.get(target, prop, receiver);
+          const value: unknown = Reflect.get(target, prop, target);
+          return typeof value === "function" ? value.bind(target) : value;
         },
       });
     });
@@ -365,6 +406,64 @@ describe("useActionCluster", () => {
     expect(onCreate).toHaveBeenCalledTimes(1);
   });
 
+  it("passes aboveChrome through and keeps disabled items disabled in the menu", async () => {
+    mockTracks(30, 30);
+    const Harness = defineComponent({
+      name: "DisabledClusterHarness",
+      setup() {
+        const clusterRoot = ref<HTMLElement | null>(null);
+        const items = computed<HkActionClusterItem[]>(() =>
+          [
+            iconButton("First", Filter),
+            h(
+              HkIconButton,
+              {
+                size: 28,
+                variant: "ghost",
+                "aria-label": "Paused",
+                disabled: true,
+              },
+              { icon: () => h(Search, { size: 16 }) },
+            ),
+          ].map((vnode, index) => actionClusterItemFromVNode(vnode, `a${index}`)),
+        );
+        const cluster = useActionCluster({
+          rootRef: clusterRoot,
+          items: () => items.value,
+          aboveChrome: () => true,
+        });
+        return () => (
+          <header class="s-balanced-header">
+            <div class="s-header-wing-start">start</div>
+            <div class="s-header-wing-center">centre</div>
+            <div ref={clusterRoot} class="s-header-wing-end">
+              {cluster.visibleItems.value.map((item) => (
+                <span key={item.key} class="s-action">
+                  {item.vnode}
+                </span>
+              ))}
+              {cluster.renderOverflow()}
+            </div>
+          </header>
+        );
+      },
+    });
+    const container = mount(h(Harness));
+    await settle();
+    const trigger = must(
+      container.querySelector<HTMLButtonElement>(".hk-action-cluster-overflow button"),
+      "overflow trigger",
+    );
+    trigger.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await settle();
+    const menu = must(container.querySelector<HTMLElement>(".menu-stub"), "menu stub");
+    expect(menu.getAttribute("data-above-chrome")).toBe("true");
+    const rows = Array.from(container.querySelectorAll<HTMLButtonElement>(".menu-stub-row"));
+    expect(rows.map((row) => (row.textContent ?? "").trim())).toEqual(["Paused", "First"]);
+    expect(rows[0]?.disabled).toBe(true);
+    expect(rows[1]?.disabled).toBe(false);
+  });
+
   it("keeps an unlabeled trailing action visible (no unnamed overflow rows)", async () => {
     mockTracks(10, 30);
     const container = mountCluster(() => [
@@ -390,5 +489,53 @@ describe("useActionCluster", () => {
     await settle();
     expect(container.querySelector(".hk-action-cluster-overflow")).toBeNull();
     expect(container.querySelectorAll(".s-action")).toHaveLength(1);
+  });
+
+  it("refits when fixed chrome inside the wing changes", async () => {
+    mockTracks(60, 30);
+    const extraFixed = ref(0);
+    const Harness = defineComponent({
+      name: "FixedChromeHarness",
+      setup() {
+        const clusterRoot = ref<HTMLElement | null>(null);
+        const items = computed<HkActionClusterItem[]>(() =>
+          [iconButton("First", Filter), iconButton("Second", Search)].map((vnode, index) =>
+            actionClusterItemFromVNode(vnode, `a${index}`),
+          ),
+        );
+        const cluster = useActionCluster({ rootRef: clusterRoot, items: () => items.value });
+        return () => (
+          <header class="s-balanced-header">
+            <div class="s-header-wing-start">start</div>
+            <div class="s-header-wing-center">centre</div>
+            <div ref={clusterRoot} class="s-header-wing-end">
+              {cluster.visibleItems.value.map((item) => (
+                <span key={item.key} class="s-action">
+                  {item.vnode}
+                </span>
+              ))}
+              {cluster.renderOverflow()}
+              {Array.from({ length: extraFixed.value }, (_, i) => (
+                <span key={`fixed-${i}`} class="s-fixed">
+                  fixed {i}
+                </span>
+              ))}
+            </div>
+          </header>
+        );
+      },
+    });
+    const container = mount(h(Harness));
+    await settle();
+    // 2 actions = 2 rows × 30 = 60 <= start 60: no fold yet.
+    expect(container.querySelector(".hk-action-cluster-overflow")).toBeNull();
+
+    extraFixed.value = 2;
+    await settle();
+    // Fixed chrome added: 2 actions + 2 fixed = 120 > 60; folding both leaves
+    // overflow + 2 fixed = 90 (<120), so the cluster must refit and fold.
+    expect(container.querySelector(".hk-action-cluster-overflow")).not.toBeNull();
+    expect(container.querySelectorAll(".s-action")).toHaveLength(0);
+    expect(container.querySelectorAll(".s-fixed")).toHaveLength(2);
   });
 });

@@ -277,11 +277,23 @@ export const HkAdminHeader = defineComponent({
     // balanced-header tracks). Fixed chrome — the emergency stop and the
     // theme-toggle slot — stays outside the foldable suffix on purpose.
     const clusterRoot = ref<HTMLElement | null>(null);
-    const clusterItems = computed<HkActionClusterItem[]>(() =>
-      (props.actions ?? []).map((vnode, index) =>
+    // Existing hosts (erp's AdminLayout) pass fixed chrome VNodes — the
+    // notification bell, the settings cluster — at the TAIL of `actions`.
+    // Trailing unlabeled VNodes cannot name a menu row, so they stay outside
+    // the foldable list (rendered fixed after the trigger); labeled actions
+    // ahead of them still fold. Fixed chrome supplied through the trailing
+    // `theme-toggle` slot or this unlabeled tail never folds; a LABELED
+    // fixed-chrome VNode passed inside `actions` is by contract a page
+    // action and may fold.
+    const actionParts = computed(() => {
+      const items = (props.actions ?? []).map((vnode, index) =>
         actionClusterItemFromVNode(vnode, `admin-action-${index}`),
-      ),
-    );
+      );
+      let cut = items.length;
+      while (cut > 0 && items[cut - 1]?.label === "") cut -= 1;
+      return { foldable: items.slice(0, cut), fixed: items.slice(cut) };
+    });
+    const clusterItems = computed<HkActionClusterItem[]>(() => actionParts.value.foldable);
     const actionCluster = useActionCluster({
       rootRef: clusterRoot,
       items: () => clusterItems.value,
@@ -723,6 +735,11 @@ export const HkAdminHeader = defineComponent({
             </span>
           ))}
           {actionCluster.renderOverflow()}
+          {actionParts.value.fixed.map((item) => (
+            <span key={item.key} class="s-admin-header-action">
+              {item.vnode}
+            </span>
+          ))}
           {slots["theme-toggle"]?.()}
         </div>
 

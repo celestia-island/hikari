@@ -33,7 +33,10 @@ vi.mock("./HkMenu", async () => {
         if (!props.open) return null;
         const items = props.items.filter(isStubItem);
         const onSelect = attrs.onSelect;
-        return h("div", { class: "menu-stub" }, [
+        return h("div", {
+          class: "menu-stub",
+          "data-above-chrome": attrs.aboveChrome === true ? "true" : "false",
+        }, [
           ...(slots.header?.() ?? []),
           ...items.map((item) =>
             h(
@@ -101,14 +104,15 @@ function mockTracks(startPx: number, unitPx: number): void {
   vi.spyOn(window, "getComputedStyle").mockImplementation((el: Element) => {
     const original = originalGetComputedStyle(el);
     return new Proxy(original, {
-      get(target, prop, receiver) {
+      get(target, prop) {
         if (prop === "gridTemplateColumns" && el instanceof HTMLElement) {
           const rows = el.querySelectorAll(
             ".s-admin-header-action, .hk-action-cluster-overflow, .s-theme-fixed",
           ).length;
           return `${startPx}px 100px ${rows * unitPx}px`;
         }
-        return Reflect.get(target, prop, receiver);
+        const value: unknown = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
       },
     });
   });
@@ -128,7 +132,7 @@ function action(label: string, icon: Component, onClick?: () => void) {
   );
 }
 
-function mountHeader(actions: ReturnType<typeof action>[]) {
+function mountHeader(actions: ReturnType<typeof action>[], extraProps: Record<string, unknown> = {}) {
   return mount(
     h(
       HkAdminHeader,
@@ -136,6 +140,7 @@ function mountHeader(actions: ReturnType<typeof action>[]) {
         username: "alice",
         title: "Providers",
         actions,
+        ...extraProps,
       },
       {
         "theme-toggle": () => [h("span", { class: "s-theme-fixed" }, "gear")],
@@ -195,5 +200,52 @@ describe("HkAdminHeader action cluster overflow", () => {
     expect(container.querySelectorAll(".s-admin-header-action")).toHaveLength(2);
     expect(container.querySelector(".hk-action-cluster-overflow")).toBeNull();
     expect(container.querySelector(".s-theme-fixed")).not.toBeNull();
+  });
+
+  it("keeps trailing unlabeled fixed chrome in place while folding the labeled actions ahead of it", async () => {
+    // Existing hosts (erp's AdminLayout) pass tail fixed chrome inside
+    // `actions`: HkNotificationBell + SettingsEndCluster carry no label.
+    // They must stay fixed while the labelled page actions before them fold.
+    mockTracks(60, 30);
+    const container = mountHeader([
+      action("First", Filter),
+      action("Second", Search),
+      h("button", { type: "button", class: "fixed-bell" }, "bell"),
+      h("button", { type: "button", class: "fixed-gear" }, "gear"),
+    ]);
+    await settle();
+
+    // Only the two fixed wrappers stay in the row; the labeled actions fold.
+    expect(container.querySelectorAll(".s-admin-header-action")).toHaveLength(2);
+    expect(container.querySelector(".fixed-bell")).not.toBeNull();
+    expect(container.querySelector(".fixed-gear")).not.toBeNull();
+    const trigger = must(
+      container.querySelector<HTMLButtonElement>(".hk-action-cluster-overflow button"),
+      "overflow trigger",
+    );
+    const fixedBell = must(container.querySelector<HTMLElement>(".fixed-bell"), "fixed bell");
+    expect(trigger.compareDocumentPosition(fixedBell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    trigger.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await settle();
+    const rows = Array.from(container.querySelectorAll(".menu-stub-row")).map((row) =>
+      (row.textContent ?? "").trim(),
+    );
+    expect(rows).toEqual(["Second", "First"]);
+    expect(container.querySelector(".s-theme-fixed")).not.toBeNull();
+  });
+
+  it("forwards the chrome prop to the overflow menu aboveChrome attribute", async () => {
+    mockTracks(60, 30);
+    const container = mountHeader([action("First", Filter), action("Second", Search)], { chrome: true });
+    await settle();
+    const trigger = must(
+      container.querySelector<HTMLButtonElement>(".hk-action-cluster-overflow button"),
+      "overflow trigger",
+    );
+    trigger.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await settle();
+    const menu = must(container.querySelector<HTMLElement>(".menu-stub"), "menu stub");
+    expect(menu.getAttribute("data-above-chrome")).toBe("true");
   });
 });

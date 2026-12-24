@@ -127,20 +127,37 @@ function firstNonEmptyString(...values: unknown[]): string | null {
   return null;
 }
 
-function slotIcon(children: unknown): Component | undefined {
-  let output: unknown;
-  if (typeof children === "function") {
-    output = children();
-  } else if (isRecord(children)) {
-    const slot = children.icon ?? children.default;
-    if (typeof slot !== "function") return undefined;
-    output = slot();
-  } else {
+function componentFromVNode(node: unknown): Component | undefined {
+  if (!isVNode(node)) return undefined;
+  const props = vnodeProps(node);
+  // A named HIcon component only carries its glyph through the `name`
+  // prop; handing the raw HIcon to HkMenu would drop it (HkMenu passes
+  // only `size`), so resolve it through the same named-icon wrapper.
+  if (node.type === HIcon) {
+    return typeof props?.name === "string" && props.name !== "" ? namedIcon(props.name) : undefined;
+  }
+  return isIconComponent(node.type) ? node.type : undefined;
+}
+
+function firstComponentIn(output: unknown): Component | undefined {
+  if (Array.isArray(output)) {
+    for (const entry of output) {
+      const component = componentFromVNode(entry);
+      if (component) return component;
+    }
     return undefined;
   }
-  const first: unknown = Array.isArray(output) ? output[0] : output;
-  if (!isVNode(first)) return undefined;
-  return isIconComponent(first.type) ? first.type : undefined;
+  return componentFromVNode(output);
+}
+
+function slotIcon(children: unknown): Component | undefined {
+  if (Array.isArray(children)) return firstComponentIn(children);
+  if (typeof children === "function") return firstComponentIn(children());
+  if (isRecord(children)) {
+    const slot = children.icon ?? children.default;
+    return typeof slot === "function" ? firstComponentIn(slot()) : firstComponentIn(slot);
+  }
+  return firstComponentIn(children);
 }
 
 /** Extract the action's localized label — the same string the button's
@@ -289,16 +306,27 @@ export function useActionCluster(options: UseActionClusterOptions): UseActionClu
   let rerun = false;
   let lastLayoutSignature = "";
 
-  /** The layout change an observer must react to: header width, start-wing
-   *  text, centre text. Deliberately NOT the geometry itself — folding
-   *  changes the centre's position/width (and HkTabs re-measures its
-   *  indicator in response), so reacting to size alone would make our own
-   *  fold trigger the next fold, forever. */
-  function signatureOf(header: Element): string {
+  /** The layout change an observer must react to: header width, the end
+   *  wing's own content extent / children / copy (reactive fixed chrome or a
+   *  late-mounted action changes these) and the start/centre copy.
+   *  Deliberately NOT the fold geometry alone — folding changes the centre's
+   *  position/width (and HkTabs re-measures its indicator in response), so
+   *  reacting to size alone would make our own fold trigger the next fold,
+   *  forever. The signature is re-recorded at the end of every reconcile
+   *  pass, so observer callbacks caused by our own fold see the current
+   *  value and no-op. */
+  function signatureOf(header: Element, root: Element): string {
     const center = header.querySelector(CENTER_SELECTOR);
     const start = header.querySelector(START_SELECTOR);
     const width = Math.round(header.getBoundingClientRect().width * 2) / 2;
-    return `${width}\u0001${start?.textContent ?? ""}\u0001${center?.textContent ?? ""}`;
+    const rootScroll = root instanceof HTMLElement ? root.scrollWidth : 0;
+    return [
+      width,
+      rootScroll,
+      root.childElementCount,
+      start?.textContent ?? "",
+      center?.textContent ?? "",
+    ].join("\u0001");
   }
 
   /**
@@ -329,10 +357,11 @@ export function useActionCluster(options: UseActionClusterOptions): UseActionClu
         const maxFold = foldableTailCount(options.items());
         if (!root || !(header instanceof Element) || maxFold === 0) {
           foldCount.value = 0;
-          lastLayoutSignature = header instanceof Element ? signatureOf(header) : "";
+          lastLayoutSignature =
+            root && header instanceof Element ? signatureOf(header, root) : "";
           continue;
         }
-        lastLayoutSignature = signatureOf(header);
+        lastLayoutSignature = signatureOf(header, root);
         if (foldCount.value !== 0) {
           foldCount.value = 0;
           await nextTick();
@@ -360,22 +389,23 @@ export function useActionCluster(options: UseActionClusterOptions): UseActionClu
             await nextTick();
           }
         }
-        lastLayoutSignature = signatureOf(header);
+        lastLayoutSignature = signatureOf(header, root);
       } while (rerun && !disposed && passes < 4);
     } finally {
       running = false;
     }
   }
 
-  /** Observer entry point: only a real external layout change (header width
-   *  or the start/centre copy) refits; our own fold's DOM/layout churn does
-   *  not. */
+  /** Observer entry point: only a real external layout change (header width,
+   *  end-wing content / children / copy, start/centre copy) refits; our own
+   *  fold's DOM/layout churn does not. */
   function maybeRefit(): void {
-    if (disposed || typeof window === "undefined") return;
+    if (disposed || running || typeof window === "undefined") return;
     const root = options.rootRef.value;
     const header = root?.closest(HEADER_SELECTOR) ?? null;
+    if (!(root instanceof HTMLElement)) return;
     if (!(header instanceof Element)) return;
-    if (signatureOf(header) === lastLayoutSignature) return;
+    if (signatureOf(header, root) === lastLayoutSignature) return;
     void reconcile();
   }
 
@@ -404,33 +434,27 @@ export function useActionCluster(options: UseActionClusterOptions): UseActionClu
     if (disposed || typeof window === "undefined") return;
     const root = options.rootRef.value;
     const header = root?.closest(HEADER_SELECTOR) ?? null;
+    if (!(root instanceof HTMLElement)) return;
     if (!(header instanceof Element)) return;
     if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(() => {
         maybeRefit();
       });
       resizeObserver.observe(header);
+      if (root !== header) resizeObserver.observe(root);
     }
     if (typeof MutationObserver !== "undefined") {
       mutationObserver = new MutationObserver(() => {
         maybeRefit();
       });
-      const center = header.querySelector(CENTER_SELECTOR);
-      if (center) {
-        mutationObserver.observe(center, {
-          childList: true,
-          subtree: true,
-          characterData: true,
-        });
-      }
-      const start = header.querySelector(START_SELECTOR);
-      if (start) {
-        mutationObserver.observe(start, {
-          childList: true,
-          subtree: true,
-          characterData: true,
-        });
-      }
+      // One observer on the whole header subtree catches late-mounted
+      // centre/start nodes, reactive fixed chrome and action list churn;
+      // maybeRefit filters self-caused mutations by the layout signature.
+      mutationObserver.observe(header, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
     }
   }
 
@@ -450,20 +474,24 @@ export function useActionCluster(options: UseActionClusterOptions): UseActionClu
     detachObservers();
   });
 
-  /** The hidden original trigger for a folded row — a real <button> rendered
-   *  inside the invisible host, clicked programmatically from the menu row. */
-  function foldedButton(key: string): HTMLElement | null {
+  /** Click the hidden original trigger for a folded row — normally a real
+   *  <button>/link in the invisible host; free-form triggers fall back to
+   *  their first element so a wrapper-level handler still receives the
+   *  click. */
+  function clickFolded(key: string): void {
     const host = overflowRef.value;
-    if (!host) return null;
+    if (!host) return;
     for (const wrapper of host.querySelectorAll("[data-hk-action-key]")) {
+      if (!(wrapper instanceof HTMLElement)) continue;
       if (wrapper.getAttribute("data-hk-action-key") !== key) continue;
-      if (wrapper instanceof HTMLElement) {
-        if (wrapper.matches("button, a[href], [role='button']")) return wrapper;
-        const inner = wrapper.querySelector("button, a[href], [role='button']");
-        if (inner instanceof HTMLElement) return inner;
-      }
+      const target = wrapper.matches("button, a[href], [role='button']")
+        ? wrapper
+        : wrapper.querySelector("button, a[href], [role='button']") ??
+          wrapper.firstElementChild ??
+          wrapper;
+      if (target instanceof HTMLElement) target.click();
+      return;
     }
-    return null;
   }
 
   function renderOverflow(): VNode | null {
@@ -545,7 +573,13 @@ export function useActionCluster(options: UseActionClusterOptions): UseActionClu
           aboveChrome: options.aboveChrome?.() === true,
           onSelect: (key: string) => {
             menuOpen.value = false;
-            foldedButton(key)?.click();
+            // HkMenu unmounts the focused row; move focus onto the "…"
+            // trigger before the original button runs so a keyboard user is
+            // never left with no focus owner (a dialog/sheet the action
+            // opens still takes focus when it mounts).
+            const trigger = overflowRef.value?.querySelector("button");
+            if (trigger instanceof HTMLElement) trigger.focus();
+            clickFolded(key);
           },
         }),
       ],

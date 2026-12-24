@@ -86,6 +86,56 @@ const channel = ref(plan.defaultChannel ?? "");
 
 事件：`redirect(href)`、`retry()`、`back()`。插槽：`header`、`footer`（轉發給 `HkAuthScreen`）、`actions`。
 
+## 登入錯誤碼
+
+每個走完 OAuth / OIDC 往返的前端，都會在線上收到一個錯誤碼——提供方的（`access_denied`、`invalid_scope`、…），或 relay 自己的（`unlinked`、`already_linked`、…）。hikari 為兩者提供同一張表，所以不論失敗出自哪一層，使用者讀到的都是同一類句子：
+
+```tsx
+import { oauthErrorCodeFromQuery, oauthErrorLine, oauthErrorText, useI18n } from "@celestia-island/hikari";
+
+const { t } = useI18n();
+const code = oauthErrorCodeFromQuery(window.location.search);   // reads `error`, then `oauth_error`
+const text = oauthErrorText(code, t);                           // a sentence, in the app's locale
+```
+
+| 匯出 | 結果 |
+| --- | --- |
+| `OAUTH_ERROR_CODES` | RFC 6749 §4.1.2.1 的集合：`invalid_request`、`unauthorized_client`、`access_denied`、`unsupported_response_type`、`invalid_scope`、`server_error`、`temporarily_unavailable` |
+| `OIDC_ERROR_CODES` | OpenID Connect Core §3.1.2.6 的增補：`login_required`、`consent_required`、`interaction_required`、`account_selection_required`、`registration_not_supported` |
+| `TOKEN_ENDPOINT_ERROR_CODES` | relay 在服務端完成權杖交換後轉發的 RFC 6749 §5.2 集合：`invalid_client`、`invalid_grant`、`unsupported_grant_type` |
+| `JAR_ERROR_CODES` | 供已簽章請求物件使用的 RFC 9101 §7 集合——恰好四個，該節定義的也只有這四個：`invalid_request_uri`、`invalid_request_object`、`request_not_supported`、`request_uri_not_supported` |
+| `BEARER_ERROR_CODES` | 受 Bearer 保護的資源在 hand-off 期間回傳的 RFC 6750 集合：`invalid_token`、`insufficient_scope` |
+| `OIDC_REQUEST_NOT_SUPPORTED_CODE` | `request_not_supported_oidc`——OpenID Connect 對 RFC 9101 的 `request_not_supported` 的拼法。兩者都在表裡；OIDC 那條帶了命名空間，因為 `hikari::oauthError.*` 家族放不下兩個同名鍵 |
+| `HIKARI_HANDOFF_ERROR_CODES` | 家族自己的 hand-off 原因——ayane 後端寫進 `?oauth_error=` 的**全部**線上取值：`denied`、`state`、`code`、`binding`、`mismatch_provider`、`token`、`identity`、`unreachable`、`unlinked`、`already_linked`、`link_failed`、`store`、`unconfigured`、`unknown_provider`、`not_configured` |
+| `KNOWN_OAUTH_ERROR_CODES` | 以上全部的聯集——37 個錯誤碼，沒有重複 |
+| `oauthErrorText(code, t?)` | 可讀的句子；沒有傳入翻譯器時使用英文。寬鬆的線上拼寫（`" access_denied "`、`"Access_Denied"`）會折疊到對應的錯誤碼 |
+| `oauthErrorLine(code, t?)` | 與 `oauthErrorText` 相同的句子（別名——原始拼寫可從 `oauthErrorCodeLabel` 取得，供想把它寫入日誌的宿主使用） |
+| `oauthErrorKey(code)` | 句子背後的 `hikari::oauthError.*` 鍵 |
+| `oauthErrorCodeLabel(code)` | 螢幕上應顯示的原始錯誤碼（`""` / `null` / `undefined` 時為空白） |
+| `oauthErrorCodeFromQuery(query)` | 從回呼 URL 取出的錯誤碼：先讀 `error`，再讀 `oauth_error` |
+
+轉向背後的三組 RFC 集合之所以在表裡，是因為服務端的 relay 會**轉發**它們：relay 自己換取權杖，所以提供方的 §5.2 回應從不會以轉向的形式到達瀏覽器——relay 改用自己的 `error` 欄位重新送出。JAR 拒絕（§9101）以及在 hand-off 期間發出的受 Bearer 保護呼叫（§6750）也一樣。這樣到達的錯誤碼是真正的線上取值，不是服務端的怪癖，所以這三組讀起來都是句子，而不是 "未知登入錯誤"。
+
+每個錯誤碼在 11 種語言裡都有自己的句子。**未知的錯誤碼會 fail-open，但不會被吞掉**：它會渲染通用句子，*並保留原錯誤碼*——"未知登入錯誤 (xyz123)"——因為重複報出錯誤碼的客服工單可以診斷，只說"它失敗了"的工單則不行。沒有任何句子帶 `{code}` 佔位符：錯誤碼是由函式附加的，所以即使 hikari 自己的 `t()` 不做插值也能運作。在跳轉螢幕上將它作為 `description` 傳入即可渲染：
+
+```tsx
+import { HkAuthHandoff, oauthErrorCodeFromQuery, oauthErrorLine, useI18n } from "@celestia-island/hikari";
+
+export default () => {
+  const { t } = useI18n();
+  const code = oauthErrorCodeFromQuery(window.location.search);
+  return (
+    <HkAuthHandoff
+      status="failed"
+      description={oauthErrorLine(code, t)}
+      onBack={() => { window.location.assign("/login"); }}
+    />
+  );
+};
+```
+
+表還不認識某個錯誤碼時，請把 `oauthErrorCodeLabel(code)` 的原始值一併上報（或把 `code` 送進你的錯誤上報器）——那是通用句子無法提供的那一半。
+
 ## 連結行
 
 `HkAuthChannelListEntry`——以及轉發它的 `HkLoginSsoChannel`——可以帶 `href`。此時該行渲染為真實的 `<a href>`：中鍵、Ctrl 點選可用，爬蟲也能看到目標。`select(key)`（或 `sso-click`）仍會先觸發，且絕不會阻止導航。停用的連結沒有 `href`，與停用按鈕一樣被跳過，並帶有 `aria-disabled="true"`。不傳 `href` 時該行仍是 `<button type="button">`，與之前一致。

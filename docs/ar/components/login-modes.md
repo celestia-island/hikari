@@ -86,6 +86,56 @@ const channel = ref(plan.defaultChannel ?? "");
 
 الأحداث: `redirect(href)`، `retry()`، `back()`. المصارف: `header`، `footer` (تُمرَّر إلى `HkAuthScreen`)، `actions`.
 
+## رموز أخطاء تسجيل الدخول
+
+كل واجهة أمامية تُتمّ جولة OAuth / OIDC تستقبل رمز خطأ على الشبكة — إمّا من المزوّد (`access_denied`، `invalid_scope`، …) وإمّا من relay نفسه (`unlinked`، `already_linked`، …). يوفّر hikari جدولًا واحدًا لكليهما، فيقرأ المستخدم جملة من نوع واحد أياً كانت الطبقة التي أنتجت الفشل:
+
+```tsx
+import { oauthErrorCodeFromQuery, oauthErrorLine, oauthErrorText, useI18n } from "@celestia-island/hikari";
+
+const { t } = useI18n();
+const code = oauthErrorCodeFromQuery(window.location.search);   // reads `error`, then `oauth_error`
+const text = oauthErrorText(code, t);                           // a sentence, in the app's locale
+```
+
+| التصدير | النتيجة |
+| --- | --- |
+| `OAUTH_ERROR_CODES` | مجموعة RFC 6749 §4.1.2.1: `invalid_request`، `unauthorized_client`، `access_denied`، `unsupported_response_type`، `invalid_scope`، `server_error`، `temporarily_unavailable` |
+| `OIDC_ERROR_CODES` | الإضافات من OpenID Connect Core §3.1.2.6: `login_required`، `consent_required`، `interaction_required`، `account_selection_required`، `registration_not_supported` |
+| `TOKEN_ENDPOINT_ERROR_CODES` | مجموعة RFC 6749 §5.2 التي يمرّرها relay من تبادل الرموز الذي يُجريه على جانب الخادم: `invalid_client`، `invalid_grant`، `unsupported_grant_type` |
+| `JAR_ERROR_CODES` | مجموعة RFC 9101 §7 لكائنات الطلب الموقَّعة — أربعة بالضبط، وهي كل ما يعرّفه ذلك القسم: `invalid_request_uri`، `invalid_request_object`، `request_not_supported`، `request_uri_not_supported` |
+| `BEARER_ERROR_CODES` | مجموعة RFC 6750 التي يعيدها مورد محميّ برمز bearer أثناء التسليم: `invalid_token`، `insufficient_scope` |
+| `OIDC_REQUEST_NOT_SUPPORTED_CODE` | `request_not_supported_oidc` — صيغة OpenID Connect لـ `request_not_supported` من RFC 9101. كلاهما في الجدول؛ وصيغة OIDC مسبوقة بنطاق أسماء لأن عائلة `hikari::oauthError.*` لا يمكنها الاحتفاظ بالمفتاح نفسه مرتين |
+| `HIKARI_HANDOFF_ERROR_CODES` | أسباب التسليم الخاصة بالعائلة نفسها — **كل** مفردات الشبكة التي تكتبها الجهة الخلفية لـ ayane في `?oauth_error=`: `denied`، `state`، `code`، `binding`، `mismatch_provider`، `token`، `identity`، `unreachable`، `unlinked`، `already_linked`، `link_failed`، `store`، `unconfigured`، `unknown_provider`، `not_configured` |
+| `KNOWN_OAUTH_ERROR_CODES` | اتحاد كل ما سبق — 37 رمزًا، بلا تكرارات |
+| `oauthErrorText(code, t?)` | الجملة المقروءة؛ بالإنجليزية إذا لم يُمرَّر مترجم. الصيغ الركيكة الواردة من الشبكة (`" access_denied "`، `"Access_Denied"`) تُطبَّع إلى رمزها |
+| `oauthErrorLine(code, t?)` | الجملة نفسها التي تعيدها `oauthErrorText` (اسم بديل — الصيغة الخام متاحة من `oauthErrorCodeLabel` للمضيفين الذين يريدون تسجيلها في السجلات) |
+| `oauthErrorKey(code)` | مفتاح `hikari::oauthError.*` الكامن خلف الجملة |
+| `oauthErrorCodeLabel(code)` | الرمز الخام كما ينبغي أن تطبعه الشاشة (فارغ عند `""` / `null` / `undefined`) |
+| `oauthErrorCodeFromQuery(query)` | الرمز من عنوان URL لرد الاتصال: `error` أولًا، ثم `oauth_error` |
+
+سبب وجود المجموعات الثلاث من RFC وراء إعادة التوجيه هو أن relay على جانب الخادم **يمرّرها**: فهو يجري تبادل الرمز بنفسه، ولذا لا يصل جواب المزوّد §5.2 إلى المتصفح أبدًا على هيئة إعادة توجيه — بل يعيد relay إصداره في حقل `error` الخاص به. والشيء نفسه ينطبق على رفض JAR (§9101) وعلى نداء محميّ برمز bearer يجري أثناء التسليم (§6750). فالرمز الذي يصل بهذه الطريقة قيمة حقيقية من الشبكة، لا غرابة من الخادم، ومن ثم تُقرأ المجموعات الثلاث كلها كجمل لا كـ«خطأ غير معروف في تسجيل الدخول».
+
+لكل رمز جملته الخاصة في اللغات الإحدى عشرة كلها. **الرمز غير المعروف يُعالَج بصيغة fail-open، لكنه لا يُبتلع**: تُعرض الجملة العامة *مع الإبقاء على الرمز* — «خطأ غير معروف في تسجيل الدخول (xyz123)» — لأن بلاغ الدعم الذي يكرر الرمز قابل للتشخيص، أما البلاغ الذي يقول «حدث فشل» فليس كذلك. لا تتضمن أي جملة العنصر النائب `{code}`: الرمز تُلحقه الدالة نفسها، لذا يعمل هذا مع `t()` الخاص بـ hikari الذي لا يُجري استيفاءً للمتغيرات. اعرضها على شاشة التمرير بتمريرها بوصفها `description`:
+
+```tsx
+import { HkAuthHandoff, oauthErrorCodeFromQuery, oauthErrorLine, useI18n } from "@celestia-island/hikari";
+
+export default () => {
+  const { t } = useI18n();
+  const code = oauthErrorCodeFromQuery(window.location.search);
+  return (
+    <HkAuthHandoff
+      status="failed"
+      description={oauthErrorLine(code, t)}
+      onBack={() => { window.location.assign("/login"); }}
+    />
+  );
+};
+```
+
+حين لا يعرف الجدول رمزًا ما، أبلغ عن القيمة الخام من `oauthErrorCodeLabel(code)` (أو أرسل `code` إلى أداة الإبلاغ عن الأخطاء لديك) — فهذا هو النصف الذي لا تستطيع الجملة العامة توفيره.
+
 ## صفوف الروابط
 
 يمكن لـ `HkAuthChannelListEntry` — ولـ `HkLoginSsoChannel` التي تمرّرها — أن تحمل `href`. عندها يُعرض الصف كـ `<a href>` حقيقية: النقر بالزر الأوسط وCtrl-نقر يعملان وترى برامج الزحف الهدف. لا يزال `select(key)` (أو `sso-click`) يُطلق أولًا ولا يُمنع التنقل أبدًا. الرابط المعطّل لا يحمل `href`، ويُتخطّى مثل الزر المعطّل، ويحمل `aria-disabled="true"`. بدون `href` يبقى الصف `<button type="button">` كما كان من قبل.

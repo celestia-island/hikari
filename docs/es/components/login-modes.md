@@ -86,6 +86,56 @@ Los tipos de método desconocidos y los métodos con un `id` vacío se ignoran �
 
 Eventos: `redirect(href)`, `retry()`, `back()`. Slots: `header`, `footer` (reenviados a `HkAuthScreen`), `actions`.
 
+## Códigos de error de inicio de sesión
+
+Todo front-end que completa un ida y vuelta OAuth / OIDC recibe un código de error por el protocolo — el del proveedor (`access_denied`, `invalid_scope`, …) o el propio del relay (`unlinked`, `already_linked`, …). hikari ofrece una sola tabla para ambos, así que un usuario lee un mismo tipo de frase, sea cual sea la capa que produjo el fallo:
+
+```tsx
+import { oauthErrorCodeFromQuery, oauthErrorLine, oauthErrorText, useI18n } from "@celestia-island/hikari";
+
+const { t } = useI18n();
+const code = oauthErrorCodeFromQuery(window.location.search);   // reads `error`, then `oauth_error`
+const text = oauthErrorText(code, t);                           // a sentence, in the app's locale
+```
+
+| Exportación | Resultado |
+| --- | --- |
+| `OAUTH_ERROR_CODES` | el conjunto de RFC 6749 §4.1.2.1: `invalid_request`, `unauthorized_client`, `access_denied`, `unsupported_response_type`, `invalid_scope`, `server_error`, `temporarily_unavailable` |
+| `OIDC_ERROR_CODES` | las adiciones de OpenID Connect Core §3.1.2.6: `login_required`, `consent_required`, `interaction_required`, `account_selection_required`, `registration_not_supported` |
+| `TOKEN_ENDPOINT_ERROR_CODES` | el conjunto de RFC 6749 §5.2 que un relay reenvía desde el intercambio de token que efectúa del lado del servidor: `invalid_client`, `invalid_grant`, `unsupported_grant_type` |
+| `JAR_ERROR_CODES` | el conjunto de RFC 9101 §7 para objetos de solicitud firmados — exactamente cuatro, que es todo lo que define esa sección: `invalid_request_uri`, `invalid_request_object`, `request_not_supported`, `request_uri_not_supported` |
+| `BEARER_ERROR_CODES` | el conjunto de RFC 6750 que un recurso protegido por bearer devuelve durante el traspaso: `invalid_token`, `insufficient_scope` |
+| `OIDC_REQUEST_NOT_SUPPORTED_CODE` | `request_not_supported_oidc` — la grafía de OpenID Connect para el `request_not_supported` de RFC 9101. Ambos están en la tabla; el de OIDC lleva espacio de nombres porque la familia `hikari::oauthError.*` no puede contener una clave dos veces |
+| `HIKARI_HANDOFF_ERROR_CODES` | los motivos de traspaso propios de la familia — **todo** el vocabulario del protocolo que el backend de ayane escribe en `?oauth_error=`: `denied`, `state`, `code`, `binding`, `mismatch_provider`, `token`, `identity`, `unreachable`, `unlinked`, `already_linked`, `link_failed`, `store`, `unconfigured`, `unknown_provider`, `not_configured` |
+| `KNOWN_OAUTH_ERROR_CODES` | la unión de todos los anteriores — 37 códigos, sin duplicados |
+| `oauthErrorText(code, t?)` | la frase legible; inglés cuando no se pasa traductor. Las grafías descuidadas (`" access_denied "`, `"Access_Denied"`) se pliegan a su código |
+| `oauthErrorLine(code, t?)` | la misma frase que `oauthErrorText` (un alias — la grafía en bruto está disponible en `oauthErrorCodeLabel` para los anfitriones que quieran registrarla) |
+| `oauthErrorKey(code)` | la clave `hikari::oauthError.*` detrás de la frase |
+| `oauthErrorCodeLabel(code)` | el código en bruto tal como la pantalla debe imprimirlo (en blanco para `""` / `null` / `undefined`) |
+| `oauthErrorCodeFromQuery(query)` | el código de una URL de callback: primero `error`, luego `oauth_error` |
+
+Los tres conjuntos de RFC que hay detrás de la redirección están ahí porque un relay del lado del servidor **los reenvía**: este intercambia el código por su cuenta, así que la respuesta §5.2 del proveedor nunca llega al navegador como redirección — el relay la reemite en su propio campo `error`. Lo mismo vale para un rechazo JAR (§9101) y para una llamada protegida por bearer realizada durante el traspaso (§6750). Un código que llega así es un valor real del protocolo, no una peculiaridad del servidor, de modo que los tres se leen como frases y no como «Error de inicio de sesión desconocido».
+
+Cada código tiene su propia frase en los 11 idiomas. **Un código desconocido falla en abierto pero no se traga**: renderiza la frase genérica *con el código conservado* — «Error de inicio de sesión desconocido (xyz123)» — porque una llamada a soporte que repite un código es diagnosticable y una que dice «falló» no. Ninguna frase lleva un marcador de posición `{code}`: el código lo añade la función, así que funciona con el propio `t()` de hikari, que no interpola. Renderízalo en una pantalla de traspaso pasándolo como `description`:
+
+```tsx
+import { HkAuthHandoff, oauthErrorCodeFromQuery, oauthErrorLine, useI18n } from "@celestia-island/hikari";
+
+export default () => {
+  const { t } = useI18n();
+  const code = oauthErrorCodeFromQuery(window.location.search);
+  return (
+    <HkAuthHandoff
+      status="failed"
+      description={oauthErrorLine(code, t)}
+      onBack={() => { window.location.assign("/login"); }}
+    />
+  );
+};
+```
+
+Cuando la tabla no conoce un código, informa del valor en bruto de `oauthErrorCodeLabel(code)` (o envía `code` a tu notificador de errores) — esa es la mitad que la frase genérica no puede aportar.
+
 ## Filas enlace
 
 Una `HkAuthChannelListEntry` — y una `HkLoginSsoChannel` que la reenvía — puede llevar un `href`. La fila se representa entonces como un `<a href>` real: el clic central y el Ctrl-clic funcionan y los rastreadores ven el destino. `select(key)` (o `sso-click`) se sigue emitiendo primero y la navegación nunca se impide. Un enlace deshabilitado no tiene `href`, se salta como un botón deshabilitado y lleva `aria-disabled="true"`. Sin `href`, la fila sigue siendo un `<button type="button">`, como antes.

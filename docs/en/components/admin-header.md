@@ -236,7 +236,7 @@ The first card is the engaged emergency stop with a page-owned centre group; the
 | `title` | `String` | `""` | The open view's title — the bar labels WHERE you are, never who you are (empty hides the node). |
 | `show_hamburger` | `bool` | `false` | Show the hamburger (mobile: the shell's drawer trigger). |
 | `compact` | `bool` | `false` | Compact bar (`s-glass-header--compact`). |
-| `chrome` | `bool` | `false` | Chrome inset (`s-glass-header--chrome`): pass true iff the bar renders the window controls, so the right inset follows the window-controls contract instead of the content inset. |
+| `chrome` | `bool` | `false` | Chrome inset (`s-glass-header--chrome`): pass true iff the bar renders the window controls, so the right inset follows the window-controls contract instead of the content inset. **[D]** In the Vue form, chrome mode also makes the bar the caption band (it hangs `.hk-chrome-band`): it sits above every veil, and while a window is open it wears the band's window mask (blur + pointer block, drag preserved) — see [WindowControls](./window-controls.md). The Rust form adds the inset class only. |
 | `header_actions` | `Vec<Element>` | `[]` | The action cluster (Vue: `actions`, the action-bar channel's rows). |
 | `header_action_slots` | `Vec<(PageActionRegistration, Element)>` | `[]` | The header action cluster WITH slot identity (Vue: the ranked `provideActionBar` registrations, relayed as the header slot's `actions` VNodes). |
 | `username` | `String` | `""` | Signed-in name: the avatar fallback letter, the dropdown identity block and the pending-state branch. |

@@ -111,6 +111,8 @@ The custom action is where the two forms differ visibly: Vue renders `a.icon` as
 
 One more delta worth stating plainly, because it looks like a bug in a snapshot: **a caption whose callback is absent renders enabled and does nothing** in both forms. That is Vue's `emit` with no listener, and the mirror deliberately copies it — hiding is the `show_*` props' job. (Its sibling [WindowControls](./window-controls.md) takes the opposite decision and disables what it cannot wire.)
 
+**The window mask** (2026-12-24). While a window is open the bar wears the same mask every `.hk-chrome-band` wears: its title wing blurs under a translucent plate and stops taking clicks, the bar keeps dragging (the plate is the bar's own `::before` box, so the press resolves to the bar and the deep drag region matches), and ONLY the three caption buttons are spared through `.hk-chrome-band-free` — a window always stays closable. The `actions` slot and `customActions` are host page actions and stay under the plate. See [WindowControls](./window-controls.md) for the contract; the Rust mirror has no band and no mask (the flag is the Vue popup manager's).
+
 <!-- api:start -->
 ## API
 

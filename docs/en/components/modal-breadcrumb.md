@@ -107,7 +107,7 @@ The folded strip above is the Rust form only; the TSX counterpart is the same em
 
 ## What the two forms differ on
 
-Vue measures the live DOM: an off-screen clone of every crumb is the strip's ruler, the app header gives it its centre line, a `ResizeObserver` re-decides the fold when a webfont swap moves a box, and a slow tick re-derives the top. The strip also teleports into the overlay root, publishes its top band onto `<body>` for the sheet family, and owns Escape for its two popovers.
+Vue measures the live DOM: an off-screen clone of every crumb is the strip's ruler, the app header gives it its centre line, a `ResizeObserver` re-decides the fold when a webfont swap moves a box, and a slow tick re-derives the top. The strip also teleports into the overlay root — or, when the header it centres on is a chrome band (`.hk-chrome-band`, the titlebar-layer claim that sits above every veil), into the above-titlebar root `#hk-top-root`, so it paints over the band instead of under it (2026-12-24: a band-hosted strip was invisible, buried under its own header) — publishes its top band onto `<body>` for the sheet family, and owns Escape for its two popovers.
 
 **[D]** The Rust mirror has **no measurement API**: `hidden_count`, `strip_top_px` and `max_width_px` are host-supplied, `None` paints on the fallback geometry (one gap above plus half the strip's 43px height), and the clone still renders so a host that measures it gets the same ruler. The maths that turns measurements into those values is exported as plain functions — `modal_breadcrumb_fold_count`, `modal_breadcrumb_content_budget`, `modal_breadcrumb_strip_top`, `modal_breadcrumb_sheet_band`.
 

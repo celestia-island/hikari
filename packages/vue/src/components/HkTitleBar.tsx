@@ -45,6 +45,14 @@ import "./HkTitleBar.scss";
  * chrome, so it follows the host's `setLocale` instead of receiving copy
  * through props — with the English strings as the t() fallback for hosts
  * that never set a locale.
+ *
+ * The window mask (2026-12-24, styles/admin-tokens.scss): while a window
+ * is open the bar blurs under its own plate and stops taking clicks — but
+ * keeps dragging: the plate is the bar's ::before box, so hits resolve to
+ * the bar and its deep drag region still matches. ONLY the three caption
+ * buttons are SPARED (each carries `.hk-chrome-band-free`): a window must
+ * always stay closable. The actions slot and `customActions` are host
+ * PAGE actions and stay under the plate like everything else on the band.
  */
 export default defineComponent({
   name: "HkTitleBar",
@@ -122,7 +130,7 @@ export default defineComponent({
           {props.showMinimize && (
             <button
               type="button"
-              class="hk-titlebar-btn"
+              class="hk-titlebar-btn hk-chrome-band-free"
               title={t("hikari::titleBar.minimize", "Minimize")}
               aria-label={t("hikari::titleBar.minimize", "Minimize")}
           // Caption-row trigger: the tooltip MAY pin over the strip —
@@ -139,7 +147,7 @@ export default defineComponent({
           {props.showMaximize && (
             <button
               type="button"
-              class="hk-titlebar-btn"
+              class="hk-titlebar-btn hk-chrome-band-free"
               title={props.maximized ? t("hikari::titleBar.restore", "Restore") : t("hikari::titleBar.maximize", "Maximize")}
               aria-label={props.maximized ? t("hikari::titleBar.restore", "Restore") : t("hikari::titleBar.maximize", "Maximize")}
           // Caption-row trigger: the tooltip MAY pin over the strip —
@@ -160,7 +168,7 @@ export default defineComponent({
           {props.showClose && (
             <button
               type="button"
-              class="hk-titlebar-btn hk-titlebar-btn-close"
+              class="hk-titlebar-btn hk-titlebar-btn-close hk-chrome-band-free"
               title={t("hikari::titleBar.close", "Close")}
               aria-label={t("hikari::titleBar.close", "Close")}
           // Caption-row trigger: the tooltip MAY pin over the strip —

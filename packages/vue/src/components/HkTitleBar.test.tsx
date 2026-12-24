@@ -286,3 +286,28 @@ describe("HkTitleBar caption band drag region (2026-11-12)", () => {
     expect(c.querySelector(".hk-titlebar-actions")!.hasAttribute("data-tauri-drag-region")).toBe(false);
   });
 });
+
+describe("HkTitleBar window mask (2026-12-24)", () => {
+  // WHY: while a window is open the bar blurs under its own ::before plate
+  // and stops taking clicks (the MASK leg, styles/admin-tokens.scss) — but a
+  // window must always stay closable, so ONLY the three caption buttons are
+  // spared through hikari's shared class, on the plate's own rung — the
+  // actions slot and custom actions are host page actions and stay under it.
+  it("spares ONLY the three caption buttons through the shared free class", () => {
+    const c = mount(
+      h(HkTitleBar, { title: "App", customActions: [{ id: "copy", label: "Copy" }] }),
+    );
+    const spared = [...c.querySelectorAll(".hk-chrome-band-free")];
+    expect(spared.map((el) => el.className)).toEqual([
+      "hk-titlebar-btn hk-chrome-band-free",
+      "hk-titlebar-btn hk-chrome-band-free",
+      "hk-titlebar-btn hk-titlebar-btn-close hk-chrome-band-free",
+    ]);
+    // Everything else on the bar stays under the plate: the title wing,
+    // the actions wing itself, and a host's custom (page) action.
+    expect(c.querySelector(".hk-titlebar-title")!.classList.contains("hk-chrome-band-free")).toBe(false);
+    expect(c.querySelector(".hk-titlebar-actions")!.classList.contains("hk-chrome-band-free")).toBe(false);
+    const custom = c.querySelector('.hk-titlebar-btn[aria-label="Copy"]')!;
+    expect(custom.classList.contains("hk-chrome-band-free")).toBe(false);
+  });
+});

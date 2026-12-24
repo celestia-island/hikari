@@ -25,10 +25,19 @@ import HkMenuActionItem from "./HkMenuActionItem";
 import HkListTransition from "./HkListTransition";
 import "./HkModalBreadcrumb.scss";
 import { ensureOverlayRoot } from "../overlay/overlayRoot";
+import { ensureTopRoot } from "../overlay/topRoot";
 
 /** Window kinds always participate in the stack: modals and drawers block
  *  the page on every form factor, desktop and mobile alike. */
 const WINDOW_KINDS: ReadonlySet<string> = new Set(["modal", "drawer"]);
+
+/** The headers that claim the titlebar layer — the same two classes the
+ *  band mask plate is drawn on (styles/admin-tokens.scss): a host band
+ *  (`.hk-chrome-band`) and the reference caption (`.hk-titlebar`). The
+ *  strip keys its ROOT on this list (see the aboveChrome ref), so a
+ *  selector that stops matching one of them would bury the strip under
+ *  that bar. */
+const BAND_HEADER_SELECTOR = ".hk-chrome-band, .hk-titlebar";
 
 /** TransitionGroup key of the fold trigger ("…"). Popup ids are UUIDs /
  *  random base36, so this literal can never collide with a real layer. */
@@ -458,6 +467,24 @@ export default defineComponent({
      *  resync replaces it with measured numbers. */
     const topPx = ref(topGapPx.value + STRIP_HEIGHT_PX / 2);
 
+    /** Which root the strip lives in (2026-12-24 user report: "the
+     *  breadcrumb's layer must be above the header — it is invisible
+     *  now"). The strip centres on the app header, and a host whose header
+     *  IS the window caption band hangs hikari's `.hk-chrome-band` on it:
+     *  that class claims the titlebar layer (--hk-z-titlebar, 100001) so no
+     *  modal veil can ever cover the band — which put the band ABOVE the
+     *  overlay root (90000) the strip teleported into, and a strip centred
+     *  on the band painted straight under it: invisible, exactly where it
+     *  was supposed to show. A band-hosted strip therefore joins the
+     *  above-titlebar root (#hk-top-root, 100002 — the band's own
+     *  attachments' home, overlay/topRoot.ts); a plain sticky header sits
+     *  far below the overlay root and keeps today's root byte-identical.
+     *  Decided from the SAME element the top is measured on, so the layer
+     *  can never disagree with the geometry: a layout swap that changes
+     *  which header is the band re-decides it on the slow tick, and Vue
+     *  moves the teleported node when the target changes. */
+    const aboveChrome = ref(false);
+
     /** Publish the sheet top band: while the strip is up, mobile bottom
      *  sheets must stop BELOW the strip's bottom edge plus one more gap —
      *  "the strip's own height, with one gap above and one below". The
@@ -494,6 +521,10 @@ export default defineComponent({
       // stays local.
       const appTop = parseFloat(getComputedStyle(app).top) || 0;
       const header = app.querySelector(props.headerSelector) as HTMLElement | null;
+      // closest(), not matches(): a host may hang the band class on an
+      // outer caption wrapper while headerSelector names an inner header
+      // — the strip still centres on a band-hosted header either way.
+      aboveChrome.value = header?.closest(BAND_HEADER_SELECTOR) != null;
       // Measure the zoom AT the header (not just the root): the header's
       // gBCR carries the zoom of every ancestor between it and the root,
       // so the conversion factor is read from the same chain.
@@ -655,7 +686,7 @@ export default defineComponent({
     );
 
     return () => (
-      <Teleport to={ensureOverlayRoot()}>
+      <Teleport to={aboveChrome.value ? ensureTopRoot() : ensureOverlayRoot()}>
         {/* Whole-surface enter/leave on the strip itself: the window
             choreography at chrome pace (rise + settle + fade in, the
             reverse out — classes in the sheet, user direction
@@ -808,6 +839,11 @@ export default defineComponent({
               offset={16}
               sheetOnMobile
               title={menuLabel.value}
+              // Follows the strip's root explicitly: the popover's own
+              // nested-in-top-root probe caches on the anchor's identity,
+              // so a strip that changes root while this menu is OPEN would
+              // leave the panel behind in the old root (under the band).
+              aboveChrome={aboveChrome.value}
               class="hk-modal-breadcrumb-menu"
               // The menu's own registry handle: while the sheet form blocks,
               // it is a layer of the very stack this menu lists — the rows
@@ -841,6 +877,8 @@ export default defineComponent({
               // own padding box, which paints above the anchored band.
               offset={16}
               sheetOnMobile
+              // Same as the menu: the reveal follows the strip's root.
+              aboveChrome={aboveChrome.value}
               // The name is the surface's reason to exist, so it names it.
               // The sheet heading ellipsises (it is chrome) — the panel body
               // below carries the whole name and wraps.

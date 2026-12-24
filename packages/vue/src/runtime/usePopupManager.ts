@@ -1,4 +1,4 @@
-import { computed, readonly, ref } from "vue";
+import { computed, readonly, ref, watch } from "vue";
 
 import { reportHkRuntime, type HkRuntimeHandle } from "./registry";
 // Side effect: ensures #hk-overlay-root exists before any popup registers.
@@ -171,6 +171,45 @@ export const topWindowZ = computed<number | null>(() => {
   }
   return top;
 });
+
+/**
+ * The document attribute the caption band's MASK leg keys on
+ * (styles/admin-tokens.scss, the chrome-band block): present on <html>
+ * while ANY window is live, absent otherwise. A band claims the titlebar
+ * layer so an open window's veil never covers it — which left the band
+ * reading and behaving as fully live while everything under it was dimmed
+ * (2026-12-24 user direction: the chest theme dialog opened over the
+ * settings dialog while the header stayed crisp and clickable). The band
+ * mask is that veil's missing top edge: blur + pointer block over the whole
+ * band, sparing only the clusters the host marks `hk-chrome-band-free`.
+ *
+ * Published from `hasLiveWindow` by ONE watcher so every registry path
+ * (register / unregister / a dropdown docking as a blocking sheet and
+ * back) reaches the attribute through the same derived signal the page
+ * chrome already yields on — never a second hand-rolled count. Purely a
+ * document-level flag: SSR (no document) and a document without a
+ * documentElement simply skip the write, and the attribute is removed (not
+ * set to a value) when the last window goes so a host stylesheet can only
+ * ever match one shape.
+ */
+export const WINDOW_OPEN_ATTR = "data-hk-window-open";
+
+function publishWindowOpen(open: boolean): void {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  if (!root) return;
+  if (open) root.setAttribute(WINDOW_OPEN_ATTR, "");
+  else root.removeAttribute(WINDOW_OPEN_ATTR);
+}
+
+// Module-level by design: the registry is a singleton, so its derived flag
+// is published by a singleton watcher with no owner component to outlive.
+// (Dev-only caveat: a Vite HMR re-evaluation of this module runs the
+// immediate call on a FRESH registry and clears the flag while windows
+// registered by the previous module instance are still up — a full reload
+// is the honest dev reset; production never re-evaluates the module.)
+watch(hasLiveWindow, publishWindowOpen, { immediate: true });
+
 let scrollLockCount = 0;
 
 // Runtime-registry reporting (the "context of contexts"). Lazy: the

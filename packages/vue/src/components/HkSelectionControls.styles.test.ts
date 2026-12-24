@@ -2860,10 +2860,11 @@ describe("label first-line anchoring", () => {
     // (measured: the label 8px low with this table byte-identical), and the
     // same went for `:where(*) { padding: 0 }` → `4px`.
     //
-    // The 76 rows fall into six shapes, and the count of each is part of the
+    // The 79 rows fall into seven shapes, and the count of each is part of the
     // claim (9 universals + 8 inherited roots + 20 direct parents + 11
-    // phrasing + 9 unscoped replaced + 19 unscoped block children = 76), so a
-    // new shape cannot slip in unnoticed — though a new RULE of a
+    // phrasing + 9 unscoped replaced + 19 unscoped block children + 3
+    // caption-band mask plates (2026-12-24, one per shipped source) = 79), so
+    // a new shape cannot slip in unnoticed — though a new RULE of a
     // shape already here still shows up only as a row-count change (that is
     // what the `@property` reader and the string-aware stripping above are
     // for: the two shapes that used to be invisible entirely):
@@ -2956,6 +2957,13 @@ describe("label first-line anchoring", () => {
       "bundle :: - | .hk-sidebar-leaf-content > a | align-items: center; display: flex; gap: 0.875rem; height: 100%; margin: -0.625rem -1rem -0.625rem -2.5rem; padding-left: 2.5rem; padding: inherit; width: 100%",
       "bundle :: - | .s-about-modal-backdrop > * | height: 100%; width: 100%",
       "bundle :: - | .s-auth-form > * | display: flex; flex-direction: column; gap: var(--space-16, 1rem)",
+      // The caption band's window-mask plate (admin-tokens, 2026-12-24): a
+      // band-owned ::before box, absolute against the band so it follows a
+      // grid or flex band alike. It moves no label part — it covers the
+      // band's own chrome while a window is open — and its subject is the
+      // pseudo-element, so the table sees an element-only mover. Three
+      // rows: the host bundle, the sheet, and the index.scss copy.
+      "bundle :: - | :is(.hk-chrome-band, .hk-titlebar)::before | content: \"\"; inset: 0; position: absolute",
       "bundle :: - | :where(*) | box-sizing: border-box; margin: 0; padding: 0",
       "bundle :: - | :where(*::after) | box-sizing: border-box; margin: 0; padding: 0",
       "bundle :: - | :where(*::before) | box-sizing: border-box; margin: 0; padding: 0",
@@ -3005,10 +3013,12 @@ describe("label first-line anchoring", () => {
       "demo.scss :: - | h1 | font-size: 2rem",
       "demo.scss :: - | h2 | font-size: 1.25rem; margin: 2rem 0 1rem",
       "styles/admin-tokens.scss :: - | .s-auth-form > * | display: flex; flex-direction: column; gap: var(--space-16, 1rem)",
+      "styles/admin-tokens.scss :: - | :is(.hk-chrome-band, .hk-titlebar)::before | content: \"\"; inset: 0; position: absolute",
       "styles/index.scss :: - | * | border-style: solid; border-width: 0; box-sizing: border-box",
       "styles/index.scss :: - | *::after | border-style: solid; border-width: 0; box-sizing: border-box",
       "styles/index.scss :: - | *::before | border-style: solid; border-width: 0; box-sizing: border-box",
       "styles/index.scss :: - | .s-auth-form > * | display: flex; flex-direction: column; gap: var(--space-16, 1rem)",
+      "styles/index.scss :: - | :is(.hk-chrome-band, .hk-titlebar)::before | content: \"\"; inset: 0; position: absolute",
       "styles/index.scss :: - | body | font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif); margin: 0",
       "styles/index.scss :: - | canvas | display: block; max-width: 100%",
       "styles/index.scss :: - | html | line-height: 1.5",

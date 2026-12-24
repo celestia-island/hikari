@@ -92,6 +92,21 @@ describe("HkWindowControls (two deliberate modes, explicit None)", () => {
     expect(t.container.querySelector(".hk-window-controls")).toBeNull();
     t.app.unmount();
   });
+
+  it("spares the cluster from the band mask in both modes", () => {
+    // While a window is open the caption band blurs and pointer-blocks its
+    // whole surface (styles/admin-tokens.scss, the MASK leg); the window
+    // controls must stay live, so the root carries the shared free class.
+    for (const variant of ["standard", "flush"]) {
+      stubTauriWindow();
+      const t = mountControls({ variant });
+      expect(
+        t.container.querySelector(".hk-window-controls")!.classList.contains("hk-chrome-band-free"),
+        variant,
+      ).toBe(true);
+      t.app.unmount();
+    }
+  });
 });
 
 describe("HkWindowControls window-chrome claim", () => {

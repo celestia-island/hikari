@@ -120,6 +120,34 @@
   margin: 0;
 }
 
+/* A GFM task item's checkbox: the island renders it as a span (the profile
+   forbids `input`, and a body must not mount a form). The state rides in the
+   data attribute; the glyph follows it. Never interactive: prose is read-only. */
+.hk-md-task {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.35em;
+  vertical-align: -0.125em;
+  border: 1px solid var(--hi-color-border, #8b949e);
+  border-radius: 0.2em;
+  background: var(--hi-color-surface, transparent);
+}
+.hk-md-task[checked] {
+  background: var(--hi-color-primary, #2da44e);
+  border-color: var(--hi-color-primary, #2da44e);
+}
+.hk-md-task[checked]::after {
+  content: "";
+  display: block;
+  width: 0.3em;
+  height: 0.55em;
+  margin: 0.05em 0 0 0.3em;
+  border: solid var(--hi-color-on-primary, #fff);
+  border-width: 0 0.12em 0.12em 0;
+  transform: rotate(45deg);
+}
+
 .hk-md-code-lang {
   position: absolute;
   top: 0.25em;

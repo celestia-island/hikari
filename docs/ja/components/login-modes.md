@@ -86,6 +86,56 @@ const channel = ref(plan.defaultChannel ?? "");
 
 イベント: `redirect(href)`、`retry()`、`back()`。スロット: `header`、`footer`（`HkAuthScreen` へ転送）、`actions`。
 
+## サインインエラーコード
+
+OAuth / OIDC のラウンドトリップを終えたすべてのフロントエンドは、ワイヤー上でエラーコードを受け取ります——プロバイダーのもの（`access_denied`、`invalid_scope`、…）か、relay 自身のもの（`unlinked`、`already_linked`、…）です。hikari はその両方にひとつの表を用意しているので、失敗がどの層で起きても、ユーザーが読むのは同じ種類の文になります:
+
+```tsx
+import { oauthErrorCodeFromQuery, oauthErrorLine, oauthErrorText, useI18n } from "@celestia-island/hikari";
+
+const { t } = useI18n();
+const code = oauthErrorCodeFromQuery(window.location.search);   // reads `error`, then `oauth_error`
+const text = oauthErrorText(code, t);                           // a sentence, in the app's locale
+```
+
+| エクスポート | 結果 |
+| --- | --- |
+| `OAUTH_ERROR_CODES` | RFC 6749 §4.1.2.1 の集合: `invalid_request`、`unauthorized_client`、`access_denied`、`unsupported_response_type`、`invalid_scope`、`server_error`、`temporarily_unavailable` |
+| `OIDC_ERROR_CODES` | OpenID Connect Core §3.1.2.6 の追加分: `login_required`、`consent_required`、`interaction_required`、`account_selection_required`、`registration_not_supported` |
+| `TOKEN_ENDPOINT_ERROR_CODES` | relay がサーバー側で行うトークン交換から転送する RFC 6749 §5.2 の集合: `invalid_client`、`invalid_grant`、`unsupported_grant_type` |
+| `JAR_ERROR_CODES` | 署名付きリクエストオブジェクト向けの RFC 9101 §7 の集合——ちょうど 4 つで、この節が定義するのはそれだけです: `invalid_request_uri`、`invalid_request_object`、`request_not_supported`、`request_uri_not_supported` |
+| `BEARER_ERROR_CODES` | ハンドオフ中に Bearer で保護されたリソースが返す RFC 6750 の集合: `invalid_token`、`insufficient_scope` |
+| `OIDC_REQUEST_NOT_SUPPORTED_CODE` | `request_not_supported_oidc`——RFC 9101 の `request_not_supported` に対する OpenID Connect の綴り。どちらも表にあります。OIDC 側は名前空間付きです。`hikari::oauthError.*` ファミリーは同じキーを 2 つ持てないからです |
+| `HIKARI_HANDOFF_ERROR_CODES` | ファミリー自身のハンドオフ理由——ayane のバックエンドが `?oauth_error=` に書き込む**すべての**ワイヤー語彙: `denied`、`state`、`code`、`binding`、`mismatch_provider`、`token`、`identity`、`unreachable`、`unlinked`、`already_linked`、`link_failed`、`store`、`unconfigured`、`unknown_provider`、`not_configured` |
+| `KNOWN_OAUTH_ERROR_CODES` | 上記すべての和集合——37 個のコード、重複なし |
+| `oauthErrorText(code, t?)` | 読める文。翻訳器を渡さない場合は英語。雑なワイヤー表記（`" access_denied "`、`"Access_Denied"`）は対応するコードに畳み込まれます |
+| `oauthErrorLine(code, t?)` | `oauthErrorText` と同じ文（別名——元の綴りは、ログに残したいホスト向けに `oauthErrorCodeLabel` から取得できます） |
+| `oauthErrorKey(code)` | 文の背後にある `hikari::oauthError.*` キー |
+| `oauthErrorCodeLabel(code)` | 画面に表示すべき生のコード（`""` / `null` / `undefined` なら空） |
+| `oauthErrorCodeFromQuery(query)` | コールバック URL から取り出したコード: 先に `error`、次に `oauth_error` |
+
+リダイレクトの背後にある 3 つの RFC 集合が表にあるのは、サーバー側の relay がそれらを**転送**するからです: relay 自身がコード交換を行うので、プロバイダーの §5.2 の応答がリダイレクトとしてブラウザーに届くことはありません——relay が自身の `error` フィールドでそれを再送信します。JAR の拒否（§9101）や、ハンドオフ中に行われる Bearer で保護された呼び出し（§6750）も同様です。そうして届いたコードはサーバーの癖ではなく本物のワイヤー値なので、3 つとも「不明なサインインエラー」ではなく文として読めます。
+
+すべてのコードに、11 言語すべてで専用の文があります。**未知のコードはフェイルオープンしますが、飲み込まれません**: それは汎用の文を、*コードを残したまま*——「不明なサインインエラー (xyz123)」——描画します。コードを繰り返し伝えてくれるサポートへの問い合わせは診断可能で、「失敗しました」とだけ言う問い合わせは診断できないからです。どの文にも `{code}` プレースホルダーはありません: コードは関数が付加するので、補間を行わない hikari 自身の `t()` でも機能します。ハンドオフ画面で `description` として渡せば描画できます:
+
+```tsx
+import { HkAuthHandoff, oauthErrorCodeFromQuery, oauthErrorLine, useI18n } from "@celestia-island/hikari";
+
+export default () => {
+  const { t } = useI18n();
+  const code = oauthErrorCodeFromQuery(window.location.search);
+  return (
+    <HkAuthHandoff
+      status="failed"
+      description={oauthErrorLine(code, t)}
+      onBack={() => { window.location.assign("/login"); }}
+    />
+  );
+};
+```
+
+表がまだ知らないコードについては、`oauthErrorCodeLabel(code)` の生の値を報告してください（あるいは `code` をエラーレポーターに送ってください）——それが汎用の文では提供できない半分です。
+
 ## リンク行
 
 `HkAuthChannelListEntry`、およびそれを転送する `HkLoginSsoChannel` は `href` を持てます。その行は本物の `<a href>` として描画されます。中クリックと Ctrl クリックが機能し、クローラーもリンク先を認識します。`select(key)`（または `sso-click`）は先に発火し、ナビゲーションは決して妨げられません。無効なリンクには `href` がなく、無効なボタンと同様にスキップされ、`aria-disabled="true"` を持ちます。`href` がなければ行は以前どおり `<button type="button">` です。

@@ -86,6 +86,56 @@ const channel = ref(plan.defaultChannel ?? "");
 
 События: `redirect(href)`, `retry()`, `back()`. Слоты: `header`, `footer` (передаются в `HkAuthScreen`), `actions`.
 
+## Коды ошибок входа
+
+Каждый фронтенд, завершающий цикл OAuth / OIDC, получает код ошибки по сети — от провайдера (`access_denied`, `invalid_scope`, …) или собственный код relay (`unlinked`, `already_linked`, …). hikari поставляет одну таблицу для обоих, поэтому пользователь читает предложение одного и того же вида, на каком бы уровне ни произошёл сбой:
+
+```tsx
+import { oauthErrorCodeFromQuery, oauthErrorLine, oauthErrorText, useI18n } from "@celestia-island/hikari";
+
+const { t } = useI18n();
+const code = oauthErrorCodeFromQuery(window.location.search);   // reads `error`, then `oauth_error`
+const text = oauthErrorText(code, t);                           // a sentence, in the app's locale
+```
+
+| Экспорт | Результат |
+| --- | --- |
+| `OAUTH_ERROR_CODES` | набор RFC 6749 §4.1.2.1: `invalid_request`, `unauthorized_client`, `access_denied`, `unsupported_response_type`, `invalid_scope`, `server_error`, `temporarily_unavailable` |
+| `OIDC_ERROR_CODES` | дополнения из OpenID Connect Core §3.1.2.6: `login_required`, `consent_required`, `interaction_required`, `account_selection_required`, `registration_not_supported` |
+| `TOKEN_ENDPOINT_ERROR_CODES` | набор RFC 6749 §5.2, который relay пересылает из обмена токенами, выполняемого им на стороне сервера: `invalid_client`, `invalid_grant`, `unsupported_grant_type` |
+| `JAR_ERROR_CODES` | набор RFC 9101 §7 для подписанных объектов запроса — ровно четыре, и это всё, что тот раздел определяет: `invalid_request_uri`, `invalid_request_object`, `request_not_supported`, `request_uri_not_supported` |
+| `BEARER_ERROR_CODES` | набор RFC 6750, который ресурс, защищённый bearer-токеном, возвращает во время передачи: `invalid_token`, `insufficient_scope` |
+| `OIDC_REQUEST_NOT_SUPPORTED_CODE` | `request_not_supported_oidc` — вариант написания OpenID Connect для `request_not_supported` из RFC 9101. Оба есть в таблице; вариант OIDC вынесен в отдельное пространство имён, потому что семейство `hikari::oauthError.*` не может держать один ключ дважды |
+| `HIKARI_HANDOFF_ERROR_CODES` | собственные причины передачи семейства — **весь** словарь значений по сети, который бэкенд ayane записывает в `?oauth_error=`: `denied`, `state`, `code`, `binding`, `mismatch_provider`, `token`, `identity`, `unreachable`, `unlinked`, `already_linked`, `link_failed`, `store`, `unconfigured`, `unknown_provider`, `not_configured` |
+| `KNOWN_OAUTH_ERROR_CODES` | объединение всего перечисленного выше — 37 кодов, без дубликатов |
+| `oauthErrorText(code, t?)` | читаемое предложение; на английском, если переводчик не передан. Небрежные написания по сети (`" access_denied "`, `"Access_Denied"`) сводятся к своему коду |
+| `oauthErrorLine(code, t?)` | то же предложение, что и `oauthErrorText` (псевдоним — исходное написание доступно из `oauthErrorCodeLabel` для хостов, которые хотят его логировать) |
+| `oauthErrorKey(code)` | ключ `hikari::oauthError.*`, стоящий за этим предложением |
+| `oauthErrorCodeLabel(code)` | код в исходном виде, как его должен печатать экран (пусто для `""` / `null` / `undefined`) |
+| `oauthErrorCodeFromQuery(query)` | код из callback-URL: сначала `error`, затем `oauth_error` |
+
+Три набора RFC, стоящие за перенаправлением, нужны потому, что relay на стороне сервера их **пересылает**: он сам выполняет обмен кодом, поэтому ответ провайдера §5.2 никогда не доходит до браузера как перенаправление — relay повторно испускает его в собственном поле `error`. То же верно для отказа JAR (§9101) и для вызова с bearer-защитой, выполняемого во время передачи (§6750). Код, приходящий таким путём, — реальное значение по сети, а не причуда сервера, поэтому все три читаются как предложения, а не как «Неизвестная ошибка входа».
+
+У каждого кода есть своё предложение во всех 11 языках. **Неизвестный код обрабатывается отказоустойчиво (fail-open), но не проглатывается**: отображается общее предложение *с сохранением кода* — «Неизвестная ошибка входа (xyz123)» — потому что обращение в поддержку, в котором назван код, позволяет поставить диагноз, а сообщение «произошёл сбой» — нет. Ни в одном предложении нет плейсхолдера `{code}`: код дописывает сама функция, поэтому всё работает с собственным `t()` hikari, который ничего не интерполирует. Отобразите предложение на экране передачи, передав его как `description`:
+
+```tsx
+import { HkAuthHandoff, oauthErrorCodeFromQuery, oauthErrorLine, useI18n } from "@celestia-island/hikari";
+
+export default () => {
+  const { t } = useI18n();
+  const code = oauthErrorCodeFromQuery(window.location.search);
+  return (
+    <HkAuthHandoff
+      status="failed"
+      description={oauthErrorLine(code, t)}
+      onBack={() => { window.location.assign("/login"); }}
+    />
+  );
+};
+```
+
+Когда таблица не знает кода, сообщайте исходное значение из `oauthErrorCodeLabel(code)` (или отправьте `code` в свой репортер ошибок) — это та половина, которую общее предложение дать не может.
+
 ## Строки-ссылки
 
 `HkAuthChannelListEntry` — и передающий её `HkLoginSsoChannel` — может содержать `href`. Тогда строка отображается как настоящая `<a href>`: клик средней кнопкой и Ctrl-клик работают, краулеры видят цель. `select(key)` (или `sso-click`) по-прежнему срабатывает первым, и переход никогда не блокируется. Отключённая ссылка не имеет `href`, пропускается как отключённая кнопка и несёт `aria-disabled="true"`. Без `href` строка остаётся `<button type="button">`, как и раньше.

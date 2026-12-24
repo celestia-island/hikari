@@ -246,14 +246,18 @@ export default defineComponent({
       default: false,
     },
     emptyText: { type: String, default: "" },
-    /** Authoritative row total the scroll-progress pill uses as its
-     *  denominator (the server count behind a paged list). Omitted: the
-     *  pill falls back to counting the delivered DOM rows. Every HkTable
-     *  self-registers with the nearest enclosing enabled
-     *  HkScrollProgressDock — no wrapper needed (2026-11-06: moved here
-     *  from HkAdminTablePage so the 17 bare-HkTable views inherit the
-     *  pill too; 2026-11-09: the feature became the standalone dock
-     *  component, the vocabulary unchanged). */
+   /** Authoritative row total the scroll-progress pill uses as its
+    *  denominator (the server count behind a paged list). Omitted: the
+    *  pill falls back to counting the delivered DOM rows. Every HkTable
+    *  self-registers with the nearest enclosing enabled
+    *  HkScrollProgressDock — no wrapper needed (2026-11-06: moved here
+    *  from HkAdminTablePage so the 17 bare-HkTable views inherit the
+    *  pill too; 2026-11-09: the feature became the standalone dock
+     *  component, the vocabulary unchanged). One exception rides the
+     *  collapsible sections (2026-12-24): while a section is collapsed the
+     *  pill's denominator is the VISIBLE row count — a folded group's rows
+     *  are not rendered, so a server count above them would read
+     *  "Rows 1 → 2 of 214" over a five-row list. */
     total: { type: Number, default: undefined },
     /** Pin the header row to the top of the scrolling ancestor the HOST
      *  provides (2026-12-19 user ruling: sticky belongs UPSTREAM).
@@ -316,7 +320,10 @@ export default defineComponent({
       const collapsed = !next.has(key);
       if (collapsed) next.add(key);
       else next.delete(key);
-      if (props.collapsedSections === undefined) uncontrolledCollapsed.value = next;
+      // `null` reads as uncontrolled too (Vue hands a null Optional prop
+      // through; HkDataTable's own hasSort makes the same call) — the write
+      // side must agree with the read side or the button goes dead.
+      if (props.collapsedSections == null) uncontrolledCollapsed.value = next;
       emit("update:collapsedSections", [...next]);
       emit("section-toggle", { key, collapsed });
     }
@@ -1413,8 +1420,8 @@ export default defineComponent({
      *  (payload `{ section, index, collapsed }`), else the section's own
      *  label. Shared by the band header and the cells-mode first column. */
     function renderSectionLabel(view: SectionView, collapsed: boolean) {
-      if (slots["section-label"]) {
-        return slots["section-label"]({
+      if (slots["band-label"]) {
+        return slots["band-label"]({
           section: view.section,
           index: view.index,
           collapsed,
@@ -1426,13 +1433,20 @@ export default defineComponent({
     }
 
     /** The disclosure control wrapping the band label: a real button whose
-     *  aria-expanded state follows the section; the chevron is decorative. */
+     *  aria-expanded state follows the section; the chevron is decorative.
+     *  A section with neither a `band-label` slot nor a label falls back to
+     *  the section key as the button's accessible name — an unnamed control
+     *  fails WCAG 4.1.2. */
     function renderSectionDisclosure(view: SectionView, collapsed: boolean) {
+      const named =
+        Boolean(slots["band-label"]) ||
+        (view.section.label != null && view.section.label !== "");
       return (
         <button
           type="button"
           class="hk-table-section-toggle"
           aria-expanded={!collapsed}
+          aria-label={named ? undefined : view.section.key}
           onClick={() => toggleSection(view.section.key)}
         >
           {collapsed ? (
@@ -1459,14 +1473,24 @@ export default defineComponent({
       };
       return (
         <tr class="hk-table-section-row">
-          {props.draggable && <td class="hk-table-cell hk-table-drag-cell" />}
-          {props.selectable && <td class="hk-table-cell" style={{ width: "40px" }} />}
+          {props.draggable && (
+            <td class="hk-table-cell hk-table-drag-cell" aria-hidden="true" />
+          )}
+          {props.selectable && (
+            <td class="hk-table-cell" style={{ width: "40px" }} aria-hidden="true" />
+          )}
           {props.columns.map((col, colIndex) => {
             const stickyEdge = col.sticky;
             const stickyInset = stickyOffsets.value[colIndex];
             const slot = slots[`section-${col.key}`];
+            // The whole-band `section` slot lands on the FIRST column in
+            // cells mode (its band-mode analogue takes the whole row); the
+            // per-column slot is the more specific seat and wins.
+            const wholeBand = colIndex === 0 ? slots.section : undefined;
             const content = slot
               ? slot({ ...sectionPayload, col })
+              : wholeBand
+                ? wholeBand({ ...sectionPayload, col })
               : colIndex === 0
                 ? props.collapsibleSections
                   ? renderSectionDisclosure(view, collapsed)
@@ -1502,7 +1526,9 @@ export default defineComponent({
               </td>
             );
           })}
-          {props.manageable && <td class="hk-table-cell hk-table-manage-cell" />}
+          {props.manageable && (
+            <td class="hk-table-cell hk-table-manage-cell" aria-hidden="true" />
+          )}
         </tr>
       );
     }

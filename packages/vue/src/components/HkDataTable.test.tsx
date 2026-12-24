@@ -671,7 +671,7 @@ describe("HkDataTable", () => {
           onSectionToggle: (payload: { key: string; collapsed: boolean }) => toggles.push(payload),
         },
         {
-          "section-label": ({ section }: { section: { label?: string } }) =>
+          "band-label": ({ section }: { section: { label?: string } }) =>
             h("span", { class: "probe-band-label" }, `label:${section.label}`),
           "section-n": ({ section }: { section: { label?: string } }) =>
             h("span", { class: "probe-n-agg" }, `agg:${section.label}`),
@@ -708,6 +708,43 @@ describe("HkDataTable", () => {
     const seededBodies = seeded.querySelectorAll("tbody.hk-table-section-body");
     expect(seededBodies[0]!.querySelectorAll("tr.hk-table-row")).toHaveLength(2);
     expect(seededBodies[1]!.querySelectorAll("tr.hk-table-row")).toHaveLength(0);
+  });
+
+  it("forwards the whole-band section slot for band-mode groups", async () => {
+    // MUT:dt-section-slot-forward — D5: the band-mode `section` slot rides
+    // through HkDataTable (its cells-mode twin is pinned above); the
+    // payload's collapsed/toggle extension is the HkTable contract.
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "g", label: "G", type: "text" },
+    ];
+    const records: HkDataRecord[] = [
+      { id: "r1", cells: { name: "a", g: "A" } },
+      { id: "r2", cells: { name: "b", g: "A" } },
+    ];
+    const seen: Array<{ key: string; collapsed: boolean; hasToggle: boolean }> = [];
+    const root = mount(() =>
+      h(
+        HkDataTable,
+        { fields, records, groupBy: "g", collapsibleSections: true },
+        {
+          section: (payload: {
+            section: { key: string };
+            collapsed: boolean;
+            toggle: () => void;
+          }) => {
+            seen.push({
+              key: payload.section.key,
+              collapsed: payload.collapsed,
+              hasToggle: typeof payload.toggle === "function",
+            });
+            return h("span", { class: "probe-band" }, payload.section.key);
+          },
+        },
+      ),
+    );
+    expect(root.querySelector(".probe-band")?.textContent).toBe("A");
+    expect(seen).toEqual([{ key: "A", collapsed: false, hasToggle: true }]);
   });
 
   it("renders column summaries in a footer row over the filtered rows", () => {

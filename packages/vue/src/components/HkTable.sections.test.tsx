@@ -784,6 +784,21 @@ describe("HkTable section band stylesheet", () => {
     }
   });
 
+  it("carries the collapsible band rules: toggle, chevron and the cells-mode surface", () => {
+    // MUT:section-collapse-styles — the toggle button (its cursor is the
+    // control affordance, excluded from the band-surface negatives above),
+    // the RTL-mirrored chevron and the `sectionCells` utility-cell surface
+    // are the three new rules; a whole-block deletion reds this.
+    const toggle = ruleBody(".hk-table-section-toggle");
+    expect(toggle).toContain("cursor: pointer");
+    expect(toggle).toContain("display: inline-flex");
+    expect(ruleBody(".hk-table-section-chevron")).toContain("flex: none");
+    expect(scss).toContain('[dir="rtl"] .hk-table-section-chevron {');
+    const surface = ruleBody(".hk-table-section-row > .hk-table-cell");
+    expect(surface).toContain("background: var(--hi-color-bg-subtle");
+    expect(surface).toContain("border-bottom: 1px solid var(--hi-color-border");
+  });
+
   it("restarts the striped phase after each section's band", () => {
     const compact = scss.replace(/\s+/g, " ");
     // The band is child 1, so the base even rule would shade every
@@ -895,7 +910,7 @@ describe("HkTable collapsible sections", () => {
         HTable,
         { columns: COLS, sections: SECTIONS, collapsibleSections: true, collapsedSections: ["panel-b"] },
         {
-          "section-label": ({ section, collapsed }: { section: HkTableSection; collapsed: boolean }) => {
+          "band-label": ({ section, collapsed }: { section: HkTableSection; collapsed: boolean }) => {
             seen.push({ key: section.key, collapsed });
             return h("span", { class: "probe-label" }, `${section.label} x ${section.rows.length}`);
           },
@@ -915,7 +930,7 @@ describe("HkTable collapsible sections", () => {
         HTable,
         { columns: COLS, sections: SECTIONS },
         {
-          "section-label": ({ section }: { section: HkTableSection }) =>
+          "band-label": ({ section }: { section: HkTableSection }) =>
             h("span", { class: "probe-label" }, section.label),
         },
       ),
@@ -1030,5 +1045,146 @@ describe("HkTable collapsible sections", () => {
     handles.length = 0;
     mountWith({ collapsedSections: ["panel-a"], total: 4 });
     expect(handles[0]!.getTotal()).toBe(4);
+  });
+
+  it("keeps an unlabeled section's disclosure named via the section key", () => {
+    // MUT:section-toggle-named — `HkTableSection.label` is optional; a
+    // button with only an aria-hidden chevron inside is an unnamed control
+    // (WCAG 4.1.2), so the section key names it.
+    const c = mount(
+      h(HTable, {
+        columns: COLS,
+        sections: [{ key: "bare", rows: [{ name: "x", region: "eu" }] }],
+        collapsibleSections: true,
+      }),
+    );
+    const toggle = c.querySelector<HTMLButtonElement>(".hk-table-section-toggle")!;
+    expect(toggle.getAttribute("aria-label")).toBe("bare");
+  });
+
+  it("treats a null collapsedSections as uncontrolled on both read and write", async () => {
+    // MUT:collapsed-null-uncontrolled — Vue hands a null Optional prop
+    // through; the read side already fell back to the uncontrolled set, and
+    // the write side must agree or the first press would change nothing.
+    const updates: string[][] = [];
+    const c = mount(
+      h(
+        HTable,
+        {
+          columns: COLS,
+          sections: SECTIONS,
+          collapsibleSections: true,
+          // The null shape is exactly the pin (Vue passes an Optional null
+          // through); the prop type stays readonly string[].
+          collapsedSections: null as unknown as readonly string[],
+          "onUpdate:collapsedSections": (keys: string[]) => updates.push(keys),
+        },
+      ),
+    );
+    expect(bodyOf(c, "panel-a").querySelectorAll(".hk-table-row")).toHaveLength(2);
+    bodyOf(c, "panel-a").querySelector<HTMLButtonElement>(".hk-table-section-toggle")!.click();
+    await settle();
+    expect(updates).toEqual([["panel-a"]]);
+    expect(bodyOf(c, "panel-a").querySelectorAll(".hk-table-row")).toHaveLength(0);
+  });
+
+  it("lets the section slot take the first band cell in sectionCells mode", () => {
+    // MUT:cells-honors-section-slot — the whole-band slot stays reachable
+    // with sectionCells on: it lands on the FIRST column's cell (the
+    // per-column seat is more specific and still wins on its own column).
+    const seen: Array<{ key: string; col: string; collapsed: boolean; hasToggle: boolean }> = [];
+    const c = mount(
+      h(
+        HTable,
+        {
+          columns: COLS,
+          sections: SECTIONS,
+          collapsibleSections: true,
+          collapsedSections: ["panel-b"],
+          sectionCells: true,
+        },
+        {
+          section: (payload: {
+            section: HkTableSection;
+            col?: { key: string };
+            collapsed: boolean;
+            toggle?: () => void;
+          }) => {
+            seen.push({
+              key: payload.section.key,
+              col: payload.col?.key ?? "<band>",
+              collapsed: payload.collapsed,
+              hasToggle: typeof payload.toggle === "function",
+            });
+            return h("span", { class: "probe-whole" }, payload.section.key);
+          },
+        },
+      ),
+    );
+    const probes = c.querySelectorAll(".probe-whole");
+    expect(probes).toHaveLength(2);
+    // Both landed in the first data column's cell (under its header).
+    for (const probe of probes) {
+      expect(probe.closest(".hk-table-section-cell")).not.toBeNull();
+    }
+    expect(seen).toEqual([
+      { key: "panel-a", col: "name", collapsed: false, hasToggle: true },
+      { key: "panel-b", col: "name", collapsed: true, hasToggle: true },
+    ]);
+  });
+
+  it("keeps a column literally keyed label a per-column band slot", () => {
+    // MUT:band-label-no-collision — the disclosure's label slot is named
+    // `band-label` precisely so a column keyed `label` keeps its own
+    // `section-label` per-column seat (the pre-rename collision).
+    const c = mount(
+      h(
+        HTable,
+        {
+          columns: [{ key: "label", title: "Label" }],
+          sections: [{ key: "a", label: "Panel A", rows: [{ label: "l0" }] }],
+          sectionCells: true,
+        },
+        {
+          "section-label": ({ col }: { col: { key: string } }) =>
+            h("span", { class: "probe-percol" }, `col:${col.key}`),
+        },
+      ),
+    );
+    const band = c.querySelector<HTMLElement>(".hk-table-section-row")!;
+    expect(band.querySelector(".probe-percol")?.textContent).toBe("col:label");
+    // The per-column slot takes the whole first cell, so the default label
+    // span does not render behind it; no collapsibleSections, no toggle.
+    expect(band.querySelector(".hk-table-section-label")).toBeNull();
+    expect(band.querySelector(".hk-table-section-toggle")).toBeNull();
+    expect(band.querySelector("th")).not.toBeNull();
+  });
+
+  it("reports the visible count over a larger server total while collapsed", () => {
+    // MUT:pill-denominator-server-total — the deliberate jump: a declared
+    // total above the delivered rows gives way to the visible count while
+    // any collapsible section is collapsed (214 over five visible rows
+    // would read "of 214").
+    const handles: HkScrollProgressHandle[] = [];
+    const registrar: HkScrollProgressRegistrar = {
+      register: (handle) => handles.push(handle),
+      unregister: () => {},
+    };
+    const Provider = defineComponent({
+      setup() {
+        provide(HK_SCROLL_PROGRESS_REGISTRAR, registrar);
+        return () =>
+          h(HTable, {
+            columns: COLS,
+            sections: SECTIONS,
+            collapsibleSections: true,
+            collapsedSections: ["panel-a"],
+            total: 214,
+          });
+      },
+    });
+    mount(h(Provider));
+    expect(handles[0]!.getTotal()).toBe(2);
+    expect(handles[0]!.getRows?.()).toHaveLength(2);
   });
 });

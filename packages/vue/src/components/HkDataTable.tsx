@@ -723,8 +723,8 @@ export default defineComponent({
       // header-/cell-/footer-<key> family per field.
       const sectionSlot = slots.section;
       if (sectionSlot) out.section = sectionSlot as unknown as Slot;
-      const sectionLabelSlot = slots["section-label"];
-      if (sectionLabelSlot) out["section-label"] = sectionLabelSlot as unknown as Slot;
+      const sectionHeadingSlot = slots["band-label"];
+      if (sectionHeadingSlot) out["band-label"] = sectionHeadingSlot as unknown as Slot;
       props.fields.forEach((field, colIndex) => {
         const consumerSection = slots[`section-${field.key}`];
         if (consumerSection) out[`section-${field.key}`] = consumerSection as unknown as Slot;

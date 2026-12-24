@@ -234,7 +234,7 @@ rsx! {
 
 セクションの `key` は一意でなければなりません。セクションボディの Vue キーであり、ドラッグエンジンが制限されたストリップを解決する手段でもあるからです。
 
-`collapsibleSections` は各帯を開閉コントロール（`aria-expanded` と装飾的なシェブロンを備えた本物の `<button>`）にします：`collapsedSections`（`v-model:collapsedSections`）に列挙された、または `defaultCollapsedSections` で種付けされたセクションは帯を残したまま行を隠し、選択と `reorder` が使う平坦インデックス空間（セクションのオフセットを含む）は変わらないままです。`update:collapsedSections` は新しい折りたたみキー一覧全体を、`section-toggle` は `{ key, collapsed }` を運びます。`sectionCells` は帯を、単一の `colspan` ヘッダーセルではなく列ヘッダーに揃った 1 列 1 セルとして描画します：最初のデータ列が開閉コントロール＋ラベルを担い、自身の `section-<key>` スロットがそのセルを引き継ぐ場合は例外です。各 `section-<key>` スロットは `{ section, index, col, collapsed, toggle }` を受け取ります——列ごとの集計を置く席です。帯のラベル内容は `section-label` スロット（ペイロード `{ section, index, collapsed }`）が開閉コントロール内で置き換えます；`section` スロットは従来どおり帯全体を引き受けます（ペイロード `{ section, index, collapsed, toggle }`）。
+`collapsibleSections` は各帯を開閉コントロール（`aria-expanded` と装飾的なシェブロンを備えた本物の `<button>`）にします：`collapsedSections`（`v-model:collapsedSections`）に列挙された、または `defaultCollapsedSections` で種付けされたセクションは帯を残したまま行を隠し、選択と `reorder` が使う平坦インデックス空間（セクションのオフセットを含む）は変わらないままです。`update:collapsedSections` は新しい折りたたみキー一覧全体を、`section-toggle` は `{ key, collapsed }` を運びます。`sectionCells` は帯を、単一の `colspan` ヘッダーセルではなく列ヘッダーに揃った 1 列 1 セルとして描画します：最初のデータ列が開閉コントロール＋ラベルを担い、自身の `section-<key>` スロットがそのセルを引き継ぐ場合は例外です。各 `section-<key>` スロットは `{ section, index, col, collapsed, toggle }` を受け取ります——列ごとの集計を置く席です。帯のラベル内容は `band-label` スロット（ペイロード `{ section, index, collapsed }`）が開閉コントロール内で置き換えます；`section` スロットは帯モードでは帯全体を（ペイロード `{ section, index, collapsed, toggle }`）、`sectionCells` モードでは最初の帯セルを引き受けます。セクションが折りたたまれている間、スクロール進行ピルの分母は可視行数です。`band-label` の内容は句レベルに留めてください——開閉ボタンの上に乗ります。
 
 ```hikari tsx
 import { HkTable, type HkTableSection } from "@celestia-island/hikari";
@@ -497,7 +497,7 @@ rsx! {
 
 上の生成された表では示せないことが 3 つあります。プロップの宣言ではないからです。
 
-- **スロット。** `cell-<key>`、`header-<key>`（ペイロード `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`）, `span-row`（ペイロード `{ row, index }`）、`section`（ペイロード `{ section, index, collapsed, toggle }`）、`empty` がこのコンポーネントの Vue スロットです。子のオブジェクト（`{{ "cell-state": … , empty: () => … }}`）として渡し、決してプロップとして渡さないでください。どれも props の表には現れません。 `footer-<key>` スロットはその列のフッターセルを描画します（ペイロード `{ col, colIndex }`）。フッタースロットが 1 つでもあれば、テーブルは `<tfoot>` 行を描画します（他のセルは空）。
+- **スロット。** `cell-<key>`、`header-<key>`（ペイロード `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`）, `span-row`（ペイロード `{ row, index }`）、`section`（ペイロード `{ section, index, collapsed, toggle }`）、`empty` がこのコンポーネントの Vue スロットです。子のオブジェクト（`{{ "cell-state": … , empty: () => … }}`）として渡し、決してプロップとして渡さないでください。どれも props の表には現れません。 `footer-<key>` スロットはその列のフッターセルを描画します（ペイロード `{ col, colIndex }`）。フッタースロットが 1 つでもあれば、テーブルは `<tfoot>` 行を描画します（他のセルは空）。 `band-label` スロット（ペイロード `{ section, index, collapsed }`）は開閉コントロールのラベルに名前を付けます；`section-<key>` スロット（ペイロード `{ section, index, col, collapsed, toggle }`、`<key>` = 列キー）は `sectionCells` モードで帯セルを1つ埋めます。
 - **列のフィールド。** `Column` インターフェース（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`）は `columns` の要素の型です。表に並ぶのはプロップであって、その要素の形ではありません。その形は上の「`Columns and rows`」の節にあります。
 - **`selectedRows` プロップはない。** コンポーネントが `emits` に宣言しているのは `update:selectedRows` だけなので、サポートされるバインディングは `v-model:selectedRows` です。素の `selectedRows` / `onUpdate:selectedRows` の組は `TS2322` で型チェックに失敗します（このページ自身の例で検証済み）。
 

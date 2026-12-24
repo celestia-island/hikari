@@ -1440,7 +1440,7 @@ export default defineComponent({
     function renderSectionDisclosure(view: SectionView, collapsed: boolean) {
       const named =
         Boolean(slots["band-label"]) ||
-        (view.section.label != null && view.section.label.trim() !== "");
+        (view.section.label != null && String(view.section.label).trim() !== "");
       return (
         <button
           type="button"

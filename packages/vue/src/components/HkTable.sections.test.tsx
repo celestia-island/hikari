@@ -1060,7 +1060,9 @@ describe("HkTable collapsible sections", () => {
     );
     const toggle = c.querySelector<HTMLButtonElement>(".hk-table-section-toggle")!;
     expect(toggle.getAttribute("aria-label")).toBe("bare");
-    // A whitespace-only label is as empty as a missing one (MUT:blank-label-untrimmed).
+    // A whitespace-only label is as empty as a missing one: it does not
+    // name the disclosure and falls back to the section key
+    // (MUT:blank-label-untrimmed).
     const blank = mount(
       h(HTable, {
         columns: COLS,

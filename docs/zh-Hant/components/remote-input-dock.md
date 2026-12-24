@@ -31,13 +31,14 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock` 取五個 props 與兩個 v-model：
+`HkRemoteInputDock` 取六個 props 與兩個 v-model：
 
 - `mode`（`"direct"` 或 `"virtual"`，預設 `"direct"`）是 `v-model:mode`——元件發出 `update:mode`，自己從不改變它；
 - `actions`（`RemoteButtonActions | null`，預設 `null`）是宿主的傳輸閉包。它不在時鍵盤渲染成**停用**；
 - `hidden`（預設 `false`）藏起整個撥號盤，例如沒有活工作階段時。
 - `items`（`HkRemoteDockItem[]`，預設 `[]`）是 Dock 列的座席清單。空清單保持撥號盤形態，所以既有的呼叫端不受影響；
-- `collapsed`（預設 `false`）是 `v-model:collapsed`——收起狀態。從把手展開會送出 `false`；Escape 或外部 pointerdown 會送出 `true`。
+- `collapsed`（預設 `false`）是 `v-model:collapsed`——收起狀態。從把手展開會送出 `false`；Escape 或外部 pointerdown 會送出 `true`；
+- `sheetOnMobile`（預設 `false`）會轉發給每個座席的 `HkPopover`：在行動裝置寬度（<768px）下，開啟的座席面板會停靠為底部面板——可點擊遮罩、`aria-modal` 面板、帶關閉按鈕的標題列——而不是錨定彈出層。桌面寬度與 v1 撥號盤卡片維持不變。
 
 預設插槽是宿主自己的檢視控制（貼合／填滿、橫向鎖定），在卡片內鍵盤下方渲染成一列——在 Dock 列形態裡則渲染成橫條的前導座席。
 
@@ -209,6 +210,7 @@ export default () => (
 | `hidden` | `Boolean` | `false` | — |
 | `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
 | `collapsed` | `Boolean` | `false` | — |
+| `sheetOnMobile` | `Boolean` | `false` | — |
 
 **事件**
 

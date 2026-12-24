@@ -21,13 +21,14 @@ component:
 
 ## 导入
 
-`HkRemoteInputDock` 接受五个 prop 和两个 v-model：
+`HkRemoteInputDock` 接受六个 prop 和两个 v-model：
 
 - `mode`（`"direct"` 或 `"virtual"`，默认 `"direct"`）是 `v-model:mode`——组件发出 `update:mode`，自己从不改它；
 - `actions`（`RemoteButtonActions | null`，默认 `null`）是宿主的传输闭包。它缺席时拨号盘渲染成**禁用**；
 - `hidden`（默认 `false`）隐藏整个拨号盘，例如没有活动会话时。
 - `items`（`HkRemoteDockItem[]`，默认 `[]`）是 Dock 栏座位清单。空清单保持拨号盘形态，所以既有调用方不受影响；
-- `collapsed`（默认 `false`）是 `v-model:collapsed`——收起状态。从把手展开会发出 `false`；Escape 或外部 pointerdown 会发出 `true`。
+- `collapsed`（默认 `false`）是 `v-model:collapsed`——收起状态。从把手展开会发出 `false`；Escape 或外部 pointerdown 会发出 `true`；
+- `sheetOnMobile`（默认 `false`）会转发给每个座位的 `HkPopover`：在移动端宽度（<768px）下，打开的座位面板会停靠为底部面板——可点击遮罩、`aria-modal` 面板、带关闭按钮的标题栏——而不是锚定弹出层。桌面宽度与 v1 拨号盘卡片保持不变。
 
 ```tsx
 import {
@@ -205,6 +206,7 @@ export default () => (
 | `hidden` | `Boolean` | `false` | — |
 | `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
 | `collapsed` | `Boolean` | `false` | — |
+| `sheetOnMobile` | `Boolean` | `false` | — |
 
 **事件**
 

@@ -31,13 +31,14 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-يأخذ `HkRemoteInputDock` خمس خصائص وv-modelين:
+يأخذ `HkRemoteInputDock` ست خصائص وv-modelين:
 
 - `mode` (`"direct"` أو `"virtual"`، والافتراضية `"direct"`) هي `v-model:mode` — يُطلق المكوّن `update:mode` ولا يغيّرها بنفسه أبداً؛
 - `actions` (`RemoteButtonActions | null`، والافتراضية `null`) إغلاق النقل عند المضيف. وعندما تغيب تُرسم اللوحة **معطَّلة**؛
 - `hidden` (الافتراضية `false`) تخفي القرص كله، مثلاً عندما لا جلسة حيّة.
 - `items` (`HkRemoteDockItem[]`، والافتراضية `[]`) قائمة مقاعد شريط الرصيف. والقائمة الفارغة تُبقي شكل القرص، فلا يتأثر مستهلك قائم؛
-- `collapsed` (الافتراضية `false`) هي `v-model:collapsed` — الحالة المطويّة. والتوسّع من المقبض يُصدر `false`؛ وEscape أو pointerdown خارجي يُصدر `true`.
+- `collapsed` (الافتراضية `false`) هي `v-model:collapsed` — الحالة المطويّة. والتوسّع من المقبض يُصدر `false`؛ وEscape أو pointerdown خارجي يُصدر `true`؛
+- `sheetOnMobile` (الافتراضية `false`) تُمرَّر إلى `HkPopover` الخاص بكل مقعد: على عروض الهاتف (<768px) يُرسو لوح المقعد المفتوح كورقة سفلية — ستارة قابلة للنقر، ولوح `aria-modal`، وشريط عنوان مع زر إغلاق — بدلاً من البوبوفر المثبَّت. عروض سطح المكتب وبطاقة القرص الأولى لا تتغير.
 
 والفتحة الافتراضية عناصر عرض المضيف نفسه (ملاءمة / ملء، وقفلٌ أفقي)، تُرسم صفاً في البطاقة تحت اللوحة — وفي شكل شريط الرصيف تُرسم مقعد الصدارة في الشريط.
 
@@ -208,6 +209,7 @@ export default () => (
 | `hidden` | `Boolean` | `false` | — |
 | `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
 | `collapsed` | `Boolean` | `false` | — |
+| `sheetOnMobile` | `Boolean` | `false` | — |
 
 **الأحداث**
 

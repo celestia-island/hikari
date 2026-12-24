@@ -31,13 +31,14 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock` は 5 つのプロップと 2 つの v-model を取ります。
+`HkRemoteInputDock` は 6 つのプロップと 2 つの v-model を取ります。
 
 - `mode`（`"direct"` または `"virtual"`、既定 `"direct"`）は `v-model:mode` です。コンポーネントは `update:mode` を発行し、自分では決して変更しません。
 - `actions`（`RemoteButtonActions | null`、既定 `null`）はホストのトランスポートのクロージャです。存在しないときパッドは **無効** として描画されます。
 - `hidden`（既定 `false`）はダイヤル全体を隠します。ライブなセッションがないときなどです。
 - `items`（`HkRemoteDockItem[]`、既定 `[]`）はドックバーの座席リストです。空リストはダイヤルの形を保つので、既存の呼び出し側は影響を受けません。
 - `collapsed`（既定 `false`）は `v-model:collapsed` です。ハンドルからの展開は `false` を、Escape か外側の pointerdown は `true` を出します。
+- `sheetOnMobile`（既定 `false`）は各座席の `HkPopover` に転送されます。モバイル幅（768px 未満）では、開いた座席パネルがアンカー付きポップオーバーではなくボトムシート（クリック可能なスクリム、`aria-modal` パネル、閉じるボタン付きの見出し行）としてドッキングします。デスクトップ幅と v1 ダイヤルカードは変わりません。
 
 デフォルトスロットはホスト自身のビューコントロール（フィット／フィル、横向きロック）で、パッドの下のカードの行として描画されます。ドックバーの形では横帯の先頭の席として描画されます。
 
@@ -209,6 +210,7 @@ export default () => (
 | `hidden` | `Boolean` | `false` | — |
 | `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
 | `collapsed` | `Boolean` | `false` | — |
+| `sheetOnMobile` | `Boolean` | `false` | — |
 
 **イベント**
 

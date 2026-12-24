@@ -31,13 +31,14 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock` prend cinq props et deux v-models :
+`HkRemoteInputDock` prend six props et deux v-models :
 
 - `mode` (`"direct"` ou `"virtual"`, `"direct"` par défaut) est `v-model:mode` — le composant émet `update:mode` et ne le change jamais lui-même ;
 - `actions` (`RemoteButtonActions | null`, `null` par défaut) est la fermeture de transport de l'hôte. Quand elle est absente, le pavé se rend **désactivé** ;
 - `hidden` (`false` par défaut) cache tout le cadran, par exemple quand il n'y a aucune session vivante.
 - `items` (`HkRemoteDockItem[]`, `[]` par défaut) est la liste des sièges de la barre de dock. Une liste vide garde la forme cadran, donc un consommateur existant n'est pas touché ;
-- `collapsed` (`false` par défaut) est `v-model:collapsed` — l'état replié. Se déployer depuis la poignée émet `false` ; Escape ou un pointerdown extérieur émet `true`.
+- `collapsed` (`false` par défaut) est `v-model:collapsed` — l'état replié. Se déployer depuis la poignée émet `false` ; Escape ou un pointerdown extérieur émet `true` ;
+- `sheetOnMobile` (`false` par défaut) est transmis au `HkPopover` de chaque siège : sur les largeurs mobiles (<768px), le panneau ouvert du siège s'ancre en feuille inférieure — voile cliquable, panneau `aria-modal`, bande de titre avec fermeture — au lieu du popover ancré. Les largeurs de bureau et la carte du cadran v1 restent inchangées.
 
 Le slot par défaut, ce sont les contrôles de vue propres à l'hôte (ajuster / remplir, un verrouillage en paysage), rendus comme une rangée dans la carte sous le pavé — et, dans la forme barre de dock, comme le siège de tête de la barre.
 
@@ -209,6 +210,7 @@ export default () => (
 | `hidden` | `Boolean` | `false` | — |
 | `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
 | `collapsed` | `Boolean` | `false` | — |
+| `sheetOnMobile` | `Boolean` | `false` | — |
 
 **Événements**
 

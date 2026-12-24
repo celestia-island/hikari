@@ -31,13 +31,14 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock`은 다섯 개의 prop과 두 개의 v-model을 받습니다.
+`HkRemoteInputDock`은 여섯 개의 prop과 두 개의 v-model을 받습니다.
 
 - `mode`(`"direct"` 또는 `"virtual"`, 기본값 `"direct"`)는 `v-model:mode`입니다 — 컴포넌트는 `update:mode`를 발생시키며 스스로 값을 바꾸지 않습니다.
 - `actions`(`RemoteButtonActions | null`, 기본값 `null`)는 호스트의 트랜스포트 클로저입니다. 이 값이 없으면 패드는 **비활성화** 상태로 렌더링됩니다.
 - `hidden`(기본값 `false`)은 다이얼 전체를 숨깁니다. 예를 들어 활성 세션이 없을 때입니다.
 - `items`(`HkRemoteDockItem[]`, 기본 `[]`)는 독 바의 좌석 목록입니다. 빈 목록은 다이얼 형태를 유지하므로 기존 소비자는 영향을 받지 않습니다.
 - `collapsed`(기본 `false`)는 `v-model:collapsed`입니다. 손잡이에서 펼치면 `false`를, Escape나 바깥 pointerdown은 `true`를 냅니다.
+- `sheetOnMobile`(기본 `false`)은 각 좌석의 `HkPopover`로 전달됩니다. 모바일 너비(768px 미만)에서는 열린 좌석 패널이 앵커된 팝오버 대신 바텀 시트(클릭 가능한 스크림, `aria-modal` 패널, 닫기 버튼이 있는 제목 행)로 도킹됩니다. 데스크톱 너비와 v1 다이얼 카드는 변경되지 않습니다.
 
 기본 슬롯은 호스트 자체의 뷰 컨트롤(맞춤/채움, 가로 방향 잠금)이며, 카드 안 패드 아래의 행으로 렌더링됩니다. 독 바 형태에서는 가로 막대의 선두 자리로 렌더링됩니다.
 
@@ -209,6 +210,7 @@ export default () => (
 | `hidden` | `Boolean` | `false` | — |
 | `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
 | `collapsed` | `Boolean` | `false` | — |
+| `sheetOnMobile` | `Boolean` | `false` | — |
 
 **이벤트**
 

@@ -205,10 +205,40 @@ function purifierFor(realm: DomRealm): { sanitize(input: string): string } {
         "refusing to return unsanitised HTML",
     );
   }
-  const bound = { sanitize: (input: string) => purify.sanitize(input) };
+  const bound = {
+    sanitize: (input: string) =>
+      purify.sanitize(input, {
+        ...SANITISE_PROFILE,
+      }),
+  };
   purifiers.set(realm.window, bound);
   return bound;
 }
+
+/**
+ * THE SANITISER PROFILE — deliberately narrower than DOMPurify's defaults.
+ *
+ * The defaults admit `form`, `input`, `button`, `select`, `textarea` and the
+ * inline `style` attribute. None of those is markdown, and together they let
+ * an author render a convincing full-page overlay with a fake "re-enter your
+ * token" form — a reader's submission is NOT intercepted by the delegated
+ * click handler (which claims only `a[href]`), so it POSTs and the host page
+ * navigates away. That is phishing-grade, not script execution (the sweep
+ * still removes every executable element and handler), but a markdown body is
+ * prose and nothing here needs a form. `style` goes for the same reason: it
+ * is how such an overlay is positioned. Inline code spans and fenced code
+ * blocks (which the renderer marks up itself) are untouched.
+ *
+ * The profile is a module constant on purpose: it must be the SAME for every
+ * realm and every render, and the island contract gate renders the corpus
+ * through both routes against this one object.
+ */
+// `as const` would hand DOMPurify a readonly tuple, which its `Config` type
+// refuses; the lists are never mutated, and the sweep reads them by join().
+const SANITISE_PROFILE: { FORBID_TAGS: string[]; FORBID_ATTR: string[] } = {
+  FORBID_TAGS: ["form", "input", "button", "select", "textarea", "option", "label", "fieldset", "legend", "datalist", "output", "progress", "meter"],
+  FORBID_ATTR: ["style"],
+};
 
 /**
  * SECURITY: drop every surviving dangerous URL — and every executable element —
@@ -254,6 +284,28 @@ function sweepDangerousMarkup(html: string, realm: DomRealm): string {
     // sanitiser left inside.
     for (const element of [...doc.querySelectorAll("script, style, iframe, object, embed, template, base, link, meta")]) {
       element.remove();
+      swept = true;
+    }
+    // The profile's vocabulary, enforced HERE as well as in the sanitiser: the
+    // same measured happy-dom unreliability applies to a per-call config (an
+    // `<input>` after a text node comes back verbatim with the profile set), so
+    // the sweep is what makes the rule hold in every realm. A form element is
+    // UNWRAPPED, not removed: its text (labels, button captions) is the
+    // reader's content; only the element and its controls go.
+    for (const element of [
+      ...doc.querySelectorAll(
+        SANITISE_PROFILE.FORBID_TAGS.join(","),
+      ),
+    ]) {
+      if (element.tagName.toLowerCase() === "input") {
+        element.remove();
+      } else {
+        element.replaceWith(...element.childNodes);
+      }
+      swept = true;
+    }
+    for (const element of [...doc.querySelectorAll("[style]")]) {
+      element.removeAttribute("style");
       swept = true;
     }
     for (const anchor of [...doc.querySelectorAll("a[href], area[href]")]) {

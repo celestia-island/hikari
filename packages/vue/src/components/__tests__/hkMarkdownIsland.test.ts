@@ -152,6 +152,36 @@ describe("the island's sanitiser", () => {
     expect(handler).toContain("styled");
   });
 
+  it("refuses the form and style vocabulary a fake overlay is built from", () => {
+    // MUT:island-profile — rendering without SANITISE_PROFILE reds every
+    // assertion here (DOMPurify's defaults admit form/input/button/select/
+    // textarea and the style attribute). A markdown body is prose: a form
+    // is how a body author would mount a full-page "re-enter your token"
+    // overlay whose submission the delegated click handler never sees.
+    const html = render(
+      '<form action="/steal" method="post"><label for="t">Token</label>' +
+        '<input id="t" name="token" type="password"><button type="submit">Go</button>' +
+        "<select><option>a</option></select><textarea rows=2></textarea></form>" +
+        '<p style="position:fixed;inset:0">overlay</p>',
+    );
+    for (const tag of ["form", "input", "button", "select", "option", "textarea", "label"]) {
+      expect(html, tag).not.toContain("<" + tag);
+    }
+    expect(html).not.toMatch(/\sstyle=/i);
+    // The words survive as text: the profile drops the elements, not the
+    // reader's content, and the style attribute went with nothing else.
+    expect(html).toContain("Token");
+    expect(html).toContain("Go");
+    expect(html).toContain("overlay");
+    // The markdown vocabulary is untouched: a link, inline code, a fence and
+    // a table all survive the narrower profile.
+    const prose = render("**b** and `c` and [l](https://x.example/)\n\n```js\nlet x = 1;\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |");
+    expect(prose).toContain("<strong>b</strong>");
+    expect(prose).toContain("<code>c</code>");
+    expect(prose).toContain('href="https://x.example/"');
+    expect(prose).toContain("<table>");
+  });
+
   it("neutralises a dangerous link to an inert span with no href", () => {
     // The face that matters: no anchor at all, so middle-click and "open in new
     // tab" have nothing to read — not merely "the href was rewritten".

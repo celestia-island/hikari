@@ -326,3 +326,11 @@ hikari's `HkCornerText`: one instance = one text lane for one corner.
 
 Hosts must not hand-roll `flex-wrap: nowrap` squeeze lanes or let text
 paint outside a fixed-height band. Reference implementation: `HkCornerText`.
+
+## Action cluster overflow
+
+When the top-right action cluster would outgrow its wing of the shared balanced header (two equal `1fr` wings, min-content floor, around a shrinkable centre column), trailing actions fold into ONE "…" overflow trigger instead of pushing the centred slot off the middle. `useActionCluster` reads the resolved grid tracks: it folds from the end of the cluster until the end track is no wider than the start track (a fold that never narrows the track is reverted), and it un-folds when room returns — this is not a phone-only rule; any crowded width folds.
+
+Overflow-menu rows carry the action's own glyph and the exact localized label its tooltip / aria-label already uses (an action with no label never folds). On desktop the menu opens as the usual anchored popout beside the trigger; on phone widths it opens as a bottom sheet (`HkMenu`'s sheet family). Menu order is the fold order, so the rightmost header action reads first. Fixed chrome — the notification bell, the settings gear, window controls, the emergency stop and the theme-toggle slot — never folds; a page's create / primary entry is the last action to fold.
+
+Reference implementation: `useActionCluster` + `actionClusterItemFromVNode` (HkAdminHeader uses it directly; hosts with their own header pass their action VNodes and splice `renderOverflow()` after the visible items).

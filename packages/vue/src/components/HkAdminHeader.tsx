@@ -8,6 +8,11 @@ import { HkAvatarButton } from "./HkAvatarButton";
 import { useAvatarImage } from "./avatarImage";
 import HkAvatarGlyph from "./HkAvatarGlyph";
 import HkLogo from "./HkLogo";
+import {
+  actionClusterItemFromVNode,
+  useActionCluster,
+  type HkActionClusterItem,
+} from "../composables/useActionCluster";
 
 export interface LocaleOption {
   code: string;
@@ -267,6 +272,21 @@ export const HkAdminHeader = defineComponent({
   setup(props, { emit, slots }) {
     const { t } = useI18n();
     const menuAvatar = useAvatarImage(() => props.avatarUrl);
+    // The page-owned actions fold into one "…" trigger when their wing
+    // would outgrow the start wing (useActionCluster measures the resolved
+    // balanced-header tracks). Fixed chrome — the emergency stop and the
+    // theme-toggle slot — stays outside the foldable suffix on purpose.
+    const clusterRoot = ref<HTMLElement | null>(null);
+    const clusterItems = computed<HkActionClusterItem[]>(() =>
+      (props.actions ?? []).map((vnode, index) =>
+        actionClusterItemFromVNode(vnode, `admin-action-${index}`),
+      ),
+    );
+    const actionCluster = useActionCluster({
+      rootRef: clusterRoot,
+      items: () => clusterItems.value,
+      aboveChrome: () => props.chrome,
+    });
     const userMenuOpen = ref(false);
     const userTriggerRef = ref<HTMLElement>();
     const avatarModalOpen = ref(false);
@@ -675,7 +695,7 @@ export const HkAdminHeader = defineComponent({
           </div>
         )}
 
-        <div class="s-admin-header-actions s-header-wing-end">
+        <div ref={clusterRoot} class="s-admin-header-actions s-header-wing-end">
           {props.showEmergencyStop && (
             <button
               class={[
@@ -697,11 +717,12 @@ export const HkAdminHeader = defineComponent({
             </button>
           )}
           {slots["emergency-stop-extra"]?.()}
-          {(props.actions || []).map((vnode, i) => (
-            <span key={i} class="s-admin-header-action">
-              {vnode}
+          {actionCluster.visibleItems.value.map((item) => (
+            <span key={item.key} class="s-admin-header-action">
+              {item.vnode}
             </span>
           ))}
+          {actionCluster.renderOverflow()}
           {slots["theme-toggle"]?.()}
         </div>
 

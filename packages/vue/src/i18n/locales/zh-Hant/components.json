@@ -1,5 +1,6 @@
 {
   "components": {
+    "hikari::actionCluster.more": "更多操作",
     "hikari::adminHeader.adminGroup": "管理員",
     "hikari::adminHeader.avatar": "頭像",
     "hikari::adminHeader.avatarTrigger": "帳戶選單",

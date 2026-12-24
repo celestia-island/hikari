@@ -1,5 +1,6 @@
 {
   "components": {
+    "hikari::actionCluster.more": "추가 작업",
     "hikari::adminHeader.adminGroup": "관리자",
     "hikari::adminHeader.avatar": "아바타",
     "hikari::adminHeader.avatarTrigger": "계정 메뉴",

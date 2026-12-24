@@ -1,5 +1,6 @@
 {
   "components": {
+    "hikari::actionCluster.more": "Дополнительные действия",
     "hikari::adminHeader.adminGroup": "Администраторы",
     "hikari::adminHeader.avatar": "Аватар",
     "hikari::adminHeader.avatarTrigger": "Меню учётной записи",

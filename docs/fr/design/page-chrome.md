@@ -216,3 +216,11 @@ un coin.
 Il est interdit aux hôtes d'écrire à la main des voies compressées
 `flex-wrap: nowrap` ou de laisser le texte peindre hors d'une bande à hauteur
 fixe. Implémentation de référence : `HkCornerText`.
+
+## Débordement du groupe d'actions
+
+Lorsque le groupe d'actions en haut à droite dépasserait son aile de l'en-tête équilibré partagé (deux ailes `1fr` égales, plancher min-content, autour d'une colonne centrale compressible), les actions de fin se replient dans UN déclencheur de débordement « … » au lieu de pousser l'emplacement central hors du milieu. `useActionCluster` mesure les pistes de grille résolues : il replie depuis la fin du groupe jusqu'à ce que la piste de fin ne soit plus plus large que la piste de début (un repli qui n'amincit pas la piste est annulé) et se déplie quand la place revient — ce n'est pas une règle mobile uniquement ; toute largeur à l'étroit se replie.
+
+Les lignes du menu de débordement portent le glyphe propre à l'action et la même étiquette localisée que son infobulle / aria-label utilise déjà (une action sans étiquette ne se replie jamais). Sur ordinateur, le menu s'ouvre comme le popout ancré habituel à côté du déclencheur ; sur téléphone, il s'ouvre en feuille inférieure (la famille sheet de `HkMenu`). L'ordre du menu est l'ordre de repli : l'action la plus à droite de l'en-tête s'affiche en premier. Le chrome fixe — cloche de notifications, engrenage des réglages, contrôles de fenêtre, arrêt d'urgence et emplacement de thème — ne se replie jamais ; l'action créer / principale de la page est la dernière à se replier.
+
+Implémentation de référence : `useActionCluster` + `actionClusterItemFromVNode` (HkAdminHeader l'utilise directement ; un hôte avec son propre en-tête passe ses VNodes d'action et insère `renderOverflow()` après les éléments visibles).

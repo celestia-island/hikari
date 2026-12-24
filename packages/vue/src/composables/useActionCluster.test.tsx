@@ -16,7 +16,8 @@ import HkSearchTrigger from "../components/HkSearchTrigger";
  * - extraction: labels come from the existing localized tooltip / aria-label
  *   strings and glyphs from the button the page already rendered (no second
  *   naming registry); an unlabeled action is never dropped and never becomes
- *   an unlabeled menu row;
+ *   an unnamed menu row (comment-gate-ok: behaviour pinned by the
+ *   "keeps an unlabeled trailing action visible" case below);
  * - folding: the resolved balanced-header tracks drive the fold count; the
  *   folded originals stay mounted (hidden) so a menu row can click the real
  *   button and popovers keep their anchor; menu order is the fold order.
@@ -329,6 +330,7 @@ describe("useActionCluster", () => {
     expect(calls).toEqual(["third"]);
     // HkMenu unmounts the focused row; focus lands on the "…" trigger
     // before the original button runs, never on <body>.
+    // MUT:focus-returns-to-trigger
     expect(document.activeElement).toBe(trigger);
     expect(container.querySelector(".menu-stub")).toBeNull();
   });

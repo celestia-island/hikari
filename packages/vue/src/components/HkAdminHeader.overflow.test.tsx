@@ -169,6 +169,7 @@ describe("HkAdminHeader action cluster overflow", () => {
     );
     expect(trigger.getAttribute("aria-label")).toBe("More actions");
     // Fixed chrome stays rendered after the trigger, never inside the menu.
+    // MUT:overflow-before-fixed-order
     const fixed = must(container.querySelector<HTMLElement>(".s-theme-fixed"), "theme slot");
     expect(fixed.textContent).toBe("gear");
     expect(

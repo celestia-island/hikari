@@ -8,6 +8,11 @@ import { HkAvatarButton } from "./HkAvatarButton";
 import { useAvatarImage } from "./avatarImage";
 import HkAvatarGlyph from "./HkAvatarGlyph";
 import HkLogo from "./HkLogo";
+import {
+  actionClusterItemFromVNode,
+  useActionCluster,
+  type HkActionClusterItem,
+} from "../composables/useActionCluster";
 
 export interface LocaleOption {
   code: string;
@@ -267,6 +272,33 @@ export const HkAdminHeader = defineComponent({
   setup(props, { emit, slots }) {
     const { t } = useI18n();
     const menuAvatar = useAvatarImage(() => props.avatarUrl);
+    // The page-owned actions fold into one "…" trigger when their wing
+    // would outgrow the start wing (useActionCluster measures the resolved
+    // balanced-header tracks). Fixed chrome — the emergency stop and the
+    // theme-toggle slot — stays outside the foldable suffix on purpose.
+    const clusterRoot = ref<HTMLElement | null>(null);
+    // Existing hosts (erp's AdminLayout) pass fixed chrome VNodes — the
+    // notification bell, the settings cluster — at the TAIL of `actions`.
+    // Trailing unlabeled VNodes cannot name a menu row, so they stay outside
+    // the foldable list (rendered fixed after the trigger); labeled actions
+    // ahead of them still fold. Fixed chrome supplied through the trailing
+    // `theme-toggle` slot or this unlabeled tail never folds; a LABELED
+    // fixed-chrome VNode passed inside `actions` is by contract a page
+    // action and may fold.
+    const actionParts = computed(() => {
+      const items = (props.actions ?? []).map((vnode, index) =>
+        actionClusterItemFromVNode(vnode, `admin-action-${index}`),
+      );
+      let cut = items.length;
+      while (cut > 0 && items[cut - 1]?.label === "") cut -= 1;
+      return { foldable: items.slice(0, cut), fixed: items.slice(cut) };
+    });
+    const clusterItems = computed<HkActionClusterItem[]>(() => actionParts.value.foldable);
+    const actionCluster = useActionCluster({
+      rootRef: clusterRoot,
+      items: () => clusterItems.value,
+      aboveChrome: () => props.chrome,
+    });
     const userMenuOpen = ref(false);
     const userTriggerRef = ref<HTMLElement>();
     const avatarModalOpen = ref(false);
@@ -675,7 +707,7 @@ export const HkAdminHeader = defineComponent({
           </div>
         )}
 
-        <div class="s-admin-header-actions s-header-wing-end">
+        <div ref={clusterRoot} class="s-admin-header-actions s-header-wing-end">
           {props.showEmergencyStop && (
             <button
               class={[
@@ -697,9 +729,15 @@ export const HkAdminHeader = defineComponent({
             </button>
           )}
           {slots["emergency-stop-extra"]?.()}
-          {(props.actions || []).map((vnode, i) => (
-            <span key={i} class="s-admin-header-action">
-              {vnode}
+          {actionCluster.visibleItems.value.map((item) => (
+            <span key={item.key} class="s-admin-header-action">
+              {item.vnode}
+            </span>
+          ))}
+          {actionCluster.renderOverflow()}
+          {actionParts.value.fixed.map((item) => (
+            <span key={item.key} class="s-admin-header-action">
+              {item.vnode}
             </span>
           ))}
           {slots["theme-toggle"]?.()}

@@ -1007,6 +1007,15 @@ export type {
   ActionBarRegistration,
 } from "./composables/useActionBar";
 export { useChromeActionSize } from "./composables/useChromeActionSize";
+// The host-header action cluster: folds trailing top-right actions into one
+// overflow trigger when their wing would outgrow the balanced header's
+// start wing (the centred slot's geometry is the measurement authority).
+export { useActionCluster, actionClusterItemFromVNode } from "./composables/useActionCluster";
+export type {
+  HkActionClusterItem,
+  UseActionClusterOptions,
+  UseActionClusterReturn,
+} from "./composables/useActionCluster";
 // The page-level helpers that make a view page-chrome-compliant
 // (design/page-chrome.md): each registers ONE purpose-declared slot of the
 // action bar through `useActionBar`, on the chrome action ladder.

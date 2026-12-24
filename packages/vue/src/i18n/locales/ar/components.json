@@ -1,5 +1,6 @@
 {
   "components": {
+    "hikari::actionCluster.more": "مزيد من الإجراءات",
     "hikari::adminHeader.adminGroup": "المسؤولون",
     "hikari::adminHeader.avatar": "الصورة الرمزية",
     "hikari::adminHeader.avatarTrigger": "قائمة الحساب",

@@ -772,6 +772,9 @@ export default defineComponent({
             <div class="hk-file-picker-layout">
               <HTabs
                 variant="segmented"
+                // The grid option's ⋯ action must not reflow the toolbar on
+                // hover (user report 2026-12-24): reserve its lane.
+                actionLane="reserve"
                 ariaLabel={t("hikari::filePicker.layoutSwitch", "Layout")}
                 tabs={layoutOptions()}
                 modelValue={viewMode.value}

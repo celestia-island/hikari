@@ -1,10 +1,13 @@
 /* HkSupplementInset — the supplementary slot of a button surface.
  *
  * At rest the supplement takes NO space (the surface's own content stays
- * exactly centred where the host put it). On reveal the supplement's
- * column animates open — pushing the main content left — and the
- * supplement content fades in. Everything rides the animation context
- * (duration/ease tokens; reduced-motion users get the instant states).
+ * exactly centred where the host put it) — unless the host sets `reserve`:
+ * the lane then keeps its measured width at rest and only the content
+ * hides. On reveal the supplement's column animates open — pushing the
+ * main content left — and the supplement content fades in. Everything
+ * rides the animation context (duration/ease tokens; reduced-motion users
+ * get the instant states), and the animation only arms (`data-armed`) a
+ * frame AFTER the first measurement so a mount never animates the lane open.
  */
 
 .hk-supplement-inset {
@@ -24,6 +27,19 @@
   justify-content: center;
 }
 
+/* Reserved lane (2026-12-24 ruling): the supplement column keeps its
+   measured width at rest — only its content hides — so the surface's
+   outer width is identical revealed or not (no layout jump for the host
+   when the pointer arrives). The main region mirrors that width as
+   start padding so the centred content does not drift off-centre. */
+.hk-supplement-inset[data-reserve]:not([data-closed]) .hk-supplement-inset-supplement {
+  max-width: var(--hk-supplement-w, 32px);
+}
+
+.hk-supplement-inset[data-reserve]:not([data-closed]) .hk-supplement-inset-main {
+  padding-inline-start: var(--hk-supplement-w, 32px);
+}
+
 .hk-supplement-inset-supplement {
   /* The column collapses to 0 and animates to the measured content width
      (--hk-supplement-w, set from a ResizeObserver on the inner) — the
@@ -37,9 +53,19 @@
   visibility: hidden;
   display: inline-flex;
   align-items: center;
+  /* The animation arms only after the first measurement — a mount must
+     not animate the lane from 0 to the measured width under the host. */
   transition: max-width var(--duration-normal) var(--ease-standard),
               opacity var(--duration-short) ease,
               visibility 0s linear var(--duration-normal);
+}
+
+/* Unarmed (mount window): no transition at all — it must outrank the
+   reveal/hover rules below, which otherwise arm transitions from the
+   after-change style the moment the measured var lands (a browser would
+   animate the lane from the fallback to the measured width). */
+.hk-supplement-inset:not([data-armed]) .hk-supplement-inset-supplement {
+  transition: none !important;
 }
 
 .hk-supplement-inset-supplement-inner {

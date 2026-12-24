@@ -931,6 +931,11 @@ describe("HkTabs attached trigger actions (2026-11-19)", () => {
     const inset = container.querySelector<HTMLElement>(".hk-supplement-inset")!;
     expect(inset).toBeTruthy();
     expect(inset.hasAttribute("data-revealed")).toBe(false);
+    // DEFAULT strips collapse the lane (no reservation): the option's own
+    // content stays centred exactly as before. The opt-in reserve strip is
+    // pinned below ("an actionLane=reserve strip keeps every action
+    // option's lane open at rest").
+    expect(inset.hasAttribute("data-reserve"), "default strip collapses: no reserved lane").toBe(false);
     const trigger = container.querySelector<HTMLElement>(".hk-tabs-trigger")!;
     trigger.click();
     await nextTick();
@@ -950,6 +955,19 @@ describe("HkTabs attached trigger actions (2026-11-19)", () => {
     expect(inset.hasAttribute("data-closed")).toBe(false);
     // And the selection never moved (the active option re-selected nothing).
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("an actionLane=reserve strip keeps every action option's lane open at rest", async () => {
+    // MUT:reserve-lane-dropped — removing `reserve={props.actionLane === "reserve"}`
+    // reddens this; the reserved lane means the strip's width is identical
+    // before and after a hover reveal (user ruling 2026-12-24).
+    const { container } = mountWithOptions(
+      [{ key: "list", label: "List" }, { key: "grid", label: "Grid", actions: [{ key: "more", label: "More", onSelect: vi.fn() }] }],
+      { modelValue: "grid", variant: "segmented", actionLane: "reserve" },
+    );
+    const insets = container.querySelectorAll<HTMLElement>(".hk-supplement-inset");
+    expect(insets).toHaveLength(1);
+    expect(insets[0].hasAttribute("data-reserve")).toBe(true);
   });
 
   it("closes a click-revealed supplement when the selection moves", async () => {
@@ -1353,8 +1371,11 @@ describe("HkTabs attached trigger actions (2026-11-19)", () => {
 
   it("pins the supplement-inset grammar and the absent lane (off-centre fix)", () => {
     const scss = readFileSync(join(here, "HkTabs.scss"), "utf8");
-    // THE OFF-CENTRE FIX: no lane reservation on the trigger — at rest the
-    // supplement takes no space and the option's own content stays centred.
+    // MUT:trigger-lane-padding — THE OFF-CENTRE FIX holds on the TRIGGER: the
+    // lane is never padded on the trigger itself — at rest under the default
+    // `collapse` lane the
+    // supplement takes no space; a `reserve` strip keeps the lane open through
+    // the INSET (pinned above), never through trigger padding.
     expect(scss).not.toMatch(/\.hk-tabs-cell > \.hk-tabs-trigger[^}]*padding-inline-end/);
     // The inset fills the cell; the trigger fills the main region (so the
     // push shifts its content).

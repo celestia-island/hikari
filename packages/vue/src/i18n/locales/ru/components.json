@@ -376,6 +376,8 @@
   "hikari::tokenField.editValue": "Изменить значение",
   "hikari::diff.unchangedLines": "{count} строк без изменений",
   "hikari::diff.loadFailed": "Не удалось загрузить, нажмите для повтора",
+  "hikari::diff.annotationsNew": "Аннотации на новой стороне, строка {line}: {count}",
+  "hikari::diff.annotationsOld": "Аннотации на старой стороне, строка {line}: {count}",
   "hikari::search.trigger": "Поиск",
   "hikari::search.clear": "Очистить поиск",
   "hikari::search.apply": "Применить",

@@ -168,12 +168,14 @@ rsx! {
 | `totalLines` | `Number` | `null` | — |
 | `contextChunk` | `Number` | `40` | — |
 | `loadContext` | `Function` | `null` | — |
+| `annotations` | <code>Object as PropType&lt;Record&lt;string, DiffAnnotation&gt; &#124; null&gt;</code> | `null` | — |
 
 **이벤트**
 
 | 이벤트 | 페이로드 |
 | --- | --- |
 | `scroll-map` | <code>OverlayScrollMapSegment[] &#124; null</code> |
+| `line-click` | `DiffLineClick` |
 
 ### Rust
 

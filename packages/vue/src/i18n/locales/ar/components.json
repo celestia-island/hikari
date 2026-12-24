@@ -376,6 +376,8 @@
   "hikari::tokenField.editValue": "تحرير القيمة",
   "hikari::diff.unchangedLines": "{count} أسطر غير معدّلة",
   "hikari::diff.loadFailed": "فشل التحميل، انقر لإعادة المحاولة",
+  "hikari::diff.annotationsNew": "التعليقات التوضيحية على السطر {line} في الجانب الجديد: {count}",
+  "hikari::diff.annotationsOld": "التعليقات التوضيحية على السطر {line} في الجانب القديم: {count}",
   "hikari::search.trigger": "بحث",
   "hikari::search.clear": "مسح البحث",
   "hikari::search.apply": "تطبيق",

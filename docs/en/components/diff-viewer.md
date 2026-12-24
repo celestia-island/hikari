@@ -168,12 +168,14 @@ The rendered Rust card carries two hunks and two interactive gap dividers (`37 u
 | `totalLines` | `Number` | `null` | — |
 | `contextChunk` | `Number` | `40` | — |
 | `loadContext` | `Function` | `null` | — |
+| `annotations` | <code>Object as PropType&lt;Record&lt;string, DiffAnnotation&gt; &#124; null&gt;</code> | `null` | — |
 
 **Emits**
 
 | Event | Payload |
 | --- | --- |
 | `scroll-map` | <code>OverlayScrollMapSegment[] &#124; null</code> |
+| `line-click` | `DiffLineClick` |
 
 ### Rust
 

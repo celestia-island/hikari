@@ -380,6 +380,8 @@
   "hikari::tokenField.editValue": "編輯數值",
   "hikari::diff.unchangedLines": "{count} 行未修改",
   "hikari::diff.loadFailed": "載入失敗，點擊重試",
+  "hikari::diff.annotationsNew": "新側第 {line} 行的批注：{count}",
+  "hikari::diff.annotationsOld": "舊側第 {line} 行的批注：{count}",
   "hikari::search.trigger": "搜尋",
   "hikari::search.clear": "清除搜尋",
   "hikari::search.apply": "套用",

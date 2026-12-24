@@ -144,15 +144,19 @@
 
 .hk-tabs-cell > .hk-supplement-inset {
   /* The inset fills the cell and owns the reveal. The lane is RESERVED
-     (2026-12-24 ruling): the option's width is the same revealed or not, so
-     a strip of options carrying hover actions never reflows its neighbours
-     when the pointer arrives; the inset mirrors the lane as start padding
-     so the option's own content stays centred. */
+     only when the strip opts in (`actionLane="reserve"`, 2026-12-24 ruling):
+     the option's width is then the same revealed or not, so a strip of
+     options carrying hover actions never reflows its neighbours when the
+     pointer arrives; the inset mirrors the lane as start padding so the
+     option's own content stays centred. Default stays `collapse` (no
+     space at rest). */
   width: 100%;
 
   .hk-supplement-inset-supplement-inner {
     /* Trailing inset inside the collapsing column (so it, too, occupies
-       nothing at rest): the cell has no padding of its own and the
+       nothing at rest under `collapse`; under `reserve` the column keeps
+       its width and the inset's mirrored start padding centres the label):
+       the cell has no padding of its own and the
        sliding indicator frames the CELL — without a trailing inset the
        revealed action's 20px hit area lands flush on the segment edge
        and the dots glyph hugs the boundary (user report). Matches the
@@ -164,7 +168,8 @@
 
 .hk-supplement-inset-main > .hk-tabs-trigger {
   /* Fill the main region so the option's own content shifts left when the
-     supplement opens (the push); in a shrink-to-fit inline strip the
+     supplement opens (the push — `collapse` lanes only; a reserved lane
+     never opens, so nothing shifts); in a shrink-to-fit inline strip the
      percentage resolves to the content size, so nothing changes there. */
   width: 100%;
 }

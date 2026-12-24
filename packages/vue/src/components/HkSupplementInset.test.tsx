@@ -63,11 +63,17 @@ describe("HkSupplementInset", () => {
     app.unmount();
   });
 
-  it("measures the supplement content into the animation width var", () => {
+  it("measures the supplement content into the animation width var", async () => {
     const { container } = mountInset();
     const inset = container.querySelector<HTMLElement>(".hk-supplement-inset")!;
+    // The var binds only once measured (one render after mount): the first
+    // paint carries no measured width so the lane never animates open.
+    expect(inset.hasAttribute("data-measured")).toBe(false);
+    expect(inset.style.getPropertyValue("--hk-supplement-w")).toBe("");
+    await nextTick();
     // happy-dom measures layout as 0, so assert the var EXISTS and is a px
     // value (the ResizeObserver keeps it fresh in real browsers).
+    expect(inset.hasAttribute("data-measured")).toBe(true);
     expect(inset.style.getPropertyValue("--hk-supplement-w")).toMatch(/px$/);
   });
 
@@ -155,10 +161,30 @@ describe("HkSupplementInset", () => {
     app.unmount();
     const scss = readFileSync(join(here, "HkSupplementInset.scss"), "utf-8");
     expect(scss).toMatch(
-      /\.hk-supplement-inset\[data-reserve\] \.hk-supplement-inset-supplement\s*{[^}]*max-width:\s*var\(--hk-supplement-w,\s*32px\)/,
+      /\.hk-supplement-inset\[data-reserve\]:not\(\[data-closed\]\) \.hk-supplement-inset-supplement\s*{[^}]*max-width:\s*var\(--hk-supplement-w,\s*32px\)/,
     );
     expect(scss).toMatch(
-      /\.hk-supplement-inset\[data-reserve\] \.hk-supplement-inset-main\s*{[^}]*padding-inline-start:\s*var\(--hk-supplement-w,\s*32px\)/,
+      /\.hk-supplement-inset\[data-reserve\]:not\(\[data-closed\]\) \.hk-supplement-inset-main\s*{[^}]*padding-inline-start:\s*var\(--hk-supplement-w,\s*32px\)/,
     );
+  });
+
+  it("a closed reserved lane collapses entirely (no mirrored padding, closed beats reserve)", () => {
+    // MUT:closed-reserve-order — both rules are single-attribute selectors;
+    // the sheet keeps `[data-closed]` LAST so the press-off still collapses
+    // the lane, and the reserved rules exclude `[data-closed]` so the
+    // mirrored start padding goes with it (no label jump on press-off).
+    const scss = readFileSync(join(here, "HkSupplementInset.scss"), "utf-8");
+    expect(scss).toMatch(/\.hk-supplement-inset\[data-reserve\]:not\(\[data-closed\]\) \.hk-supplement-inset-supplement\s*{[^}]*max-width:/);
+    expect(scss).toMatch(/\.hk-supplement-inset\[data-reserve\]:not\(\[data-closed\]\) \.hk-supplement-inset-main\s*{[^}]*padding-inline-start:/);
+    const reserveAt = scss.indexOf("[data-reserve]");
+    const closedAt = scss.indexOf(".hk-supplement-inset[data-closed] .hk-supplement-inset-supplement");
+    expect(closedAt).toBeGreaterThan(reserveAt);
+  });
+
+  it("arms the lane animation only after the first measurement", () => {
+    // MUT:measure-gate-dropped — without the gate a mount animates the
+    // lane from 0 to its measured width under the host's layout.
+    const scss = readFileSync(join(here, "HkSupplementInset.scss"), "utf-8");
+    expect(scss).toMatch(/\.hk-supplement-inset:not\(\[data-measured\]\) \.hk-supplement-inset-supplement\s*{[^}]*transition:\s*none/);
   });
 });

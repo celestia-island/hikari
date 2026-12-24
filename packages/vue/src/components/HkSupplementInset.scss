@@ -1,10 +1,13 @@
 /* HkSupplementInset — the supplementary slot of a button surface.
  *
  * At rest the supplement takes NO space (the surface's own content stays
- * exactly centred where the host put it). On reveal the supplement's
- * column animates open — pushing the main content left — and the
- * supplement content fades in. Everything rides the animation context
- * (duration/ease tokens; reduced-motion users get the instant states).
+ * exactly centred where the host put it) — unless the host sets `reserve`:
+ * the lane then keeps its measured width at rest and only the content
+ * hides. On reveal the supplement's column animates open — pushing the
+ * main content left — and the supplement content fades in. Everything
+ * rides the animation context (duration/ease tokens; reduced-motion users
+ * get the instant states), and the animation only arms after the first
+ * measurement (`data-measured`) so a mount never animates the lane open.
  */
 
 .hk-supplement-inset {
@@ -29,11 +32,11 @@
    outer width is identical revealed or not (no layout jump for the host
    when the pointer arrives). The main region mirrors that width as
    start padding so the centred content does not drift off-centre. */
-.hk-supplement-inset[data-reserve] .hk-supplement-inset-supplement {
+.hk-supplement-inset[data-reserve]:not([data-closed]) .hk-supplement-inset-supplement {
   max-width: var(--hk-supplement-w, 32px);
 }
 
-.hk-supplement-inset[data-reserve] .hk-supplement-inset-main {
+.hk-supplement-inset[data-reserve]:not([data-closed]) .hk-supplement-inset-main {
   padding-inline-start: var(--hk-supplement-w, 32px);
 }
 
@@ -50,9 +53,15 @@
   visibility: hidden;
   display: inline-flex;
   align-items: center;
+  /* The animation arms only after the first measurement — a mount must
+     not animate the lane from 0 to the measured width under the host. */
   transition: max-width var(--duration-normal) var(--ease-standard),
               opacity var(--duration-short) ease,
               visibility 0s linear var(--duration-normal);
+}
+
+.hk-supplement-inset:not([data-measured]) .hk-supplement-inset-supplement {
+  transition: none;
 }
 
 .hk-supplement-inset-supplement-inner {

@@ -7,8 +7,13 @@ import "./HkSupplementInset.scss";
  * (2026-11-19 user direction: any button surface can mount such a
  * supplement — a ⋯ menu button here, anything else there). At rest the
  * supplement takes NO space, so the surface's own content stays exactly
- * where the host put it (a lane reservation was what pushed the theme
- * panel's auto option off-centre). On reveal the supplement's column
+ * where the host put it — UNLESS the host sets `reserve` (2026-12-24
+ * ruling for strips whose hover actions reflowed their neighbours): the
+ * lane then keeps its measured width at rest and only the content hides,
+ * the main region mirroring it as start padding so the label stays put.
+ * Reservation is opt-in because a reserved lane adds to a block+slots
+ * strip's intrinsic width (the theme panel's equal-slot grid must not
+ * carry it). On reveal the supplement's column
  * animates open — the main content is pushed left — and the supplement
  * content fades in; the whole thing rides the animation context
  * (duration/ease tokens, reduced-motion gets instant states).
@@ -62,9 +67,12 @@ export default defineComponent({
     const innerRef = ref<HTMLElement | null>(null);
     /** The measured supplement content width — the animation's max-width
      *  target. Measurement (not a magic constant) keeps the mechanism
-     *  content-agnostic; before the first measurement a safe fallback
-     *  applies. */
+     *  content-agnostic. The var is only bound once measured: before that
+     *  the stylesheet's fallback applies and NO transition runs (the
+     *  reveal animation is gated on `data-measured`), so a mount never
+     *  animates the lane open under the host's layout. */
     const supplementWidth = ref(0);
+    const measured = ref(false);
 
     let observer: ResizeObserver | null = null;
     const measure = () => {
@@ -73,6 +81,7 @@ export default defineComponent({
       // enter scales its cells, and a bbox read mid-transition would
       // under-measure), +1 to cover the integer rounding floor.
       if (el) supplementWidth.value = el.offsetWidth + 1;
+      measured.value = true;
     };
     onMounted(() => {
       measure();
@@ -104,7 +113,8 @@ export default defineComponent({
         data-closed={props.closed || undefined}
         data-hover-reveal={props.revealOnHover || undefined}
         data-reserve={props.reserve || undefined}
-        style={{ "--hk-supplement-w": `${supplementWidth.value}px` }}
+        data-measured={measured.value || undefined}
+        style={measured.value ? { "--hk-supplement-w": `${supplementWidth.value}px` } : undefined}
       >
         <div class="hk-supplement-inset-main">{slots.default?.()}</div>
         {slots.supplement ? (

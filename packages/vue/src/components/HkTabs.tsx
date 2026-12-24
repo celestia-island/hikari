@@ -219,6 +219,13 @@ export default defineComponent({
     variant: { type: String as PropType<"pill" | "segmented">, default: "pill" },
     /** Grow to fill the container width (segmented). */
     block: { type: Boolean, default: false },
+    /** How an option's attached-action lane behaves at rest (2026-12-24
+     *  ruling). `collapse` (default): no space until revealed. `reserve`:
+     *  the lane keeps its measured width so the strip never reflows when
+     *  the pointer arrives — for strips whose neighbours must not move
+     *  (the file picker's list/grid switch). Opt-in: a reserved lane adds
+     *  to a block+slots strip's intrinsic width. */
+    actionLane: { type: String as PropType<"collapse" | "reserve">, default: "collapse" },
     /** Disable the whole strip (every trigger). */
     disabled: { type: Boolean, default: false },
     /** Accessible name of the track (the tablist's / radiogroup's
@@ -880,10 +887,10 @@ export default defineComponent({
         );
         if (actions) {
           // The attached actions ride the supplement inset: at rest it takes
-          // NO space (the option's own content stays exactly centred — the
-          // old lane reservation pushed it off-centre); on reveal it
-          // animates open, pushing the content left, and the controls fade
-          // in. The action buttons are SIBLINGS of the trigger (a button
+          // NO space unless the strip opts into `actionLane="reserve"` (the
+          // lane then keeps its width so the strip never reflows); on reveal
+          // the controls fade in. The action buttons are SIBLINGS of the
+          // trigger (a button
           // cannot nest a button) inside the inset's supplement region.
           const state = supplementStates.value.get(tab.key);
           const isRevealed = state === "open";
@@ -900,7 +907,11 @@ export default defineComponent({
               data-disabled={props.disabled || disabled || undefined}
               style={{ "--hk-tabs-span": String(slotSpan(tab)) }}
             >
-              <HkSupplementInset closed={state === "closed"} revealed={isRevealed} reserve>
+              <HkSupplementInset
+                closed={state === "closed"}
+                revealed={isRevealed}
+                reserve={props.actionLane === "reserve"}
+              >
                 {{
                   default: () => trigger,
                   supplement: () => actions.map((action) => (

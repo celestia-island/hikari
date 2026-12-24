@@ -47,6 +47,9 @@ let dockSeq = 0;
  *    one icon seat per item, each opening an HkPopover anchored above
  *    the seat whose content is the item's named slot. The dock itself
  *    never knows what a seat does; the host composes the popovers.
+ *    `sheetOnMobile` is forwarded to each seat's HkPopover, so on
+ *    mobile-width viewports an opted-in dock opens its seat panels as
+ *    bottom sheets instead of anchored popovers.
  *
  * `collapsed` mills either shape down to a thin bottom-edge handle
  * (full host width) — the takeover state of a remote session. A pointer
@@ -104,6 +107,14 @@ export default defineComponent({
      * emits `false`, Escape / an outside pointerdown emits `true`.
      */
     collapsed: { type: Boolean, default: false },
+    /**
+     * Forwarded to each seat's HkPopover: dock the open seat panel as a
+     * bottom sheet on mobile-width viewports (<768px) — clickable scrim,
+     * aria-modal panel, title band with close — instead of the anchored
+     * popover. Desktop widths keep the anchored popover, and the v1
+     * dial card is unaffected.
+     */
+    sheetOnMobile: { type: Boolean, default: false },
   },
   emits: {
     "update:mode": (_mode: "direct" | "virtual") => true,
@@ -523,6 +534,7 @@ export default defineComponent({
                   placement="top"
                   offset={6}
                   title={item.label}
+                  sheetOnMobile={props.sheetOnMobile}
                 >
                   <div class="hk-remote-input-dock__pop" id={popoverPanelId(item.key)}>
                     {dockSlot(item)}

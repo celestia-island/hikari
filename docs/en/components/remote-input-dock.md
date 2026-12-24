@@ -31,13 +31,14 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock` takes five props and two v-models:
+`HkRemoteInputDock` takes six props and two v-models:
 
 - `mode` (`"direct"` or `"virtual"`, default `"direct"`) is `v-model:mode` — the component emits `update:mode` and never changes it itself;
 - `actions` (`RemoteButtonActions | null`, default `null`) is the host's transport closure. When it is absent the pad renders **disabled**;
 - `hidden` (default `false`) hides the whole dock, e.g. when there is no live session;
 - `items` (`HkRemoteDockItem[]`, default `[]`) is the dock-bar seat list. An empty list keeps the dial shape, so an existing consumer is untouched;
-- `collapsed` (default `false`) is `v-model:collapsed` — the milled state. Expanding from the handle emits `false`; Escape or an outside pointerdown emits `true`.
+- `collapsed` (default `false`) is `v-model:collapsed` — the milled state. Expanding from the handle emits `false`; Escape or an outside pointerdown emits `true`;
+- `sheetOnMobile` (default `false`) is forwarded to each seat's `HkPopover`: on mobile-width viewports (<768px) an opened seat panel docks as a bottom sheet — clickable scrim, `aria-modal` panel, title band with close — instead of the anchored popover. Desktop widths and the v1 dial card are unchanged.
 
 The default slot is the host's own view controls (fit/fill, a landscape lock), rendered as a row inside the card under the pad — or, in the dock-bar shape, as the bar's leading seat.
 
@@ -210,6 +211,7 @@ export default () => (
 | `hidden` | `Boolean` | `false` | — |
 | `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
 | `collapsed` | `Boolean` | `false` | — |
+| `sheetOnMobile` | `Boolean` | `false` | — |
 
 **Emits**
 

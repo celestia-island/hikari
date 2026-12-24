@@ -31,13 +31,14 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock` toma cinco props y dos v-models:
+`HkRemoteInputDock` toma seis props y dos v-models:
 
 - `mode` (`"direct"` o `"virtual"`, `"direct"` por defecto) es `v-model:mode`: el componente emite `update:mode` y nunca lo cambia él mismo;
 - `actions` (`RemoteButtonActions | null`, `null` por defecto) es el cierre de transporte del host. Cuando falta, el pad se renderiza **deshabilitado**;
 - `hidden` (`false` por defecto) oculta el dial entero, por ejemplo cuando no hay sesión viva.
 - `items` (`HkRemoteDockItem[]`, `[]` por defecto) es la lista de asientos de la barra del dock. Una lista vacía conserva la forma de dial, así que un consumidor existente no se toca;
-- `collapsed` (`false` por defecto) es `v-model:collapsed` — el estado plegado. Desplegarse desde el asa emite `false`; Escape o un pointerdown exterior emite `true`.
+- `collapsed` (`false` por defecto) es `v-model:collapsed` — el estado plegado. Desplegarse desde el asa emite `false`; Escape o un pointerdown exterior emite `true`;
+- `sheetOnMobile` (`false` por defecto) se reenvía al `HkPopover` de cada asiento: en anchos móviles (<768px), el panel abierto del asiento se acopla como hoja inferior — velo clicable, panel `aria-modal`, banda de título con cierre — en lugar del popover anclado. Los anchos de escritorio y la tarjeta del dial v1 no cambian.
 
 El slot predeterminado son los controles de vista del host (ajustar/rellenar, un bloqueo de horizontal), renderizados como una fila dentro de la tarjeta bajo el pad — y, en la forma de barra del dock, como el asiento de cabeza de la barra.
 
@@ -209,6 +210,7 @@ export default () => (
 | `hidden` | `Boolean` | `false` | — |
 | `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
 | `collapsed` | `Boolean` | `false` | — |
+| `sheetOnMobile` | `Boolean` | `false` | — |
 
 **Eventos**
 

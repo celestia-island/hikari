@@ -28,7 +28,7 @@ use hikari_components::*;          // Select, SelectOption, SelectPanelPlacement
 use hikari_components::prelude::*; // rsx!, VNode, Icon, MdiIcon, EventHandler
 ```
 
-Rust 形式は通常の関数 `Select(SelectProps { … })` です。`rsx!` の中ではどのプロップも省略でき、省略したプロップはデフォルト値を取ります。Vue 形式は制御され（`modelValue` + `update:modelValue`）、Rust 形式は静止画なので、その例はフィールドが保持している値を渡します。どちらの形式も開閉状態——Rust ではさらにハイライト行——をコンポーネントの外に置きます。[開くこととハイライト](#opening-and-highlighting) を参照してください。
+Rust 形式は通常の関数 `Select(SelectProps { … })` です。`rsx!` の中ではどのプロップも省略でき、省略したプロップはデフォルト値を取ります。Vue 形式は制御され（`modelValue` + `update:modelValue`）、Rust 形式は静止画なので、その例はフィールドが保持している値を渡します。どちらの形式も開閉状態——Rust ではさらにハイライト行——をコンポーネントの外に置きます。[開くこととハイライト](#開くこととハイライト) を参照してください。
 
 ## オプションと状態
 

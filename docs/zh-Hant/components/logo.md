@@ -229,7 +229,7 @@ export default () => {
 | `href` | `Option<String>` | `None` —— 走 `safeHref` |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` —— 再發出宿主的按壓 |
 
-那五個欄位是鏡像自己的檔頭所記載、也是它單元測試所建的那些；本頁的圍欄無法實際操作它們（見[匯入](#import)），所以表格是從 `packages/components/src/theme/logo.rs` 引用的，不是產生的。[Logo (Rust)](./logo-rust.md) 才是擁有上方那份產生欄位清單的頁面。
+那五個欄位是鏡像自己的檔頭所記載、也是它單元測試所建的那些；本頁的圍欄無法實際操作它們（見[匯入](#匯入)），所以表格是從 `packages/components/src/theme/logo.rs` 引用的，不是產生的。[Logo (Rust)](./logo-rust.md) 才是擁有上方那份產生欄位清單的頁面。
 
 ## 無障礙
 

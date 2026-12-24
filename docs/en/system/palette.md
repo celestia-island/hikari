@@ -8,7 +8,7 @@ Color catalog and themed-palette system with 660+ curated colors.
 - [Colors](#colors)
 - [ClassesBuilder](#classesbuilder)
 - [Themes](#themes)
-- [Opacity & Blending](#opacity--blending)
+- [Opacity & Blending](#opacity-blending)
 - [API Reference](#api-reference)
 
 ## Overview

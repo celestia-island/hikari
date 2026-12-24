@@ -28,7 +28,7 @@ use hikari_components::*;          // Select, SelectOption, SelectPanelPlacement
 use hikari_components::prelude::*; // rsx!, VNode, Icon, MdiIcon, EventHandler
 ```
 
-La forma en Rust es una función simple, `Select(SelectProps { … })`. Dentro de `rsx!` toda prop puede omitirse, y una prop omitida toma su valor predeterminado. La forma de Vue es controlada (`modelValue` + `update:modelValue`); la forma de Rust es una foto fija, así que sus ejemplos pasan el valor que contiene el campo. Ambas formas mantienen el estado de despliegue —y, en Rust, la fila resaltada— fuera del componente; véase [Abrir y resaltar](#opening-and-highlighting).
+La forma en Rust es una función simple, `Select(SelectProps { … })`. Dentro de `rsx!` toda prop puede omitirse, y una prop omitida toma su valor predeterminado. La forma de Vue es controlada (`modelValue` + `update:modelValue`); la forma de Rust es una foto fija, así que sus ejemplos pasan el valor que contiene el campo. Ambas formas mantienen el estado de despliegue —y, en Rust, la fila resaltada— fuera del componente; véase [Abrir y resaltar](#abrir-y-resaltar).
 
 ## Opciones y estados
 

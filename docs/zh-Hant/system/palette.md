@@ -8,7 +8,7 @@
 - [Colors 顏色](#colors-顏色)
 - [ClassesBuilder 工具類生成器](#classesbuilder-工具類生成器)
 - [Themes 主題](#themes-主題)
-- [Opacity & Blending 透明度和混合](#opacity--blending-透明度和混合)
+- [Opacity & Blending 透明度和混合](#opacity-blending-透明度和混合)
 - [API 參考](#api-參考)
 
 ## 概述

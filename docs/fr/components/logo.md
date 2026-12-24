@@ -229,7 +229,7 @@ Le miroir `theme::logo` que documente cette page prend une structure différente
 | `href` | `Option<String>` | `None` — passe par `safeHref` |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` — réémet la pression de l'hôte |
 
-Ces cinq champs sont ceux que documente l'en-tête propre au miroir et ceux que bâtissent ses tests unitaires ; les barrières de cette page ne peuvent pas les exercer (voir [Importation](#import)), donc la table est citée depuis `packages/components/src/theme/logo.rs` plutôt que générée. C'est [Logo (Rust)](./logo-rust.md) qui possède la liste de champs générée ci-dessus.
+Ces cinq champs sont ceux que documente l'en-tête propre au miroir et ceux que bâtissent ses tests unitaires ; les barrières de cette page ne peuvent pas les exercer (voir [Importation](#importation)), donc la table est citée depuis `packages/components/src/theme/logo.rs` plutôt que générée. C'est [Logo (Rust)](./logo-rust.md) qui possède la liste de champs générée ci-dessus.
 
 ## Accessibilité
 

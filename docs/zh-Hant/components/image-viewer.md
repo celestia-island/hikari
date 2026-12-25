@@ -178,6 +178,31 @@ Rust 那一對把 **[Minimap](./minimap.md)** 鏡像掛進 `controls` 插槽—�
 
 **快照限制。** Rust 圍欄渲染交給它的靜止攝影機：`<img>` 以其 transform 與游標存在，`loading: false` 之後轉圈消失，而快照裡永不執行任何手勢處理器。
 
+## 覆蓋層：在影像空間裡作畫
+
+`overlay` 槽是宿主**用圖片自身的像素座標**作畫的地方——選區控制點、筆畫、標記——不必重新實作相機。它的包裝層乘載與 `<img>` **同一條**變換（同一個計算出來的字串：同樣的平移、縮放與已武裝的滑動），所以槽裡畫的一切都跟著它所標註的像素穿越每一個手勢。槽收到 `{ width, height, zoom }`：自然尺寸是座標系，`zoom` 是相機縮放——把介面元素按 `1 / zoom` 定尺寸，控制點和筆畫在螢幕上就保持恆定。
+
+```hikari tsx
+import { HkImageViewer, type HkImageViewerOverlaySlotProps } from "@celestia-island/hikari";
+
+// A frame drawn around a region of interest, in image pixels.
+export default () => (
+  <HkImageViewer src="https://example.com/scan.png" alt="Scanned page">
+    {{ overlay: ({ width, height }: HkImageViewerOverlaySlotProps) => (
+      <svg viewBox={`0 0 ${width} ${height}`} width="100%" height="100%" style="display: block">
+        <rect x={120} y={80} width={300} height={200} fill="none" stroke="#e11d48" stroke-width={4} />
+      </svg>
+    ) }}
+  </HkImageViewer>
+);
+```
+
+指標契約：包裝層**對指標透明**。未繪製區域上的指標落到圖片上，照舊平移；槽內容用 `pointer-events: auto` 選入，而落在選入內容上的指標**從不平移檢視器、也從不被它捕獲**——那個手勢歸消費者——同時滾輪縮放、雙擊縮放與雙指捏合在任何位置都照常可用（正在描繪的消費者會看到第二個 `pointerdown`，可自行取消筆畫）。覆蓋層只在圖片載入完成後掛載（沒有尺寸的座標系無從談起），並在 `src` 變化時隨之卸下，直到新圖片解析完成。
+
+ 包裝層在**捕獲階段**追蹤選入的指標，所以消費者可以在自己的內容上停止傳播——被吞掉的 `pointerup` 不會留下幽靈手指——而消費者自己取得並釋放的捕獲歸它自己：檢視器從不 retire 它沒有捕獲的指標。槽在每次相機渲染時被重新呼叫（每個平移 / 縮放幀都傳入新的 props），所以請把繪製狀態放在子元件或槽之外，不要放在槽閉包裡；取消筆畫的消費者要監聽的第二個 `pointerdown` 從檢視器容器及以上都可見，手指落在消費者自己的元素上時該元素也可見；不在事件路徑上的元素（沒被命中的槽內容）看不到。
+
+`[D]` 覆蓋層僅 Vue 有：Rust 鏡像尚無對應的槽——鏡像的 `controls` 面是小地圖的席位，不是繪圖層。
+
 <!-- api:start -->
 ## API
 

@@ -178,6 +178,31 @@ La paire Rust monte le miroir **[Minimap](./minimap.md)** dans le slot `controls
 
 **Limite de capture.** Une barrière Rust rend la caméra fixe qu'on lui a remise : l'`<img>` est présent avec sa transformation et son curseur, l'indicateur est absent dès que `loading: false`, et aucun gestionnaire de geste ne s'exécute jamais dans la capture.
 
+## Calque : dessiner dans l'espace de l'image
+
+Le slot `overlay` est l'endroit où un hôte dessine **dans les pixels de l'image elle-même**—— poignées de sélection, traits, marqueurs—— sans ré-implémenter la caméra. Son enveloppe monte sur la très transformation que monte le `<img>` (une chaîne calculée : même pan, même zoom, même glisse armée), si bien que tout ce que le slot dessine suit les pixels qu'il annote à travers chaque geste. Le slot reçoit `{ width, height, zoom }` : la taille naturelle est le repère, `zoom` est l'échelle de la caméra—— dimensionner le chrome à `1 / zoom` garde poignées et traits constants à l'écran.
+
+```hikari tsx
+import { HkImageViewer, type HkImageViewerOverlaySlotProps } from "@celestia-island/hikari";
+
+// A frame drawn around a region of interest, in image pixels.
+export default () => (
+  <HkImageViewer src="https://example.com/scan.png" alt="Scanned page">
+    {{ overlay: ({ width, height }: HkImageViewerOverlaySlotProps) => (
+      <svg viewBox={`0 0 ${width} ${height}`} width="100%" height="100%" style="display: block">
+        <rect x={120} y={80} width={300} height={200} fill="none" stroke="#e11d48" stroke-width={4} />
+      </svg>
+    ) }}
+  </HkImageViewer>
+);
+```
+
+Contrat de pointeur : l'enveloppe est **transparente au pointeur**. Un pointeur sur une région non dessinée atteint l'image et panne exactement comme avant ; le contenu du slot opte avec `pointer-events: auto`, et un pointeur qui atterrit sur du contenu optant **ne panne jamais la visionneuse et n'est jamais capturé par elle**—— ce geste appartient au consommateur—— tandis que le zoom molette, le zoom double-clic et le pincement à deux doigts continuent de fonctionner depuis partout (un consommateur en plein trait voit le second `pointerdown` et peut annuler son trait). Le calque ne monte qu'une fois l'image chargée (un repère sans dimensions n'a pas de coordonnées) et tombe lors d'un changement de `src` jusqu'à ce que la nouvelle image soit résolue.
+
+ L'enveloppe suit les pointeurs optants en **phase de capture**, si bien qu'un consommateur peut arrêter la propagation sur son propre contenu — un `pointerup` avalé ne laisse aucun doigt fantôme — et une capture que le consommateur prend et relâche lui appartient : la visionneuse ne retire jamais un pointeur qu'elle n'a pas capturé. Le slot est rappelé à chaque rendu de la caméra ( chaque frame de pan / zoom lui passe de nouveaux props ), donc gardez l'état de dessin dans des composants enfants ou hors du slot, jamais dans la fermeture du slot ; et le second `pointerdown` qu'écoute un consommateur qui annule son trait est visible depuis le conteneur de la visionneuse ou au-dessus — et depuis l'élément du consommateur lui-même quand le doigt y atterrit ; un élément hors du chemin de l'événement (du contenu de slot que le doigt a manqué) ne le voit pas.
+
+`[D]` Le calque n'existe qu'en Vue : le miroir Rust n'a pas encore de slot pour lui—— la surface `controls` du miroir est le siège de la mini-carte, pas une couche de dessin.
+
 <!-- api:start -->
 ## API
 

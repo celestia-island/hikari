@@ -50,7 +50,7 @@ function flushFrame(): void {
 interface Setup {
   img: () => HTMLImageElement;
   setSrc: (src: string) => void;
-  /** happy-dom never decodes images: hand the viewer a natural size and
+  /** happy-dom has no image decoding: hand the viewer a natural size and
    *  fire the load event the layout waits on, flushed to the DOM. */
   markLoaded: (w: number, h: number) => Promise<void>;
 }
@@ -188,5 +188,26 @@ describe("HkImageViewer motion CSS contract", () => {
     // file — a bare .hk-image-viewer-img override would lose the cascade
     // tie to the gated rule above.
     expect(ruleBody(".hk-image-viewer-img.is-animatable", block)).toContain("transition: none");
+  });
+
+  // The overlay wrapper's own contract lives in the sheet, where no
+  // happy-dom hit-test can see it: the wrapper is pointer-transparent —
+  // MUT:overlay-pointer-events (drop `pointer-events: none`) reddens the
+  // first case — and its glide sits behind the same armed gate as the
+  // picture's: MUT:overlay-transition-gate (hoist the transition into the
+  // base rule) also reddens the first case, through its no-ungated-
+  // transition half.
+  it("keeps the overlay wrapper pointer-transparent with no ungated transition", () => {
+    const own = ownDecls(".hk-image-viewer-overlay");
+    expect(own).toContain("pointer-events: none");
+    expect(own).not.toContain("transition");
+  });
+
+  it("gates the overlay glide behind is-animatable and reduced-motion alike", () => {
+    const rule = ruleBody(".hk-image-viewer-overlay");
+    expect(rule).toContain("&.is-animatable");
+    expect(ruleBody("&.is-animatable", rule)).toContain("transition: transform 0.12s ease-out");
+    const reduceAt = scss.indexOf("@media (prefers-reduced-motion: reduce)");
+    expect(ruleBody(".hk-image-viewer-overlay.is-animatable", scss.slice(reduceAt))).toContain("transition: none");
   });
 });

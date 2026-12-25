@@ -303,3 +303,138 @@ describe("chrome-band layer contract (the host caption stayed under the veil)", 
     expect(markers, "all four caption buttons must carry the exemption").toBe(4);
   });
 });
+
+describe("chrome-band window mask (the band stayed live under an open window)", () => {
+  // WHY (2026-12-24 user direction): the layer claim above keeps a band
+  // ABOVE every window's veil — so while a modal blocked the page, the band
+  // itself read and behaved as fully live: title, centre tabs and every
+  // page action crisp and clickable, and a click stacked a second window
+  // on the first (the chest theme dialog over the settings dialog). The
+  // band's own veil is the MASK leg, pinned here the same way as the layer
+  // and geometry legs: happy-dom has no layout, so the declarations
+  // themselves are the evidence, and each pin is red if its half regresses.
+  //
+  //   1. the plate is the band's OWN ::before box — inert (no pointer, no
+  //      paint) while no window is open, so yesterday's hit testing stands;
+  //   2. it turns on under html[data-hk-window-open] ONLY, and the host
+  //      opts a band out through its own attribute;
+  //   3. spared clusters sit on the plate's own rung (one z var for both),
+  //      later in tree order — above it by construction;
+  //   4. the flag is published from hasLiveWindow, the ONE derived window
+  //      signal, and removed (never valued) when the last window goes;
+  //   5. HkWindowControls and the reference caption's actions are spared;
+  //   6. the modal-stack strip — centred ON the band — paints above it
+  //      through the above-titlebar root instead of under it.
+  const popupManager = readFileSync(join(here, "..", "runtime", "usePopupManager.ts"), "utf8");
+  const breadcrumbTsx = readFileSync(join(here, "HkModalBreadcrumb.tsx"), "utf8");
+  const PLATE = ":is(.hk-chrome-band, .hk-titlebar)::before";
+  const PLATE_OPEN =
+    'html[data-hk-window-open] :is(.hk-chrome-band, .hk-titlebar):not([data-hk-band-mask="off"])::before';
+
+  it("draws the plate as the band's own ::before, inert while no window is open", () => {
+    const rules = allRuleDeclarations(adminTokens, PLATE).filter((r) => !r.nested);
+    expect(rules.length, "the plate must be declared once at top level").toBe(1);
+    expect(rules[0].decls).toContainEqual(["content", '""']);
+    // Absolute against the band's padding box: follows a grid or flex band
+    // alike, and takes no grid track and no flex slot.
+    expect(rules[0].decls).toContainEqual(["position", "absolute"]);
+    expect(rules[0].decls).toContainEqual(["inset", "0"]);
+    // A pseudo-element's hit resolves to the band — the deep drag region
+    // matches on self — so the plate needs no drag grammar of its own.
+    expect(rules[0].decls).toContainEqual(["pointer-events", "none"]);
+    expect(rules[0].decls).toContainEqual(["visibility", "hidden"]);
+    const z = rules[0].decls.find(([prop]) => prop === "z-index");
+    expect(z?.[1]).toMatch(/^var\(--hk-chrome-band-mask-z,/);
+  });
+
+  it("turns the plate on only under html[data-hk-window-open], with a host opt-out", () => {
+    const rules = allRuleDeclarations(adminTokens, PLATE_OPEN).filter((r) => !r.nested);
+    expect(rules.length, "the open rule must be declared once at top level").toBe(1);
+    expect(rules[0].decls).toContainEqual(["visibility", "visible"]);
+    expect(rules[0].decls).toContainEqual(["pointer-events", "auto"]);
+    // Blur and dim ride host-tunable vars — never a hard-coded theme wash.
+    expect(rules[0].decls.find(([prop]) => prop === "background")?.[1]).toMatch(
+      /^var\(--hk-chrome-band-mask-tint,/,
+    );
+    expect(adminTokens).toMatch(
+      /html\[data-hk-window-open\][^{]*::before\s*\{[^}]*@include backdrop-filter\(var\(--hk-chrome-band-mask-blur,/,
+    );
+    // The attribute name is the popup manager's exported contract, spelled
+    // once: the stylesheet reads what the runtime writes.
+    expect(popupManager).toContain('export const WINDOW_OPEN_ATTR = "data-hk-window-open"');
+  });
+
+  it("seats spared clusters on the plate's own rung, later in tree order", () => {
+    // Split like the band claim: the WEAK relative default is the WHOLE
+    // selector inside :where() (0,0,0 — a host's own position on the same
+    // element wins at ANY specificity, verification round 3), the strong z
+    // is the contract. Both honour the band's opt-out attribute.
+    // Scoped to the open flag AND to a band (review round 1): outside a
+    // band, or while no window is open, a cluster keeps the exact box it
+    // had — no ungated rule may exist.
+    const weak = allRuleDeclarations(
+      adminTokens,
+      ':where(html[data-hk-window-open] :is(.hk-chrome-band, .hk-titlebar):not([data-hk-band-mask="off"]) .hk-chrome-band-free)',
+    ).filter((r) => !r.nested);
+    expect(weak.length, "the weak relative default must be declared once at top level").toBe(1);
+    expect(weak[0].decls).toContainEqual(["position", "relative"]);
+    const free = allRuleDeclarations(
+      adminTokens,
+      'html[data-hk-window-open] :is(.hk-chrome-band, .hk-titlebar):not([data-hk-band-mask="off"]) .hk-chrome-band-free',
+    ).filter((r) => !r.nested);
+    expect(free.length, "the strong spared-cluster rule must be declared once at top level").toBe(1);
+    expect(free[0].decls.some(([prop]) => prop === "position"), "the strong rule must not declare a position").toBe(false);
+    const plate = allRuleDeclarations(adminTokens, PLATE).filter((r) => !r.nested)[0];
+    expect(free[0].decls).toContainEqual(plate.decls.find(([prop]) => prop === "z-index")!);
+    // …and the FALLBACK must stay far above every band child a host may
+    // position: a small value would let any z-indexed child paint over the
+    // plate and stay clickable (verification round 2's green mutation).
+    const fallback = Number(
+      /var\(--hk-chrome-band-mask-z,\s*(\d+)\)/.exec(plate.decls.find(([prop]) => prop === "z-index")![1])?.[1],
+    );
+    expect(fallback).toBeGreaterThanOrEqual(100000);
+    for (const ungated of [".hk-chrome-band-free", ":where(.hk-chrome-band-free)"]) {
+      expect(
+        allRuleDeclarations(adminTokens, ungated).filter((r) => !r.nested),
+        ungated + " must not be declared outside the open-band scope",
+      ).toHaveLength(0);
+    }
+  });
+
+  it("publishes the flag from hasLiveWindow — the one derived window signal", () => {
+    expect(popupManager).toMatch(/watch\(hasLiveWindow, publishWindowOpen, \{ immediate: true \}\)/);
+    // Removed, never set to a value: a host sheet matches presence alone.
+    expect(popupManager).toContain("root.removeAttribute(WINDOW_OPEN_ATTR)");
+  });
+
+  it("spares HkWindowControls and ONLY the reference caption's caption buttons", () => {
+    // The request is "unclickable except the right-side window control
+    // buttons": a host's page actions on the band (HkTitleBar's actions
+    // slot and customActions) stay under the plate — sparing the whole
+    // actions wing would have kept them live (review round 1, S1).
+    expect(windowControls).toMatch(/"hk-chrome-band-free":\s*true/);
+    expect(
+      (titleBarTsx.match(/class="[^"]*hk-chrome-band-free[^"]*"/g) ?? []).length,
+      "exactly the three caption buttons carry the class",
+    ).toBe(3);
+    expect(titleBarTsx).toContain('<div class="hk-titlebar-actions">');
+    expect(titleBarTsx).toMatch(/class="hk-titlebar-btn hk-chrome-band-free"\s+title=\{t\("hikari::titleBar\.minimize"/);
+    expect(titleBarTsx).toContain('class="hk-titlebar-btn hk-titlebar-btn-close hk-chrome-band-free"');
+    // A custom action is a host page action: NOT spared.
+    expect(titleBarTsx).toMatch(/class="hk-titlebar-btn"\s+title=\{a\.label\}/);
+  });
+
+  it("lifts the modal-stack strip above a band-hosted header", () => {
+    // Decided from the SAME element the strip's top is measured on, so the
+    // layer can never disagree with the geometry; the target is the
+    // above-titlebar root (overlay/topRoot.ts), one band above the titlebar.
+    expect(breadcrumbTsx).toContain('const BAND_HEADER_SELECTOR = ".hk-chrome-band, .hk-titlebar"');
+    expect(breadcrumbTsx).toContain("header?.closest(BAND_HEADER_SELECTOR) != null");
+    expect(breadcrumbTsx).toContain("aboveChrome.value ? ensureTopRoot() : ensureOverlayRoot()");
+    // The strip's own two surfaces follow the root explicitly — the
+    // popover's nested-in-top-root probe caches on the anchor's identity,
+    // so an OPEN menu would otherwise stay behind in the old root.
+    expect((breadcrumbTsx.match(/aboveChrome=\{aboveChrome\.value\}/g) ?? []).length, "both popovers follow").toBe(2);
+    expect(topRootTs).toContain("--hk-z-top-layer");
+  });
+});

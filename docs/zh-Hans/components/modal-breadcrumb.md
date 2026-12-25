@@ -107,7 +107,7 @@ rsx! {
 
 ## 两种形态的差异
 
-Vue 测量活的 DOM：每个面包屑的离屏克隆就是横带的尺子，应用页头给它中心线，`ResizeObserver` 在网页字体切换挪动盒子时重新判定折叠，一次慢速 tick 重新推导顶端位置。横带还会传送到浮层根，把顶部区间发布到 `<body>` 上供抽屉家族使用，并为它的两个弹层掌管 Escape。
+Vue 测量活的 DOM：每个面包屑的离屏克隆就是横带的尺子，应用页头给它中心线，`ResizeObserver` 在网页字体切换挪动盒子时重新判定折叠，一次慢速 tick 重新推导顶端位置。横带还会传送到浮层根——当它居中所依赖的页头是字幕带（`.hk-chrome-band`，位于所有遮罩之上的 titlebar 层声明）时，则传送到 titlebar 之上的根 `#hk-top-root`，让它绘制在带子之上而不是被压在下面（2026-12-24：以带子为宿主的横带曾经不可见，被自己的页头埋住）——并把顶部区间发布到 `<body>` 上供抽屉家族使用，还为它的两个弹层掌管 Escape。
 
 **[D]** Rust 镜像**没有测量 API**：`hidden_count`、`strip_top_px` 与 `max_width_px` 都由宿主提供，`None` 时按兜底几何绘制（上方一道间隙加上横带 43px 高度的一半），而克隆仍会渲染，所以自己测量的宿主拿到的是同一把尺子。把测量换成这些值的算式以普通函数导出——`modal_breadcrumb_fold_count`、`modal_breadcrumb_content_budget`、`modal_breadcrumb_strip_top`、`modal_breadcrumb_sheet_band`。
 

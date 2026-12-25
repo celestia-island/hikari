@@ -33,7 +33,7 @@ afterEach(async () => {
   // container — unmounting the app does not reclaim it once the vdom has
   // let go. Strip it, or the next test's `strip()` finds this test's ghost.
   document.body
-    .querySelectorAll("#hk-overlay-root nav.hk-modal-breadcrumb")
+    .querySelectorAll("#hk-overlay-root nav.hk-modal-breadcrumb, #hk-top-root nav.hk-modal-breadcrumb")
     .forEach((el) => el.remove());
 });
 
@@ -1283,5 +1283,148 @@ describe("HkModalBreadcrumb motion", () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+});
+
+/** A host app root whose header is — or is not — the window caption band:
+   * the strip centres on the element `headerSelector` finds under #app,
+   * and a chrome-band host hangs hikari's `.hk-chrome-band` on exactly
+   * that element (native shells only). Registered in `containers` so the
+   * shared afterEach removes it. */
+function mountAppRoot(band: boolean): HTMLElement {
+  const app = document.createElement("div");
+  app.id = "app";
+  const header = document.createElement("header");
+  header.className = band ? "hk-glass-header hk-chrome-band" : "hk-glass-header";
+  app.appendChild(header);
+  document.body.appendChild(app);
+  containers.push(app);
+  return app;
+}
+
+function stripIn(rootId: string): HTMLElement | null {
+  return document.querySelector(`#${rootId} nav.hk-modal-breadcrumb`);
+}
+
+describe("HkModalBreadcrumb above a chrome-band header (2026-12-24)", () => {
+  // WHY: the strip centres on the app header, and a host whose header IS
+  // the caption band claims the titlebar layer (100001) on it so no modal
+  // veil can cover the band — which parked the band ABOVE the overlay root
+  // (90000) the strip teleported into, and a strip centred on the band
+  // painted straight under it: invisible, exactly where it had to show
+  // ("the breadcrumb's layer must be above the header — it is invisible
+  // now"). A band-hosted strip therefore joins the above-titlebar root.
+  it("joins the above-titlebar root when the header claims the titlebar layer", async () => {
+    mountAppRoot(true);
+    manager.register("modal", true, "Settings");
+    manager.register("modal", true, "Custom theme");
+    await mountStrip();
+    expect(stripIn("hk-top-root"), "the strip must paint above the band").not.toBeNull();
+    expect(stripIn("hk-overlay-root")).toBeNull();
+    // The crumbs are the same stack either way.
+    expect(labels()).toEqual(["Settings", "Custom theme"]);
+  });
+
+  it("stays in the overlay root under a plain header (byte-identical to before)", async () => {
+    mountAppRoot(false);
+    manager.register("modal", true, "Settings");
+    manager.register("modal", true, "Custom theme");
+    await mountStrip();
+    expect(stripIn("hk-overlay-root")).not.toBeNull();
+    expect(stripIn("hk-top-root")).toBeNull();
+  });
+
+  it("treats the reference caption (.hk-titlebar) as a band too", async () => {
+    // The mask plate is drawn on BOTH classes; the strip's root decision
+    // reads the same list, so a host centring on HkTitleBar is not buried.
+    const app = mountAppRoot(false);
+    app.querySelector("header")!.className = "hk-titlebar";
+    manager.register("modal", true, "Settings");
+    manager.register("modal", true, "Custom theme");
+    await mountStrip({ headerSelector: ".hk-titlebar" });
+    expect(stripIn("hk-top-root"), "the strip must paint above the reference caption").not.toBeNull();
+    expect(stripIn("hk-overlay-root")).toBeNull();
+  });
+
+  it("sees a band class on an outer caption wrapper (closest, not matches)", async () => {
+    // A host may hang .hk-chrome-band on the wrapper around its header
+    // while headerSelector names the inner header — still a band-hosted
+    // strip (verification round 2).
+    const app = mountAppRoot(false);
+    const header = app.querySelector("header")!;
+    const wrapper = document.createElement("div");
+    wrapper.className = "hk-chrome-band";
+    app.replaceChild(wrapper, header);
+    wrapper.appendChild(header);
+    manager.register("modal", true, "Settings");
+    manager.register("modal", true, "Custom theme");
+    await mountStrip();
+    expect(stripIn("hk-top-root")).not.toBeNull();
+    expect(stripIn("hk-overlay-root")).toBeNull();
+  });
+
+  it("comes back DOWN to the overlay root when the band claim goes away", async () => {
+    // The root decision is re-derived, never latched (verification round 3's
+    // mutation: a root that only ever goes up stayed green). A native
+    // header that stops being the caption band — the layout swaps to a
+    // browser-face header under an open stack — returns the strip to the
+    // overlay root on the next resync.
+    const app = mountAppRoot(true);
+    manager.register("modal", true, "Settings");
+    manager.register("modal", true, "Custom theme");
+    await mountStrip();
+    expect(stripIn("hk-top-root")).not.toBeNull();
+    app.querySelector("header")!.classList.remove("hk-chrome-band");
+    window.dispatchEvent(new Event("resize"));
+    await nextTick();
+    await nextTick();
+    expect(stripIn("hk-overlay-root"), "the strip must follow the band claim down").not.toBeNull();
+    expect(stripIn("hk-top-root")).toBeNull();
+  });
+
+  it("re-decides the root when the band class arrives while the strip is up", async () => {
+    // A browser-face header that turns native mid-session (or a layout swap
+    // under an open stack) is caught by the viewport/slow-tick resync — the
+    // layer is decided from the SAME element the top is measured on, so it
+    // can never disagree with the geometry. Vue moves the teleported node.
+    const app = mountAppRoot(false);
+    manager.register("modal", true, "Settings");
+    manager.register("modal", true, "Custom theme");
+    await mountStrip();
+    expect(stripIn("hk-overlay-root")).not.toBeNull();
+    app.querySelector("header")!.classList.add("hk-chrome-band");
+    window.dispatchEvent(new Event("resize"));
+    await nextTick();
+    await nextTick();
+    expect(stripIn("hk-top-root"), "the strip must follow the band claim").not.toBeNull();
+    expect(stripIn("hk-overlay-root")).toBeNull();
+  });
+
+  it("carries an OPEN surface along when the root changes (review round 1, S2)", async () => {
+    // The strip's popovers follow the strip's root explicitly: HkPopover's
+    // own nested-in-top-root probe caches on the anchor's identity, so a
+    // reveal opened while the strip sat in the overlay root would stay
+    // behind there — under the band — once the strip moved up.
+    const app = mountAppRoot(false);
+    manager.register("modal", true, "Settings");
+    manager.register("modal", true, LONG);
+    await mountStrip();
+    const reveal = strip()!.querySelector<HTMLButtonElement>(
+      ".hk-modal-breadcrumb-item-reveal",
+    )!;
+    reveal.click();
+    await until(() => document.querySelector("#hk-overlay-root .hk-popover-panel") !== null);
+    expect(document.querySelector("#hk-overlay-root .hk-popover-panel")).not.toBeNull();
+
+    app.querySelector("header")!.classList.add("hk-chrome-band");
+    window.dispatchEvent(new Event("resize"));
+    await nextTick();
+    await nextTick();
+    expect(stripIn("hk-top-root")).not.toBeNull();
+    expect(
+      document.querySelector("#hk-top-root .hk-popover-panel"),
+      "the open reveal must follow the strip into the above-titlebar root",
+    ).not.toBeNull();
+    expect(document.querySelector("#hk-overlay-root .hk-popover-panel")).toBeNull();
   });
 });

@@ -469,6 +469,9 @@ export const HkAdminHeader = defineComponent({
     // drag row and its HkWindowControls stay alive while any HkModal
     // covers the app, the same immunity HkTitleBar gives a real caption
     // strip (styles/admin-tokens.scss, the chrome-band block).
+    // Since the MASK leg (2026-12-24) the band also wears its own veil
+    // under an open window: everything but the spared window controls
+    // blurs and stops taking clicks, while the row keeps dragging.
     return () => (
       <header
         class={[

@@ -605,6 +605,18 @@ export default defineComponent({
       },
     );
 
+    // The root a panel paints from is part of its positioning frame: an
+    // above-titlebar surface is clamped against the RAW window — no
+    // app-chrome band floor (runtime/popupBounds). A host that flips the
+    // root while this panel is open (the modal-stack strip re-deciding its
+    // root when its header turns into a caption band, HkModalBreadcrumb)
+    // would otherwise keep coords computed from the OLD frame until the
+    // next resize or anchor change; re-derive on the flip (verification
+    // round 2, 2026-12-24).
+    watch(aboveChrome, () => {
+      if (machine.mounted.value) schedulePosition();
+    });
+
     watch(
       () => props.modelValue,
       (open) => {

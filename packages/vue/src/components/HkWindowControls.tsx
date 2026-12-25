@@ -43,6 +43,14 @@ import "./HkWindowControls.scss";
  *   `--hk-chrome-band-inset` so the modal veil's top edge starts below
  *   the band — the geometry leg, stacking-proof by construction.
  *
+ *   MASK CONTRACT (2026-12-24): while a window is open the band's whole
+ *   surface blurs and stops taking clicks (the band's own veil — see the
+ *   window mask in styles/admin-tokens.scss). The cluster is SPARED: its
+ *   root carries `.hk-chrome-band-free`, so it paints above the mask
+ *   plate and keeps its hit area — a window must always stay minimizable
+ *   and closable. The host does nothing for that; a host that wants MORE
+ *   of its band live marks the cluster with the same class.
+ *
  * - `flush` — edge-riding squares that fill the host's height (the
  *   host must zero its own right padding so the close button rides
  *   the window edge; wash-on-hover only, radius 0). THE mode for real
@@ -174,7 +182,13 @@ export const HkWindowControls = defineComponent({
       const flush = props.variant === "flush";
       return (
         <div
-          class={{ "hk-window-controls": true, "hk-window-controls--flush": flush }}
+          class={{
+            "hk-window-controls": true,
+            "hk-window-controls--flush": flush,
+            // Spared by the band mask (the MASK CONTRACT above): same rung
+            // as the plate, later in tree order — paints above it.
+            "hk-chrome-band-free": true,
+          }}
           data-tauri-drag-region={false}
         >
           <button

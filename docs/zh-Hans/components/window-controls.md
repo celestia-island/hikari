@@ -38,6 +38,8 @@ use hikari_components::prelude::*; // WindowControlsProps, rsx!, VNode
 
 根上带 `data-tauri-drag-region="false"`，正是它让这一簇自己的点击不被周围的标题带当成窗口拖拽吞掉。
 
+**这一簇被字幕带的窗口遮罩豁免**（2026-12-24，仅 Vue 形态）。只要有窗口打开——模态框、抽屉、以阻塞底部弹层停靠的下拉——挂着 hikari `.hk-chrome-band`（原生外壳的页头对 titlebar 层的声明）的带子就会在整个表面上蒙一层半透明遮罩变模糊、不再接受点击，但仍可拖动：遮罩板就是带子自己的 `::before` 盒子，按压解析到带子本身，深层拖拽区域照样命中。Vue 的根元素带 `.hk-chrome-band-free`，把它放在与遮罩板同一梯队、树序更靠后的位置——绘制在遮罩之上并保留命中区域，因为窗口必须始终可以最小化、可以关闭。**[D]** Rust 镜像既没有这个类也没有遮罩：标志位来自 Vue 的弹层管理器。宿主为此什么都不用做；想让带子上更多部分保持可用，就给那一簇挂同一个类；想完全不要遮罩，就在带子上用 `data-hk-band-mask="off"` 退出（遮罩板与豁免簇规则一起失效）。被标记的簇到带子之间的祖先链必须干净——中间任何带 `z-index`、`isolation` 或 `transform` 的包装都会以自己的层级把簇压到遮罩之下——而簇自己的 `position` 声明始终优先：豁免默认值是一条 (0,0,0) 的 `:where()` 规则。
+
 ```hikari tsx
 import { HkWindowControls } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";

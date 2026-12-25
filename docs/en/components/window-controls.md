@@ -38,6 +38,8 @@ use hikari_components::prelude::*; // WindowControlsProps, rsx!, VNode
 
 The root carries `data-tauri-drag-region="false"`, which is what keeps the cluster's own clicks from being swallowed as window drags by the surrounding caption bar.
 
+**The cluster is spared by the caption band's window mask** (2026-12-24, Vue form only). While any window is open — a modal, a drawer, a dropdown docked as a blocking sheet — a band that carries hikari's `.hk-chrome-band` (the titlebar-layer claim a native shell's header makes) blurs its whole surface under a translucent plate and stops taking clicks, while it keeps dragging: the plate is the band's own `::before` box, so a press resolves to the band and its deep drag region still matches. The Vue root carries `.hk-chrome-band-free`, which seats it on the plate's own rung, later in tree order — it paints above the plate and keeps its hit area, because a window must always stay minimizable and closable. **[D]** The Rust mirror carries neither the class nor the mask: the flag is the Vue popup manager's. A host does nothing for that; one that wants more of its band live marks the cluster with the same class, and one that wants no mask opts the band out with `data-hk-band-mask="off"` (plate and spared-cluster rules stand down together). A marked cluster needs a clean ancestor chain to the band — no wrapper between them with a `z-index`, `isolation` or `transform`, or that wrapper's own level parks the cluster under the plate — and its own `position` declaration keeps winning: the spared default is a (0,0,0) `:where()` rule.
+
 ```hikari tsx
 import { HkWindowControls } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";

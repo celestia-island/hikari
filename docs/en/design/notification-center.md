@@ -50,8 +50,11 @@ caption band (the chrome band) mounts the bell with
 `<HkNotificationBell aboveChrome={isNative()} />` — the panel then paints
 in the above-titlebar layer (`#hk-top-root` / `--hk-z-top-layer`, see
 design/layer1 §8.2). The titlebar stays the PAGE's top owner (a modal veil
-never dims it), but the well its own bell opens must stay visible over the
-row it hangs from instead of being buried under it.
+never covers it), but the well its own bell opens must stay visible over the
+row it hangs from instead of being buried under it. Since the band's window
+mask (2026-12-24) the bell itself blurs and stops taking clicks under an open
+window like the rest of the band — only the window controls stay live; the
+panel it already opened keeps painting in the above-titlebar layer.
 
 ## Motion
 

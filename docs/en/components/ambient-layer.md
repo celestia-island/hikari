@@ -42,7 +42,7 @@ Both runtimes ship the same document band, and the Vue module documents it as a 
 | 95000 | error landing |
 | 96000 | emergency-alert takeover |
 | 100001 | the shell's window titlebar |
-| 100002 | `#hk-top-root` — caption-band attachments |
+| 100002 | `#hk-top-root` — caption-band attachments, and the modal-stack strip when the header it centres on is a chrome band |
 
 The band is a custom property (`--hk-z-hud`, fallback `90050`) so a themed scale sheet can move it without touching component code. `AMBIENT_LAYER_DOCUMENT_Z` is the Rust constant carrying the same fallback.
 

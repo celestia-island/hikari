@@ -541,6 +541,100 @@
   z-index: var(--hk-z-titlebar);
 }
 
+/* ── The window mask (the band's MASK leg, 2026-12-24 user direction) ────
+ *
+ * A window on top — an HkModal, a drawer, a dropdown docked as a blocking
+ * sheet: anything the popup manager lists as a window — blocks the page,
+ * but the band sits ABOVE the veil by the contract above, so it kept
+ * reading and behaving as fully live while everything under it was dimmed:
+ * the title, the centre tabs and every page action on the band stayed
+ * crisp and clickable, and clicking one stacked a second window on top of
+ * the first (the chest theme dialog opened over the settings dialog while
+ * the header looked untouched). The mask is the veil's missing top edge.
+ *
+ * While html[data-hk-window-open] stands (runtime/usePopupManager publishes
+ * it from `hasLiveWindow`, the same derived signal the page chrome yields
+ * on), the band's WHOLE surface blurs under a translucent plate and stops
+ * taking clicks — except the clusters marked `.hk-chrome-band-free`:
+ * HkWindowControls and HkTitleBar's THREE caption buttons carry the class
+ * (its actions slot and custom actions do not: those are host page actions),
+ * because the caption buttons must always work (a window stays closable). A
+ * host spares more of its band by marking the cluster; it opts the band out
+ * entirely with data-hk-band-mask="off" (the plate AND the spared-cluster
+ * rules stand down together, so an opted-out band is exactly yesterday's).
+ *
+ * DRAG SURVIVES BY CONSTRUCTION. The plate is the band's OWN ::before box,
+ * and a pseudo-element's hit resolves to its originating element: the event
+ * target stays the band itself, whose deep drag region
+ * (CHROME_BAND_DRAG_REGION) matches on self — Tauri's handler drags and
+ * double-click-maximizes exactly as before, and the CSS app-region the
+ * reference caption carries inherits onto the box the same way. Pointer
+ * hits land on the plate, never on a wing beneath it, so the 2026-11-12
+ * defect (wings shadowing a bare drag attribute) cannot recur under a
+ * mask either.
+ *
+ * The rung: the plate and the spared clusters share ONE local z (the band's
+ * own stacking context — the titlebar z it claims fences it), so tree order
+ * decides: ::before is first, every spared cluster is later and paints
+ * above. The value is high on purpose — a host child carrying its own
+ * z-index (an anchor, a floating chip) must land UNDER the plate like
+ * every other wing, never escape it. PRECONDITION for a spared cluster: no
+ * ancestor between it and the band may create a stacking context (a wing
+ * with z-index / isolation / transform), or the wing's own level parks the
+ * cluster under the plate.
+ *
+ * Geometry: the plate is absolute against the band's padding box (the band
+ * is positioned by the weak rule above or by its own sticky/fixed), so it
+ * follows a grid or flex band alike — an absolutely positioned child takes
+ * no grid track and no flex slot.
+ *
+ * Pointer-transparent and invisible while no window is open, and the
+ * spared-cluster rules below stand only under the same flag and only
+ * inside a band: the band's hit testing and paint — controls included —
+ * are byte-identical to yesterday's. */
+:is(.hk-chrome-band, .hk-titlebar)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--hk-chrome-band-mask-z, 1000000);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+html[data-hk-window-open] :is(.hk-chrome-band, .hk-titlebar):not([data-hk-band-mask="off"])::before {
+  visibility: visible;
+  pointer-events: auto;
+  /* The plate holds the filter and never animates it (the modal plate's
+   * own rule, HkModal.scss): a blur ramping over the enter reads as a
+   * missing layer, a blur cutting in with the first frame reads as focus
+   * pull. */
+  @include backdrop-filter(var(--hk-chrome-band-mask-blur, blur(var(--blur-xs, 4px))));
+  /* A light dim toward the veil's own black, never a theme wash: the band
+   * must read as UNDER the window, in dark and light themes alike. */
+  background: var(--hk-chrome-band-mask-tint, rgb(0 0 0 / 8%));
+}
+
+/* The spared cluster: same rung as the plate, later in tree order — paints
+ * above it and keeps its hit area. HkWindowControls / HkTitleBar's caption
+ * buttons carry the class; a host adds it to whatever else must stay live.
+ * Scoped to the open flag AND to a band, and honouring the band's own opt-out
+ * (review rounds 1 and 3): a cluster outside a band, or any cluster while
+ * no window is open, or any cluster on an opted-out band must keep the
+ * exact box it had — a 1e6 rung loose in the page would float a footer's
+ * controls over a veil they never owned. Split like the band claim above:
+ * the WEAK relative default — the WHOLE selector inside :where(), so the
+ * rule is (0,0,0) and a host's own position declaration on the same
+ * element wins at any specificity (a cluster that is already positioned
+ * needs no default at all; z bites on any positioned box) — while the z is
+ * the contract itself. */
+:where(html[data-hk-window-open] :is(.hk-chrome-band, .hk-titlebar):not([data-hk-band-mask="off"]) .hk-chrome-band-free) {
+  position: relative;
+}
+
+html[data-hk-window-open] :is(.hk-chrome-band, .hk-titlebar):not([data-hk-band-mask="off"]) .hk-chrome-band-free {
+  z-index: var(--hk-chrome-band-mask-z, 1000000);
+}
+
 /* ── Balanced header columns (the ONE three-zone header layout) ─────────
  * The shared geometry behind every top bar that owns a header-centre
  * group: the frontend chat header (chest ChatLayout's .s-header-bar-*)

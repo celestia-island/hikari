@@ -33,7 +33,7 @@ use hikari_components::*;          // PopupSelect, PopupSelectOption, PopupSelec
 use hikari_components::prelude::*; // PopupSelectProps, PopoverAnchorRect, rsx!, VNode, EventHandler
 ```
 
-Rust 형태는 `PopupSelect(PopupSelectProps { … })`입니다. Vue는 `options` prop뿐 아니라 `HkPopupSelectOption`의 기본 슬롯도 받지만, Rust 미러는 `options`만 렌더링합니다. 앵커는 `PopoverAnchorRect`이고(Vue는 자체 `triggerRef`를 측정함) 재사용되는 `Popover`로 그대로 넘깁니다.
+Rust 형태는 `PopupSelect(PopupSelectProps { … })`입니다. Vue는 `options` prop뿐 아니라 `HkPopupSelectOption`의 기본 슬롯도 받지만, Rust 미러는 `options`만 렌더링합니다. 그 슬롯의 커스텀 행은 렌더링마다 `HkPopupSelectSlot` 스코프를 받습니다 — `select(value)`는 값을 내보내고 닫고, `close()`는 닫기만 하며, `highlight(i)`와 `active(i)`는 키보드 커서를 옮기고 칠합니다 — 기본 행과 같은 배선입니다. 앵커는 `PopoverAnchorRect`이고(Vue는 자체 `triggerRef`를 측정함) 재사용되는 `Popover`로 그대로 넘깁니다.
 
 ## 트리거: 무엇을 말하고, 어떻게 단계를 밟는가
 

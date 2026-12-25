@@ -33,7 +33,7 @@ use hikari_components::*;          // PopupSelect, PopupSelectOption, PopupSelec
 use hikari_components::prelude::*; // PopupSelectProps, PopoverAnchorRect, rsx!, VNode, EventHandler
 ```
 
-Форма Rust — это `PopupSelect(PopupSelectProps { … })`. Vue принимает слот по умолчанию из `HkPopupSelectOption` наряду со свойством `options`; зеркало Rust отрисовывает только `options`. Привязка — это `PopoverAnchorRect` (Vue измеряет свой собственный `triggerRef`) и передаётся в переиспользуемый `Popover`.
+Форма Rust — это `PopupSelect(PopupSelectProps { … })`. Vue принимает слот по умолчанию из `HkPopupSelectOption` наряду со свойством `options`; зеркало Rust отрисовывает только `options`. Пользовательская строка в этом слоте получает область `HkPopupSelectSlot` при каждом рендере — `select(value)` эмитит и закрывает, `close()` только закрывает, а `highlight(i)` вместе с `active(i)` двигает и подсвечивает курсор клавиатуры — те же связи, что у штатных строк. Привязка — это `PopoverAnchorRect` (Vue измеряет свой собственный `triggerRef`) и передаётся в переиспользуемый `Popover`.
 
 ## Триггер: что он говорит и как шагает
 

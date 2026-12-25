@@ -101,7 +101,7 @@ export { default as HMenuPanel } from "./components/HkMenuPanel";
 export { default as HMenuActionItem } from "./components/HkMenuActionItem";
 export { default as HMenuIdentityItem } from "./components/HkMenuIdentityItem";
 export { default as HTagDotRow, type HkTagDot } from "./components/HkTagDotRow";
-export { default as HPopupSelect, isAnyPopupOpen, closeAllPopups, type HkPopupSelectOption } from "./components/HkPopupSelect";
+export { default as HPopupSelect, isAnyPopupOpen, closeAllPopups, type HkPopupSelectOption, type HkPopupSelectSlot } from "./components/HkPopupSelect";
 export { default as HProgressBar } from "./components/HkProgressBar";
 export { default as HProgressDialog } from "./components/HkProgressDialog";
 export { default as HRadio } from "./components/HkRadio";

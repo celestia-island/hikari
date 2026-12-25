@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-vue-next";
-import { computed, defineComponent, nextTick, onBeforeUnmount, ref, watch, type PropType } from "vue";
+import { computed, defineComponent, nextTick, onBeforeUnmount, ref, watch, type PropType, type SlotsType, type VNode } from "vue";
 
 import HkPopover from "./HkPopover";
 import HkScrollContainer from "./HkScrollContainer";
@@ -20,6 +20,33 @@ export interface HkPopupSelectOption {
   description?: string;
 }
 
+/**
+ * The scoped payload of the `default` slot — the controls a custom option
+ * row needs to behave like a stock one. The slot REPLACES the stock rows
+ * wholesale (it is not a per-option slot), so a custom row wires the three
+ * things the stock rows do itself:
+ *
+ * - `select(value)` — the component's own select: emits `update:modelValue`
+ *   with the value and CLOSES the popout. A row that only emits leaves the
+ *   list open.
+ * - `close()` — closes without choosing (a "clear" or "manage…" row).
+ * - `highlight(index)` — moves the keyboard cursor onto row `index` (the
+ *   stock rows' `onPointerenter`); `highlightedIndex` and `active(index)`
+ *   read the cursor back so the row can paint `data-highlighted`.
+ *
+ * The object is rebuilt on every render: `highlightedIndex` is the cursor of
+ * THIS frame (a slot that keeps an earlier scope reads a stale number),
+ * while `active` reads the live cursor on every call. The scope is handed
+ * to every slot call: a slot that ignores it renders exactly as before.
+ */
+export interface HkPopupSelectSlot {
+  select: (value: string) => void;
+  close: () => void;
+  highlight: (index: number) => void;
+  highlightedIndex: number;
+  active: (index: number) => boolean;
+}
+
 const activePopupId = ref<string | null>(null);
 let popupCounter = 0;
 
@@ -31,6 +58,18 @@ export function closeAllPopups(): void {
   activePopupId.value = null;
 }
 
+/**
+ * HkPopupSelect — a controlled selector: a field-shaped trigger plus an
+ * anchored list popout (a bottom sheet on phones) for dense rows.
+ *
+ * Custom option rows: the `default` slot replaces the stock rows wholesale
+ * and is invoked with an `HkPopupSelectSlot` scope on every render. A custom
+ * row calls `scope.select(value)` to choose (emit + close), `scope.close()`
+ * to dismiss, and `scope.highlight(i)` on pointer entry while painting
+ * `data-highlighted` from `scope.active(i)` — the same three wires the stock
+ * rows carry, so a custom row closes the list on pick and the keyboard
+ * cursor paints on it. A slot that ignores the argument renders as before.
+ */
 export default defineComponent({
   name: "HkPopupSelect",
   props: {
@@ -59,6 +98,9 @@ export default defineComponent({
   emits: {
     "update:modelValue": (_value: string) => true,
   },
+  slots: Object as SlotsType<{
+    default?: (scope: HkPopupSelectSlot) => VNode[];
+  }>,
   setup(props, { emit, slots }) {
     const instanceId = `hk-popup-select-${++popupCounter}`;
     const isOpen = ref(false);
@@ -124,6 +166,34 @@ export default defineComponent({
     function select(value: string) {
       emit("update:modelValue", value);
       isOpen.value = false;
+    }
+
+    /** Close without choosing — the slot's `close()`. */
+    function close() {
+      isOpen.value = false;
+    }
+
+    /** Move the keyboard cursor onto a row — the slot's `highlight(i)`;
+     *  the stock rows do this from their `onPointerenter`. */
+    function highlight(index: number) {
+      highlightedIndex.value = index;
+    }
+
+    /** Whether a row is the highlighted one — the slot's `active(i)`. */
+    function active(index: number) {
+      return index === highlightedIndex.value;
+    }
+
+    /** The slot scope. Rebuilt on every call so `highlightedIndex` is the
+     *  cursor of the render that hands the scope out, never a stale read. */
+    function slotScope(): HkPopupSelectSlot {
+      return {
+        select,
+        close,
+        highlight,
+        highlightedIndex: highlightedIndex.value,
+        active,
+      };
     }
 
     function onTriggerKeydown(e: KeyboardEvent) {
@@ -240,7 +310,7 @@ export default defineComponent({
             class="hk-popup-select-viewport"
           >
             {slots.default
-              ? slots.default()
+              ? slots.default(slotScope())
               : normalizedOptions.value.map((opt, i) => (
                   <div
                     key={opt.value}

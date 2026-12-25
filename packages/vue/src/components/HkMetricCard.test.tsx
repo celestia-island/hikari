@@ -126,14 +126,18 @@ describe("HkMetricCard", () => {
       [...el.querySelectorAll(".hk-trend-chart__x-tick")].map((node) => node.textContent);
     const linePoints = () =>
       (el.querySelector(".hk-trend-chart__line")?.getAttribute("points") ?? "").split(" ").length;
-    // Rest: the 10-minute window starts 600 000 ms before now; the sample at
-    // t=0 is outside it, leaving two plotted points.
+    // MUT:open-window-rest — the resting card always draws the resting
+    // window: the t=0 sample sits outside it, so a mutant that drops the
+    // open branch or swaps the ternary branches reds this pin (two plotted
+    // points, ticks 600000/900000/1200000).
     expect(ticks()).toEqual(["600000", "900000", "1200000"]);
     expect(linePoints()).toBe(2);
     const card = el.querySelector(".hk-metric-card") as HTMLElement;
     card.dispatchEvent(pointer("pointerenter", "mouse"));
     await nextTick();
-    // Open: the window spans 20 minutes, so the t=0 sample enters the plot.
+    // MUT:open-window-widen — the open card catches the older sample only
+    // when the window actually widens: dropping the widened branch reddens
+    // this pin (three plotted points, ticks 0/600000/1200000).
     expect(ticks()).toEqual(["0", "600000", "1200000"]);
     expect(linePoints()).toBe(3);
     card.dispatchEvent(pointer("pointerleave", "mouse"));
@@ -151,6 +155,9 @@ describe("HkMetricCard", () => {
     }));
     const ticks = () =>
       [...el.querySelectorAll(".hk-trend-chart__x-tick")].map((node) => node.textContent);
+    // MUT:open-window-fallback — without the prop the resting window never
+    // changes: a mutant that passes openTimeWindowMs unconditionally (no
+    // resting fallback) reds this pin through the prop's 300 000 default.
     expect(ticks()).toEqual(["600000", "900000", "1200000"]);
     const card = el.querySelector(".hk-metric-card") as HTMLElement;
     card.dispatchEvent(pointer("pointerenter", "mouse"));

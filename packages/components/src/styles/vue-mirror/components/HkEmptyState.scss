@@ -123,6 +123,11 @@
   max-height: 100%;
   overflow: auto;
   pointer-events: none;
+  /* The native bar is hidden, never styled (nativeScrollbar contract). */
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @media (min-width: 48rem) {

@@ -243,8 +243,18 @@ export default defineComponent({
       return !!overlay && target instanceof Element && overlay.contains(target);
     }
 
+    /** Each pointerdown EVENT is handled once, whichever path brought it.
+     *  An opted-in pointer reaches the wrapper's capture listener and, when
+     *  the consumer lets it bubble, the container again. Re-recording it
+     *  there is harmless while the target is stable — but a consumer that
+     *  removes its own node synchronously leaves the second pass a detached
+     *  target, which would re-record the pointer as the viewer's and pan. */
+    const handledPointerdowns = new WeakSet<PointerEvent>();
+
     function onPointerDown(e: PointerEvent) {
       if (!loaded.value) return;
+      if (handledPointerdowns.has(e)) return;
+      handledPointerdowns.add(e);
       const onOverlay = isOverlayTarget(e.target);
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, overlay: onOverlay });
       // Capture is the viewer's own gesture plumbing: a pointer the

@@ -322,6 +322,28 @@ describe("HkImageViewer overlay slot", () => {
     expect(t.ty).toBeCloseTo(-240, 5);
   });
 
+  // The same pointerdown EVENT reaches the wrapper's capture listener and,
+  // when it bubbles, the container: it is handled once. A consumer that
+  // removes its own node synchronously on pointerdown keeps the pointer to
+  // itself — the second pass would otherwise see a detached target and
+  // re-record the finger as the viewer's. MUT:overlay-once (drop the
+  // WeakSet guard) reddens this case.
+  it("a consumer that removes its own node on pointerdown keeps the pointer to itself", async () => {
+    const s = await mountViewer(true);
+    await s.markLoaded(800, 600);
+    const c = s.container();
+    const imgCapture = spyCapture(s.img());
+    const before = s.transform(s.img());
+    s.probe().addEventListener("pointerdown", () => s.probe().remove());
+
+    s.probe().dispatchEvent(pointer("pointerdown", 1, 100, 100));
+    c.dispatchEvent(pointer("pointermove", 1, 140, 160));
+    await nextTick();
+
+    expect(s.transform(s.img())).toEqual(before);
+    expect(imgCapture).not.toHaveBeenCalled();
+  });
+
   it("a consumer that stops pointerdown and move on its content still pinch-tracks", async () => {
     const s = await mountViewer(true);
     await s.markLoaded(800, 600);

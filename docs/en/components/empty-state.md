@@ -58,7 +58,7 @@ rsx! {
 
 ## Fit and surface
 
-`fit` chooses the frame: `page` (the default) is a bounded, centered card for the desktop reading surface, while `fill` stretches to the host container, which is what a table body or a tab pane wants. `overlay` is the third frame: absolutely positioned with `inset: 0` over the nearest positioned ancestor, it centers the state against a page or document root without the page preparing its own wrapper — the shell guarantees every sub-page's empty state lands centered this way. The layer is pointer-transparent so content beneath it keeps hit-testing, while the card subtree is lifted back to `pointer-events: auto` so an action-slot button still receives clicks; the inline gutter follows the family metric (24px floor, 56rem column cap, 12px on phones). `boxed` draws the component's own surface — background, border, blur — and is off by default because most hosts already bring one; a boxed empty state inside a card reads as a second nested placeholder layer.
+`fit` chooses the frame: `page` (the default) is a bounded, centered card for the desktop reading surface, while `fill` stretches to the host container, which is what a table body or a tab pane wants. `overlay` is the third frame: absolutely positioned with `inset: 0` over the nearest positioned ancestor, it centers the state against a page or document root without the page preparing its own wrapper — the shell guarantees every sub-page's empty state lands centered this way. The layer is pointer-transparent so content beneath it keeps hit-testing, while the card subtree is lifted back to `pointer-events: auto` so an action-slot button still receives clicks; the inline gutter follows the family metric (24px floor, 56rem column cap, 12px on phones). `boxed` draws the component's own surface — background, border, blur — and is off by default because most hosts already bring one; a boxed empty state inside a card reads as a second nested placeholder layer. The overlay centers against the nearest positioned ancestor (a page root that is `position: absolute; inset: 0`, or `relative` with a definite box) and is bounded by the page variant's cap, so `boxed` + `overlay` paints a centered card; with no positioned ancestor it spans the viewport, so a host that forgets its positioned root centers over its chrome.
 
 ```hikari tsx
 import { HkEmptyState } from "@celestia-island/hikari";
@@ -157,7 +157,7 @@ rsx! {
 | `description` | `String` | `undefined` | — |
 | `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `loading` | `Boolean` | `false` | — |
-| `fit` | <code>String as PropType&lt;"page" &#124; "fill" &#124; "overlay"&gt;</code> | `"page"` | — |
+| `fit` | `String as PropType<HkEmptyStateFit>` | `"page"` | — |
 | `boxed` | `Boolean` | `false` | — |
 
 ### Rust

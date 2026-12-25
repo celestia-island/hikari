@@ -11,6 +11,8 @@
 // Vue one-to-one):
 //
 //   div.hk-empty-state.hk-empty-state--{page|fill}
+//     (the Vue sheet also ships `--overlay`, a Vue-only shell variant the
+//     Rust renderer does not emit — see the Deliberate Deltas list below)
 //       [.hk-empty-state--loading] [.hk-empty-state--boxed]
 //       role="status" aria-busy="true"                    (loading only)
 //     span.hk-empty-sr-only {loading text}                (loading only)

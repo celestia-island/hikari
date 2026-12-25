@@ -1812,6 +1812,9 @@ export type { DividerNodeView } from "./generated/DividerNodeView";
 export type { EmptyStateNode } from "./generated/EmptyStateNode";
 export type { EmptyStateNodeView } from "./generated/EmptyStateNodeView";
 export type { EmptyStateFit } from "./generated/EmptyStateFit";
+// The Vue component's fit is a superset of the Rust wire enum: `overlay`
+// is a Vue-only shell variant (the Rust-rendered mirror cannot emit it).
+export type { HkEmptyStateFit } from "./components/HkEmptyState";
 // The list-page batch: table / filterBar / loadMore and the vocabulary they
 // carry. Same generator, same directory — these are the props a list page
 // needs and nothing else, so the renderers cannot invent a fourth opinion.

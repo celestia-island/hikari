@@ -6,6 +6,9 @@ import { useI18n } from "../i18n/context";
 import HSpinner from "./HkSpinner";
 import "./HkEmptyState.scss";
 
+/** The component's `fit`: the Rust wire enum plus the Vue-only `overlay`. */
+export type HkEmptyStateFit = "page" | "fill" | "overlay";
+
 export default defineComponent({
   name: "HkEmptyState",
   props: {
@@ -25,9 +28,17 @@ export default defineComponent({
      *  hit-testing; the card subtree is lifted back to pointer-events: auto,
      *  or an action-slot button stops receiving clicks (chest learned this
      *  the hard way: its primary Configure button went dead under the
-     *  transparent layer). */
+     *  transparent layer). The overlay IS the card, bounded by the page
+     *  variant's cap and centered by auto margins, so `boxed` + `overlay`
+     *  paints a centered card, never a full-bleed surface. It centers
+     *  against the NEAREST POSITIONED ANCESTOR: a page root that is
+     *  `position: absolute; inset: 0` or `position: relative` with a
+     *  definite box — the shell contract every hikari scroll container
+     *  (`position: relative`) and page slot satisfies. With no positioned
+     *  ancestor it spans the initial containing block (the viewport), so
+     *  a host that forgets its positioned root centers over its chrome. */
     fit: {
-      type: String as PropType<"page" | "fill" | "overlay">,
+      type: String as PropType<HkEmptyStateFit>,
       default: "page",
     },
     /** Draw the component's own surface (background, border, blur). Off by

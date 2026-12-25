@@ -285,31 +285,53 @@ def _usage(message: str) -> int:
 
 
 def check(root: Path, baseline_path: Path = BASELINE) -> int:
-    """0 clean, 1 a new gap or an unreadable page, 2 no baseline / bad tree."""
+    """0 clean, 1 a new gap, a duplicate entry or an unreadable page, 2 no
+    baseline / bad tree."""
     baseline = {slug: list(props) for slug, props in load_baseline(baseline_path).items()}
     gaps, broken, compared = collect(root)
     for line in broken:
         print(f"error: {line}")
     added: list[str] = []
     tightened: list[str] = []
+    duplicates: list[str] = []
     for slug in sorted(gaps):
-        allowed = set(baseline.get(slug, []))
+        allowed_list = baseline.get(slug, [])
+        allowed = set(allowed_list)
         new = [prop for prop in gaps[slug] if prop not in allowed]
         added += [f"+ {slug}.{prop}" for prop in new]
         closed = len(allowed) - len([p for p in gaps[slug] if p in allowed])
         if closed > 0 and not new:
             tightened.append(f"ratchet: {slug} 可收紧 (−{closed})")
+        # A MIXED slug's extra entries are named one by one, never a bare
+        # count: the "strictly narrower" shape stays green by design — the
+        # docstring's "a gap that closed is reported, never so the pass is
+        # silent" — but the advisory names every grant that reports nothing.
+        for prop in sorted(set(allowed_list) - set(gaps[slug])):
+            tightened.append(f"ratchet: {slug}.{prop} 可收紧")
     for slug in sorted(set(baseline) - set(gaps)):
         tightened.append(f"ratchet: {slug} 可收紧 (−{len(baseline[slug])})")
+    # Baseline hygiene: a DUPLICATE entry collapses silently in the `allowed`
+    # set above and grants nothing — a typo-shaped authoring error with no
+    # legitimate semantics — so the check FAILS, named.
+    # (MUT:baseline-duplicate pins it; see the selftest's hygiene case.)
+    for slug in sorted(baseline):
+        seen: set[str] = set()
+        for prop in baseline[slug]:
+            if prop in seen:
+                duplicates.append(f"duplicate: {slug}.{prop}")
+            seen.add(prop)
     for line in added:
         print(line)
     for line in tightened:
         print(line)
+    for line in duplicates:
+        print(line)
     total = sum(len(props) for props in gaps.values())
-    if added or broken:
+    if added or broken or duplicates:
         print(
             f"component_parity: FAILED — {len(added)} new gap(s) over {len(broken)} unreadable page(s); "
-            f"{compared} page(s) compared, {len(gaps)} with a baseline gap ({total} prop(s))"
+            f"{compared} page(s) compared, {len(gaps)} with a baseline gap ({total} prop(s)); "
+            f"{len(duplicates)} duplicate(s)"
         )
         return 1
     # The floor that keeps the gate VISIBLE. A normaliser broken so that every
@@ -642,6 +664,19 @@ def selftest() -> int:
         want("widen with --allow-widen", tighten(root, baseline, allow_widen=True), 0)
         write_baseline(baseline, gaps)  # back to the tree as it stands
 
+        # 4. Baseline hygiene: a DUPLICATE entry is a named failure (it would
+        #    silently collapse in the allowed set and grant nothing).
+        #    (MUT:baseline-duplicate — delete the hygiene block in check() and
+        #    this case goes green again.)
+        write_baseline(baseline, {**gaps, "fixture-kebab": ["mustNotSlip", "mustNotSlip"]})
+        dup = _capture(root, baseline)
+        want("duplicate exit", dup[0], 1)
+        want(
+            "duplicate names it",
+            any("duplicate: fixture-kebab.mustNotSlip" in line for line in dup[1]),
+            True,
+        )
+
         # 2. A page whose Vue half cannot be resolved is RED, never a pass.
         (root / "packages" / "vue" / "src" / "index.ts").write_text(
             BARREL.replace('export { HkFixture } from "./HkFixture";\n', ""), encoding="utf-8"
@@ -654,6 +689,19 @@ def selftest() -> int:
             True,
         )
         (root / "packages" / "vue" / "src" / "index.ts").write_text(BARREL, encoding="utf-8")
+
+        # 5. The "strictly narrower" shape of a MIXED slug stays GREEN by
+        #    design, but never silent: each extra entry is named in its own
+        #    advisory line. (MUT:baseline-ghost — collapsing the per-entry
+        #    advisories back to a bare count reds this case's name-pin.)
+        write_baseline(baseline, {**gaps, "fixture-gap": ["extraFlag", "ghostFlag"]})
+        ghost = _capture(root, baseline)
+        want("narrower exit", ghost[0], 0)
+        want(
+            "narrower names the extra entry",
+            any("ratchet: fixture-gap.ghostFlag 可收紧" in line for line in ghost[1]),
+            True,
+        )
 
         # 3. The negative control: break `norm()` and the equivalence fixtures
         #    must go red. A gate whose normaliser is dead compares raw

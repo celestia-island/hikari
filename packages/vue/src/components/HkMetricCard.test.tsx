@@ -108,6 +108,56 @@ describe("HkMetricCard", () => {
     expect([...el.querySelectorAll(".hk-trend-chart__x-tick")].map((node) => node.textContent)).toEqual(["0", "5000", "10000"]);
   });
 
+  it("widens the rolling window while open and restores it on leave", async () => {
+    const el = mount(h(HkMetricCard, {
+      label: "CPU", value: "20%", pct: 20, height: "112px",
+      pens: [{
+        label: "cpu",
+        data: [
+          { time: 0, value: 10 },
+          { time: 1_000_000, value: 50 },
+          { time: 1_200_000, value: 20 },
+        ],
+      }],
+      now: 1_200_000, timeWindowMs: 600_000, openTimeWindowMs: 1_200_000,
+      xTickCount: 3, xTickFormat: (time) => String(time),
+    }));
+    const ticks = () =>
+      [...el.querySelectorAll(".hk-trend-chart__x-tick")].map((node) => node.textContent);
+    const linePoints = () =>
+      (el.querySelector(".hk-trend-chart__line")?.getAttribute("points") ?? "").split(" ").length;
+    // Rest: the 10-minute window starts 600 000 ms before now; the sample at
+    // t=0 is outside it, leaving two plotted points.
+    expect(ticks()).toEqual(["600000", "900000", "1200000"]);
+    expect(linePoints()).toBe(2);
+    const card = el.querySelector(".hk-metric-card") as HTMLElement;
+    card.dispatchEvent(pointer("pointerenter", "mouse"));
+    await nextTick();
+    // Open: the window spans 20 minutes, so the t=0 sample enters the plot.
+    expect(ticks()).toEqual(["0", "600000", "1200000"]);
+    expect(linePoints()).toBe(3);
+    card.dispatchEvent(pointer("pointerleave", "mouse"));
+    await nextTick();
+    expect(ticks()).toEqual(["600000", "900000", "1200000"]);
+    expect(linePoints()).toBe(2);
+  });
+
+  it("keeps the resting window on open when openTimeWindowMs is unset", async () => {
+    const el = mount(h(HkMetricCard, {
+      label: "CPU", value: "50%", pct: 50, height: "112px",
+      pens: [{ label: "cpu", data: [{ time: 0, value: 10 }, { time: 1_200_000, value: 50 }] }],
+      now: 1_200_000, timeWindowMs: 600_000, xTickCount: 3,
+      xTickFormat: (time) => String(time),
+    }));
+    const ticks = () =>
+      [...el.querySelectorAll(".hk-trend-chart__x-tick")].map((node) => node.textContent);
+    expect(ticks()).toEqual(["600000", "900000", "1200000"]);
+    const card = el.querySelector(".hk-metric-card") as HTMLElement;
+    card.dispatchEvent(pointer("pointerenter", "mouse"));
+    await nextTick();
+    expect(ticks()).toEqual(["600000", "900000", "1200000"]);
+  });
+
   it("matches the SVG viewBox to the measured chart width", async () => {
     let callback: ResizeObserverCallback | null = null;
     const disconnect = vi.fn();

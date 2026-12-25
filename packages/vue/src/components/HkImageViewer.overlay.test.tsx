@@ -344,6 +344,24 @@ describe("HkImageViewer overlay slot", () => {
     expect(imgCapture).not.toHaveBeenCalled();
   });
 
+  // The once-guard is keyed by the EVENT, not by pointer id: a lifted finger
+  // presses again with the same id and must be tracked afresh —
+  // MUT:overlay-once-key (key the guard by pointerId) reddens this case.
+  it("a lifted overlay finger presses again with the same pointer id", async () => {
+    const s = await mountViewer(true);
+    await s.markLoaded(800, 600);
+    const c = s.container();
+    s.probe().dispatchEvent(pointer("pointerdown", 1, 100, 100));
+    s.probe().dispatchEvent(pointer("pointerup", 1, 100, 100));
+    // Second press of id 1 on the shape, then a picture finger: a pinch.
+    s.probe().dispatchEvent(pointer("pointerdown", 1, 100, 100));
+    c.dispatchEvent(pointer("pointerdown", 2, 140, 100));
+    c.dispatchEvent(pointer("pointermove", 1, 60, 100));
+    c.dispatchEvent(pointer("pointermove", 2, 180, 100));
+    await nextTick();
+    expect(s.transform(s.img()).scale).toBeCloseTo(3, 5);
+  });
+
   it("a consumer that stops pointerdown and move on its content still pinch-tracks", async () => {
     const s = await mountViewer(true);
     await s.markLoaded(800, 600);

@@ -63,16 +63,7 @@ function lastWhitespace(body: string): string | null {
 
 /** Body of the first `selector` rule inside the `@media (max-width: 767px)`
  *  block, comments removed: the phone lane's overrides live there. */
-function phoneRuleBody(selector: string): string {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = flat.match(
-    new RegExp(
-      `@media \\(max-width: 767px\\)\\s*\\{\\s*${escaped}\\s*\\{([^}]*)\\}`,
-    ),
-  );
-  expect(match, `rule ${selector} must exist in the compiled phone block`).toBeTruthy();
-  return match![1].replace(/\/\*[\s\S]*?\*\//g, " ");
-}
+
 
 describe("HkEmptyState stylesheet contract (compiled)", () => {
   it("the matcher reads the LAST white-space declaration, not the first", () => {
@@ -108,6 +99,10 @@ describe("HkEmptyState stylesheet contract (compiled)", () => {
     expect(body).toContain("max-height: 100%");
     // A narrow positioned ancestor must still contain the card.
     expect(body).toContain("max-width: 100%");
+    // The card is CONTENT-height so the vertical auto margins center it; an
+    // auto height with inset 0 stretches to the ancestor (full-height panel).
+    // MUT:overlay-stretched
+    expect(body).toContain("height: fit-content");
     // Bounded like the page variant: phones get the full width minus the 12px
     // content gutter (chest's measured phone contract), desktop the cap.
     expect(body).toContain("width: calc(100% - 2 * var(--space-12, 0.75rem))");

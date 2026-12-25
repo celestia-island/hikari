@@ -104,6 +104,11 @@
   inset: 0;
   margin: auto;
   width: calc(100% - 2 * var(--space-12, 0.75rem));
+  /* CONTENT height, not the ancestor's: with both insets at 0 an auto
+     height stretches to the containing block and the vertical auto margins
+     resolve to 0 — the card sat at the top as a full-height panel (adv
+     lane measured it, 2026-12-26). fit-content lets the margins center it. */
+  height: fit-content;
   max-width: 100%;
   max-height: 100%;
   overflow: auto;

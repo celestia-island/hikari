@@ -109,6 +109,19 @@ describe("HkEmptyState stylesheet contract (compiled)", () => {
     expect(body).toContain("50% - 28rem");
   });
 
+  it("centers on both axes — the base rule's centering, never overridden per fit", () => {
+    // The PR's whole point is the free centering; the flex centering lives
+    // in the BASE rule and the overlay body must add no alignment of its
+    // own. MUT:overlay-centering-dropped — moving the overlay to
+    // flex-start (either axis), or de-centering the base rule, reddens this.
+    const base = ruleBody(".hk-empty-state");
+    expect(base).toContain("display: flex");
+    expect(base).toContain("align-items: center");
+    expect(base).toContain("justify-content: center");
+    const body = ruleBody(".hk-empty-state--overlay");
+    expect(body).not.toMatch(/align-items|justify-content/);
+  });
+
   it("the overlay gutter tightens to the content column on phones", () => {
     expect(phoneRuleBody(".hk-empty-state--overlay")).toContain(
       "padding-inline: var(--space-12, 0.75rem)",

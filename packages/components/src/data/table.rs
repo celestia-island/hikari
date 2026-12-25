@@ -615,17 +615,45 @@ fn table_cell_style(
     column: &TableColumn,
     sticky_offset: Option<f64>,
     header: bool,
+    headerless: bool,
 ) -> Option<String> {
     let mut declarations: Vec<String> = Vec::new();
     // The header keeps the column's `width` declaration (the body carries the
     // singleLine clip bounds instead); the two are NOT interchangeable — see
-    // `table_singleline_header_style`.
-    let sizing = if header {
+    // `table_singleline_header_style`. Under `headerless` there is no header
+    // row to size an auto-layout column, so the FIRST body cell is what the
+    // engine measures: the td then carries the header's sizing itself, or
+    // every column collapses to content width (mirrors the Vue td rule).
+    // A singleLine BODY cell keeps its `max-width` clip on top of it: a
+    // nowrap cell's min-content is its full text width, which `width` alone
+    // cannot cap — without the bound the column would grow instead of
+    // ellipsizing (the header needs no bound: its label is short and nowrap).
+    let mut sizing = if header {
         table_singleline_header_style(column)
+    } else if headerless {
+        // Vue's headerless body cell carries `width` for every column, plus
+        // `maxWidth`/`minWidth` ONLY for a singleLine column (a plain column
+        // wraps inside its width; a max-width would be a drift from the Vue
+        // td style object). Mirror exactly that shape.
+        let mut clip: Vec<String> = Vec::new();
+        if let Some(width) = non_empty(column.width.as_deref()) {
+            let value = singleline_style_value(width);
+            if column.single_line {
+                clip.push(format!("max-width:{value};width:{value}"));
+            } else {
+                clip.push(format!("width:{value}"));
+            }
+        }
+        if column.single_line {
+            if let Some(min_width) = non_empty(column.min_width.as_deref()) {
+                clip.push(format!("min-width:{}", singleline_style_value(min_width)));
+            }
+        }
+        (!clip.is_empty()).then(|| clip.join(";"))
     } else {
         table_singleline_cell_style(column)
     };
-    if let Some(sizing) = sizing {
+    if let Some(sizing) = sizing.take() {
         declarations.push(sizing);
     }
     if let Some(edge) = column.sticky {
@@ -915,6 +943,17 @@ pub struct TableProps {
     #[default]
     pub sticky_header: bool,
 
+    /// Suppress the column-header row entirely (Vue: `headerless`;
+    /// 2026-12-24 chest key:value meta tables): the table renders as a plain
+    /// label/value list. Still a real `<table>` — the caption (the sr-only
+    /// accessible name) and the body cells stay. The header row is the sort
+    /// and select-all affordance, so a caller that sets this must not combine
+    /// it with `sortable`, `selectable` or `sticky_header`: those controls
+    /// would have no surface (the sticky class is dropped). `draggable` still
+    /// works: its body handles live in the rows.
+    #[default]
+    pub headerless: bool,
+
     /// Render the trailing row-actions column (the per-row verdict rides
     /// [`TableRow::manage`]).
     #[default]
@@ -1070,7 +1109,7 @@ pub fn Table(props: TableProps) -> Element {
         // already sets white-space: nowrap for every column — the
         // emission would be inert decoration.) A pinned header also carries
         // its logical inset so the stack stays aligned with the body.
-        let header_style = table_cell_style(column, sticky_offsets[column_index], true);
+        let header_style = table_cell_style(column, sticky_offsets[column_index], true, props.headerless);
 
         // Vue renders the indicator only while this column OWNS the sort.
         let sort_icon = if is_sorted {
@@ -1129,13 +1168,16 @@ pub fn Table(props: TableProps) -> Element {
     // differ STRUCTURALLY rather than in styling (measured: the surface parity
     // comparator reported Rust `table > tr` against Vue `table > thead > tr`,
     // and compared every header cell against the wrong node).
-    let header_row = VNode::Element(Box::new(
-        VElement::new("thead").child(VNode::Element(Box::new(
-            VElement::new("tr")
-                .class("hk-table-header-row")
-                .children(header_cells),
-        ))),
-    ));
+    // `headerless`: the whole thead is not rendered (Vue: same rule).
+    let header_row = (!props.headerless).then(|| {
+        VNode::Element(Box::new(
+            VElement::new("thead").child(VNode::Element(Box::new(
+                VElement::new("tr")
+                    .class("hk-table-header-row")
+                    .children(header_cells),
+            ))),
+        ))
+    });
 
     // ── body ──────────────────────────────────────────────────────────────
     let mut body_rows: Vec<Element> = Vec::new();
@@ -1277,7 +1319,7 @@ pub fn Table(props: TableProps) -> Element {
                         } else {
                             cell_classes
                         },
-                        style: table_cell_style(column, sticky_offsets[column_index], false),
+                        style: table_cell_style(column, sticky_offsets[column_index], false, props.headerless),
                         "data-sticky": column.sticky.map(|edge| edge.as_data()),
                         "data-copy-cell": cell_copies.then_some(""),
                         title: copy_hint.or(singleline_title),
@@ -1348,7 +1390,10 @@ pub fn Table(props: TableProps) -> Element {
     if props.draggable {
         table_classes.push_str(" hk-table-draggable");
     }
-    if props.sticky_header {
+    // A sticky header needs a header: under `headerless` the class must not
+    // land, or the wrapper's `:has(> .hk-table-sticky-header)` rule strips
+    // the inner horizontal scroller from a wide table (mirrors the Vue gate).
+    if props.sticky_header && !props.headerless {
         table_classes.push_str(" hk-table-sticky-header");
     }
 
@@ -1373,7 +1418,9 @@ pub fn Table(props: TableProps) -> Element {
                             {caption}
                         }
                     }
-                    {header_row}
+                    if let Some(header_row) = header_row {
+                        {header_row}
+                    }
                     {body}
                 }
             }
@@ -1734,6 +1781,29 @@ mod tests {
         assert!(!html.contains("sticky"), "{html}");
         // The sort indicator only rides the sorted column.
         assert!(!html.contains("hk-table-sort-icon"), "{html}");
+    }
+
+    #[test]
+    fn table_headerless_renders_no_thead_and_keeps_the_body() {
+        // MUT:rust-headerless-render — rendering the thead, or dropping the
+        // caption / a body row, reddens this. Mirrors the Vue headerless test.
+        let html = Table(TableProps {
+            columns: columns(),
+            rows: rows(),
+            caption: Some("People".to_string()),
+            headerless: true,
+            ..Default::default()
+        })
+        .render_to_html();
+
+        assert!(!html.contains("<thead"), "{html}");
+        assert!(!html.contains("hk-table-header-cell"), "{html}");
+        assert!(!html.contains("hk-table-header-row"), "{html}");
+        // Still a real, NAMED table with its body intact.
+        assert!(html.contains("<caption"), "{html}");
+        assert!(html.contains(">People<"), "{html}");
+        assert!(html.contains("class=\"hk-table-body\""), "{html}");
+        assert!(html.contains(">Ada<") && html.contains(">Grace<"), "{html}");
     }
 
     #[test]
@@ -2254,27 +2324,61 @@ mod tests {
             .width("44px")
             .sticky(ColumnSticky::Start);
         assert_eq!(
-            table_cell_style(&start, Some(0.0), true).as_deref(),
+            table_cell_style(&start, Some(0.0), true, false).as_deref(),
             Some(
                 "width:44px;inset-inline-start:calc(var(--hk-table-sticky-inset-start,0px) + 0px)"
             )
         );
         assert_eq!(
-            table_cell_style(&start, Some(44.0), false).as_deref(),
+            table_cell_style(&start, Some(44.0), false, false).as_deref(),
             Some("inset-inline-start:calc(var(--hk-table-sticky-inset-start,0px) + 44px)")
         );
         let end = TableColumn::new("e", "E")
             .width("30px")
             .sticky(ColumnSticky::End);
         assert!(
-            table_cell_style(&end, Some(30.0), false)
+            table_cell_style(&end, Some(30.0), false, false)
                 .unwrap()
                 .starts_with("inset-inline-end:calc(")
         );
         // A plain column writes neither.
         assert_eq!(
-            table_cell_style(&TableColumn::new("p", "P"), None, false),
+            table_cell_style(&TableColumn::new("p", "P"), None, false, false),
             None
+        );
+    }
+
+    #[test]
+    fn table_headerless_moves_the_column_width_onto_the_body_cell() {
+        // MUT:rust-headerless-width — a headerless table has no <th> to size
+        // an auto-layout column, so the body cell must carry the header's
+        // `width` declaration; letting it keep the styleless body sizing
+        // (or the singleLine clip bounds) reddens this. Mirrors the Vue td
+        // rule added in the same change.
+        let label = TableColumn::new("a", "A").width("42%");
+        // A plain column wraps inside its width: width only, no max-width.
+        assert_eq!(
+            table_cell_style(&label, None, false, true).as_deref(),
+            Some("width:42%")
+        );
+        // A headered table leaves the body cell alone: the th owns the width.
+        assert_eq!(table_cell_style(&label, None, false, false), None);
+        // The header cell itself is unchanged either way.
+        assert_eq!(
+            table_cell_style(&label, None, true, true).as_deref(),
+            Some("width:42%")
+        );
+        // singleLine keeps its clip bound in a headered body and swaps to the
+        // sizing declaration when it is the cell that sizes the column.
+        let clip = TableColumn::new("s", "S").width("160px").single_line(true);
+        assert_eq!(
+            table_cell_style(&clip, None, false, false).as_deref(),
+            Some("max-width:160px")
+        );
+        assert_eq!(
+            table_cell_style(&clip, None, false, true).as_deref(),
+            // Vue emits {maxWidth, width, minWidth} for the same cell.
+            Some("max-width:160px;width:160px")
         );
     }
 
@@ -2371,5 +2475,14 @@ mod tests {
             on.contains("class=\"hk-table hk-table-md hk-table-sticky-header\""),
             "{on}"
         );
+        // A headerless table never takes the class, even when asked: there is
+        // no header to pin, and the class would strip the inner scroller.
+        let headless = Table(TableProps {
+            sticky_header: true,
+            headerless: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!headless.contains("hk-table-sticky-header"), "{headless}");
     }
 }

@@ -310,6 +310,7 @@
     "total"
   ],
   "tabs": [
+    "actionLane",
     "block",
     "disabled",
     "endAction",

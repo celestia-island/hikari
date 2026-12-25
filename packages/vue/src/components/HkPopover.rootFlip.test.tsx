@@ -21,7 +21,7 @@ vi.mock("../runtime/popupBounds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../runtime/popupBounds")>();
   return {
     ...actual,
-    popupViewportRect: (win: unknown, opts?: { rawWindow?: boolean }) => {
+    popupViewportRect: (win: Window | null | undefined, opts?: { rawWindow?: boolean }) => {
       frames.push(!!opts?.rawWindow);
       return actual.popupViewportRect(win, opts);
     },

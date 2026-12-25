@@ -287,6 +287,7 @@ export default () => (
 | `tabs` | `Array as PropType<TabItem[]>` | — | ✓ |
 | `variant` | <code>String as PropType&lt;"pill" &#124; "segmented"&gt;</code> | `"pill"` | — |
 | `block` | `Boolean` | `false` | — |
+| `actionLane` | <code>String as PropType&lt;"collapse" &#124; "reserve"&gt;</code> | `"collapse"` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
 | `renderPanels` | `Boolean` | `true` | — |

@@ -631,16 +631,23 @@ fn table_cell_style(
     let mut sizing = if header {
         table_singleline_header_style(column)
     } else if headerless {
+        // Vue's headerless body cell carries `width` for every column, plus
+        // `maxWidth`/`minWidth` ONLY for a singleLine column (a plain column
+        // wraps inside its width; a max-width would be a drift from the Vue
+        // td style object). Mirror exactly that shape.
         let mut clip: Vec<String> = Vec::new();
         if let Some(width) = non_empty(column.width.as_deref()) {
-            clip.push(format!(
-                "max-width:{};width:{}",
-                singleline_style_value(width),
-                singleline_style_value(width)
-            ));
+            let value = singleline_style_value(width);
+            if column.single_line {
+                clip.push(format!("max-width:{value};width:{value}"));
+            } else {
+                clip.push(format!("width:{value}"));
+            }
         }
-        if let Some(min_width) = non_empty(column.min_width.as_deref()) {
-            clip.push(format!("min-width:{}", singleline_style_value(min_width)));
+        if column.single_line {
+            if let Some(min_width) = non_empty(column.min_width.as_deref()) {
+                clip.push(format!("min-width:{}", singleline_style_value(min_width)));
+            }
         }
         (!clip.is_empty()).then(|| clip.join(";"))
     } else {
@@ -2349,10 +2356,10 @@ mod tests {
         // (or the singleLine clip bounds) reddens this. Mirrors the Vue td
         // rule added in the same change.
         let label = TableColumn::new("a", "A").width("42%");
-        // max-width AND width: a bare `width` does not cap a nowrap cell.
+        // A plain column wraps inside its width: width only, no max-width.
         assert_eq!(
             table_cell_style(&label, None, false, true).as_deref(),
-            Some("max-width:42%;width:42%")
+            Some("width:42%")
         );
         // A headered table leaves the body cell alone: the th owns the width.
         assert_eq!(table_cell_style(&label, None, false, false), None);

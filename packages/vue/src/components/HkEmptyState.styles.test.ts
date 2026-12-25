@@ -102,17 +102,31 @@ describe("HkEmptyState stylesheet contract (compiled)", () => {
     expect(body).toContain("pointer-events: none");
     // Bounded card, centered by auto margins (the overlay IS the card): the
     // page variant's own cap so `boxed` + `overlay` never paints full-bleed.
-    // MUT:overlay-unbounded — dropping the cap reddens this.
+    // MUT:overlay-unbounded — dropping the auto margins or the phone width
+    // reddens this (the desktop cap has its own pin below).
     expect(body).toContain("margin: auto");
-    expect(body).toContain("width: clamp(");
     expect(body).toContain("max-height: 100%");
-    // The inline gutter the chest .s-empty-center family pins: a max() of
-    // the 24px floor and the 56rem column cap. Pinned piecewise because
-    // dart-sass folds the authored `calc(50% - 28rem)` into the max()
-    // arguments (compiled as `max(var(--space-24, 1.5rem), 50% - 28rem)`).
-    expect(body).toContain("padding-inline: max(");
-    expect(body).toContain("var(--space-24, 1.5rem)");
-    expect(body).toContain("50% - 28rem");
+    // Bounded like the page variant: phones get the full width minus the 12px
+    // content gutter (chest's measured phone contract), desktop the cap.
+    expect(body).toContain("width: calc(100% - 2 * var(--space-12, 0.75rem))");
+  });
+
+  it("carries NO wrapper-metric gutter on the bounded card", () => {
+    // Chest's `max(24px, 50% - 28rem)` lived on its full-bleed WRAPPER; on a
+    // card capped at 35rem a percentage padding resolves against the page
+    // root and leaves the card no content width (seam lane, 2026-12-26).
+    // MUT:overlay-gutter-on-card
+    expect(ruleBody(".hk-empty-state--overlay")).not.toMatch(/padding/);
+    expect(flat).not.toMatch(/@media \(max-width: 767px\)\s*\{\s*\.hk-empty-state--overlay/);
+  });
+
+  it("takes the page variant's desktop cap at the same breakpoint", () => {
+    // MUT:overlay-desktop-cap-dropped — the page cap is desktop-only (48rem);
+    // the overlay mirrors it so a phone card reaches the 12px line and a
+    // desktop card stays a card.
+    const match = flat.match(/@media \(min-width: 48rem\)\s*\{\s*\.hk-empty-state--overlay\s*\{([^}]*)\}/);
+    expect(match, "the overlay carries a 48rem block").toBeTruthy();
+    expect(match![1]).toContain("width: clamp(20rem, 30vw, 35rem)");
   });
 
   it("centers on both axes — the base rule's centering, never overridden per fit", () => {
@@ -126,12 +140,6 @@ describe("HkEmptyState stylesheet contract (compiled)", () => {
     expect(base).toContain("justify-content: center");
     const body = ruleBody(".hk-empty-state--overlay");
     expect(body).not.toMatch(/align-items|justify-content/);
-  });
-
-  it("the overlay gutter tightens to the content column on phones", () => {
-    expect(phoneRuleBody(".hk-empty-state--overlay")).toContain(
-      "padding-inline: var(--space-12, 0.75rem)",
-    );
   });
 
   it("only the overlay disables hit-testing, and only its card is lifted", () => {

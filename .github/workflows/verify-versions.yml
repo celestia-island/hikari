@@ -1,0 +1,13 @@
+name: Verify Versions
+
+on:
+  # Basic check (sub-minute, no compile): runs after a squash merge, never on
+  # the pull request itself (2026-11-06 trigger policy).
+  push:
+    branches: [master]
+  workflow_dispatch:
+jobs:
+  verify-versions:
+    uses: celestia-island/celestia-devtools/.github/workflows/verify-versions.yml@d306573024bdd43dd371896b6c8bca5d783b59de
+    with:
+      devtools-ref: d306573024bdd43dd371896b6c8bca5d783b59de

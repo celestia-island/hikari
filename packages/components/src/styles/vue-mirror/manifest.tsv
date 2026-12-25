@@ -112,6 +112,7 @@ components/HkMediaVisualizer.scss	components/HkMediaVisualizer.scss
 components/HkImageLightbox.scss	components/HkImageLightbox.scss
 components/HkImagePreview.scss	components/HkImagePreview.scss
 components/HkImageViewer.scss	components/HkImageViewer.scss
+components/HkImageAnnotator.scss	components/HkImageAnnotator.scss
 components/HkTerminal.scss	components/HkTerminal.scss
 components/HkLogWindow.scss	components/HkLogWindow.scss
 components/HkJsonTree.scss	components/HkJsonTree.scss

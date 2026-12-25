@@ -1455,6 +1455,40 @@ export { default as HkMediaControlBar } from "./components/HkMediaControlBar";
 export { default as HkMediaSlider } from "./components/HkMediaSlider";
 export { default as HkMediaVisualizer } from "./components/HkMediaVisualizer";
 export { default as HkImageViewer, type HkImageViewerOverlaySlotProps } from "./components/HkImageViewer";
+export {
+  default as HkImageAnnotator,
+} from "./components/HkImageAnnotator";
+export {
+  annotationBadgeCenter,
+  annotationBounds,
+  annotationHandlePoints,
+  annotationShapesEqual,
+  arrowHeadPolygon,
+  clampNumber,
+  cloneAnnotationShapes,
+  createAnnotationShape,
+  defaultAnnotationNumberRadius,
+  DEFAULT_ANNOTATION_COLOR,
+  DEFAULT_ANNOTATION_STROKE_WIDTH,
+  moveAnnotationShape,
+  nextAnnotationId,
+  resizeAnnotationShape,
+  shapeIsRenderable,
+  type HkImageAnnotationArrow,
+  type HkImageAnnotationBounds,
+  type HkImageAnnotationEllipse,
+  type HkImageAnnotationHandle,
+  type HkImageAnnotationKind,
+  type HkImageAnnotationPoint,
+  type HkImageAnnotationRect,
+  type HkImageAnnotationShape,
+  type HkImageAnnotationTool,
+} from "./components/imageAnnotationGeometry";
+export {
+  exportAnnotatedImage,
+  renderAnnotatedImageCanvas,
+  type HkAnnotatedImageOptions,
+} from "./components/imageAnnotationExport";
 export { default as HkZoomControls } from "./components/HkZoomControls";
 export { default as HkZoomToolbar } from "./components/HkZoomToolbar";
 export { default as HkMinimap } from "./components/HkMinimap";

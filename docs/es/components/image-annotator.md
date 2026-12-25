@@ -1,0 +1,124 @@
+---
+title: ImageAnnotator
+icon: brush
+component:
+  layer: layer3
+  group: media-viewer
+  order: 631
+  vue: HkImageAnnotator
+---
+
+# ImageAnnotator
+
+`HkImageAnnotator` es la mitad editora del par de anotación de imagen. Móntalo en el slot `overlay` de [ImageViewer](./image-viewer.md) con el `{ width, height, zoom }` del slot y un `v-model` de formas: el visor posee la cámara, el anotador posee las marcas. Dibuja en píxeles de imagen, así que sus formas siguen la imagen a través del pan, el zoom y el deslizamiento armado.
+
+- Las formas son `rect`, `ellipse` o `arrow`, en coordenadas de píxeles de imagen. Su orden en el array es el 1..N impreso; una forma lleva un `note` opcional que este componente conserva pero no muestra — la capa de marcadores muestra y edita las notas.
+- `tool` lo controla el anfitrión (`select`, `rect`, `ellipse`, `arrow`); `select` mueve formas, las redimensiona desde sus tiradores y deselecciona al pulsar en vacío. Las otras herramientas dibujan una forma nueva al arrastrar.
+- Las referencias en píxeles de pantalla se convierten por `zoom`: `strokeWidth` es el ancho en pantalla de un trazo nuevo (guardado por forma en píxeles de imagen), un borrador más corto que cuatro píxeles de pantalla se descarta, y los tiradores permanecen en diez píxeles de pantalla con cualquier zoom.
+- Mientras el lienzo tiene el foco: Delete/Backspace elimina la forma seleccionada, Escape cancela un borrador o limpia la selección, Ctrl/Cmd+Z deshace y Shift+Ctrl/Cmd+Z (o Ctrl+Y) rehace.
+- La barra de herramientas es del anfitrión: maneja `tool`, llama a los `undo()`, `redo()` y `deleteSelected()` expuestos, y lee los `canUndo` / `canRedo` expuestos para los estados deshabilitados.
+- Exporta con `exportAnnotatedImage(src, shapes, options)` (o el síncrono `renderAnnotatedImageCanvas(image, shapes, options)`): primero se dibuja la imagen original, luego las formas en orden del array y por último los números en el punto de insignia de cada forma. La imagen original nunca se modifica — envía el original y la copia anotada en paralelo.
+- `[D]` Solo Vue: no hay espejo Rust para este componente.
+
+## Import
+
+```tsx
+import { HkImageAnnotator } from "@celestia-island/hikari";
+```
+
+## Composición con ImageViewer
+
+El slot overlay entrega al anotador su marco de espacio de imagen; el anfitrión conserva la lista de formas y la herramienta.
+
+```hikari tsx
+import { ref } from "vue";
+import {
+  HkImageAnnotator,
+  HkImageViewer,
+  type HkImageAnnotationShape,
+  type HkImageAnnotationTool,
+  type HkImageViewerOverlaySlotProps,
+} from "@celestia-island/hikari";
+
+const src = "https://example.com/screenshot.png";
+const shapes = ref<HkImageAnnotationShape[]>([]);
+const tool = ref<HkImageAnnotationTool>("rect");
+
+export default {
+  setup() {
+    return () => (
+      <HkImageViewer src={src} alt="Screenshot">
+        {{ overlay: ({ width, height, zoom }: HkImageViewerOverlaySlotProps) => (
+          <HkImageAnnotator
+            width={width}
+            height={height}
+            zoom={zoom}
+            tool={tool.value}
+            modelValue={shapes.value}
+            onUpdate:modelValue={(next: HkImageAnnotationShape[]) => {
+              shapes.value = next;
+            }}
+          />
+        ) }}
+      </HkImageViewer>
+    );
+  },
+};
+```
+
+## Exportar la imagen anotada
+
+El exportador usa las mismas ayudas geométricas que la capa viva, así que pantalla y mapa de bits coinciden. Las opciones cubren color y ancho de reserva, radio y colores de la insignia numérica, y `crossOrigin` para fuentes remotas.
+
+```hikari tsx
+import { ref } from "vue";
+import { exportAnnotatedImage, type HkImageAnnotationShape } from "@celestia-island/hikari";
+
+const src = "https://example.com/screenshot.png";
+const shapes = ref<HkImageAnnotationShape[]>([]);
+const annotatedUrl = ref("");
+
+async function exportAnnotatedCopy() {
+  const blob = await exportAnnotatedImage(src, shapes.value, { type: "image/png" });
+  annotatedUrl.value = URL.createObjectURL(blob);
+}
+
+export default {
+  setup() {
+    return () => (
+      <div>
+        <button onClick={() => void exportAnnotatedCopy()}>Export annotated copy</button>
+        {annotatedUrl.value && <img src={annotatedUrl.value} alt="Annotated copy" />}
+      </div>
+    );
+  },
+};
+```
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Propiedades**
+
+| Nombre | Tipo | Predeterminado | Obligatorio |
+| --- | --- | --- | --- |
+| `modelValue` | `Array as PropType<HkImageAnnotationShape[]>` | `() => []` | — |
+| `width` | `Number` | — | ✓ |
+| `height` | `Number` | — | ✓ |
+| `zoom` | `Number` | `1` | — |
+| `tool` | `String as PropType<HkImageAnnotationTool>` | `"select"` | — |
+| `color` | `String` | `DEFAULT_ANNOTATION_COLOR` | — |
+| `strokeWidth` | `Number` | `DEFAULT_ANNOTATION_STROKE_WIDTH` | — |
+| `readonly` | `Boolean` | `false` | — |
+| `label` | `String` | `undefined` | — |
+
+**Eventos**
+
+| Evento | Argumento |
+| --- | --- |
+| `update:modelValue` | `HkImageAnnotationShape[]` |
+| `select` | <code>string &#124; null</code> |
+
+<!-- api:end -->

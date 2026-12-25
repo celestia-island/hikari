@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""component-reproducibility - the wasm artifacts must not carry host paths.
+r"""component-reproducibility - the wasm artifacts must not carry host paths.
 
 *Why this exists:* the five descriptors (``packages/wasm/<c>/component.toml``)
 pin a ``sha256`` of the built ``.wasm``, and akivili's registry compares that
@@ -13,8 +13,18 @@ build inlines the third-party crates it actually uses (``qrcode`` for qr,
 ``pest`` for mermaid, ``pest`` + ``memchr`` for highlight), and every inlined
 ``panic!``-capable file contributes its **absolute source path** to the core
 module's data section -- ``<CARGO_HOME>/registry/src/<crate>/src/<file>.rs``.
-``core``/``alloc`` contribute their own absolute paths
-(``<RUSTUP_HOME>/toolchains/<toolchain>/lib/rustlib/src/rust/library/...``).
+Byte-verified on a Windows build (2026-12-24): the ``core``/``alloc`` paths
+are NOT of that shape -- rustc remaps its own sysroot to
+``/rustc/<commit>/...`` when the toolchain is built, and the bundled
+``std``'s own vendor paths (``/cargo/registry/25cdd57fae9f0462/...``) come
+from rust-lang's release builders -- both host-independent, riding inside the
+shipped toolchain. The ``<RUSTUP_HOME>`` remap below is belt-and-braces for a
+toolchain without that built-in remap (a from-source build). The separator
+half is the other gap the remap cannot reach: cargo hands the compiler
+backslash paths on Windows, so the remapped prefix reads
+``/cargo\registry\...`` where Linux emits ``/cargo/registry/...`` --
+``build.py``'s ``canonicalize_artifact_separators`` rewrites exactly those
+byte families, in place, before the descriptor digest is computed.
 Change either home and the bytes change; ``component_descriptor.py`` then
 reports a digest mismatch for a component nobody touched.
 
@@ -162,6 +172,18 @@ def _flag_for(home_var: str, value: str) -> str:
     return f"--remap-path-prefix={_normalize(value)}={_REMAP_TARGETS[home_var]}"
 
 
+def _is_windows_drive_root(value: str) -> bool:
+    r"""A Windows drive root — ``C:``, ``C:/`` or ``C:\`` — is a filesystem root.
+
+    Bare ``os.path.isabs("C:/")`` says yes, and remapping a WHOLE DRIVE
+    rewrites every absolute path in the artifact, exactly the nonsense the
+    POSIX ``/`` guard refuses (verification, 2026-12-25).
+    """
+    import re as _re
+
+    return _re.fullmatch(r"[A-Za-z]:(?:/|\\)?", value.strip()) is not None
+
+
 def _unusable_home(home_var: str, value: str) -> str | None:
     """Why ``value`` cannot be a remap operand, or ``None`` when it can.
 
@@ -178,13 +200,18 @@ def _unusable_home(home_var: str, value: str) -> str | None:
                 f"--remap-path-prefix operand or in the printed export line -- "
                 f"point {home_var} at a path without quotes or spaces"
             )
-    if _normalize(value) == "/":
+    if _normalize(value) == "/" or _is_windows_drive_root(value):
         return (
-            f"{home_var}=/ would remap the filesystem root, rewriting every "
+            f"{home_var}={value!r} is a filesystem root: it would remap every "
             f"absolute path in the artifact (not just this toolchain's) -- "
             f"point {home_var} at the directory cargo/rustup actually use"
         )
-    if not os.path.isabs(value):
+    if not (os.path.isabs(value) or value.startswith("/")):
+        # The startswith arm is Windows-portability (2026-12-24): on a Windows
+        # host os.path.isabs("/home/ci/.cargo") is False — ntpath wants a
+        # drive — but the tests (and a real POSIX home spelled from a Windows
+        # shell) carry exactly that shape, and as a remap OPERAND it is just
+        # a string prefix: absolute in the POSIX sense is absolute enough.
         return (
             f"{home_var}={value!r} is not an absolute path, so it is not the string "
             f"rustc would bake in"
@@ -325,12 +352,12 @@ def rustflags(environ: dict[str, str] | None = None) -> str:
 
 #: The tree's pin, read as the single source of the build's Rust version (the
 #: CI lanes do the same: `ci-hosted.yml` extracts this `channel` and installs
-#: it). The pin matters here because the toolchain's own path is baked into
-#: every wasm artifact: `core`/`alloc` contribute
-#: ``<RUSTUP_HOME>/toolchains/<toolchain-name>/lib/rustlib/src/...`` and the
-#: remap only rewrites ``<RUSTUP_HOME>`` -- the ``<toolchain-name>`` segment
-#: rides through. Build with a different channel and the digest differs even
-#: though every remap flag is right.
+#: it). The pin matters here because a different compiler release emits
+#: different bytes -- its code generation differs, and it ships its own
+#: prebuilt `std` whose internal path strings differ -- so the digest cannot
+#: match even when every remap flag is right (byte-verified 2026-12-24: the
+#: artifact carries no toolchain name at all; its std paths are
+#: `/rustc/<commit>/...`, identical for every host of one release).
 PIN_FILE = "rust-toolchain.toml"
 
 #: A pin that names an exact release (1.100.1), the only shape that can be

@@ -307,7 +307,9 @@ def test_a_failed_rebuild_refuses_with_the_stale_wording(
     err = capsys.readouterr().err
     assert "bindings are stale" in err, err
     assert ensure.STAMP in err, err
-    assert "python3 packages/wasm/build.py" in err, err
+    # The rebuild hint names THIS interpreter (on Windows `python3` is the
+    # Store stub, not an interpreter — 2026-12-24): MUT:fix-line-interpreter.
+    assert f"{sys.executable} packages/wasm/build.py" in err, err
     assert "are not built" not in err, err
 
 
@@ -369,3 +371,33 @@ def test_the_gitignore_still_carries_the_bindings_pattern() -> None:
     root = HERE.parent.parent
     lines = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert pattern in lines, f".gitignore must keep the exact line {pattern!r}"
+
+
+# ── the local rebuild stands the digest gate down, loudly ────────────────
+
+
+def test_the_local_rebuild_skips_the_digest_gate(
+    lane: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`ensure_built` runs `build.py` with the digest gate stood down.
+
+    Local bindings are dev-only (the release lane invokes `build.py`
+    directly and keeps enforcing the pin), and the same (compiler, target,
+    sources) can produce different wasm bytes on a different host — so the
+    enforced pin would refuse every honest local build on such a host.
+    MUT:skip-digest-local -- dropping the env (or the warning) reds this.
+    """
+    seen: dict[str, object] = {}
+
+    def fake_run(cmd, **kwargs):
+        seen["cmd"] = cmd
+        seen["env"] = kwargs.get("env")
+        fake_build(cmd[2:])  # the rebuild lands, as the real one would
+        return type("Done", (), {"returncode": 0})()
+
+    monkeypatch.setattr(ensure.subprocess, "run", fake_run)
+    (wasm(lane) / "qr" / "src" / "lib.rs").write_bytes(b"changed\n")  # stale
+    assert ensure.ensure_built() == 0
+    assert seen["env"] is not None and seen["env"].get("HIKARI_SKIP_DIGEST_CHECK") == "1"
+    err = capsys.readouterr().err
+    assert "SKIPPED for local rebuilds" in err, err

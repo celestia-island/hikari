@@ -24,7 +24,7 @@ now they are detected as stale and rebuilt. The bindings directory is
 gitignored and shipped, so the stamp riding along in the shipped package is
 harmless.
 
-Usage: python3 packages/wasm/build.py [component ...]
+Usage: <python> packages/wasm/build.py [component ...]
 
 Environment:
 
@@ -47,9 +47,22 @@ Environment:
   the plugin at scan, feed and pack. *Why* the flag is derived from an
   environment variable rather than written into ``.cargo/config.toml`` is
   documented in that module.
+* Windows hosts (2026-12-24): the remap canonicalizes the two home PREFIXES,
+  but path SEPARATORS ride through — cargo hands the compiler backslash
+  paths, so the artifact carries ``/cargo\\registry\\src\\...`` where the
+  Linux release lane emits ``/cargo/registry/src/...``, and the crate's own
+  workspace-relative sources as ``packages\\wasm\\<c>\\src\\lib.rs``.
+  ``canonicalize_artifact_separators`` rewrites exactly those two byte
+  families to the forward-slash form, in place, BEFORE the descriptor digest
+  is computed — byte-verified. With the strings portable the digest still
+  differs cross-host (code layout and small constants), so an enforced pin
+  refuses such a build by design; the LOCAL driver (``ensure_bindings.py``)
+  therefore stands the pin down loudly for its dev-only rebuilds while the
+  release lane keeps it (2026-12-25).
 """
 import json
 import os
+import re
 import pathlib
 import shutil
 import subprocess
@@ -154,6 +167,13 @@ def cargo_target_dir() -> pathlib.Path:
         completed = subprocess.run(
             ["cargo", "metadata", "--no-deps", "--format-version", "1", "--manifest-path", str(ROOT / "Cargo.toml")],
             cwd=ROOT, check=True, capture_output=True, text=True,
+            # Cargo emits UTF-8 JSON; the default pipe codec on Windows is
+            # the ANSI code page, and a checkout under a non-ASCII path (this
+            # repo ships one) decodes the escaped separators into invalid
+            # JSON escapes -- "Invalid \escape" straight out of json.loads
+            # (2026-12-24). MUT:utf8-metadata -- dropping "encoding" reds its
+            # test.
+            encoding="utf-8",
         )
     except FileNotFoundError:
         raise SystemExit(
@@ -168,6 +188,128 @@ def cargo_target_dir() -> pathlib.Path:
         ) from None
     return pathlib.Path(json.loads(completed.stdout)["target_directory"])
 
+
+
+
+#: One SEGMENT of a leaked path, as a bytes regex body: the letters, digits,
+#: dots, dashes and underscores a crate/registry path is built from. The
+#: artifact's path strings sit ADJACENT to each other in the data section
+#: (no separator between two strings), so a rewrite cannot consume "until
+#: whitespace" — it consumes runs of exactly these characters and stops at
+#: anything else (the "/" that starts the next string, a NUL, a non-ASCII
+#: byte). A crate path outside this class (a non-ASCII crate name) is left
+#: un-normalized and fails the descriptor digest — fail-closed, the right
+#: direction. The backslash below is chr(92), spelled so this lane's source
+#: carries no escape sequence to mis-count: the whole point of the gate
+#: behind it is that backslashes in build bytes are machine-shaped, and a
+#: literal one here is exactly the kind of character that edits miss.
+#: A path segment of the bytes a Rust release build emits: letters, digits,
+#: underscores, dots, and the characters registry paths really carry. ASCII
+#: ONLY, and that is the point: the match is the gate. Anything outside the
+#: class (a non-ASCII crate name, a '+build' metadata suffix) stops the run
+#: short, the leftover backslash is still a `/cargo`/`/rustup`/`packages`
+#: prefix followed by one, and the convergence check below REFUSES the
+#: artifact instead of shipping half-normalized bytes — fail-closed.
+#:
+#: The prefix set is the three spellings the release bytes are built from:
+#: the two remap targets (`component_reproducibility`'s constants) and the
+#: workspace-relative `packages`, because cargo hands rustc workspace members
+#: relative to the workspace root and the Linux lane emits `packages/...`.
+_SEGMENT = rb"[A-Za-z0-9_.\-]+"
+_WINDOWS_PATH = re.compile(
+    rb"(/cargo|/rustup|packages)((?:" + b"\\\\" + _SEGMENT + rb")+)"
+)
+
+
+def canonicalize_artifact_separators(wasm: pathlib.Path) -> int:
+    r"""Rewrite the Windows separators the remap cannot reach, in place.
+
+    ``--remap-path-prefix`` substitutes the PREFIX it is given; the rest of
+    the path keeps the separators cargo handed the compiler. Byte-verified on
+    a Windows build (2026-12-24): pest's panic locations were
+    ``/cargo\registry\src\index.crates.io-…\pest-2.9.7\src\pairs.rs`` and
+    the crate's own location was
+    ``packages\wasm\formula\src\lib.rs`` — where the Linux release
+    lane emits those same two strings with forward slashes — so the
+    artifact's sha256 differed from the descriptor's pin although every
+    remap flag was right. (The prebuilt ``std`` paths —
+    ``/rustc/<commit>/…`` and ``/cargo/registry/25cdd57fae9f0462/…`` — come
+    from rust-lang's release builders inside the toolchain and are already
+    host-independent; nothing here touches them.)
+
+    The rewrite matches a whole leaked path — canonical prefix plus its
+    backslash segment run — and turns every backslash inside it into a
+    slash (1:1 per byte, so the wasm structure is untouched). The segment
+    class is deliberately strict; a run that stops at a character outside it
+    leaves a prefix followed by a backslash in the bytes, which the
+    convergence check catches and refuses — the documentation's
+    'fail-closed' is enforced, not hoped for. A component's own constants
+    (a grammar, a regex) carry no canonical prefix and are never touched.
+    Linux builds are a no-op: their bytes already carry forward slashes.
+    Returns the number of paths rewritten; the build log prints it."""
+    data = wasm.read_bytes()
+    total = 0
+    for _ in range(8):  # one pass converges; the bound is paranoia
+        data, count = _WINDOWS_PATH.subn(
+            lambda m: m.group(1) + m.group(2).replace(b"\\", b"/"),
+            data,
+        )
+        if not count:
+            break
+        total += count
+    # Fail-closed: after the passes, no backslash may survive INSIDE a path
+    # that already carries a canonical prefix — not only right after it. A
+    # segment whose character is outside _SEGMENT stops the rewrite midway
+    # (leaving e.g. `packages/wasm/café\\src\\lib.rs`: prefix rewritten, tail
+    # not; or `packages/wasm/foo-1.0.0+build\\src`). Each canonical-prefixed
+    # byte run ends at a NUL (the data section's string terminator); a
+    # leftover backslash anywhere before that terminator is refused.
+    for m in re.finditer(rb"/cargo|/rustup|packages", data):
+        start = m.start()
+        end = data.find(b"\x00", start)
+        if end < 0:
+            end = len(data)
+        run = data[start:end]
+        if b"\\" in run:
+            raise SystemExit(
+                f"error: separator normalization on {wasm} left a backslash "
+                f"inside a canonical-prefixed path at byte {start} ("
+                f"{run[:80]!r}) — a segment carries a character the rewrite "
+                "grammar does not cover; the artifact would be half-"
+                "normalized, so it is refused"
+            )
+    if total:
+        wasm.write_bytes(data)
+    return total
+
+def _jco_command() -> list[str]:
+    """Resolve `jco` into an argv the platform can actually execute.
+
+    On POSIX `jco` is a shebang script and runs directly. On Windows npm
+    installs a batch shim (`jco.CMD`), and CreateProcess cannot exec a
+    batch file — subprocess raised FileNotFoundError even though
+    `shutil.which("jco")` resolved it, so the build reported "jco is not
+    on PATH" while jco was installed (2026-12-24, a Windows box). Route
+    the batch shim through `cmd /c`; a space in the shim's path would
+    break cmd's own argv split, and that refusal keeps the shape honest
+    (the same refusal the remap homes make). Any other resolution (a
+    shebang script, a real .exe) runs directly.
+    """
+    resolved = shutil.which("jco")
+    if resolved is None:
+        raise SystemExit(
+            "error: jco is not on PATH, so the component could not be "
+            "transpiled. Install it: npm install -g @bytecodealliance/jco"
+        )
+    if pathlib.Path(resolved).suffix.lower() in (".cmd", ".bat"):
+        if " " in resolved:
+            raise SystemExit(
+                "error: the jco shim at " + str(resolved) + " contains a space, "
+                "which cmd's argv split cannot carry — install jco under a "
+                "space-free npm prefix"
+            )
+        return ["cmd", "/c", resolved]
+    return [resolved]
 
 def signature(path: pathlib.Path) -> tuple[int, int] | None:
     """``(st_mtime_ns, st_size)`` of an artifact, or ``None`` when it is absent.
@@ -237,6 +379,9 @@ def build(comp: str) -> pathlib.Path:
              "-p", crate_package(comp)],
             cwd=ROOT, check=True, env=environment,
             stderr=subprocess.PIPE, text=True,
+            # rustc diagnostics are UTF-8 (and quote non-ASCII paths); the
+            # ANSI code page default would mojibake or raise mid-build.
+            encoding="utf-8", errors="replace",
         )
     except FileNotFoundError:
         raise SystemExit(
@@ -280,6 +425,20 @@ def build(comp: str) -> pathlib.Path:
             f"`cargo metadata` reports target_directory "
             f"{wasm.parent.parent.parent}; check the workspace config"
         )
+    # The remap canonicalizes the home prefixes; the SEPARATORS cargo handed
+    # the compiler ride through (backslashes on Windows, slashes on Linux) —
+    # normalize them before the descriptor digest is computed, or a Windows
+    # build can never reproduce the pinned sha256 (2026-12-24).
+    # MUT:separator-canonicalized -- dropping this call leaves the native
+    # separators in the bytes and reds the separator test (and every Windows
+    # build, at the descriptor gate).
+    normalized = canonicalize_artifact_separators(wasm)
+    if normalized:
+        print(
+            f"── normalized {normalized} windows path(s) in {comp}.wasm "
+            f"(separators the remap cannot reach)",
+            flush=True,
+        )
     return wasm
 
 
@@ -297,7 +456,28 @@ def write_stamp(comp: str) -> None:
     )
 
 
+def _force_utf8_stdio() -> None:
+    """Decode/encode stdio as UTF-8 whatever the active code page is.
+
+    A Windows checkout can sit under a non-ASCII path (this repo itself
+    does) and a piped stdout defaults to the ANSI code page: printing such a
+    path mojibakes it at best and raises UnicodeEncodeError at worst, and
+    every message here prints paths. A real Windows console already decodes
+    as UTF-8 and is untouched; pipes get UTF-8 with a lossy fallback.
+    Kept in sync with ensure_bindings.py, which spawns this script instead
+    of importing it.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
+
+
 def main() -> int:
+    # MUT:stdio-utf8 -- without this, a Windows pipe run under a non-ASCII
+    # checkout path mojibakes (or crashes on) every message that prints one.
+    _force_utf8_stdio()
     comps = sys.argv[1:] or [d.name for d in HERE.iterdir() if (d / "Cargo.toml").exists()]
     # Refuse before compiling anything: an unnormalized environment does not
     # fail this script (cargo succeeds, jco succeeds, the Vue tests pass) -- it
@@ -347,12 +527,13 @@ def main() -> int:
                 if verdict.findings:
                     # A digest mismatch has two causes that need OPPOSITE
                     # fixes, and the wrong advice silently destroys the pin.
-                    # The remap rewrites <RUSTUP_HOME> but the toolchain-name
-                    # segment rides through, so building with a channel other
-                    # than the pinned one produces different bytes while every
-                    # flag is right — "re-stamp the sha256" would then enshrine
-                    # a digest the release lane can never reproduce. Name the
-                    # toolchain first when it is the cause.
+                    # A different compiler release emits different bytes — its
+                    # code generation differs, and it ships its own prebuilt
+                    # std whose internal path strings differ — so building on
+                    # a channel other than the pinned one cannot match while
+                    # every flag is right — "re-stamp the sha256" would then
+                    # enshrine a digest the release lane can never reproduce.
+                    # Name the toolchain first when it is the cause.
                     # Only a DIGEST finding can have the toolchain as its
                     # cause: check_component also reports version, requires-
                     # contract, capability and resource findings, and blaming
@@ -375,9 +556,9 @@ def main() -> int:
                         pinned, actual = mismatch
                         message = (
                             f"{comp} was built with rustc {actual}, but this tree pins "
-                            f"{pinned} ({component_reproducibility.PIN_FILE}); the toolchain "
-                            f"name is part of the artifact bytes and the remap does not "
-                            f"rewrite it. Install the pin and rebuild — do NOT re-stamp "
+                            f"{pinned} ({component_reproducibility.PIN_FILE}); a different "
+                            f"compiler release emits different bytes, so the digest "
+                            f"cannot match. Install the pin and rebuild — do NOT re-stamp "
                             f"the sha256 from this artifact (digest "
                             f"{gate._sha256(wasm)}). The descriptor currently pins "
                             f"{verdict.findings}."
@@ -398,13 +579,13 @@ def main() -> int:
         out.mkdir(parents=True)
         try:
             subprocess.run(
-                ["jco", "transpile", str(wasm), "-o", str(out),
+                [*_jco_command(), "transpile", str(wasm), "-o", str(out),
                  "--base64-cutoff", BASE64_CUTOFF],
                 check=True,
             )
         except FileNotFoundError:
             raise SystemExit(
-                f"error: jco is not on PATH, so {comp} could not be transpiled. "
+                f"error: jco disappeared from PATH while building {comp}. "
                 f"Install it: npm install -g @bytecodealliance/jco"
             ) from None
         except subprocess.CalledProcessError as failure:
@@ -416,7 +597,7 @@ def main() -> int:
             raise SystemExit(
                 f"error: jco transpile failed for {comp} (exit {failure.returncode}).\n"
                 f"       {out} was cleared for the regeneration and holds no bindings now;\n"
-                f"       fix the cause, then re-run: python3 packages/wasm/build.py {comp}"
+                f"       fix the cause, then re-run: {sys.executable} packages/wasm/build.py {comp}"
             ) from None
         size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
         write_stamp(comp)

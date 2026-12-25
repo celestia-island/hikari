@@ -220,8 +220,10 @@ export default defineComponent({
     /** Suppress the column-header row entirely (2026-12-24, chest key:value
     meta tables): the table renders as a plain label/value list. The header
     row is the sort and select-all affordance, so a caller that sets
-    headerless must not combine it with sortable, selectable or
-    draggable - those controls would have no surface. */
+    `headerless` must not combine it with `sortable`, `selectable` or
+    `stickyHeader` — those controls would have no surface (the class is
+    dropped and dev builds warn once). `draggable` still works: its body
+    handles live in the rows. */
     headerless: { type: Boolean, default: false },
     rowKey: { type: String, default: undefined },
     caption: { type: String, default: undefined },

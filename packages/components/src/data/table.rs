@@ -941,8 +941,9 @@ pub struct TableProps {
     /// label/value list. Still a real `<table>` — the caption (the sr-only
     /// accessible name) and the body cells stay. The header row is the sort
     /// and select-all affordance, so a caller that sets this must not combine
-    /// it with `sortable`, `selectable` or `draggable`: those controls would
-    /// have no surface.
+    /// it with `sortable`, `selectable` or `sticky_header`: those controls
+    /// would have no surface (the sticky class is dropped). `draggable` still
+    /// works: its body handles live in the rows.
     #[default]
     pub headerless: bool,
 
@@ -1382,7 +1383,10 @@ pub fn Table(props: TableProps) -> Element {
     if props.draggable {
         table_classes.push_str(" hk-table-draggable");
     }
-    if props.sticky_header {
+    // A sticky header needs a header: under `headerless` the class must not
+    // land, or the wrapper's `:has(> .hk-table-sticky-header)` rule strips
+    // the inner horizontal scroller from a wide table (mirrors the Vue gate).
+    if props.sticky_header && !props.headerless {
         table_classes.push_str(" hk-table-sticky-header");
     }
 
@@ -2464,5 +2468,14 @@ mod tests {
             on.contains("class=\"hk-table hk-table-md hk-table-sticky-header\""),
             "{on}"
         );
+        // A headerless table never takes the class, even when asked: there is
+        // no header to pin, and the class would strip the inner scroller.
+        let headless = Table(TableProps {
+            sticky_header: true,
+            headerless: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!headless.contains("hk-table-sticky-header"), "{headless}");
     }
 }

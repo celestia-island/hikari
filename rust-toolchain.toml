@@ -8,6 +8,13 @@
 # inputs that made "rebuild and compare" impossible; this file is the
 # anchor. Bump it deliberately, one release at a time.
 channel = "1.100.1"
+# minimal, not the rustup default profile: `complete` pulls miri and
+# rustc-codegen-cranelift, which have no builds for this channel on
+# x86_64-pc-windows-msvc — a machine whose global rustup profile is
+# `complete` could not install this pin at all (2026-12-24). The components
+# below are listed explicitly, so nothing the lanes need is lost, and the
+# release lanes install with their own explicit flags regardless.
+profile = "minimal"
 # Global to every lane that runs cargo inside the repository: rustup switches
 # to the pinned toolchain's directory on entry, where targets a `@stable` step
 # installed into the `stable` directory do not exist. rustup installs this

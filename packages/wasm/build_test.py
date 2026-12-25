@@ -34,6 +34,7 @@ Two independent defences are pinned here:
 replaced, so no compiler is needed: the cases are about what the script does
 with the filesystem state, not about cargo.
 """
+import json
 import importlib.util
 import sys
 import types
@@ -475,7 +476,12 @@ def _fake_toolchain(
     import subprocess
 
     def fake_run(cmd, **kwargs):
-        if cmd[0] == "jco":
+        # The jco argv is platform-shaped: `_jco_command()` resolves npm's
+        # batch shim on Windows (["cmd", "/c", <shim>]) and the shebang
+        # script elsewhere (["jco", ...]). Recognize the transpile intent
+        # either way; the spawn itself stays a fake.
+        jco_invoked = cmd[0] == "jco" or (cmd[:2] == ["cmd", "/c"] and len(cmd) > 2)
+        if jco_invoked:
             if not transpile_ok:
                 raise subprocess.CalledProcessError(1, cmd)
             out = build_lane.VUE_DST / comp
@@ -647,3 +653,156 @@ def test_mixed_findings_still_name_the_toolchain(
     )
     assert 'was built with rustc 1.100.0' in message
     assert 'do NOT re-stamp' in message
+
+# ── Windows separator canonicalization (2026-12-24) ─────────────────────
+#
+# The remap rewrites the home PREFIX; the separators cargo handed the
+# compiler ride through, and so do the separators of the crate's own
+# workspace-relative source paths. Byte-verified on a Windows artifact:
+# pest's panic locations were ``/cargo\registry\src\...`` and the crate's
+# own location ``packages\wasm\formula\src\lib.rs`` where the Linux release
+# lane emits forward slashes — a digest mismatch with every remap flag
+# right.
+
+
+def test_build_canonicalizes_the_windows_separator_families(
+    lane: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # MUT:separator-canonicalized -- dropping the canonicalize call from
+    # `build` leaves the native separators in the artifact and reds this
+    # test (and every Windows build, at the descriptor gate).
+    monkeypatch.setattr(build_lane, "ensure_artifact_fresh", lambda _p: None)
+    crate_file = (build_lane.HERE / "qr" / "src" / "lib.rs").relative_to(build_lane.ROOT)
+    crate_backslashed = str(crate_file).encode()
+    crate_forward = crate_file.as_posix().encode()
+    backslashed = (
+        b"\0asm"
+        b"/cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\pest-2.9.7\\src\\pairs.rs"
+        b"/rustup\\toolchains\\stub\\lib\\lib.rs"
+        + crate_backslashed
+        # A NUL, as between adjacent strings in a real data section: the
+        # segment run below must stop at the string's real end, not bleed
+        # into what follows.
+        + b"\x00"
+        # A component string constant that legitimately contains backslashes:
+        # never an enumerated source path, so it rides through untouched.
+        + b"\\frac{x}{y}"
+        # The forward-slash spellings are already canonical: untouched.
+        + b"/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pest-2.9.7/src/pairs.rs"
+    )
+
+    def fake_run(cmd, **kwargs):
+        class Done:
+            returncode = 0
+
+        artifact(lane, "qr").write_bytes(backslashed)
+        return Done()
+
+    monkeypatch.setattr(build_lane.subprocess, "run", fake_run)
+    out = build_lane.build("qr")
+    data = out.read_bytes()
+    assert (
+        b"/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pest-2.9.7/src/pairs.rs"
+        in data
+    )
+    assert b"/rustup/toolchains/stub/lib/lib.rs" in data
+    assert crate_forward in data, data
+    # The rewrite is 1:1, so the artifact's length is untouched.
+    assert len(data) == len(backslashed)
+    # A constant's backslashes are not a path family: untouched.
+    assert b"\\frac{x}{y}" in data
+    # And nothing of the two families survived.
+    assert b"/cargo\\" not in data
+    assert b"/rustup\\" not in data
+    assert b"packages\\wasm" not in data
+
+
+def test_build_leaves_an_already_canonical_artifact_untouched(
+    lane: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Linux-shaped bytes are a no-op: the file is not rewritten at all."""
+    monkeypatch.setattr(build_lane, "ensure_artifact_fresh", lambda _p: None)
+    canonical = (
+        b"\0asm"
+        b"/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pest-2.9.7/src/pairs.rs"
+    )
+
+    def fake_run(cmd, **kwargs):
+        class Done:
+            returncode = 0
+
+        artifact(lane, "qr").write_bytes(canonical)
+        return Done()
+
+    monkeypatch.setattr(build_lane.subprocess, "run", fake_run)
+    out = build_lane.build("qr")
+    assert out.read_bytes() == canonical
+
+
+def test_cargo_metadata_is_decoded_as_utf8(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`cargo metadata`'s JSON must decode as UTF-8, not the ANSI code page.
+
+    A Windows pipe defaults to the local code page; a checkout under a
+    non-ASCII path (this repo ships one) decodes the escaped separators into
+    invalid JSON escapes — "Invalid \\escape" straight out of json.loads,
+    the exact failure that broke local builds (2026-12-24).
+    MUT:utf8-metadata -- dropping `encoding` reds this test.
+    """
+    seen: dict[str, object] = {}
+
+    def fake_run(cmd, **kwargs):
+        seen.update(kwargs)
+
+        class Done:
+            returncode = 0
+            stdout = '{"target_directory": ' + json.dumps(str(tmp_path)) + "}"
+            stderr = ""
+
+        return Done()
+
+    monkeypatch.setattr(build_lane.subprocess, "run", fake_run)
+    assert build_lane.cargo_target_dir() == tmp_path
+    assert seen.get("encoding") == "utf-8", seen
+
+
+def test_stdio_is_reconfigured_to_utf8(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Both streams get the UTF-8 reconfigure with a lossy fallback.
+
+    MUT:stdio-utf8 -- dropping the call (or the errors fallback) reds this.
+    """
+    calls: dict[str, object] = {}
+
+    class FakeStream:
+        def reconfigure(self, **kwargs):
+            calls.update(kwargs)
+
+    monkeypatch.setattr(build_lane.sys, "stdout", FakeStream())
+    monkeypatch.setattr(build_lane.sys, "stderr", FakeStream())
+    build_lane._force_utf8_stdio()
+    assert calls == {"encoding": "utf-8", "errors": "replace"}
+
+
+def test_canonicalize_refuses_a_mid_path_unicode_segment() -> None:
+    """Fail-closed (verification, 2026-12-25): a segment with a non-ASCII
+    character stops the rewrite mid-path; the leftover backslash must make the
+    call REFUSE rather than write half-normalized bytes."""
+    import tempfile
+
+    f = Path(tempfile.mkdtemp()) / "u.wasm"
+    f.write_bytes(b"\0asm" + "packages\\wasm\\caf\u00e9\\src\\lib.rs".encode() + b"\0")
+    with pytest.raises(SystemExit) as failure:
+        build_lane.canonicalize_artifact_separators(f)
+    assert "half-normalized" in str(failure.value.code), failure.value.code
+
+
+def test_canonicalize_refuses_a_plus_build_segment() -> None:
+    """'+' in a cargo metadata suffix is outside the segment grammar too."""
+    import tempfile
+
+    f = Path(tempfile.mkdtemp()) / "b.wasm"
+    f.write_bytes(b"\0asm" + "packages\\wasm\\foo-1.0.0+build\\src\\lib.rs".encode() + b"\0")
+    with pytest.raises(SystemExit) as failure:
+        build_lane.canonicalize_artifact_separators(f)
+    assert "refused" in str(failure.value.code), failure.value.code

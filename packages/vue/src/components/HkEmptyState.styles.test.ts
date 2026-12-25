@@ -100,6 +100,12 @@ describe("HkEmptyState stylesheet contract (compiled)", () => {
     expect(body).toContain("position: absolute");
     expect(body).toContain("inset: 0");
     expect(body).toContain("pointer-events: none");
+    // Bounded card, centered by auto margins (the overlay IS the card): the
+    // page variant's own cap so `boxed` + `overlay` never paints full-bleed.
+    // MUT:overlay-unbounded — dropping the cap reddens this.
+    expect(body).toContain("margin: auto");
+    expect(body).toContain("width: clamp(");
+    expect(body).toContain("max-height: 100%");
     // The inline gutter the chest .s-empty-center family pins: a max() of
     // the 24px floor and the 56rem column cap. Pinned piecewise because
     // dart-sass folds the authored `calc(50% - 28rem)` into the max()

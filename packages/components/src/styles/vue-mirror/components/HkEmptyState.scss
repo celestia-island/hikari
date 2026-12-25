@@ -99,9 +99,20 @@
    composer must own its clicks), while the card subtree is lifted back to
    auto — without the lift an action-slot button stops receiving clicks
    (chest R3 2026-11-03: the primary Configure button went dead). */
+/* The overlay IS the card (no wrapper element): centered by auto margins
+   inside `inset: 0` and BOUNDED by the page variant's own cap, so
+   `boxed` + `overlay` paints a centered card, never a full-bleed surface
+   (chest's `.s-empty-center--overlay` wrapped a boxed card; a naive
+   migration would have lost the box). The base rule's flex centering
+   still lays the icon/title out inside the bounded card. */
 .hk-empty-state--overlay {
   position: absolute;
   inset: 0;
+  margin: auto;
+  width: clamp(20rem, 30vw, 35rem);
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
   pointer-events: none;
   /* The inline gutter the chest `.s-empty-center` family pins: a 24px floor
      with a 56rem column cap, so an overlaid card lands on the same line the

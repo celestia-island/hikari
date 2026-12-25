@@ -16,9 +16,18 @@ export default defineComponent({
     icon: { type: [Object, Function] as PropType<Component>, default: undefined },
     /** Loading variant: only a centered spinner, exposed as a status region. */
     loading: { type: Boolean, default: false },
-    /** page = bounded, centered card on desktop; fill = stretch to the host. */
+    /** page = bounded, centered card on desktop; fill = stretch to the host;
+     *  overlay = absolute, spanning the nearest positioned ancestor so a
+     *  page/document root centers the state for free, without the page
+     *  preparing its own wrapper — the shell-level guarantee that every
+     *  sub-page's empty state lands centered (user direction 2026-12-26).
+     *  The overlay is pointer-transparent so content beneath it keeps
+     *  hit-testing; the card subtree is lifted back to pointer-events: auto,
+     *  or an action-slot button stops receiving clicks (chest learned this
+     *  the hard way: its primary Configure button went dead under the
+     *  transparent layer). */
     fit: {
-      type: String as PropType<"page" | "fill">,
+      type: String as PropType<"page" | "fill" | "overlay">,
       default: "page",
     },
     /** Draw the component's own surface (background, border, blur). Off by
@@ -34,7 +43,11 @@ export default defineComponent({
       <div
         class={[
           "hk-empty-state",
-          props.fit === "fill" ? "hk-empty-state--fill" : "hk-empty-state--page",
+          props.fit === "overlay"
+            ? "hk-empty-state--overlay"
+            : props.fit === "fill"
+              ? "hk-empty-state--fill"
+              : "hk-empty-state--page",
           props.loading && "hk-empty-state--loading",
           props.boxed && "hk-empty-state--boxed",
         ]}

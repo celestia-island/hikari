@@ -89,6 +89,40 @@
   height: 100%;
 }
 
+/* fit="overlay": absolute, spanning the nearest POSITIONED ancestor (a
+   page/document root that is `position: absolute; inset: 0` or
+   `position: relative` with a definite box) and centering the state against
+   it — independent of the host's flex/height chain. The shell-level
+   guarantee (user direction 2026-12-26): any sub-page's empty state is
+   centered this way without the page preparing its own wrapper. The layer
+   is pointer-transparent so content BENEATH it keeps hit-testing (a docked
+   composer must own its clicks), while the card subtree is lifted back to
+   auto — without the lift an action-slot button stops receiving clicks
+   (chest R3 2026-11-03: the primary Configure button went dead). */
+.hk-empty-state--overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* The inline gutter the chest `.s-empty-center` family pins: a 24px floor
+     with a 56rem column cap, so an overlaid card lands on the same line the
+     in-flow pages' cards do. */
+  padding-inline: max(var(--space-24, 1.5rem), calc(50% - 28rem));
+}
+
+/* Phone: the gutter tightens to the pages' content-column metric (the same
+   767px phone boundary the layout sheets use). */
+@media (max-width: 767px) {
+  .hk-empty-state--overlay {
+    padding-inline: var(--space-12, 0.75rem);
+  }
+}
+
+/* The lift: only the overlay disables hit-testing, so only the overlay needs
+   it back. Clicks on the empty area around the card still fall through. */
+.hk-empty-state--overlay > * {
+  pointer-events: auto;
+}
+
 /* Loading variant keeps a comfortable spinner area in short hosts. */
 .hk-empty-state--loading {
   min-height: 10rem;

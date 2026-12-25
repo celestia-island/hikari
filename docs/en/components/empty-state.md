@@ -58,7 +58,7 @@ rsx! {
 
 ## Fit and surface
 
-`fit` chooses the frame: `page` (the default) is a bounded, centered card for the desktop reading surface, while `fill` stretches to the host container, which is what a table body or a tab pane wants. `boxed` draws the component's own surface — background, border, blur — and is off by default because most hosts already bring one; a boxed empty state inside a card reads as a second nested placeholder layer.
+`fit` chooses the frame: `page` (the default) is a bounded, centered card for the desktop reading surface, while `fill` stretches to the host container, which is what a table body or a tab pane wants. `overlay` is the third frame: absolutely positioned with `inset: 0` over the nearest positioned ancestor, it centers the state against a page or document root without the page preparing its own wrapper — the shell guarantees every sub-page's empty state lands centered this way. The layer is pointer-transparent so content beneath it keeps hit-testing, while the card subtree is lifted back to `pointer-events: auto` so an action-slot button still receives clicks; the inline gutter follows the family metric (24px floor, 56rem column cap, 12px on phones). `boxed` draws the component's own surface — background, border, blur — and is off by default because most hosts already bring one; a boxed empty state inside a card reads as a second nested placeholder layer.
 
 ```hikari tsx
 import { HkEmptyState } from "@celestia-island/hikari";
@@ -157,7 +157,7 @@ rsx! {
 | `description` | `String` | `undefined` | — |
 | `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `loading` | `Boolean` | `false` | — |
-| `fit` | <code>String as PropType&lt;"page" &#124; "fill"&gt;</code> | `"page"` | — |
+| `fit` | <code>String as PropType&lt;"page" &#124; "fill" &#124; "overlay"&gt;</code> | `"page"` | — |
 | `boxed` | `Boolean` | `false` | — |
 
 ### Rust

@@ -136,6 +136,14 @@ describe("HkEmptyState", () => {
     expect(cls).not.toContain("hk-empty-state--page");
   });
 
+  it("maps fit=overlay to the overlay modifier", () => {
+    const c = mount(h(HkEmptyState, { title: "x", fit: "overlay" }));
+    const cls = (c.querySelector(".hk-empty-state") as HTMLElement).className;
+    expect(cls).toContain("hk-empty-state--overlay");
+    expect(cls).not.toContain("hk-empty-state--page");
+    expect(cls).not.toContain("hk-empty-state--fill");
+  });
+
   it("does not draw its own surface by default (the host provides it)", () => {
     const c = mount(h(HkEmptyState, { title: "x" }));
     const cls = (c.querySelector(".hk-empty-state") as HTMLElement).className;

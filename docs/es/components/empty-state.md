@@ -58,7 +58,7 @@ rsx! {
 
 ## Ajuste y superficie
 
-`fit` elige el marco: `page` (el predeterminado) es una tarjeta delimitada y centrada para la superficie de lectura de escritorio, mientras `fill` se estira al contenedor del host, que es lo que quiere un cuerpo de tabla o un panel de pestañas. `boxed` dibuja la superficie propia del componente —fondo, borde, desenfoque— y está desactivado por defecto porque la mayoría de hosts ya traen una; un estado vacío en caja dentro de una tarjeta se lee como una segunda capa anidada de marcador de posición.
+`fit` elige el marco: `page` (el predeterminado) es una tarjeta delimitada y centrada para la superficie de lectura de escritorio, mientras `fill` se estira al contenedor del host, que es lo que quiere un cuerpo de tabla o un panel de pestañas. `overlay` es el tercer marco: posicionado absolutamente con `inset: 0` sobre el ancestro posicionado más cercano, centra el estado contra una raíz de página sin que la página prepare su propio envoltorio — la shell garantiza que el estado vacío de cada subpágina queda centrado así. La capa es transparente al puntero — el contenido debajo conserva el hit-testing — mientras que el subárbol de la tarjeta vuelve a `pointer-events: auto` para que un botón del slot de acción siga recibiendo clics; el margen en línea sigue la métrica de la familia (suelo de 24 px, techo de columna de 56 rem, 12 px en teléfono). `boxed` dibuja la superficie propia del componente —fondo, borde, desenfoque— y está desactivado por defecto porque la mayoría de hosts ya traen una; un estado vacío en caja dentro de una tarjeta se lee como una segunda capa anidada de marcador de posición.
 
 ```hikari tsx
 import { HkEmptyState } from "@celestia-island/hikari";
@@ -157,7 +157,7 @@ rsx! {
 | `description` | `String` | `undefined` | — |
 | `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `loading` | `Boolean` | `false` | — |
-| `fit` | <code>String as PropType&lt;"page" &#124; "fill"&gt;</code> | `"page"` | — |
+| `fit` | <code>String as PropType&lt;"page" &#124; "fill" &#124; "overlay"&gt;</code> | `"page"` | — |
 | `boxed` | `Boolean` | `false` | — |
 
 ### Rust

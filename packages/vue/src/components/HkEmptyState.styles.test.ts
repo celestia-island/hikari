@@ -21,6 +21,17 @@ import { describe, expect, it } from "vitest";
  * MUT: moving the declaration onto `.hk-empty-title` reddens both cases —
  * the description would lose it and the title (chrome, not copy) would
  * gain it.
+ *
+ * The overlay fit's geometry is pinned on the same compiled sheet (nothing
+ * in the runtime suite can see it either): `fit="overlay"` makes the state
+ * element an inset-spanned pointer-transparent layer against the nearest
+ * positioned ancestor (the shell centers sub-pages' empty states without a
+ * page-owned wrapper, user direction 2026-12-26), and lifts the card
+ * subtree back to `pointer-events: auto` — chest R3 2026-11-03 measured a
+ * primary Configure button going dead without the lift.
+ * MUT: dropping any of the three overlay declarations (position, inset,
+ * pointer-events) reddens the overlay case; dropping the `> *` lift reddens
+ * the lift case.
  */
 
 const componentDir = resolve(dirname(fileURLToPath(import.meta.url)));
@@ -50,6 +61,19 @@ function lastWhitespace(body: string): string | null {
   return hits.length ? hits[hits.length - 1][1].trim() : null;
 }
 
+/** Body of the first `selector` rule inside the `@media (max-width: 767px)`
+ *  block, comments removed: the phone lane's overrides live there. */
+function phoneRuleBody(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = flat.match(
+    new RegExp(
+      `@media \\(max-width: 767px\\)\\s*\\{\\s*${escaped}\\s*\\{([^}]*)\\}`,
+    ),
+  );
+  expect(match, `rule ${selector} must exist in the compiled phone block`).toBeTruthy();
+  return match![1].replace(/\/\*[\s\S]*?\*\//g, " ");
+}
+
 describe("HkEmptyState stylesheet contract (compiled)", () => {
   it("the matcher reads the LAST white-space declaration, not the first", () => {
     // Control on the matcher itself (2026-12-07 review M6: flipping
@@ -69,5 +93,38 @@ describe("HkEmptyState stylesheet contract (compiled)", () => {
 
   it("the title stays chrome (no pre-line on the heading)", () => {
     expect(lastWhitespace(ruleBody(".hk-empty-title"))).toBeNull();
+  });
+
+  it("the overlay fit is an inset-spanned pointer-transparent layer", () => {
+    const body = ruleBody(".hk-empty-state--overlay");
+    expect(body).toContain("position: absolute");
+    expect(body).toContain("inset: 0");
+    expect(body).toContain("pointer-events: none");
+    // The inline gutter the chest .s-empty-center family pins: a max() of
+    // the 24px floor and the 56rem column cap. Pinned piecewise because
+    // dart-sass folds the authored `calc(50% - 28rem)` into the max()
+    // arguments (compiled as `max(var(--space-24, 1.5rem), 50% - 28rem)`).
+    expect(body).toContain("padding-inline: max(");
+    expect(body).toContain("var(--space-24, 1.5rem)");
+    expect(body).toContain("50% - 28rem");
+  });
+
+  it("the overlay gutter tightens to the content column on phones", () => {
+    expect(phoneRuleBody(".hk-empty-state--overlay")).toContain(
+      "padding-inline: var(--space-12, 0.75rem)",
+    );
+  });
+
+  it("only the overlay disables hit-testing, and only its card is lifted", () => {
+    // Exactly two pointer-events declarations, in sheet order: the overlay
+    // itself (none) and the card subtree lift (auto). A pointer-events on
+    // page/fill/base would change hit-testing for every existing host.
+    const hits = [...flat.matchAll(/pointer-events\s*:\s*([^;]+);/g)].map(
+      (m) => m[1].trim(),
+    );
+    expect(hits).toEqual(["none", "auto"]);
+    expect(ruleBody(".hk-empty-state--overlay > *")).toContain(
+      "pointer-events: auto",
+    );
   });
 });

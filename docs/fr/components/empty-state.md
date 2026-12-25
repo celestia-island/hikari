@@ -58,7 +58,7 @@ rsx! {
 
 ## Ajustement et surface
 
-`fit` choisit le cadre : `page` (par défaut) est une carte centrée et bornée pour la surface de lecture d'un écran large, tandis que `fill` s'étire au conteneur hôte, ce que veulent le corps d'un tableau ou un volet d'onglet. `boxed` dessine la surface du composant lui-même — arrière-plan, bordure, flou — et est désactivé par défaut parce que la plupart des hôtes en apportent déjà une ; un état vide encadré dans une carte se lit comme une seconde couche de substitut imbriquée.
+`fit` choisit le cadre : `page` (par défaut) est une carte centrée et bornée pour la surface de lecture d'un écran large, tandis que `fill` s'étire au conteneur hôte, ce que veulent le corps d'un tableau ou un volet d'onglet. `overlay` est le troisième cadre : absolument positionné avec `inset: 0` par-dessus l'ancêtre positionné le plus proche, il centre l'état contre une racine de page sans que la page prépare son propre wrapper — le shell garantit que l'état vide de chaque sous-page atterrit centré ainsi. La couche est transparente au pointeur — le contenu situé dessous conserve le hit-testing — tandis que le sous-arbre de la carte est remonté à `pointer-events: auto` pour qu'un bouton du slot d'action reçoive toujours les clics ; la gouttière en ligne suit la métrique de la famille (plancher 24 px, plafond de colonne 56 rem, 12 px sur téléphone). `boxed` dessine la surface du composant lui-même — arrière-plan, bordure, flou — et est désactivé par défaut parce que la plupart des hôtes en apportent déjà une ; un état vide encadré dans une carte se lit comme une seconde couche de substitut imbriquée.
 
 ```hikari tsx
 import { HkEmptyState } from "@celestia-island/hikari";
@@ -157,7 +157,7 @@ rsx! {
 | `description` | `String` | `undefined` | — |
 | `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `loading` | `Boolean` | `false` | — |
-| `fit` | <code>String as PropType&lt;"page" &#124; "fill"&gt;</code> | `"page"` | — |
+| `fit` | <code>String as PropType&lt;"page" &#124; "fill" &#124; "overlay"&gt;</code> | `"page"` | — |
 | `boxed` | `Boolean` | `false` | — |
 
 ### Rust

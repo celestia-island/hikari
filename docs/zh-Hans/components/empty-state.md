@@ -58,7 +58,7 @@ rsx! {
 
 ## 适配与表面
 
-`fit` 选择画框：`page`（默认）是给桌面阅读面的带边界居中卡片，`fill` 则撑满宿主容器——表格主体或标签面板要的就是后者。`boxed` 画出组件自己的表面——背景、边框、模糊——默认关闭，因为多数宿主本就自带表面；卡片里再套一个 boxed 空状态，读起来像是第二层嵌套的占位。
+`fit` 选择画框：`page`（默认）是给桌面阅读面的带边界居中卡片，`fill` 则撑满宿主容器——表格主体或标签面板要的就是后者。`overlay` 是第三种画框：以 `position: absolute; inset: 0` 覆盖最近的有定位祖先，页面根无需自备包装层就能把空状态置中——外壳保证每个子页面的空状态都以此落位居中。这一层对指针透明，底下的内容照常命中；卡片子树则被抬回 `pointer-events: auto`，动作插槽的按钮照样可点。行内留白沿用家族度量（24px 下限、56rem 列上限，手机 12px）。`boxed` 画出组件自己的表面——背景、边框、模糊——默认关闭，因为多数宿主本就自带表面；卡片里再套一个 boxed 空状态，读起来像是第二层嵌套的占位。
 
 ```hikari tsx
 import { HkEmptyState } from "@celestia-island/hikari";
@@ -157,7 +157,7 @@ rsx! {
 | `description` | `String` | `undefined` | — |
 | `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `loading` | `Boolean` | `false` | — |
-| `fit` | <code>String as PropType&lt;"page" &#124; "fill"&gt;</code> | `"page"` | — |
+| `fit` | <code>String as PropType&lt;"page" &#124; "fill" &#124; "overlay"&gt;</code> | `"page"` | — |
 | `boxed` | `Boolean` | `false` | — |
 
 ### Rust

@@ -61,9 +61,6 @@ function lastWhitespace(body: string): string | null {
   return hits.length ? hits[hits.length - 1][1].trim() : null;
 }
 
-/** Body of the first `selector` rule inside the `@media (max-width: 767px)`
- *  block, comments removed: the phone lane's overrides live there. */
-
 
 describe("HkEmptyState stylesheet contract (compiled)", () => {
   it("the matcher reads the LAST white-space declaration, not the first", () => {

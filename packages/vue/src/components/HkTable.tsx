@@ -204,6 +204,12 @@ export default defineComponent({
      *  disclosure + label unless its own slot takes the cell over; pinned
      *  columns keep their pin. */
     sectionCells: { type: Boolean, default: false },
+    /** Suppress the column-header row entirely (2026-12-24, chest key:value
+    meta tables): the table renders as a plain label/value list. The header
+    row is the sort and select-all affordance, so a caller that sets
+    headerless must not combine it with sortable, selectable or
+    draggable - those controls would have no surface. */
+    headerless: { type: Boolean, default: false },
     rowKey: { type: String, default: undefined },
     caption: { type: String, default: undefined },
     size: { type: String as PropType<"sm" | "md" | "lg">, default: "md" },
@@ -1544,6 +1550,7 @@ export default defineComponent({
           data-copy-cells={props.copyCells ? "" : undefined}
         >
           {props.caption && <caption class="hk-table-sr-only">{props.caption}</caption>}
+          {!props.headerless && (
           <thead>
             <tr class="hk-table-header-row">
               {props.draggable && (
@@ -1652,6 +1659,7 @@ export default defineComponent({
               )}
             </tr>
           </thead>
+          )}
           {props.sections ? (
             <>
               {sectionView.value.map((view) => {

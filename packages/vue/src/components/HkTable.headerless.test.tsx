@@ -1,0 +1,50 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { createApp } from "vue";
+
+import { HkTable } from "../index";
+
+const COLUMNS = [
+  { key: "label", title: "Label" },
+  { key: "count", title: "Count" },
+];
+const ROWS = [
+  { id: "r1", label: "One", count: 1 },
+  { id: "r2", label: "Two", count: 2 },
+];
+
+const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];
+
+afterEach(() => {
+  for (const { app, container } of mounts.splice(0)) {
+    app.unmount();
+    container.remove();
+  }
+});
+
+function mountTable(props: Record<string, unknown> = {}): HTMLElement {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const app = createApp(HkTable, { columns: COLUMNS, rows: ROWS, rowKey: "id", ...props });
+  app.mount(container);
+  mounts.push({ app, container });
+  return container;
+}
+
+describe("HkTable headerless", () => {
+  it("renders the column header row by default", () => {
+    const c = mountTable();
+    expect(c.querySelectorAll(".hk-table-header-cell").length).toBeGreaterThan(0);
+  });
+
+  it("renders no header cells with headerless (2026-12-24, chest key:value meta)", () => {
+    const c = mountTable({ headerless: true });
+    expect(c.querySelectorAll(".hk-table-header-cell")).toHaveLength(0);
+    expect(c.querySelector("thead")).toBeNull();
+  });
+
+  it("keeps the body rows visible with headerless", () => {
+    const c = mountTable({ headerless: true });
+    expect(c.querySelectorAll("tbody tr").length).toBe(ROWS.length);
+    expect(c.textContent).toContain("One");
+  });
+});

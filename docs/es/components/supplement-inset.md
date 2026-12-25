@@ -87,6 +87,7 @@ export default () => {
 | `revealed` | `Boolean` | `false` | — |
 | `closed` | `Boolean` | `false` | — |
 | `revealOnHover` | `Boolean` | `true` | — |
+| `reserve` | `Boolean` | `false` | — |
 
 <!-- api:end -->
 

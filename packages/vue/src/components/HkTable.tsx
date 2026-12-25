@@ -1403,6 +1403,15 @@ export default defineComponent({
                 data-sticky={stickyEdge}
                 style={{
                   ...(singleLine ? { maxWidth: col.width, minWidth: col.minWidth } : {}),
+                  // `headerless` (2026-12-24): the column's width normally
+                  //  rides its <th>, which is the row that sizes an auto-
+                  //  layout column; with no header row the FIRST body cell is
+                  //  what the engine measures, so the td carries the width
+                  //  itself — otherwise every column collapses to content
+                  //  width and a 42% label column silently stops existing.
+                  ...(props.headerless
+                    ? { width: col.width, minWidth: singleLine ? col.minWidth : undefined }
+                    : {}),
                   ...(stickyEdge === "start" ? { insetInlineStart: stickyInset } : {}),
                   ...(stickyEdge === "end" ? { insetInlineEnd: stickyInset } : {}),
                 }}

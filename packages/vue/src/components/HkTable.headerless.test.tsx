@@ -47,4 +47,27 @@ describe("HkTable headerless", () => {
     expect(c.querySelectorAll("tbody tr").length).toBe(ROWS.length);
     expect(c.textContent).toContain("One");
   });
+
+  it("moves the column width onto the body cells when there is no header", () => {
+    // The <th> is what sizes an auto-layout column; without it the FIRST
+    // body cell is what the engine measures, so the td must carry the width
+    // or a 42% label column collapses to content width.
+    const c = mountTable({
+      headerless: true,
+      columns: [
+        { key: "label", title: "Label", width: "42%" },
+        { key: "count", title: "Count" },
+      ],
+    });
+    const firstLabelCell = c.querySelector<HTMLElement>("tbody tr td:first-child");
+    expect(firstLabelCell?.style.width).toBe("42%");
+    // And the default (headered) table leaves the td alone: the th owns it.
+    const headed = mountTable({
+      columns: [
+        { key: "label", title: "Label", width: "42%" },
+        { key: "count", title: "Count" },
+      ],
+    });
+    expect(headed.querySelector<HTMLElement>("tbody tr td:first-child")?.style.width).toBe("");
+  });
 });

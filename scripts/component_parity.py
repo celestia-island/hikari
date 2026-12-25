@@ -38,8 +38,8 @@ is silent.
 A source this tool cannot read is never a pass: it names the page and fails,
 so a reader that breaks cannot turn every gap into "no gap found".
 
-Exit codes: 0 clean, 1 a new gap or an unreadable source, 2 usage or a tree
-that cannot be read at all.
+Exit codes: 0 clean, 1 a new gap, a duplicate baseline entry or an unreadable
+source, 2 usage or a tree that cannot be read at all.
 """
 
 from __future__ import annotations

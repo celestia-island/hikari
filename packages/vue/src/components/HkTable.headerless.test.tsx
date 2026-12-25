@@ -70,4 +70,14 @@ describe("HkTable headerless", () => {
     });
     expect(headed.querySelector<HTMLElement>("tbody tr td:first-child")?.style.width).toBe("");
   });
+
+  it("drops the sticky-header class when there is no header to pin (review r2)", () => {
+    // The wrapper rule `:has(> .hk-table-sticky-header)` hands the scroller
+    // role to the ancestor; with no header to pin that would silently strip
+    // the inner horizontal scroller from a wide headerless table.
+    const c = mountTable({ headerless: true, stickyHeader: true });
+    expect(c.querySelector(".hk-table-sticky-header")).toBeNull();
+    const headed = mountTable({ stickyHeader: true });
+    expect(headed.querySelector(".hk-table-sticky-header")).not.toBeNull();
+  });
 });

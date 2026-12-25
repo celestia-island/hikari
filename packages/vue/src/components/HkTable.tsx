@@ -133,6 +133,19 @@ export type HkRowManageGate =
   | boolean
   | ((row: Record<string, unknown>) => boolean | "disabled");
 
+/** Dev-only drift alarm for a forbidden prop combination (the house
+ *  `warnOnce` convention HkTabs uses): `headerless` names controls that
+ *  live in the header row, so combining it with them is a caller bug that
+ *  would otherwise render silently half-working. One line per combination
+ *  per session. */
+const warnedHeaderless = new Set<string>();
+function warnHeaderlessCombo(flag: string): void {
+  if (!import.meta.env.DEV || warnedHeaderless.has(flag)) return;
+  warnedHeaderless.add(flag);
+  // eslint-disable-next-line no-console -- dev-only drift alarm
+  console.warn(`[HkTable] \`headerless\` suppresses the header row, so \`${flag}\` has no surface; drop one of the two.`);
+}
+
 /** Elements whose clicks mean their own action — the cell copy layer
  *  must never swallow them, and a header cell's slot content must not
  *  bubble a press into a sort. Matches the HkCopyBadge interactive guard:
@@ -1144,8 +1157,20 @@ export default defineComponent({
       props.striped ? "hk-table-striped" : "",
       props.hover ? "hk-table-hover" : "",
       props.draggable ? "hk-table-draggable" : "",
-      props.stickyHeader ? "hk-table-sticky-header" : "",
+      // A sticky header needs a header: under `headerless` the class must
+      // not land, or the wrapper's `:has(> .hk-table-sticky-header)` rule
+      // strips the inner horizontal scroller from a wide table (review r2).
+      props.stickyHeader && !props.headerless ? "hk-table-sticky-header" : "",
     ]);
+
+    if (props.headerless) {
+      // The header row is where these affordances live (sort triggers, the
+      // select-all checkbox, the sticky pin); with no header they render
+      // half-working or inert, so a caller is told once in dev.
+      if (props.sortable || props.columns.some((col) => col.sortable)) warnHeaderlessCombo("sortable");
+      if (props.selectable) warnHeaderlessCombo("selectable");
+      if (props.stickyHeader) warnHeaderlessCombo("stickyHeader");
+    }
 
     /** Each pinned column's accumulated offset from its own edge.
      *
@@ -1402,7 +1427,7 @@ export default defineComponent({
                 ]}
                 data-sticky={stickyEdge}
                 style={{
-                  ...(singleLine ? { maxWidth: col.width, minWidth: col.minWidth } : {}),
+                  ...(singleLine ? { maxWidth: col.width } : {}),
                   // `headerless` (2026-12-24): the column's width normally
                   //  rides its <th>, which is the row that sizes an auto-
                   //  layout column; with no header row the FIRST body cell is
@@ -1411,7 +1436,9 @@ export default defineComponent({
                   //  width and a 42% label column silently stops existing.
                   ...(props.headerless
                     ? { width: col.width, minWidth: singleLine ? col.minWidth : undefined }
-                    : {}),
+                    : singleLine
+                      ? { minWidth: col.minWidth }
+                      : {}),
                   ...(stickyEdge === "start" ? { insetInlineStart: stickyInset } : {}),
                   ...(stickyEdge === "end" ? { insetInlineEnd: stickyInset } : {}),
                 }}

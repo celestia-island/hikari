@@ -77,20 +77,20 @@
   ],
   "scripts": {
     "dev": "vite",
-    "pretest": "node ../wasm/run_python.mjs ../wasm/ensure_bindings.py",
+    "pretest": "node --experimental-strip-types ../wasm/run_python.ts ../wasm/ensure_bindings.py",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prebuild": "node ../wasm/run_python.mjs ../wasm/ensure_bindings.py",
+    "prebuild": "node --experimental-strip-types ../wasm/run_python.ts ../wasm/ensure_bindings.py",
     "build": "vue-tsc --noEmit",
     "build:docs": "vite build",
-    "prelint": "node ../wasm/run_python.mjs ../wasm/ensure_bindings.py",
+    "prelint": "node --experimental-strip-types ../wasm/run_python.ts ../wasm/ensure_bindings.py",
     "lint": "vue-tsc --noEmit",
     "gen:boot-landing-css": "node scripts/gen-boot-landing-css.ts",
     "gen:res-scripts": "node scripts/emit-res-scripts.ts",
     "gen:error-landing": "node scripts/build-error-landing.ts",
     "version": "node scripts/stamp-error-landing-version.ts",
     "check:error-landing": "node scripts/check-error-landing-version.ts",
-    "prepublishOnly": "node ../wasm/run_python.mjs ../wasm/check_npm_pack.py && npm run build:types",
+    "prepublishOnly": "node --experimental-strip-types ../wasm/run_python.ts ../wasm/check_npm_pack.py && npm run build:types",
     "build:types": "vue-tsc --project tsconfig.build.json"
   },
   "peerDependencies": {
@@ -136,5 +136,6 @@
     "pinia": {
       "optional": true
     }
-  }
+  },
+  "packageManager": "pnpm@11.22.0+sha512.1ff870c4c6133dfd88fb2afc46dd13d47f09c9794b438c6fdb47ca98caf3bc16381ee0be93a091b8e3824cf01f889f46d7d9e20910fb0be1ab0fb5baa80dd621"
 }

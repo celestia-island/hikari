@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "vue";
 
 import { HkTable } from "../index";
@@ -75,9 +75,31 @@ describe("HkTable headerless", () => {
     // The wrapper rule `:has(> .hk-table-sticky-header)` hands the scroller
     // role to the ancestor; with no header to pin that would silently strip
     // the inner horizontal scroller from a wide headerless table.
-    const c = mountTable({ headerless: true, stickyHeader: true });
-    expect(c.querySelector(".hk-table-sticky-header")).toBeNull();
-    const headed = mountTable({ stickyHeader: true });
-    expect(headed.querySelector(".hk-table-sticky-header")).not.toBeNull();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const c = mountTable({ headerless: true, stickyHeader: true });
+      expect(c.querySelector(".hk-table-sticky-header")).toBeNull();
+      const headed = mountTable({ stickyHeader: true });
+      expect(headed.querySelector(".hk-table-sticky-header")).not.toBeNull();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("tells a developer once when headerless is combined with a header-bound control", () => {
+    // Dev-only drift alarm (the HkTabs warnOnce convention): the combination
+    // renders half-working rather than crashing, so the caller is told.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      mountTable({ headerless: true, selectable: true });
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toMatch(/headerless.*selectable/);
+      // A clean headerless table stays silent.
+      warn.mockClear();
+      mountTable({ headerless: true });
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

@@ -624,12 +624,29 @@ fn table_cell_style(
     // row to size an auto-layout column, so the FIRST body cell is what the
     // engine measures: the td then carries the header's sizing itself, or
     // every column collapses to content width (mirrors the Vue td rule).
-    let sizing = if header || headerless {
+    // A singleLine BODY cell keeps its `max-width` clip on top of it: a
+    // nowrap cell's min-content is its full text width, which `width` alone
+    // cannot cap — without the bound the column would grow instead of
+    // ellipsizing (the header needs no bound: its label is short and nowrap).
+    let mut sizing = if header {
         table_singleline_header_style(column)
+    } else if headerless {
+        let mut clip: Vec<String> = Vec::new();
+        if let Some(width) = non_empty(column.width.as_deref()) {
+            clip.push(format!(
+                "max-width:{};width:{}",
+                singleline_style_value(width),
+                singleline_style_value(width)
+            ));
+        }
+        if let Some(min_width) = non_empty(column.min_width.as_deref()) {
+            clip.push(format!("min-width:{}", singleline_style_value(min_width)));
+        }
+        (!clip.is_empty()).then(|| clip.join(";"))
     } else {
         table_singleline_cell_style(column)
     };
-    if let Some(sizing) = sizing {
+    if let Some(sizing) = sizing.take() {
         declarations.push(sizing);
     }
     if let Some(edge) = column.sticky {
@@ -2328,9 +2345,10 @@ mod tests {
         // (or the singleLine clip bounds) reddens this. Mirrors the Vue td
         // rule added in the same change.
         let label = TableColumn::new("a", "A").width("42%");
+        // max-width AND width: a bare `width` does not cap a nowrap cell.
         assert_eq!(
             table_cell_style(&label, None, false, true).as_deref(),
-            Some("width:42%")
+            Some("max-width:42%;width:42%")
         );
         // A headered table leaves the body cell alone: the th owns the width.
         assert_eq!(table_cell_style(&label, None, false, false), None);
@@ -2348,7 +2366,8 @@ mod tests {
         );
         assert_eq!(
             table_cell_style(&clip, None, false, true).as_deref(),
-            Some("width:160px")
+            // Vue emits {maxWidth, width, minWidth} for the same cell.
+            Some("max-width:160px;width:160px")
         );
     }
 

@@ -18,6 +18,10 @@ export type MetricTone = StatTone;
  * Mouse drives hover; touch/pen taps toggle, tapping elsewhere dismisses.
  * Both directions animate through the same transition, so leaving is the
  * entering animation played backwards.
+ * The chart's rolling window can widen while the card is expanded via
+ * `openTimeWindowMs` (absent → the resting `timeWindowMs` stays in effect),
+ * so the wider chart reveals more history instead of stretching the resting
+ * timeframe.
  *
  * ```tsx
  * <HkMetricCard label="CPU" icon={Cpu} tone="info" pct={23} value="23%"
@@ -43,6 +47,9 @@ export default defineComponent({
     hint: { type: String, default: undefined },
     pens: { type: Array as PropType<TrendPen[]>, default: () => [] },
     timeWindowMs: { type: Number, default: 300_000 },
+    /** The rolling window while the card is expanded (hover/tap). Absent →
+     *  the resting `timeWindowMs` stays in effect. */
+    openTimeWindowMs: { type: Number, default: undefined },
     now: { type: Number, default: undefined },
     yDomain: { type: Object as PropType<TrendYDomain>, default: undefined },
     /** The chart's CSS height (default "84px"). */
@@ -139,7 +146,9 @@ export default defineComponent({
     ]);
     const chartProps = computed(() => ({
       pens: props.pens,
-      timeWindowMs: props.timeWindowMs,
+      timeWindowMs: open.value
+        ? (props.openTimeWindowMs ?? props.timeWindowMs)
+        : props.timeWindowMs,
       now: props.now,
       yDomain: props.yDomain,
       height: props.height,

@@ -106,6 +106,8 @@ describe("HkEmptyState stylesheet contract (compiled)", () => {
     // reddens this (the desktop cap has its own pin below).
     expect(body).toContain("margin: auto");
     expect(body).toContain("max-height: 100%");
+    // A narrow positioned ancestor must still contain the card.
+    expect(body).toContain("max-width: 100%");
     // Bounded like the page variant: phones get the full width minus the 12px
     // content gutter (chest's measured phone contract), desktop the cap.
     expect(body).toContain("width: calc(100% - 2 * var(--space-12, 0.75rem))");

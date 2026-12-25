@@ -615,12 +615,16 @@ fn table_cell_style(
     column: &TableColumn,
     sticky_offset: Option<f64>,
     header: bool,
+    headerless: bool,
 ) -> Option<String> {
     let mut declarations: Vec<String> = Vec::new();
     // The header keeps the column's `width` declaration (the body carries the
     // singleLine clip bounds instead); the two are NOT interchangeable — see
-    // `table_singleline_header_style`.
-    let sizing = if header {
+    // `table_singleline_header_style`. Under `headerless` there is no header
+    // row to size an auto-layout column, so the FIRST body cell is what the
+    // engine measures: the td then carries the header's sizing itself, or
+    // every column collapses to content width (mirrors the Vue td rule).
+    let sizing = if header || headerless {
         table_singleline_header_style(column)
     } else {
         table_singleline_cell_style(column)
@@ -915,6 +919,16 @@ pub struct TableProps {
     #[default]
     pub sticky_header: bool,
 
+    /// Suppress the column-header row entirely (Vue: `headerless`;
+    /// 2026-12-24 chest key:value meta tables): the table renders as a plain
+    /// label/value list. Still a real `<table>` — the caption (the sr-only
+    /// accessible name) and the body cells stay. The header row is the sort
+    /// and select-all affordance, so a caller that sets this must not combine
+    /// it with `sortable`, `selectable` or `draggable`: those controls would
+    /// have no surface.
+    #[default]
+    pub headerless: bool,
+
     /// Render the trailing row-actions column (the per-row verdict rides
     /// [`TableRow::manage`]).
     #[default]
@@ -1070,7 +1084,7 @@ pub fn Table(props: TableProps) -> Element {
         // already sets white-space: nowrap for every column — the
         // emission would be inert decoration.) A pinned header also carries
         // its logical inset so the stack stays aligned with the body.
-        let header_style = table_cell_style(column, sticky_offsets[column_index], true);
+        let header_style = table_cell_style(column, sticky_offsets[column_index], true, props.headerless);
 
         // Vue renders the indicator only while this column OWNS the sort.
         let sort_icon = if is_sorted {
@@ -1129,13 +1143,16 @@ pub fn Table(props: TableProps) -> Element {
     // differ STRUCTURALLY rather than in styling (measured: the surface parity
     // comparator reported Rust `table > tr` against Vue `table > thead > tr`,
     // and compared every header cell against the wrong node).
-    let header_row = VNode::Element(Box::new(
-        VElement::new("thead").child(VNode::Element(Box::new(
-            VElement::new("tr")
-                .class("hk-table-header-row")
-                .children(header_cells),
-        ))),
-    ));
+    // `headerless`: the whole thead is not rendered (Vue: same rule).
+    let header_row = (!props.headerless).then(|| {
+        VNode::Element(Box::new(
+            VElement::new("thead").child(VNode::Element(Box::new(
+                VElement::new("tr")
+                    .class("hk-table-header-row")
+                    .children(header_cells),
+            ))),
+        ))
+    });
 
     // ── body ──────────────────────────────────────────────────────────────
     let mut body_rows: Vec<Element> = Vec::new();
@@ -1277,7 +1294,7 @@ pub fn Table(props: TableProps) -> Element {
                         } else {
                             cell_classes
                         },
-                        style: table_cell_style(column, sticky_offsets[column_index], false),
+                        style: table_cell_style(column, sticky_offsets[column_index], false, props.headerless),
                         "data-sticky": column.sticky.map(|edge| edge.as_data()),
                         "data-copy-cell": cell_copies.then_some(""),
                         title: copy_hint.or(singleline_title),
@@ -1373,7 +1390,9 @@ pub fn Table(props: TableProps) -> Element {
                             {caption}
                         }
                     }
-                    {header_row}
+                    if let Some(header_row) = header_row {
+                        {header_row}
+                    }
                     {body}
                 }
             }
@@ -1734,6 +1753,29 @@ mod tests {
         assert!(!html.contains("sticky"), "{html}");
         // The sort indicator only rides the sorted column.
         assert!(!html.contains("hk-table-sort-icon"), "{html}");
+    }
+
+    #[test]
+    fn table_headerless_renders_no_thead_and_keeps_the_body() {
+        // MUT:rust-headerless-render — rendering the thead, or dropping the
+        // caption / a body row, reddens this. Mirrors the Vue headerless test.
+        let html = Table(TableProps {
+            columns: columns(),
+            rows: rows(),
+            caption: Some("People".to_string()),
+            headerless: true,
+            ..Default::default()
+        })
+        .render_to_html();
+
+        assert!(!html.contains("<thead"), "{html}");
+        assert!(!html.contains("hk-table-header-cell"), "{html}");
+        assert!(!html.contains("hk-table-header-row"), "{html}");
+        // Still a real, NAMED table with its body intact.
+        assert!(html.contains("<caption"), "{html}");
+        assert!(html.contains(">People<"), "{html}");
+        assert!(html.contains("class=\"hk-table-body\""), "{html}");
+        assert!(html.contains(">Ada<") && html.contains(">Grace<"), "{html}");
     }
 
     #[test]
@@ -2254,27 +2296,59 @@ mod tests {
             .width("44px")
             .sticky(ColumnSticky::Start);
         assert_eq!(
-            table_cell_style(&start, Some(0.0), true).as_deref(),
+            table_cell_style(&start, Some(0.0), true, false).as_deref(),
             Some(
                 "width:44px;inset-inline-start:calc(var(--hk-table-sticky-inset-start,0px) + 0px)"
             )
         );
         assert_eq!(
-            table_cell_style(&start, Some(44.0), false).as_deref(),
+            table_cell_style(&start, Some(44.0), false, false).as_deref(),
             Some("inset-inline-start:calc(var(--hk-table-sticky-inset-start,0px) + 44px)")
         );
         let end = TableColumn::new("e", "E")
             .width("30px")
             .sticky(ColumnSticky::End);
         assert!(
-            table_cell_style(&end, Some(30.0), false)
+            table_cell_style(&end, Some(30.0), false, false)
                 .unwrap()
                 .starts_with("inset-inline-end:calc(")
         );
         // A plain column writes neither.
         assert_eq!(
-            table_cell_style(&TableColumn::new("p", "P"), None, false),
+            table_cell_style(&TableColumn::new("p", "P"), None, false, false),
             None
+        );
+    }
+
+    #[test]
+    fn table_headerless_moves_the_column_width_onto_the_body_cell() {
+        // MUT:rust-headerless-width — a headerless table has no <th> to size
+        // an auto-layout column, so the body cell must carry the header's
+        // `width` declaration; letting it keep the styleless body sizing
+        // (or the singleLine clip bounds) reddens this. Mirrors the Vue td
+        // rule added in the same change.
+        let label = TableColumn::new("a", "A").width("42%");
+        assert_eq!(
+            table_cell_style(&label, None, false, true).as_deref(),
+            Some("width:42%")
+        );
+        // A headered table leaves the body cell alone: the th owns the width.
+        assert_eq!(table_cell_style(&label, None, false, false), None);
+        // The header cell itself is unchanged either way.
+        assert_eq!(
+            table_cell_style(&label, None, true, true).as_deref(),
+            Some("width:42%")
+        );
+        // singleLine keeps its clip bound in a headered body and swaps to the
+        // sizing declaration when it is the cell that sizes the column.
+        let clip = TableColumn::new("s", "S").width("160px").single_line(true);
+        assert_eq!(
+            table_cell_style(&clip, None, false, false).as_deref(),
+            Some("max-width:160px")
+        );
+        assert_eq!(
+            table_cell_style(&clip, None, false, true).as_deref(),
+            Some("width:160px")
         );
     }
 

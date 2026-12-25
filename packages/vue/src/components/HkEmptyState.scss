@@ -79,6 +79,52 @@
   height: 100%;
 }
 
+/* fit="overlay": absolute, spanning the nearest POSITIONED ancestor (a
+   page/document root that is `position: absolute; inset: 0` or
+   `position: relative` with a definite box) and centering the state against
+   it — independent of the host's flex/height chain. The shell-level
+   guarantee (user direction 2026-12-26): any sub-page's empty state is
+   centered this way without the page preparing its own wrapper. The layer
+   is pointer-transparent so content BENEATH it keeps hit-testing (a docked
+   composer must own its clicks), while the card subtree is lifted back to
+   auto — without the lift an action-slot button stops receiving clicks
+   (chest R3 2026-11-03: the primary Configure button went dead). */
+/* The overlay IS the card (no wrapper element): centered by auto margins
+   inside `inset: 0` and BOUNDED like the page variant — the full width
+   minus the 12px content gutter on phones, the desktop cap at >= 48rem — so
+   `boxed` + `overlay` paints a centered card, never a full-bleed surface
+   (chest's `.s-empty-center--overlay` wrapped a boxed card; a naive
+   migration would have lost the box). NO wrapper-metric gutter here: a
+   percentage padding resolves against the positioned ancestor (the page
+   root), so on a wide view it ate the bounded card whole (seam lane,
+   2026-12-26) — the card keeps only the base padding. The base rule's flex
+   centering lays the icon/title out inside the card. */
+.hk-empty-state--overlay {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: calc(100% - 2 * var(--space-12, 0.75rem));
+  /* CONTENT height, not the ancestor's: with both insets at 0 an auto
+     height stretches to the containing block and the vertical auto margins
+     resolve to 0 — the card sat at the top as a full-height panel (adv
+     lane measured it, 2026-12-26). fit-content lets the margins center it. */
+  height: fit-content;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  pointer-events: none;
+}
+
+@media (min-width: 48rem) {
+  .hk-empty-state--overlay {
+    width: clamp(20rem, 30vw, 35rem);
+  }
+}
+
+.hk-empty-state--overlay > * {
+  pointer-events: auto;
+}
+
 /* Loading variant keeps a comfortable spinner area in short hosts. */
 .hk-empty-state--loading {
   min-height: 10rem;

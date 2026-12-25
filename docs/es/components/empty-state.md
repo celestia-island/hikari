@@ -58,7 +58,7 @@ rsx! {
 
 ## Ajuste y superficie
 
-`fit` elige el marco: `page` (el predeterminado) es una tarjeta delimitada y centrada para la superficie de lectura de escritorio, mientras `fill` se estira al contenedor del host, que es lo que quiere un cuerpo de tabla o un panel de pestañas. `boxed` dibuja la superficie propia del componente —fondo, borde, desenfoque— y está desactivado por defecto porque la mayoría de hosts ya traen una; un estado vacío en caja dentro de una tarjeta se lee como una segunda capa anidada de marcador de posición.
+`fit` elige el marco: `page` (el predeterminado) es una tarjeta delimitada y centrada para la superficie de lectura de escritorio, mientras `fill` se estira al contenedor del host, que es lo que quiere un cuerpo de tabla o un panel de pestañas. `overlay` es el tercer marco: posicionado absolutamente con `inset: 0` sobre el ancestro posicionado más cercano, centra el estado contra una raíz de página sin que la página prepare su propio envoltorio — la shell garantiza que el estado vacío de cada subpágina queda centrado así. La capa es transparente al puntero — el contenido debajo conserva el hit-testing — mientras que el subárbol de la tarjeta vuelve a `pointer-events: auto` para que un botón del slot de acción siga recibiendo clics. `boxed` dibuja la superficie propia del componente —fondo, borde, desenfoque— y está desactivado por defecto porque la mayoría de hosts ya traen una; un estado vacío en caja dentro de una tarjeta se lee como una segunda capa anidada de marcador de posición. El overlay se centra respecto al ancestro posicionado más cercano (una raíz de página con `position: absolute; inset: 0`, o `relative` con una caja definida) y sigue la regla de ancho de la variante page (todo el ancho menos el margen de 12px en el teléfono, el mismo tope en escritorio), así que `boxed` + `overlay` pinta una tarjeta centrada; sin ancestro posicionado abarca el viewport: un anfitrión que olvide posicionar su raíz centra el estado sobre su propio marco.
 
 ```hikari tsx
 import { HkEmptyState } from "@celestia-island/hikari";
@@ -157,7 +157,7 @@ rsx! {
 | `description` | `String` | `undefined` | — |
 | `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `loading` | `Boolean` | `false` | — |
-| `fit` | <code>String as PropType&lt;"page" &#124; "fill"&gt;</code> | `"page"` | — |
+| `fit` | `String as PropType<HkEmptyStateFit>` | `"page"` | — |
 | `boxed` | `Boolean` | `false` | — |
 
 ### Rust

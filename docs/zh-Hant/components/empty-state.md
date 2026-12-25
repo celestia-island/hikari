@@ -58,7 +58,7 @@ rsx! {
 
 ## 貼合與表面
 
-`fit` 選框架：`page`（預設）是給桌機閱讀表面的受限、置中卡片，而 `fill` 延伸到宿主容器，那是表格內容體或標籤頁面板想要的。`boxed` 畫元件自己的表面——背景、框線、模糊——預設關閉，因為大多數宿主已經帶了一個；卡片裡的裝框空狀態讀起來會像第二層巢狀佔位。
+`fit` 選框架：`page`（預設）是給桌機閱讀表面的受限、置中卡片，而 `fill` 延伸到宿主容器，那是表格內容體或標籤頁面板想要的。`overlay` 是第三種框架：以 `position: absolute; inset: 0` 覆蓋最近的有定位祖先，頁面根不必自備包裝層就能把空狀態置中——外殼保證每個子頁面的空狀態都以此落位居中。這一層對指標透明，底下的內容照常命中；卡片子樹則被抬回 `pointer-events: auto`，動作插槽的按鈕照樣可點。`boxed` 畫元件自己的表面——背景、框線、模糊——預設關閉，因為大多數宿主已經帶了一個；卡片裡的裝框空狀態讀起來會像第二層巢狀佔位。 overlay 相對最近的定位祖先置中（`position: absolute; inset: 0` 的頁面根，或有確定尺寸的 `relative` 容器），寬度規則與 page 變體一致（手機上為全寬減 12px 邊距，桌面端用同一上限），因此 `boxed` + `overlay` 畫出的是置中的卡片；若沒有定位祖先，它會鋪滿視口——忘了給頁面根定位的宿主會把提示畫到頁面外殼之上。
 
 ```hikari tsx
 import { HkEmptyState } from "@celestia-island/hikari";
@@ -157,7 +157,7 @@ rsx! {
 | `description` | `String` | `undefined` | — |
 | `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `loading` | `Boolean` | `false` | — |
-| `fit` | <code>String as PropType&lt;"page" &#124; "fill"&gt;</code> | `"page"` | — |
+| `fit` | `String as PropType<HkEmptyStateFit>` | `"page"` | — |
 | `boxed` | `Boolean` | `false` | — |
 
 ### Rust

@@ -127,8 +127,8 @@ describe("HkMetricCard", () => {
     const linePoints = () =>
       (el.querySelector(".hk-trend-chart__line")?.getAttribute("points") ?? "").split(" ").length;
     // MUT:open-window-rest — the resting card always draws the resting
-    // window: the t=0 sample sits outside it, so a mutant that drops the
-    // open branch or swaps the ternary branches reds this pin (two plotted
+    // window: the t=0 sample sits outside it, so a mutant that ungates the
+    // ?? fallback or swaps the ternary branches reds this pin (two plotted
     // points, ticks 600000/900000/1200000).
     expect(ticks()).toEqual(["600000", "900000", "1200000"]);
     expect(linePoints()).toBe(2);

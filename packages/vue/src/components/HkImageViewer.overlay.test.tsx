@@ -125,7 +125,7 @@ function spyCapture(el: HTMLElement) {
 }
 
 describe("HkImageViewer overlay slot", () => {
-  it("renders no overlay without the slot (zero DOM change for existing consumers)", async () => {
+  it("renders no overlay element without the slot (the element tree of existing consumers is unchanged)", async () => {
     const s = await mountViewer(false);
     await s.markLoaded(800, 600);
     expect(s.overlay()).toBeNull();
@@ -135,13 +135,14 @@ describe("HkImageViewer overlay slot", () => {
     const s = await mountViewer(true);
     expect(s.overlay(), "no coordinate frame before the load").toBeNull();
 
-    await s.markLoaded(800, 600);
+    // An asymmetric size, so a hard-coded 800×600 cannot pass this case.
+    await s.markLoaded(640, 480);
     const o = s.overlay();
     expect(o, "overlay rendered after load").not.toBeNull();
-    expect(o!.style.width).toBe("800px");
-    expect(o!.style.height).toBe("600px");
+    expect(o!.style.width).toBe("640px");
+    expect(o!.style.height).toBe("480px");
     expect(o!.style.transformOrigin).toBe("0 0");
-    expect(s.seen()).toEqual({ width: 800, height: 600, zoom: 1 });
+    expect(s.seen()).toEqual({ width: 640, height: 480, zoom: 1 });
     expect(s.probe().isConnected).toBe(true);
   });
 
@@ -256,6 +257,81 @@ describe("HkImageViewer overlay slot", () => {
     c.dispatchEvent(pointer("pointermove", 1, 90, 130));
     await nextTick();
     expect(s.transform(s.img())).toEqual(before);
+  });
+
+  // A consumer that captures its own stroke and releases it mid-gesture
+  // (cancelling on a second pointerdown) gets lostpointercapture on ITS
+  // element. That event never retires the viewer's pinch partner —
+  // MUT:overlay-lost (drop the `tracked.overlay` early return in
+  // onLostPointerCapture) reddens both cases below.
+  it("a capture the consumer releases mid-pinch never retires the overlay finger", async () => {
+    const s = await mountViewer(true);
+    await s.markLoaded(800, 600);
+    const c = s.container();
+    s.probe().dispatchEvent(pointer("pointerdown", 1, 100, 100));
+    c.dispatchEvent(pointer("pointerdown", 2, 140, 100));
+    c.dispatchEvent(pointer("pointermove", 1, 60, 100));
+    c.dispatchEvent(pointer("pointermove", 2, 180, 100));
+    await nextTick();
+    expect(s.transform(s.img()).scale).toBeCloseTo(3, 5);
+
+    s.probe().dispatchEvent(new PointerEvent("lostpointercapture", { pointerId: 1 }));
+    // Both fingers spread further (40px → 200px): still a pinch (5x),
+    // never a one-finger pan (MUT:overlay-lost).
+    c.dispatchEvent(pointer("pointermove", 1, 50, 100));
+    c.dispatchEvent(pointer("pointermove", 2, 250, 100));
+    await nextTick();
+    expect(s.transform(s.img()).scale).toBeCloseTo(5, 5);
+  });
+
+  it("a stray lostpointercapture on a lone overlay finger leaves the next picture finger a pinch partner", async () => {
+    const s = await mountViewer(true);
+    await s.markLoaded(800, 600);
+    const c = s.container();
+    s.probe().dispatchEvent(pointer("pointerdown", 1, 100, 100));
+    s.probe().dispatchEvent(new PointerEvent("lostpointercapture", { pointerId: 1 }));
+    c.dispatchEvent(pointer("pointerdown", 2, 140, 100));
+    c.dispatchEvent(pointer("pointermove", 1, 60, 100));
+    c.dispatchEvent(pointer("pointermove", 2, 180, 100));
+    await nextTick();
+    // Two fingers on the glass: a pinch (3x), never a one-finger drag
+    // (MUT:overlay-lost).
+    expect(s.transform(s.img()).scale).toBeCloseTo(3, 5);
+  });
+
+  // The wrapper tracks opted-in pointers in the CAPTURE phase, above the
+  // consumer's own handlers, so a consumer may stop propagation on its
+  // content: a swallowed pointerup leaves no ghost finger behind and a
+  // stopped pointerdown / move still pinch-tracks —
+  // MUT:overlay-capture-phase (drop the wrapper's capture listeners)
+  // reddens both cases below.
+  it("a consumer may stop propagation: a swallowed pointerup leaves no ghost finger", async () => {
+    const s = await mountViewer(true);
+    await s.markLoaded(800, 600);
+    const c = s.container();
+    s.probe().dispatchEvent(pointer("pointerdown", 1, 100, 100));
+    // Stopped below the wrapper — the container's bubble listener never
+    // sees it (MUT:overlay-capture-phase).
+    s.probe().dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, bubbles: false }));
+    c.dispatchEvent(pointer("pointerdown", 2, 100, 100));
+    c.dispatchEvent(pointer("pointermove", 2, 140, 160));
+    await nextTick();
+    const t = s.transform(s.img());
+    expect(t.scale, "one finger on the glass pans, it never pinches with a ghost").toBe(1);
+    expect(t.tx).toBeCloseTo(-360, 5);
+    expect(t.ty).toBeCloseTo(-240, 5);
+  });
+
+  it("a consumer that stops pointerdown and move on its content still pinch-tracks", async () => {
+    const s = await mountViewer(true);
+    await s.markLoaded(800, 600);
+    const c = s.container();
+    s.probe().dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, bubbles: false, clientX: 100, clientY: 100 }));
+    c.dispatchEvent(pointer("pointerdown", 2, 140, 100));
+    s.probe().dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, bubbles: false, clientX: 60, clientY: 100 }));
+    c.dispatchEvent(pointer("pointermove", 2, 180, 100));
+    await nextTick();
+    expect(s.transform(s.img()).scale).toBeCloseTo(3, 5);
   });
 
   it("a src change drops the overlay until the new image loads", async () => {

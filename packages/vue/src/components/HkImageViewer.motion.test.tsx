@@ -50,7 +50,7 @@ function flushFrame(): void {
 interface Setup {
   img: () => HTMLImageElement;
   setSrc: (src: string) => void;
-  /** happy-dom never decodes images: hand the viewer a natural size and
+  /** happy-dom has no image decoding: hand the viewer a natural size and
    *  fire the load event the layout waits on, flushed to the DOM. */
   markLoaded: (w: number, h: number) => Promise<void>;
 }

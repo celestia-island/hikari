@@ -199,6 +199,8 @@ export default () => (
 
 Contrato de puntero: el envoltorio es **transparente al puntero**. Un puntero sobre una región sin dibujar alcanza la imagen y se desplaza exactamente como antes; el contenido del slot opta con `pointer-events: auto`, y un puntero que aterriza sobre contenido optado **nunca desplaza el visor ni es capturado por él**—— ese gesto pertenece al consumidor—— mientras el zoom con la rueda, el zoom por doble clic y el pellizco a dos dedos siguen funcionando desde cualquier parte (un consumidor en pleno trazo ve el segundo `pointerdown` y puede cancelar su trazo). La capa solo se monta cuando la imagen ha cargado (un marco sin dimensiones no tiene coordenadas) y cae con un cambio de `src` hasta que la nueva imagen se resuelve.
 
+ El envoltorio rastrea los punteros optados en **fase de captura**, así que un consumidor puede detener la propagación sobre su propio contenido — un `pointerup` tragado no deja ningún dedo fantasma — y una captura que el consumidor toma y libre es suya: el visor nunca retira un puntero que no capturó. El slot se re-invoca en cada render de cámara ( cada fotograma de pan / zoom le pasa props nuevos ), así que guarda el estado de dibujo en componentes hijos o fuera del slot, nunca en el cierre del slot ; y el segundo `pointerdown` que escucha un consumidor que cancela su trazo es visible desde el envoltorio o por encima, no desde el propio elemento del consumidor.
+
 `[D]` La capa es solo de Vue: el espejo de Rust aún no tiene slot para ella—— la superficie `controls` del espejo es el asiento del minimapa, no una capa de dibujo.
 
 <!-- api:start -->

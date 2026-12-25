@@ -28,6 +28,11 @@ import "./HkImageViewer.scss";
  * on opted-in content never pans the viewer nor is captured by it — the
  * consumer owns that gesture — while wheel / double-click zoom and the
  * two-finger pinch keep working from anywhere.
+ *
+ * Opted-in pointers are tracked in the CAPTURE phase on the wrapper, so a
+ * consumer may stop propagation on its own content without tearing the
+ * pinch bookkeeping; and a capture the consumer takes and releases is its
+ * own — the viewer never retires a pointer it did not capture.
  */
 
 /** What the `overlay` scoped slot receives. */
@@ -50,7 +55,10 @@ export default defineComponent({
   },
   slots: Object as SlotsType<{
     /** Content drawn in image space above the picture; rendered only once
-     *  the image has loaded (a sizeless overlay has no coordinate frame). */
+     *  the image has loaded (a sizeless overlay has no coordinate frame).
+     *  Re-invoked on EVERY camera render (each pan / zoom frame hands it
+     *  fresh props) — keep drawing state in child components or outside
+     *  the slot, never in the slot closure. */
     overlay?: (props: HkImageViewerOverlaySlotProps) => VNode[];
   }>,
   setup(props, { slots }) {
@@ -84,7 +92,8 @@ export default defineComponent({
     // content (`overlay`): such a pointer never pans the picture and the
     // viewer never captures it — the consumer owns that gesture — but it
     // still counts toward a pinch.
-    const activePointers = new Map<number, { x: number; y: number; overlay: boolean }>();
+    type TrackedPointer = { x: number; y: number; overlay: boolean };
+    const activePointers = new Map<number, TrackedPointer>();
     const pinching = ref(false);
     let pinchStartDist = 0;
     let pinchStartZoom = 1;
@@ -218,10 +227,10 @@ export default defineComponent({
 
     /** The first two tracked pointers, in pointerdown order — the
      *  pinch pair (extra fingers are ignored until one of these lifts). */
-    function pinchPair(): [{ x: number; y: number }, { x: number; y: number }] | null {
+    function pinchPair(): [TrackedPointer, TrackedPointer] | null {
       const it = activePointers.values();
-      const a = it.next().value as { x: number; y: number } | undefined;
-      const b = it.next().value as { x: number; y: number } | undefined;
+      const a = it.next().value as TrackedPointer | undefined;
+      const b = it.next().value as TrackedPointer | undefined;
       return a && b ? [a, b] : null;
     }
 
@@ -316,7 +325,7 @@ export default defineComponent({
       }
       // A surviving pointer takes over panning (pinch → drag continues
       // without a jump); the last one leaving ends the gesture.
-      const rest = activePointers.values().next().value as { x: number; y: number; overlay: boolean } | undefined;
+      const rest = activePointers.values().next().value as TrackedPointer | undefined;
       if (rest) {
         // Only a pointer the viewer owns resumes panning; one that landed
         // on overlay content stays the consumer's.
@@ -332,10 +341,18 @@ export default defineComponent({
      *  up is pruned here — otherwise the next single-finger drag would
      *  silently become a phantom pinch. The event fires on the capture
      *  target (often the img) and does not bubble, hence the
-     *  capture-phase listener. A pointer whose capture was never taken
-     *  emits nothing here and still relies on its up/cancel arriving
-     *  normally. */
+     *  capture-phase listener.
+     *
+     *  Only a pointer THIS viewer captured is ours to retire here. An
+     *  overlay pointer is the consumer's: a consumer that captures its
+     *  own stroke and releases it mid-gesture (cancelling on a second
+     *  pointerdown) gets its lostpointercapture on ITS element, and this
+     *  listener sees that event too — retiring the pointer from it would
+     *  tear a live pinch apart. It still leaves through its own up/cancel,
+     *  which the wrapper's capture-phase listeners see first. */
     function onLostPointerCapture(e: PointerEvent) {
+      const tracked = activePointers.get(e.pointerId);
+      if (!tracked || tracked.overlay) return;
       retirePointer(e.pointerId);
     }
 
@@ -353,6 +370,27 @@ export default defineComponent({
       panY.value += dy;
       clampPan();
     }
+
+    /** The wrapper mounts only once the image loads and remounts on every
+     *  src change, so its capture-phase listeners follow the element. */
+    function attachOverlayTracking(el: HTMLElement) {
+      el.addEventListener("pointerdown", onPointerDown, true);
+      el.addEventListener("pointermove", onPointerMove, true);
+      el.addEventListener("pointerup", onPointerUp, true);
+      el.addEventListener("pointercancel", onPointerUp, true);
+    }
+
+    function detachOverlayTracking(el: HTMLElement) {
+      el.removeEventListener("pointerdown", onPointerDown, true);
+      el.removeEventListener("pointermove", onPointerMove, true);
+      el.removeEventListener("pointerup", onPointerUp, true);
+      el.removeEventListener("pointercancel", onPointerUp, true);
+    }
+
+    watch(overlayRef, (el, prev) => {
+      if (prev) detachOverlayTracking(prev);
+      if (el) attachOverlayTracking(el);
+    }, { flush: "post" });
 
     let ro: ResizeObserver | null = null;
 
@@ -384,6 +422,7 @@ export default defineComponent({
     onBeforeUnmount(() => {
       const c = containerRef.value;
       cancelAnimationFrame(armFrame);
+      if (overlayRef.value) detachOverlayTracking(overlayRef.value);
       if (!c) return;
       ro?.disconnect();
       ro = null;

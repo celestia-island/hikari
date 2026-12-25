@@ -199,6 +199,8 @@ export default () => (
 
 Pointer contract: the wrapper is **pointer-transparent**. A pointer over an un-drawn region reaches the picture and pans exactly as before; slot content opts in with `pointer-events: auto`, and a pointer that lands on opted-in content **never pans the viewer and is never captured by it** — that gesture belongs to the consumer — while wheel zoom, double-click zoom and the two-finger pinch keep working from anywhere (a consumer mid-stroke sees the second `pointerdown` and can cancel its own stroke). The overlay mounts only once the image has loaded, since a sizeless frame has no coordinates, and drops with a `src` change until the new picture resolves.
 
+ The wrapper tracks opted-in pointers in the **capture phase**, so a consumer may stop propagation on its own content — a swallowed `pointerup` leaves no ghost finger — and a capture the consumer takes and releases is its own: the viewer never retires a pointer it did not capture. The slot is re-invoked on every camera render (each pan / zoom frame hands it fresh props), so keep drawing state in child components or outside the slot, never in the slot closure; and the second `pointerdown` a stroke-cancelling consumer listens for is visible from the wrapper or above, not from the consumer's own element.
+
 `[D]` The overlay is Vue only: the Rust mirror has no slot for it yet — the mirror's `controls` surface is the minimap's seat, not a drawing layer.
 
 <!-- api:start -->

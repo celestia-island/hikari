@@ -199,6 +199,8 @@ export default () => (
 
 Contrat de pointeur : l'enveloppe est **transparente au pointeur**. Un pointeur sur une région non dessinée atteint l'image et panne exactement comme avant ; le contenu du slot opte avec `pointer-events: auto`, et un pointeur qui atterrit sur du contenu optant **ne panne jamais la visionneuse et n'est jamais capturé par elle**—— ce geste appartient au consommateur—— tandis que le zoom molette, le zoom double-clic et le pincement à deux doigts continuent de fonctionner depuis partout (un consommateur en plein trait voit le second `pointerdown` et peut annuler son trait). Le calque ne monte qu'une fois l'image chargée (un repère sans dimensions n'a pas de coordonnées) et tombe lors d'un changement de `src` jusqu'à ce que la nouvelle image soit résolue.
 
+ L'enveloppe suit les pointeurs optants en **phase de capture**, si bien qu'un consommateur peut arrêter la propagation sur son propre contenu — un `pointerup` avali ne laisse aucun doigt fantôme — et une capture que le consommateur prend et relâche lui appartient : la visionneuse ne retire jamais un pointeur qu'elle n'a pas capturé. Le slot est rappelé à chaque rendu de la caméra ( chaque frame de pan / zoom lui passe de nouveaux props ), donc gardez l'état de dessin dans des composants enfants ou hors du slot, jamais dans la fermeture du slot ; et le second `pointerdown` qu'écoute un consommateur qui annule son trait est visible depuis l'enveloppe ou au-dessus, pas depuis l'élément du consommateur lui-même.
+
 `[D]` Le calque n'existe qu'en Vue : le miroir Rust n'a pas encore de slot pour lui—— la surface `controls` du miroir est le siège de la mini-carte, pas une couche de dessin.
 
 <!-- api:start -->

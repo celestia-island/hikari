@@ -1,4 +1,4 @@
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch, type SlotsType, type VNode } from "vue";
 
 import HSpinner from "./HkSpinner";
 import HMinimap from "./HkMinimap";
@@ -19,16 +19,46 @@ import "./HkImageViewer.scss";
  * The transform glide (CSS `transition` under `.is-animatable`) stays
  * DISARMED until each load-driven positioning has committed — see
  * `armMotion`.
+ *
+ * The `overlay` slot draws IN IMAGE SPACE above the picture: its wrapper
+ * rides the very transform the <img> rides (one computed string), so a
+ * consumer's shapes track the pixels they annotate through pan, zoom and
+ * the armed glide. Pointer contract: the wrapper is pointer-transparent;
+ * slot content opts in with `pointer-events: auto`, and a pointer landing
+ * on opted-in content never pans the viewer nor is captured by it — the
+ * consumer owns that gesture — while wheel / double-click zoom and the
+ * two-finger pinch keep working from anywhere.
  */
+
+/** What the `overlay` scoped slot receives. */
+export interface HkImageViewerOverlaySlotProps {
+  /** The image's natural width in pixels — the overlay's x range. */
+  width: number;
+  /** The image's natural height in pixels — the overlay's y range. */
+  height: number;
+  /** The camera scale (1 = natural size). Pan is already applied by the
+   *  shared transform, so only the scale matters — a consumer sizes its
+   *  chrome (handles, strokes) at 1/zoom to keep it constant on screen. */
+  zoom: number;
+}
+
 export default defineComponent({
   name: "HkImageViewer",
   props: {
     src: { type: String, required: true },
     alt: { type: String, default: "" },
   },
-  setup(props) {
+  slots: Object as SlotsType<{
+    /** Content drawn in image space above the picture; rendered only once
+     *  the image has loaded (a sizeless overlay has no coordinate frame). */
+    overlay?: (props: HkImageViewerOverlaySlotProps) => VNode[];
+  }>,
+  setup(props, { slots }) {
     const containerRef = ref<HTMLElement | null>(null);
     const imgRef = ref<HTMLImageElement | null>(null);
+    /** The overlay wrapper while the slot is rendered — hit-tested to
+     *  decide whether a pointerdown belongs to the consumer's content. */
+    const overlayRef = ref<HTMLElement | null>(null);
 
     const zoom = ref(1);
     const panX = ref(0);
@@ -50,7 +80,11 @@ export default defineComponent({
     // follows the distance ratio between the first two pointers, anchored
     // at their midpoint, and single-finger panning is suppressed until
     // the gesture drops back to one pointer (which keeps panning).
-    const activePointers = new Map<number, { x: number; y: number }>();
+    // Each tracked pointer remembers whether it landed on opted-in overlay
+    // content (`overlay`): such a pointer never pans the picture and the
+    // viewer never captures it — the consumer owns that gesture — but it
+    // still counts toward a pinch.
+    const activePointers = new Map<number, { x: number; y: number; overlay: boolean }>();
     const pinching = ref(false);
     let pinchStartDist = 0;
     let pinchStartZoom = 1;
@@ -191,12 +225,24 @@ export default defineComponent({
       return a && b ? [a, b] : null;
     }
 
+    /** Whether a pointerdown landed on overlay content that opted into
+     *  pointers. The wrapper itself is pointer-transparent, so a hit
+     *  inside it can only be opted-in slot content; the picture under an
+     *  un-drawn region still receives the event and pans as before. */
+    function isOverlayTarget(target: EventTarget | null): boolean {
+      const overlay = overlayRef.value;
+      return !!overlay && target instanceof Element && overlay.contains(target);
+    }
+
     function onPointerDown(e: PointerEvent) {
       if (!loaded.value) return;
-      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+      const onOverlay = isOverlayTarget(e.target);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, overlay: onOverlay });
+      // Capture is the viewer's own gesture plumbing: a pointer the
+      // consumer owns keeps its capture to itself.
+      if (!onOverlay) (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
       if (activePointers.size === 1) {
-        dragging.value = true;
+        dragging.value = !onOverlay;
         lastPt.value = { x: e.clientX, y: e.clientY };
       } else if (activePointers.size === 2) {
         // Second finger lands: pinch from the current distance and zoom,
@@ -218,8 +264,13 @@ export default defineComponent({
     }
 
     function onPointerMove(e: PointerEvent) {
-      if (!activePointers.has(e.pointerId)) return;
-      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      // Update the tracked entry IN PLACE: replacing it would drop the
+      // pointer's `overlay` flag mid-gesture, and a consumer-owned finger
+      // would turn into a panning one the moment the pinch ended.
+      const tracked = activePointers.get(e.pointerId);
+      if (!tracked) return;
+      tracked.x = e.clientX;
+      tracked.y = e.clientY;
 
       if (pinching.value) {
         const pair = pinchPair();
@@ -265,9 +316,11 @@ export default defineComponent({
       }
       // A surviving pointer takes over panning (pinch → drag continues
       // without a jump); the last one leaving ends the gesture.
-      const rest = activePointers.values().next().value as { x: number; y: number } | undefined;
+      const rest = activePointers.values().next().value as { x: number; y: number; overlay: boolean } | undefined;
       if (rest) {
-        dragging.value = true;
+        // Only a pointer the viewer owns resumes panning; one that landed
+        // on overlay content stays the consumer's.
+        dragging.value = !rest.overlay;
         lastPt.value = { x: rest.x, y: rest.y };
       } else {
         dragging.value = false;
@@ -360,10 +413,23 @@ export default defineComponent({
       },
     );
 
+    /** ONE transform string for the picture and the overlay wrapper, so
+     *  the two can never drift apart: same pan, same zoom, same glide. */
+    const cameraTransform = computed(
+      () => `translate(${panX.value}px, ${panY.value}px) scale(${zoom.value})`,
+    );
+
     const imgStyle = computed(() => ({
-      transform: `translate(${panX.value}px, ${panY.value}px) scale(${zoom.value})`,
+      transform: cameraTransform.value,
       transformOrigin: "0 0",
       cursor: isZoomed.value ? (dragging.value ? "grabbing" : "grab") : "zoom-in",
+    }));
+
+    const overlayStyle = computed(() => ({
+      width: `${imgW.value}px`,
+      height: `${imgH.value}px`,
+      transform: cameraTransform.value,
+      transformOrigin: "0 0",
     }));
 
     const contentBounds = computed(() => ({ x: 0, y: 0, w: imgW.value, h: imgH.value }));
@@ -386,6 +452,15 @@ export default defineComponent({
           draggable={false}
           onLoad={onImgLoad}
         />
+        {loaded.value && slots.overlay && (
+          <div
+            ref={overlayRef}
+            class={["hk-image-viewer-overlay", animatable.value && "is-animatable"].filter(Boolean).join(" ")}
+            style={overlayStyle.value}
+          >
+            {slots.overlay({ width: imgW.value, height: imgH.value, zoom: zoom.value })}
+          </div>
+        )}
         {!loaded.value && (
           <div class="hk-image-viewer-loading">
             <HSpinner size="md" />

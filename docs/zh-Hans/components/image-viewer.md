@@ -178,6 +178,29 @@ Rust 这一对把 **[Minimap](./minimap.md)** 镜像挂进 `controls` 插槽—�
 
 **快照限制。** Rust 围栏渲染的是交给它的静止相机：`<img>` 带着它的变换与光标出现，`loading: false` 之后转圈消失，而快照里任何手势处理函数都不会运行。
 
+## 覆盖层：在图像空间里作画
+
+`overlay` 槽是宿主**用图片自身的像素坐标**作画的地方——选区手柄、笔画、标记——不必重新实现相机。它的包装层骑着与 `<img>` **同一条**变换（同一个计算出来的字符串：同样的平移、缩放与已武装的滑动），所以槽里画的一切都跟着它所标注的像素穿过每一个手势。槽收到 `{ width, height, zoom }`：自然尺寸是坐标系，`zoom` 是相机缩放——把界面元素按 `1 / zoom` 定尺寸，手柄和笔画在屏幕上就保持恒定。
+
+```hikari tsx
+import { HkImageViewer, type HkImageViewerOverlaySlotProps } from "@celestia-island/hikari";
+
+// A frame drawn around a region of interest, in image pixels.
+export default () => (
+  <HkImageViewer src="https://example.com/scan.png" alt="Scanned page">
+    {{ overlay: ({ width, height }: HkImageViewerOverlaySlotProps) => (
+      <svg viewBox={`0 0 ${width} ${height}`} width="100%" height="100%" style="display: block">
+        <rect x={120} y={80} width={300} height={200} fill="none" stroke="#e11d48" stroke-width={4} />
+      </svg>
+    ) }}
+  </HkImageViewer>
+);
+```
+
+指针契约：包装层**对指针透明**。未绘制区域上的指针落到图片上，照旧平移；槽内容用 `pointer-events: auto` 选入，而落在选入内容上的指针**从不平移查看器、也从不被它捕获**——那个手势归消费者——同时滚轮缩放、双击缩放与双指捏合在任何位置都照常可用（正在描画的消费者会看到第二个 `pointerdown`，可自行取消笔画）。覆盖层只在图片加载完成后挂载（没有尺寸的坐标系无从谈起），并在 `src` 变化时随之下卸，直到新图片解析完成。
+
+`[D]` 覆盖层仅 Vue 有：Rust 镜像尚无对应的槽——镜像的 `controls` 面是小地图的席位，不是绘图层。
+
 <!-- api:start -->
 ## API
 

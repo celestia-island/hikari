@@ -178,6 +178,29 @@ El par de Rust monta el espejo de **[Minimap](./minimap.md)** en el slot `contro
 
 **Límite de instantánea.** Un fence de Rust renderiza la cámara fija que se le ha dado: el `<img>` está presente con su transformación y su cursor, el indicador falta cuando `loading: false`, y ningún manejador de gesto corre nunca en la instantánea.
 
+## Capa: dibujar en el espacio de la imagen
+
+El slot `overlay` es donde un anfitrión dibuja **en los píxeles de la propia imagen**—— asas de selección, trazos, marcadores—— sin re-implementar la cámara. Su envoltorio cabalga sobre la misma transformación que cabalga el `<img>` (una cadena calculada: mismo pan, mismo zoom, mismo deslizamiento armado), de modo que todo lo que el slot dibuja sigue a los píxeles que anota a través de cada gesto. El slot recibe `{ width, height, zoom }`: el tamaño natural es el marco de coordenadas y `zoom` es la escala de la cámara—— dimensionar el cromo a `1 / zoom` mantiene asas y trazos constantes en pantalla.
+
+```hikari tsx
+import { HkImageViewer, type HkImageViewerOverlaySlotProps } from "@celestia-island/hikari";
+
+// A frame drawn around a region of interest, in image pixels.
+export default () => (
+  <HkImageViewer src="https://example.com/scan.png" alt="Scanned page">
+    {{ overlay: ({ width, height }: HkImageViewerOverlaySlotProps) => (
+      <svg viewBox={`0 0 ${width} ${height}`} width="100%" height="100%" style="display: block">
+        <rect x={120} y={80} width={300} height={200} fill="none" stroke="#e11d48" stroke-width={4} />
+      </svg>
+    ) }}
+  </HkImageViewer>
+);
+```
+
+Contrato de puntero: el envoltorio es **transparente al puntero**. Un puntero sobre una región sin dibujar alcanza la imagen y se desplaza exactamente como antes; el contenido del slot opta con `pointer-events: auto`, y un puntero que aterriza sobre contenido optado **nunca desplaza el visor ni es capturado por él**—— ese gesto pertenece al consumidor—— mientras el zoom con la rueda, el zoom por doble clic y el pellizco a dos dedos siguen funcionando desde cualquier parte (un consumidor en pleno trazo ve el segundo `pointerdown` y puede cancelar su trazo). La capa solo se monta cuando la imagen ha cargado (un marco sin dimensiones no tiene coordenadas) y cae con un cambio de `src` hasta que la nueva imagen se resuelve.
+
+`[D]` La capa es solo de Vue: el espejo de Rust aún no tiene slot para ella—— la superficie `controls` del espejo es el asiento del minimapa, no una capa de dibujo.
+
 <!-- api:start -->
 ## API
 

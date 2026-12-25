@@ -178,6 +178,29 @@ Rust 쌍은 **[Minimap](./minimap.md)** 미러를 `controls` 슬롯에 마운트
 
 **스냅샷 한계.** Rust 펜스는 받은 정적 카메라를 렌더링됩니다: `<img>`가 변환과 커서와 함께 존재하고, `loading: false`이면 스피너가 없으며, 스냅샷에서 제스처 핸들러는 절대 실행되지 않습니다.
 
+## 오버레이: 이미지 공간에 그리기
+
+`overlay` 슬롯은 호스트가**이미지 자체의 픽셀 좌표로** 그리는 곳입니다—— 선택 핸들, 획, 표시—— 카메라를 다시 구현할 필요가 없습니다. 래퍼는 `<img>` 와 **똑같은** 변환을 탑니다(하나의 계산된 문자열: 같은 팬, 같은 줌, 같은 무장된 글라이드). 슬롯이 그리는 모든 것은 모든 제스처를 거치며 주석 대상 픽셀을 따라갑니다. 슬롯은 `{ width, height, zoom }` 을 받습니다: 자연 크기가 좌표계이고 `zoom` 은 카메라 배율입니다—— 크롬을 `1 / zoom` 으로 크기 정하면 핸들과 획은 화면에서 일정하게 유지됩니다.
+
+```hikari tsx
+import { HkImageViewer, type HkImageViewerOverlaySlotProps } from "@celestia-island/hikari";
+
+// A frame drawn around a region of interest, in image pixels.
+export default () => (
+  <HkImageViewer src="https://example.com/scan.png" alt="Scanned page">
+    {{ overlay: ({ width, height }: HkImageViewerOverlaySlotProps) => (
+      <svg viewBox={`0 0 ${width} ${height}`} width="100%" height="100%" style="display: block">
+        <rect x={120} y={80} width={300} height={200} fill="none" stroke="#e11d48" stroke-width={4} />
+      </svg>
+    ) }}
+  </HkImageViewer>
+);
+```
+
+포인터 계약: 래퍼는 **포인터에 투명**합니다. 그려지지 않은 영역의 포인터는 이미지에 닿아 그대로 팬합니다. 슬롯 콘텐츠는 `pointer-events: auto` 로 옵트인하며, 옵트인한 콘텐츠에 내려온 포인터는**뷰어를 팬하지 않고 뷰어에 캡처되지도 않습니다**—— 그 제스처는 소비자의 것입니다—— 휠 줌, 더블클릭 줌, 두 손가락 핀치는 어디서든 계속 동작합니다(획을 그리던 중인 소비자는 두 번째 `pointerdown` 을 보고 자기 획을 취소할 수 있습니다). 오버레이는 이미지가 로드된 뒤에만 마운트되고(치수 없는 좌표계는 존재하지 않습니다) `src` 가 바뀌면 새 이미지가 해결될 때까지 내려갑니다.
+
+`[D]` 오버레이는 Vue 전용입니다: Rust 미러에는 아직 대응하는 슬롯이 없으며, 미러의 `controls` 면은 미니맵의 자리이지 드로잉 레이어가 아닙니다.
+
 <!-- api:start -->
 ## API
 

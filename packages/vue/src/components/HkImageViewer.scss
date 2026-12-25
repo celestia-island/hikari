@@ -42,12 +42,34 @@
   justify-content: center;
 }
 
+// The overlay is the consumer's drawing surface in IMAGE space: the
+// wrapper rides the very transform the <img> rides (one style string,
+// same armed glide), sized to the natural pixels. It is pointer-
+// transparent so a pointer over an un-drawn region reaches the picture
+// and pans as before; slot content opts in with `pointer-events: auto`,
+// and the viewer then leaves that gesture to the consumer.
+.hk-image-viewer-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+
+  &.is-animatable {
+    transition: transform 0.12s ease-out;
+  }
+}
+
 // Reduced motion: pan/zoom keeps working, the transform just stops
 // gliding (house pattern — HkExpansionPanel / HkAffixPicker). The armed
 // gate selector is repeated at (0,2,0) so this still outranks the
 // .is-animatable rule above.
 @media (prefers-reduced-motion: reduce) {
   .hk-image-viewer-img.is-animatable {
+    transition: none;
+  }
+
+  .hk-image-viewer-overlay.is-animatable {
     transition: none;
   }
 }

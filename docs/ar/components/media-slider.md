@@ -182,11 +182,13 @@ rsx! {
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 
@@ -197,7 +199,7 @@ rsx! {
 ## إمكانية الوصول
 
 - الجذر `role="slider"` بـ `aria-valuemin="0"` و`aria-valuemax="100"` و`aria-valuenow` مشتقّة من النسبة، وتسمّيها `ariaLabel` حين تُمرَّر وتبقى بلا اسم وإلا — فمرّر تسمية دائماً.
-- `tabindex` هي `-1` في الصيغتين: فالمسار سطح مؤشّر، **لا** موضع توقّف في Tab، ولا تدرّج بمفاتيح الأسهم فيه. ويبلغ مستخدم لوحة المفاتيح الغاية نفسها عبر أزرار الشريط المالك أو عبر عناصر المضيف الخاصة.
+- `tabindex` هي `-1` على المسار المفرد: المسار سطح مؤشّر، **لا** موضع توقّف في Tab، ولا تدرّج بمفاتيح الأسهم فيه. في صيغة النطاق يكون المقبضان موضعي توقّف في Tab (`tabindex="0"`، `role="slider"`) ويقبلان مفاتيح الأسهم. ومستخدم لوحة المفاتيح يبلغ ذلك فيما عدا ذلك عبر أزرار الشريط المالك أو عناصر التحكم الخاصة بالمضيف .
 - تُعبَّر `disabled` عبر صنف `is-disabled` ومعالجات مُبطَلة؛ و`div` لا حالة تعطيل أصلية فيها والمكوّن لا يضبط `aria-disabled`، فيسمع قارئ الشاشة المسار مفعّلاً — فالمضيف الذي يعطّل مساراً ينبغي أن يشرح السبب بجانبه أيضاً.
 - الممرّ المعبّأ زخرفي: لا نصّ ولا دور ولا اسم يُنطق به، فيسمع قارئ الشاشة موضع التشغيل وحده — وهو الموضع الذي يتحكّم فيه المستخدم.
 - الإبهام زخرفة `aria-hidden` ترسمها الورقة؛ والقيمة التي يسمعها المستخدم هي نسبة `aria-valuenow` لا هندسة البكسلات.

@@ -183,17 +183,19 @@ rsx! {
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 ## Доступность
 
 - Корень — `role="slider"` с `aria-valuemin="0"`, `aria-valuemax="100"` и `aria-valuenow`, выведенным из доли, названный `ariaLabel`, когда он передан, и безымянный иначе — всегда передавайте подпись.
-- `tabindex` равен `-1` в обеих формах: дорожка — поверхность указателя, **не** остановка Tab, и у неё нет шага стрелками. Пользователь клавиатуры достигает того же намерения кнопками владеющей панели или собственными элементами управления хоста.
+- `tabindex` равен `-1` на одиночной дорожке: дорожка — поверхность указателя, **не** остановка Tab, и у неё нет шага стрелками. В форме диапазона два ползунка — остановки Tab (`tabindex="0"`, `role="slider"`) и принимают стрелки. В остальном пользователь клавиатуры достигает того же через кнопки владеющей панели или собственные элементы управления хоста.
 - `disabled` выражается классом `is-disabled` плюс инертными обработчиками; у `div` нет нативного отключённого состояния, и компонент не ставит `aria-disabled`, поэтому скринридер слышит дорожку как включённую — хост, отключающий дорожку, должен ещё и объяснить почему рядом с ней.
 - Буферизованная дорожка декоративна: она не несёт ни текста, ни роли, ни доступного имени, поэтому скринридер слышит только проигранную позицию — ту, которой управляет пользователь.
 - Бегунок — декорация `aria-hidden`, рисуемая таблицей стилей; значение, которое слышит пользователь, — это процент `aria-valuenow`, а не пиксельная геометрия.

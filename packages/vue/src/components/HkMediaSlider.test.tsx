@@ -226,6 +226,8 @@ describe("HkMediaSlider — range mode", () => {
 
   it("grabs the nearer end on a track press", () => {
     const { slider, seen } = mountRange(0.2, 0.8);
+    // Mid-rail (clientX 100 → 0.5) is exactly between 0.2 and 0.8: the
+    // start wins the tie (Vue's `<=`, the Rust mirror the same).
     slider.dispatchEvent(pointer("pointerdown", 100));
     expect(seen).toEqual([["start", 0.5]]);
     slider.dispatchEvent(pointer("pointerup", 100));

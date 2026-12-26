@@ -187,18 +187,20 @@ rsx! {
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 
 ## 접근성
 
 - 루트는 `role="slider"`에 `aria-valuemin="0"`, `aria-valuemax="100"`을 가지고, `aria-valuenow`는 ratio에서 도출하며, `ariaLabel`이 넘어오면 그 값으로 이름 붙고 그렇지 않으면 이름이 없습니다 — 항상 레이블을 넘기십시오.
-- `tabindex`는 두 형태 모두 `-1`입니다: 트랙은 포인터 표면이며 Tab 정지점이 **아니고**, 화살표 키 스텝도 없습니다. 키보드 사용자는 소유 바의 버튼이나 호스트 자체 컨트롤을 통해 같은 의도를 실현합니다.
+- 단일 트랙의 `tabindex`는 `-1`입니다: 트랙은 포인터 표면이며 Tab 정지점이 **아니고**, 화살표 키 스텝도 없습니다. 범위 형태에서는 두 손잡이가 Tab 정지점(`tabindex="0"`, `role="slider"`)이 되어 화살표 키를 받습니다. 키보드 사용자는 그 외에는 소유 바의 버튼이나 호스트 자체 컨트롤로 같은 의도에 다다릅니다.
 - `disabled`는 `is-disabled` 클래스와 무력화된 핸들러로 표현됩니다. `div`에는 네이티브 비활성 상태가 없고 컴포넌트가 `aria-disabled`도 설정하지 않으므로, 스크린 리더는 트랙을 활성 상태로 읽습니다 — 트랙을 비활성화하는 호스트는 그 옆에서 이유를 함께 설명해야 합니다.
 - 버퍼링 레인은 장식입니다: 텍스트도, role도, 접근 가능한 이름도 없으므로 스크린 리더는 재생 위치만 듣습니다 — 그것이 바로 사용자가 제어하는 위치입니다.
 - 썸은 시트가 그리는 `aria-hidden` 장식입니다. 사용자가 듣는 값은 `aria-valuenow` 백분율이지 픽셀 기하가 아닙니다.

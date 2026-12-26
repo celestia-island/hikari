@@ -187,18 +187,20 @@ This is the shape a media segment rides on (a `from–to` span with a note); the
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 
 ## Accessibility
 
 - The root is `role="slider"` with `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` derived from the ratio, named by `ariaLabel` when one is passed and nameless otherwise — always pass a label.
-- `tabindex` is `-1` in both forms: the track is a pointer surface, **not** a Tab stop, and it has no arrow-key stepping. A keyboard user reaches the same intent through the owning bar's buttons, or through the host's own controls.
+- `tabindex` is `-1` on the single track: it is a pointer surface, **not** a Tab stop, and it has no arrow-key stepping. In the range form the two thumbs ARE Tab stops (`tabindex="0"`, `role="slider"`) and take the arrow keys. A keyboard user otherwise reaches the same intent through the owning bar's buttons, or through the host's own controls.
 - `disabled` is expressed through the `is-disabled` class plus inert handlers; a `div` has no native disabled state and the component sets no `aria-disabled`, so a screen reader hears the track as enabled — a host that disables a track should also explain why beside it.
 - The buffered lane is decorative: it carries no text, no role and no accessible name, so a screen reader hears the played position only — which is the position the user controls.
 - The thumb is `aria-hidden` decoration drawn by the sheet; the value the user hears is the `aria-valuenow` percentage, not the pixel geometry.

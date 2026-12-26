@@ -187,18 +187,20 @@ Es la forma sobre la que va un segmento de medios (un tramo `from–to` con una 
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 
 ## Accesibilidad
 
 - La raíz es `role="slider"` con `aria-valuemin="0"`, `aria-valuemax="100"` y un `aria-valuenow` derivado de la ratio, nombrada por `ariaLabel` cuando se pasa y sin nombre en caso contrario: pase siempre una etiqueta.
-- `tabindex` es `-1` en ambas formas: la pista es una superficie de puntero, **no** una parada de tabulación, y no tiene pasos con teclas de flecha. Un usuario de teclado alcanza la misma intención mediante los botones de la barra propietaria, o mediante los controles propios del host.
+- `tabindex` es `-1` en la pista simple: la pista es una superficie de puntero, **no** una parada de tabulación, y no tiene pasos con teclas de flecha. En la forma de intervalo los dos tiradores SÍ son paradas de tabulación (`tabindex="0"`, `role="slider"`) y toman las flechas. Un usuario de teclado alcanza de otro modo la misma intención mediante los botones de la barra propietaria, o los controles del anfitrión.
 - `disabled` se expresa con la clase `is-disabled` más manejadores inertes; un `div` no tiene estado deshabilitado nativo y el componente no fija ningún `aria-disabled`, así que un lector de pantalla oye la pista como habilitada: un host que deshabilite una pista debería explicar también por qué a su lado.
 - El carril de búfer es decorativo: no lleva texto, ni rol, ni nombre accesible, así que un lector de pantalla oye solo la posición reproducida, que es la posición que el usuario controla.
 - El pulgar es decoración `aria-hidden` dibujada por la hoja; el valor que el usuario oye es el porcentaje de `aria-valuenow`, no la geometría en píxeles.

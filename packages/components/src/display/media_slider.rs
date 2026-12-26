@@ -256,7 +256,8 @@ pub fn media_slider_clamp_end(which_end: bool, ratio: f64, start: f64, end: f64)
     }
 }
 
-/// Vue's `onDown` end pick: the end nearest to the press wins.
+/// Vue's `onDown` end pick: the end nearest to the press wins, and a
+/// press exactly between the two ends ties to the START (Vue's `<=`).
 pub fn media_slider_nearest_end(ratio: f64, start: f64, end: f64) -> bool {
     // false = start, true = end
     (ratio - end).abs() < (ratio - start).abs()
@@ -478,6 +479,9 @@ mod tests {
         // A press nearer the end grabs the end; nearer the start grabs the start.
         assert!(media_slider_nearest_end(0.7, 0.2, 0.8));
         assert!(!media_slider_nearest_end(0.3, 0.2, 0.8));
+        // Exactly between the two ends ties to the START, the same way as
+        // Vue's `<=`.
+        assert!(!media_slider_nearest_end(0.5, 0.2, 0.8));
     }
 
     #[test]

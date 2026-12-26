@@ -187,18 +187,20 @@ rsx! {
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 
 ## 无障碍
 
 - 根是 `role="slider"`，带 `aria-valuemin="0"`、`aria-valuemax="100"` 与由比例推出的 `aria-valuenow`，传了 `ariaLabel` 时由它命名，否则无名——务必传一个标签。
-- 两种形态下 `tabindex` 都是 `-1`：轨道是指针表面，**不是** Tab 停靠点，也没有方向键步进。键盘用户通过拥有它的栏的按钮、或宿主自己的控件抵达同样的意图。
+- 单拇指轨道的 `tabindex` 是 `-1`：它是指针表面，**不是** Tab 停靠点，也没有方向键步进。区间形态下两个拇指**是** Tab 停靠点（`tabindex="0"`、`role="slider"`）并响应方向键。键盘用户其余时候通过拥有它的栏的按钮、或宿主自己的控件抵达同样的意图。
 - `disabled` 通过 `is-disabled` 类加惰性处理函数表达；`div` 没有原生禁用态，组件也不设 `aria-disabled`，所以读屏听到的是启用的轨道——禁用某条轨道的宿主还应在旁边解释原因。
 - 已缓冲轨道是装饰性的：它不带文本、没有 role、没有无障碍名称，所以读屏只听到已播放位置——而那正是用户控制的位置。
 - 滑块柄是样式表画的 `aria-hidden` 装饰；用户听到的取值是 `aria-valuenow` 百分比，而不是像素几何。

@@ -84,6 +84,8 @@ export default defineComponent({
     function onDown(e: PointerEvent) {
       if (props.disabled) return;
       const ratio = ratioFrom(e.clientX);
+      // A press exactly between the ends ties to the START; the Rust mirror
+      // ties the same way (media_slider_nearest_end).
       dragging = isRange.value
         ? Math.abs(ratio - props.ratio) <= Math.abs(ratio - endRatio.value)
           ? 0

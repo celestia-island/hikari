@@ -187,18 +187,20 @@ rsx! {
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 
 ## アクセシビリティ
 
 - ルートは `role="slider"` で、`aria-valuemin="0"`、`aria-valuemax="100"`、比率から導かれた `aria-valuenow` を持ち、`ariaLabel` が渡されればそれで名付けられ、そうでなければ名前を持ちません。ラベルは必ず渡してください。
-- `tabindex` はどちらの形式でも `-1` です。トラックはポインタ用のサーフェスであり、Tab の停止点では**なく**、矢印キーによるステップもありません。キーボードユーザーは、それを所有するバーのボタンか、ホスト自身のコントロールを通じて同じ意図に到達します。
+- 単一トラックの `tabindex` は `-1` です。トラックはポインタ用のサーフェスであり、Tab の停止点では**なく**、矢印キーによるステップもありません。レンジ形態では二つのつまみが Tab の停止点（`tabindex="0"`、`role="slider"`）となり、矢印キーを受け付けます。キーボードユーザーはそれ以外、所有するバーのボタンやホスト自身のコントロールから同じ意図に達します。
 - `disabled` は `is-disabled` クラスと不活性なハンドラーで表現されます。`div` にはネイティブの無効状態がなく、コンポーネントは `aria-disabled` も設定しないため、スクリーンリーダーはトラックを有効として聞きます。トラックを無効にするホストは、その隣で理由も説明してください。
 - バッファのレーンは装飾です。テキストもロールもアクセシブル名も持たないので、スクリーンリーダーが聞くのは再生位置だけです。それはユーザーが操作する位置そのものです。
 - つまみはスタイルシートが描画する `aria-hidden` の装飾です。ユーザーが聞く値は、ピクセルのジオメトリではなく `aria-valuenow` のパーセントです。

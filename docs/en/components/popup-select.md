@@ -33,7 +33,7 @@ use hikari_components::*;          // PopupSelect, PopupSelectOption, PopupSelec
 use hikari_components::prelude::*; // PopupSelectProps, PopoverAnchorRect, rsx!, VNode, EventHandler
 ```
 
-The Rust form is `PopupSelect(PopupSelectProps { … })`. Vue takes a default slot of `HkPopupSelectOption`s as well as the `options` prop; the Rust mirror renders `options` only. The anchor is a `PopoverAnchorRect` (Vue measures its own `triggerRef`) and is passed through to the reused `Popover`.
+The Rust form is `PopupSelect(PopupSelectProps { … })`. Vue takes a default slot of `HkPopupSelectOption`s as well as the `options` prop; the Rust mirror renders `options` only. A custom row in that slot receives an `HkPopupSelectSlot` scope on every render — `select(value)` emits and closes, `close()` dismisses, and `highlight(i)` with `active(i)` moves and paints the keyboard cursor — the same wires the stock rows carry. The anchor is a `PopoverAnchorRect` (Vue measures its own `triggerRef`) and is passed through to the reused `Popover`. ArrowUp/ArrowDown cycle the cursor by `options.length`, so a slot that adds rows beyond `options` leaves them reachable by pointer only; scroll-into-view keys on a row's `data-select-index`.
 
 ## The trigger: what it says, and how it steps
 

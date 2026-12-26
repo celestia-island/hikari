@@ -33,7 +33,7 @@ use hikari_components::*;          // PopupSelect, PopupSelectOption, PopupSelec
 use hikari_components::prelude::*; // PopupSelectProps, PopoverAnchorRect, rsx!, VNode, EventHandler
 ```
 
-شكل Rust هو `PopupSelect(PopupSelectProps { … })`. وتأخذ Vue فتحة افتراضية من `HkPopupSelectOption`s بالإضافة إلى خاصية `options`؛ ونظير Rust يرسم `options` وحده. والمرساة `PopoverAnchorRect` (وVue تقيس `triggerRef` الخاصة بها) وتُمرَّر إلى `Popover` المعاد استعمالها.
+شكل Rust هو `PopupSelect(PopupSelectProps { … })`. وتأخذ Vue فتحة افتراضية من `HkPopupSelectOption`s بالإضافة إلى خاصية `options`؛ ونظير Rust يرسم `options` وحده. يحصل الصف المخصّص في تلك الفتحة على نطاق `HkPopupSelectSlot` عند كل رسم — `select(value)` يُصدر القيمة ويغلق، و`close()` يغلق فقط، و`highlight(i)` مع `active(i)` ينقل مؤشر لوحة المفاتيح ويرسمه — الوصلات نفسها التي تحملها الصفوف الجاهزة. والمرساة `PopoverAnchorRect` (وVue تقيس `triggerRef` الخاصة بها) وتُمرَّر إلى `Popover` المعاد استعمالها.تدور مفاتيح الأسهم المؤشر وفق `options.length`، لذا فإن صفاً يضيفه الموضع بعد `options` لا يُبلغ إلا بالمؤشر؛ ويُحاذى التمرير على `data-select-index` للصف.
 
 ## المشغّل: ما يقوله، وكيف يدرج
 

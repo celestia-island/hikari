@@ -33,7 +33,7 @@ use hikari_components::*;          // PopupSelect, PopupSelectOption, PopupSelec
 use hikari_components::prelude::*; // PopupSelectProps, PopoverAnchorRect, rsx!, VNode, EventHandler
 ```
 
-Rust の形は `PopupSelect(PopupSelectProps { … })` です。Vue は `options` プロップに加えて `HkPopupSelectOption` の既定スロットを取りますが、Rust のミラーは `options` だけを描画します。アンカーは `PopoverAnchorRect` で（Vue は自分の `triggerRef` を計測します）、再利用する `Popover` へそのまま渡されます。
+Rust の形は `PopupSelect(PopupSelectProps { … })` です。Vue は `options` プロップに加えて `HkPopupSelectOption` の既定スロットを取りますが、Rust のミラーは `options` だけを描画します。そのスロットのカスタム行は毎レンダーで `HkPopupSelectSlot` スコープを受け取ります——`select(value)` は値を送出して閉じ、`close()` は閉じるだけ、`highlight(i)` と `active(i)` はキーボードカーソルを動かして描きます——既定の行と同じ配線です。アンカーは `PopoverAnchorRect` で（Vue は自分の `triggerRef` を計測します）、再利用する `Popover` へそのまま渡されます。上下矢印は `options.length` でカーソルを循環させるため、スロットが `options` を超えて追加した行はポインタでのみ到達できます。スクロール位置合わせは行の `data-select-index` をキーにします。
 
 ## トリガー：何を言うか、どう進むか
 

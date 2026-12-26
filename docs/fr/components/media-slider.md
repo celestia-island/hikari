@@ -218,7 +218,7 @@ C'est la forme sur laquelle repose un segment média (une plage `from–to` avec
 - `tabindex` vaut `-1` sur la piste simple : la piste est une surface de pointeur, **pas** une étape de tabulation, et elle n'a aucun pas aux flèches. Sous la forme intervalle, les deux poignées SONT des étapes de tabulation (`tabindex="0"`, `role="slider"`) et prennent les flèches. Un utilisateur au clavier atteint sinon la même intention par les boutons de la barre propriétaire, ou par les contrôles de l'hôte.
 - `disabled` s'exprime par la classe `is-disabled` plus des gestionnaires inertes ; un `div` n'a pas d'état désactivé natif et le composant ne pose aucun `aria-disabled`, donc un lecteur d'écran entend la piste comme active — un hôte qui désactive une piste devrait aussi en expliquer la raison à côté.
 - La voie tampon est décorative : elle ne porte ni texte, ni rôle, ni nom accessible, donc un lecteur d'écran n'entend que la position jouée — qui est la position que l'utilisateur contrôle.
-- Sur la piste simple le curseur est une décoration `aria-hidden` dessinée par la feuille ; la valeur que l'utilisateur entend est le pourcentage `aria-valuenow`, pas la géométrie en pixels. Sous la forme intervalle les deux poignées sont de vrais contrôles `role="slider"` avec leurs propres noms et valeurs.
+- Sur la piste simple le curseur est une décoration dessinée par la feuille — sans rôle, sans nom, sans valeur (la piste les porte) ; la valeur que l'utilisateur entend est le pourcentage `aria-valuenow`, pas la géométrie en pixels. Sous la forme intervalle les deux poignées sont de vrais contrôles `role="slider"` avec leurs propres noms et valeurs.
 
 ## Composants associés
 

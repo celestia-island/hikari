@@ -218,7 +218,7 @@ This is the shape a media segment rides on (a `from–to` span with a note); the
 - `tabindex` is `-1` on the single track: it is a pointer surface, **not** a Tab stop, and it has no arrow-key stepping. In the range form the two thumbs ARE Tab stops (`tabindex="0"`, `role="slider"`) and take the arrow keys. A keyboard user otherwise reaches the same intent through the owning bar's buttons, or through the host's own controls.
 - `disabled` is expressed through the `is-disabled` class plus inert handlers; a `div` has no native disabled state and the component sets no `aria-disabled`, so a screen reader hears the track as enabled — a host that disables a track should also explain why beside it.
 - The buffered lane is decorative: it carries no text, no role and no accessible name, so a screen reader hears the played position only — which is the position the user controls.
-- On the single track the thumb is `aria-hidden` decoration drawn by the sheet; the value the user hears is the `aria-valuenow` percentage, not the pixel geometry. In the range form both thumbs are real `role="slider"` controls carrying their own names and values.
+- On the single track the thumb is decoration drawn by the sheet — no role, no name, no value (the track carries them); the value the user hears is the `aria-valuenow` percentage, not the pixel geometry. In the range form both thumbs are real `role="slider"` controls carrying their own names and values.
 
 ## Related components
 

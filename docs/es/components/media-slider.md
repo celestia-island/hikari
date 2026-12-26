@@ -218,7 +218,7 @@ Es la forma sobre la que va un segmento de medios (un tramo `from–to` con una 
 - `tabindex` es `-1` en la pista simple: la pista es una superficie de puntero, **no** una parada de tabulación, y no tiene pasos con teclas de flecha. En la forma de intervalo los dos tiradores SÍ son paradas de tabulación (`tabindex="0"`, `role="slider"`) y toman las flechas. Un usuario de teclado alcanza de otro modo la misma intención mediante los botones de la barra propietaria, o los controles del anfitrión.
 - `disabled` se expresa con la clase `is-disabled` más manejadores inertes; un `div` no tiene estado deshabilitado nativo y el componente no fija ningún `aria-disabled`, así que un lector de pantalla oye la pista como habilitada: un host que deshabilite una pista debería explicar también por qué a su lado.
 - El carril de búfer es decorativo: no lleva texto, ni rol, ni nombre accesible, así que un lector de pantalla oye solo la posición reproducida, que es la posición que el usuario controla.
-- En la pista simple el pulgar es decoración `aria-hidden` dibujada por la hoja; el valor que el usuario oye es el porcentaje de `aria-valuenow`, no la geometría en píxeles. En la forma de intervalo los dos tiradores son controles `role="slider"` reales con sus propios nombres y valores.
+- En la pista simple el pulgar es decoración dibujada por la hoja — sin rol, sin nombre, sin valor (los lleva la pista); el valor que el usuario oye es el porcentaje de `aria-valuenow`, no la geometría en píxeles. En la forma de intervalo los dos tiradores son controles `role="slider"` reales con sus propios nombres y valores.
 
 ## Componentes relacionados
 

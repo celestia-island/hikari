@@ -19,7 +19,7 @@
 //     div.hk-media-slider-fill     style="width:calc(F% - Npx)"   (single track)
 //     div.hk-media-slider-selection style="left:…;width:…"        (range)
 //     div.hk-media-slider-thumb    style="left:calc(F% ± Npx)"
-//         single track: aria-hidden decoration (no role/tabindex)
+//         single track: decoration only — no role, no name, no value, no tabindex
 //         range: role="slider" tabindex="0" (unless disabled) [aria-label]
 //                aria-valuenow aria-valuemin aria-valuemax, one per end
 //
@@ -66,9 +66,10 @@
 //     `scene/minimap.rs` and `basic/color_picker.rs` carry).
 //   * Vue measures its `trackRef` with `getBoundingClientRect()`. The mirror
 //     uses the host-provided measurement of the event's `currentTarget`
-//     (`tairitsu_vdom::get_bounding_client_rect`); when the host cannot
-//     measure (non-DOM build → zero rect) the pointer arms degrade to a no-op
-//     instead of emitting a bogus ratio.
+//     (`tairitsu_vdom::get_bounding_client_rect`); a host that cannot measure
+//     (non-DOM build → zero rect) and a rail no wider than its two insets
+//     both degrade the pointer arms to a no-op instead of emitting a bogus
+//     ratio (Vue's `null` for the same two cases).
 //   * The rendered widths/offsets are NOT clamped here: Vue paints
 //     `ratio * 100`% verbatim and leaves clamping to the pointer path and the
 //     owning player (`media_player::media_player_progress_pct`).
@@ -218,7 +219,11 @@ fn set_media_slider_dragging(instance_key: &str, value: bool) {
 fn media_slider_pointer_ratio(client_x: i32, current_target: Option<u64>) -> Option<f64> {
     let handle = current_target?;
     let rect = get_bounding_client_rect(DomHandle::from_raw(handle));
-    if rect.width <= 0.0 {
+    // Vue's ratioFrom answers null for BOTH degenerate cases
+    // (`width <= 0` and `rail <= 0`, the latter meaning a track no wider
+    // than its two 6px insets); mirroring only the first let a 10px rail
+    // emit a bogus 0.0.
+    if rect.width <= 2.0 * MEDIA_SLIDER_RAIL_INSET_PX {
         return None;
     }
     Some(media_slider_ratio_from_pointer(
@@ -371,6 +376,9 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
         // stuck (which would keep emitting on later hovers).
         if event.buttons == 0 {
             set_media_slider_dragging(&drag_key_move, false);
+            // The dragged end goes with the drag (Vue clears both on its
+            // window pointerup edge); a stale end must not outlive it.
+            MEDIA_SLIDER_DRAG_END.with(|m| m.borrow_mut().remove(&drag_key_move));
             return;
         }
         if let Some(ratio) = media_slider_pointer_ratio(event.client_x, event.current_target) {
@@ -623,13 +631,23 @@ mod tests {
     //     cannot leave a stale end for the next move;
     //   * the range thumb names come from the locale bundle and a disabled
     //     range drops both Tab stops.
-    static TEST_RECT_WIDTH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    // The width is keyed by the element handle: `register_wit_functions` is
+    // process-global and `cargo test` runs these in parallel, so a single
+    // shared width would let one test move while another is mid-drag.
+    static TEST_RECTS: std::sync::Mutex<std::collections::BTreeMap<u64, f64>> =
+        std::sync::Mutex::new(std::collections::BTreeMap::new());
 
-    unsafe fn test_rect(_id: u64) -> tairitsu_vdom::platform::DomRect {
+    unsafe fn test_rect(id: u64) -> tairitsu_vdom::platform::DomRect {
+        let width = TEST_RECTS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&id)
+            .copied()
+            .unwrap_or(0.0);
         tairitsu_vdom::platform::DomRect {
             x: 0.0,
             y: 0.0,
-            width: f64::from_bits(TEST_RECT_WIDTH.load(std::sync::atomic::Ordering::SeqCst)),
+            width,
             height: 6.0,
         }
     }
@@ -640,8 +658,11 @@ mod tests {
 
     unsafe fn test_attr(_id: u64, _name: &str, _value: &str) {}
 
-    fn set_test_rect(width: f64) {
-        TEST_RECT_WIDTH.store(width.to_bits(), std::sync::atomic::Ordering::SeqCst);
+    fn set_test_rect(id: u64, width: f64) {
+        TEST_RECTS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(id, width);
     }
 
     fn register_test_host() {
@@ -694,11 +715,11 @@ mod tests {
 
     type SliderLog = std::rc::Rc<std::cell::RefCell<Vec<(bool, f64)>>>;
 
-    fn slider_range_with_log() -> (VNode, SliderLog) {
+    fn slider_range_with_log(instance_key: &str) -> (VNode, SliderLog) {
         let log: SliderLog = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
         let (start_log, end_log) = (log.clone(), log.clone());
         let vnode = MediaSlider(MediaSliderProps {
-            instance_key: "t".to_string(),
+            instance_key: instance_key.to_string(),
             ratio: 0.2,
             ratio_end: Some(0.8),
             aria_label: Some("Segment".to_string()),
@@ -716,17 +737,17 @@ mod tests {
     #[test]
     fn media_slider_thumb_press_claims_its_end_without_emitting() {
         register_test_host();
-        set_test_rect(200.0);
-        let (vnode, log) = slider_range_with_log();
+        set_test_rect(11, 200.0);
+        let (vnode, log) = slider_range_with_log("thumb-press");
         let mut all = Vec::new();
         slider_thumbs(&vnode, &mut all);
         assert_eq!(all.len(), 2, "the range renders two thumbs");
         // The end thumb's own press handler must exist and stay silent.
-        slider_fire(all[1], "pointerdown", PointerEvent::new().client_x(160).buttons(1).current_target(1));
+        slider_fire(all[1], "pointerdown", PointerEvent::new().client_x(160).buttons(1).current_target(11));
         assert!(log.borrow().is_empty(), "a thumb press emits nothing");
         // The first MOVE commits that end.
         let root = slider_element(&vnode, "hk-media-slider").expect("root");
-        slider_fire(root, "pointermove", PointerEvent::new().client_x(160).buttons(1).current_target(1));
+        slider_fire(root, "pointermove", PointerEvent::new().client_x(160).buttons(1).current_target(11));
         let m = log.borrow().clone();
         assert_eq!(m.len(), 1, "the first move emits once: {m:?}");
         assert!(m[0].0, "the dragged end is the END: {m:?}");
@@ -737,25 +758,39 @@ mod tests {
     #[test]
     fn media_slider_pointerup_clears_the_dragged_end() {
         register_test_host();
-        set_test_rect(200.0);
-        let (vnode, log) = slider_range_with_log();
+        set_test_rect(12, 200.0);
+        let (vnode, log) = slider_range_with_log("pointerup");
         let mut all = Vec::new();
         slider_thumbs(&vnode, &mut all);
         let root = slider_element(&vnode, "hk-media-slider").expect("root");
         // Press the end thumb, then release: the dragged end is cleared.
-        slider_fire(all[1], "pointerdown", PointerEvent::new().client_x(160).buttons(1).current_target(1));
+        slider_fire(all[1], "pointerdown", PointerEvent::new().client_x(160).buttons(1).current_target(11));
         slider_fire(root, "pointerup", PointerEvent::new().client_x(160));
         // A press that CANNOT measure inserts no end but still arms the drag...
-        set_test_rect(0.0);
-        slider_fire(root, "pointerdown", PointerEvent::new().client_x(100).buttons(1).current_target(1));
+        set_test_rect(12, 0.0);
+        slider_fire(root, "pointerdown", PointerEvent::new().client_x(100).buttons(1).current_target(12));
         // ...and the next measurable move must fall back to the START, not the
         // stale end.
-        set_test_rect(200.0);
-        slider_fire(root, "pointermove", PointerEvent::new().client_x(100).buttons(1).current_target(1));
+        set_test_rect(12, 200.0);
+        slider_fire(root, "pointermove", PointerEvent::new().client_x(100).buttons(1).current_target(12));
         let log = log.borrow().clone();
         assert_eq!(log.len(), 1, "one emission: {log:?}");
         assert!(!log[0].0, "the stale end must not survive pointerup: {log:?}");
         slider_fire(root, "pointerup", PointerEvent::new().client_x(100));
+    }
+
+    #[test]
+    fn media_slider_thin_rail_emits_nothing_from_a_press_or_move() {
+        register_test_host();
+        // 10px is thinner than both 6px insets: no position to report,
+        // exactly like Vue's null for the same track.
+        set_test_rect(13, 10.0);
+        let (vnode, log) = slider_range_with_log("thin-rail");
+        let root = slider_element(&vnode, "hk-media-slider").expect("root");
+        slider_fire(root, "pointerdown", PointerEvent::new().client_x(5).buttons(1).current_target(13));
+        slider_fire(root, "pointermove", PointerEvent::new().client_x(5).buttons(1).current_target(13));
+        assert!(log.borrow().is_empty(), "a rail too thin to measure emits nothing: {:?}", log.borrow());
+        slider_fire(root, "pointerup", PointerEvent::new().client_x(5).current_target(13));
     }
 
     #[test]
@@ -779,6 +814,7 @@ mod tests {
             })
             .collect();
         assert_eq!(labels, vec!["start".to_string(), "end".to_string()]);
+        assert_eq!(all.len(), 2, "both thumbs carry a name");
         assert!(
             all.iter()
                 .all(|el| el.attributes.iter().any(|(k, v)| k == "tabindex" && v == "0")),
@@ -793,6 +829,7 @@ mod tests {
         });
         let mut off_thumbs = Vec::new();
         slider_thumbs(&off, &mut off_thumbs);
+        assert_eq!(off_thumbs.len(), 2, "a disabled range still renders both thumbs");
         assert!(
             off_thumbs
                 .iter()

@@ -67,13 +67,13 @@ describe("HkMediaPlayer — the exposed segment surface", () => {
     const { player } = mountPlayer("video", { w: 320, h: 180 });
     await nextTick();
     const drawImage = vi.fn();
-    const toBlob = vi.fn((cb: BlobCallback) => cb(new Blob(["png"], { type: "image/png" })));
+    const toBlob = vi.fn((cb: BlobCallback, _type?: string) => cb(new Blob(["png"], { type: "image/png" })));
     const makeCanvas = document.createElement.bind(document);
     let canvas!: HTMLCanvasElement;
     vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
       const c = makeCanvas(tag);
       if (tag === "canvas") {
-        canvas = c;
+        canvas = c as HTMLCanvasElement;
         Object.defineProperty(c, "getContext", { configurable: true, value: () => ({ drawImage }) });
         Object.defineProperty(c, "toBlob", { configurable: true, value: toBlob });
       }

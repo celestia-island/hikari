@@ -10,7 +10,9 @@
  *   press on the bottom-edge handle or keyboard focus on it opens the
  *   dock; hovering the handle is an affordance only (the remote
  *   machine's taskbar shares that edge). Escape and an outside
- *   pointerdown close the grab again.
+ *   pointerdown close the grab again. MUT:handle-hover-no-expand,
+ *   MUT:handle-press-expands and MUT:dock-expand-only-from-bottom-edge
+ *   pin these laws below.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";

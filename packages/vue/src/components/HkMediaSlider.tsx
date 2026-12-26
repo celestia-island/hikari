@@ -1,4 +1,4 @@
-import { defineComponent, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from "vue";
 
 import "./HkMediaSlider.scss";
 
@@ -23,6 +23,8 @@ export default defineComponent({
   name: "HkMediaSlider",
   props: {
     ratio: { type: Number, required: true },
+    /** The end of a selected range. Present ⇒ range mode (two thumbs). */
+    ratioEnd: { type: Number, default: undefined },
     buffered: { type: Number, default: 0 },
     disabled: { type: Boolean, default: false },
     ariaLabel: { type: String, default: undefined },
@@ -30,10 +32,14 @@ export default defineComponent({
   },
   emits: {
     "update:ratio": (_ratio: number) => true,
+    "update:ratioEnd": (_ratio: number) => true,
   },
   setup(props, { emit }) {
     const trackRef = ref<HTMLElement | null>(null);
-    let dragging = false;
+    const isRange = computed(() => props.ratioEnd !== undefined);
+    const endRatio = computed(() => (props.ratioEnd === undefined ? props.ratio : props.ratioEnd));
+    /** Which end a drag moves: 0 = start, 1 = end. */
+    let dragging: 0 | 1 | null = null;
 
     /** Thumb radius: the thumb is 12px at every size (scss). */
     const railInset = 6;
@@ -66,17 +72,47 @@ export default defineComponent({
       if (rect.width <= 0 || rail <= 0) return props.ratio;
       return Math.max(0, Math.min(1, (clientX - rect.left - railInset) / rail));
     }
+    function emitAt(which: 0 | 1, ratio: number) {
+      if (which === 0) {
+        // In range mode the start never crosses the end: dragging past it
+        // pins to the end. The single track has no end to pin to.
+        emit("update:ratio", isRange.value ? Math.min(ratio, endRatio.value) : ratio);
+      } else {
+        emit("update:ratioEnd", Math.max(ratio, props.ratio));
+      }
+    }
     function onDown(e: PointerEvent) {
       if (props.disabled) return;
-      dragging = true;
+      const ratio = ratioFrom(e.clientX);
+      dragging = isRange.value
+        ? Math.abs(ratio - props.ratio) <= Math.abs(ratio - endRatio.value)
+          ? 0
+          : 1
+        : 0;
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-      emit("update:ratio", ratioFrom(e.clientX));
+      emitAt(dragging, ratio);
+    }
+    function onThumbDown(which: 0 | 1, e: PointerEvent) {
+      if (props.disabled) return;
+      e.stopPropagation();
+      dragging = which;
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     }
     function onMove(e: PointerEvent) {
-      if (dragging) emit("update:ratio", ratioFrom(e.clientX));
+      if (dragging !== null) emitAt(dragging, ratioFrom(e.clientX));
     }
     function onUp() {
-      dragging = false;
+      dragging = null;
+    }
+    /** Keyboard: arrow keys move the focused end by one step (5%). */
+    function onThumbKey(which: 0 | 1, e: KeyboardEvent) {
+      if (props.disabled) return;
+      const step = e.shiftKey ? 0.01 : 0.05;
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      const base = which === 0 ? props.ratio : endRatio.value;
+      const next = Math.max(0, Math.min(1, base + (e.key === "ArrowRight" ? step : -step)));
+      emitAt(which, next);
     }
 
     onMounted(() => {
@@ -95,16 +131,17 @@ export default defineComponent({
         ref={trackRef}
         class={[
           "hk-media-slider",
+          isRange.value && "hk-media-slider--range",
           props.disabled && "is-disabled",
         ].filter(Boolean).join(" ")}
         data-size={props.size}
         style={{ "--hk-media-slider-rail-inset": `${railInset}px` }}
-        role="slider"
-        tabindex={-1}
+        role={isRange.value ? "group" : "slider"}
+        tabindex={isRange.value ? undefined : -1}
         aria-label={props.ariaLabel}
-        aria-valuenow={Math.round(props.ratio * 100)}
-        aria-valuemin={0}
-        aria-valuemax={100}
+        aria-valuenow={isRange.value ? undefined : Math.round(props.ratio * 100)}
+        aria-valuemin={isRange.value ? undefined : 0}
+        aria-valuemax={isRange.value ? undefined : 100}
         onPointerdown={onDown}
       >
         {props.buffered > 0 && (
@@ -113,8 +150,43 @@ export default defineComponent({
             style={{ width: railWidth(props.buffered) }}
           />
         )}
-        <div class="hk-media-slider-fill" style={{ width: railWidth(props.ratio) }} />
-        <div class="hk-media-slider-thumb" style={{ left: railPos(props.ratio) }} />
+        {isRange.value ? (
+          <div
+            class="hk-media-slider-selection"
+            style={{
+              left: railPos(props.ratio),
+              width: railWidth(Math.max(0, endRatio.value - props.ratio)),
+            }}
+          />
+        ) : (
+          <div class="hk-media-slider-fill" style={{ width: railWidth(props.ratio) }} />
+        )}
+        <div
+          class="hk-media-slider-thumb"
+          role={isRange.value ? "slider" : undefined}
+          tabindex={isRange.value && !props.disabled ? 0 : undefined}
+          aria-label={isRange.value ? `${props.ariaLabel ?? ""} ${"start"}` : undefined}
+          aria-valuenow={isRange.value ? Math.round(props.ratio * 100) : undefined}
+          aria-valuemin={isRange.value ? 0 : undefined}
+          aria-valuemax={isRange.value ? Math.round(endRatio.value * 100) : undefined}
+          style={{ left: railPos(props.ratio) }}
+          onPointerdown={isRange.value ? (ev: PointerEvent) => onThumbDown(0, ev) : undefined}
+          onKeydown={isRange.value ? (ev: KeyboardEvent) => onThumbKey(0, ev) : undefined}
+        />
+        {isRange.value && (
+          <div
+            class="hk-media-slider-thumb"
+            role="slider"
+            tabindex={props.disabled ? undefined : 0}
+            aria-label={`${props.ariaLabel ?? ""} ${"end"}`}
+            aria-valuenow={Math.round(endRatio.value * 100)}
+            aria-valuemin={Math.round(props.ratio * 100)}
+            aria-valuemax={100}
+            style={{ left: railPos(endRatio.value) }}
+            onPointerdown={(ev: PointerEvent) => onThumbDown(1, ev)}
+            onKeydown={(ev: KeyboardEvent) => onThumbKey(1, ev)}
+          />
+        )}
       </div>
     );
   },

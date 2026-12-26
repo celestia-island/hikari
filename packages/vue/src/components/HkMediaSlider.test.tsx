@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createApp, h, ref } from "vue";
+import { createApp, h, nextTick, ref } from "vue";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -139,5 +139,117 @@ describe("HkMediaSlider — the inset rail", () => {
     });
     slider.dispatchEvent(pointer("pointerdown", 5));
     expect(seen).toEqual([0.5]);
+  });
+});
+
+/**
+ * Range mode claims and the mutation each pins:
+ *  - a present `ratioEnd` renders two focusable thumbs and a selection band
+ *    instead of the fill — MUT:range-no-band (render the fill) reddens it;
+ *  - the start thumb cannot cross the end and vice versa —
+ *    MUT:range-no-clamp (emit the raw ratio) reddens both;
+ *  - a press on the track grabs the NEARER end — MUT:range-grab-far
+ *    (always grab the start) reddens it;
+ *  - arrow keys step the focused end — MUT:range-no-key (ignore keys)
+ *    reddens it;
+ *  - without `ratioEnd` the single-track contract is untouched —
+ *    MUT:range-mode-unconditional (treat every track as a range) reddens it.
+ */
+describe("HkMediaSlider — range mode", () => {
+  function mountRange(start: number, end: number) {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const seen: Array<[string, number]> = [];
+    const startRef = ref(start);
+    const endRef = ref(end);
+    const app = createApp({
+      setup: () => () =>
+        h(HkMediaSlider, {
+          ratio: startRef.value,
+          ratioEnd: endRef.value,
+          ariaLabel: "Segment",
+          "onUpdate:ratio": (v: number) => {
+            seen.push(["start", v]);
+            startRef.value = v;
+          },
+          "onUpdate:ratioEnd": (v: number) => {
+            seen.push(["end", v]);
+            endRef.value = v;
+          },
+        }),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    const slider = container.querySelector(".hk-media-slider") as HTMLElement;
+    pinRect(slider);
+    return { slider, seen };
+  }
+
+  it("renders two focusable thumbs and a selection band instead of the fill", () => {
+    const { slider } = mountRange(0.25, 0.75);
+    expect(slider.classList.contains("hk-media-slider--range")).toBe(true);
+    expect(slider.getAttribute("role")).toBe("group");
+    expect(slider.querySelector(".hk-media-slider-fill")).toBeNull();
+    const band = slider.querySelector(".hk-media-slider-selection") as HTMLElement;
+    expect(band.style.left).toBe("calc(25% + 3px)");
+    expect(band.style.width).toBe("calc(50% - 6px)");
+    const thumbs = [...slider.querySelectorAll('[role="slider"]')];
+    expect(thumbs).toHaveLength(2);
+    expect(thumbs.map((t) => t.getAttribute("tabindex"))).toEqual(["0", "0"]);
+    expect(thumbs.map((t) => t.getAttribute("aria-valuenow"))).toEqual(["25", "75"]);
+    expect(thumbs[1].getAttribute("aria-valuemin")).toBe("25");
+  });
+
+  it("keeps the start from crossing the end and the end from crossing the start", async () => {
+    const { slider, seen } = mountRange(0.2, 0.8);
+    const [startThumb, endThumb] = [...slider.querySelectorAll('[role="slider"]')];
+    // Press the start thumb and drag it past the end (clientX 194 → 1.0):
+    // it pins to the end instead of crossing it.
+    startThumb!.dispatchEvent(pointer("pointerdown", 50));
+    window.dispatchEvent(pointer("pointermove", 194));
+    expect(seen.at(-1)).toEqual(["start", 0.8]);
+    window.dispatchEvent(pointer("pointerup", 194));
+    // The host writes the new start back before the next gesture (one
+    // render between the two drags, as a real pointer sequence has).
+    await nextTick();
+    // The other way round.
+    endThumb!.dispatchEvent(pointer("pointerdown", 160));
+    window.dispatchEvent(pointer("pointermove", 6));
+    expect(seen.at(-1)).toEqual(["end", 0.8]);
+    window.dispatchEvent(pointer("pointerup", 6));
+    await nextTick();
+    const now = [...slider.querySelectorAll('[role="slider"]')].map((t) => t.getAttribute("aria-valuenow"));
+    // The start pinned to 0.8 and the end, dragged to 0, pinned to the
+    // start's CURRENT value — 0.8 — rather than crossing it.
+    expect(now).toEqual(["80", "80"]);
+  });
+
+  it("grabs the nearer end on a track press", () => {
+    const { slider, seen } = mountRange(0.2, 0.8);
+    slider.dispatchEvent(pointer("pointerdown", 100));
+    expect(seen).toEqual([["start", 0.5]]);
+    slider.dispatchEvent(pointer("pointerup", 100));
+    slider.dispatchEvent(pointer("pointerdown", 194));
+    expect(seen.at(-1)).toEqual(["end", 1]);
+  });
+
+  it("steps the focused end with the arrow keys", () => {
+    const { slider, seen } = mountRange(0.2, 0.8);
+    const [startThumb, endThumb] = [...slider.querySelectorAll('[role="slider"]')];
+    startThumb!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(seen.at(-1)).toEqual(["start", 0.25]);
+    endThumb!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", shiftKey: true, bubbles: true }));
+    expect(seen.at(-1)).toEqual(["end", 0.79]);
+    // Other keys are left alone.
+    startThumb!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(seen).toHaveLength(2);
+  });
+
+  it("leaves the single-track contract untouched without ratioEnd", () => {
+    const { slider } = mountSlider(0.3);
+    expect(slider.classList.contains("hk-media-slider--range")).toBe(false);
+    expect(slider.getAttribute("role")).toBe("slider");
+    expect(slider.querySelectorAll('[role="slider"]')).toHaveLength(0);
+    expect(slider.querySelector(".hk-media-slider-selection")).toBeNull();
   });
 });

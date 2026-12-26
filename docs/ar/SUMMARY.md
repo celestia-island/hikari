@@ -273,6 +273,7 @@
 - [شريط التكبير](./components/zoom-toolbar.md)
 - [أدوات التكبير](./components/zoom-controls.md)
 - [ImageAnnotator](./components/image-annotator.md)
+- [ImageMarkerLayer](./components/image-marker-layer.md)
 
 ## مشغّل وسائط {icon=play}
 - [مشغّل وسائط](./components/media-player.md)

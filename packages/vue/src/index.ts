@@ -1458,6 +1458,7 @@ export { default as HkImageViewer, type HkImageViewerOverlaySlotProps } from "./
 export {
   default as HkImageAnnotator,
 } from "./components/HkImageAnnotator";
+export { default as HkImageMarkerLayer } from "./components/HkImageMarkerLayer";
 export {
   annotationBadgeCenter,
   annotationBounds,

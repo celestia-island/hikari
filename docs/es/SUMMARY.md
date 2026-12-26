@@ -273,6 +273,7 @@
 - [Barra de zoom](./components/zoom-toolbar.md)
 - [Controles de zoom](./components/zoom-controls.md)
 - [ImageAnnotator](./components/image-annotator.md)
+- [ImageMarkerLayer](./components/image-marker-layer.md)
 
 ## Reproductor multimedia {icon=play}
 - [Reproductor multimedia](./components/media-player.md)

@@ -1,0 +1,132 @@
+---
+title: ImageMarkerLayer
+icon: message-square-dot
+component:
+  layer: layer3
+  group: media-viewer
+  order: 632
+  vue: HkImageMarkerLayer
+---
+
+# ImageMarkerLayer
+
+`HkImageMarkerLayer` es la mitad danmaku de la anotación de imagen: cada forma que lleva un `note` recibe un marcador en su punto de insignia —el mismo punto que el exportador numera—, plegado en un punto hasta que el usuario lo pasa o toca. El marcador abierto muestra la nota en un [Popover](./popover.md): anclado junto al punto en un escritorio, subiendo como hoja inferior en un teléfono, con el cuerpo de la nota en un contenedor desplazable de altura limitada. El slot `editor` es donde el anfitrión monta su propia entrada; la capa solo posee el estado abierto y el ida y vuelta de `update`.
+
+- Los marcadores son `<circle>` en píxeles de imagen dentro del slot `overlay` del visor; el punto mantiene un tamaño de pantalla constante mediante `zoom`. Una forma sin nota no tiene marcador — la nota es el marcador.
+- Un clic, Enter o Espacio alterna el marcador; `openOnHover` (predeterminado en escritorio) lo abre al pasar tras una breve demora; Escape, el fondo o un clic fuera lo cierran. El punto abierto crece y cambia de color.
+- El título de la popover es el número impreso de la forma (orden del array), de modo que la nota se lee con el mismo número que el mapa de bits exportado.
+- El cuerpo de la nota se desplaza dentro de `HkScrollContainer` (escritorio: limitado a `min(40vh, 14rem)`; la forma hoja la limita el max-height de la propia popover). Las notas más largas que `maxNoteLength` se truncan con puntos suspensivos.
+- El slot `editor` recibe `{ shape, note, commit, close }`: llame a `commit(text)` para emitir `update(id, text)`; una nota vacía cierra el marcador. El array de formas pertenece al anfitrión, que aplica la actualización.
+- Un marcador cuya forma desaparece o pierde su nota se cierra solo; cambiar el tamaño de la imagen (`width` / `height`) cierra la capa.
+- `[D]` Solo Vue: no hay espejo Rust para este componente.
+
+## Import
+
+```tsx
+import { HkImageMarkerLayer } from "@celestia-island/hikari";
+```
+
+## Composición con el visor
+
+El slot overlay entrega a la capa su marco de espacio de imagen; el anfitrión conserva la lista de formas y reescribe las notas.
+
+```hikari tsx
+import { ref } from "vue";
+import {
+  HkImageAnnotator,
+  HkImageMarkerLayer,
+  HkImageViewer,
+  type HkImageAnnotationShape,
+  type HkImageViewerOverlaySlotProps,
+} from "@celestia-island/hikari";
+
+const src = "https://example.com/screenshot.png";
+const shapes = ref<HkImageAnnotationShape[]>([
+  { id: "s1", kind: "rect", x: 120, y: 80, width: 300, height: 200, color: "#e11d48", strokeWidth: 3, note: "This total does not add up" },
+]);
+
+export default {
+  setup() {
+    return () => (
+      <HkImageViewer src={src} alt="Screenshot">
+        {{ overlay: ({ width, height, zoom }: HkImageViewerOverlaySlotProps) => (
+          <HkImageMarkerLayer
+            width={width}
+            height={height}
+            zoom={zoom}
+            shapes={shapes.value}
+            onUpdate={(id: string, note: string) => {
+              shapes.value = shapes.value.map((shape) => (shape.id === id ? { ...shape, note } : shape));
+            }}
+          />
+        ) }}
+      </HkImageViewer>
+    );
+  },
+};
+```
+
+## Editar la nota en la entrada del anfitrión
+
+El slot editor es sin opinión: aquí un textarea y dos botones, en chest el compositor de conversación (voz incluida).
+
+```hikari tsx
+import { ref } from "vue";
+import { HkButton, HkImageMarkerLayer, HkTextarea } from "@celestia-island/hikari";
+import type { HkImageAnnotationShape } from "@celestia-island/hikari";
+
+const shapes = ref<HkImageAnnotationShape[]>([]);
+const draft = ref("");
+
+export default {
+  setup() {
+    return () => (
+      <HkImageMarkerLayer
+        width={800}
+        height={600}
+        shapes={shapes.value}
+        onUpdate={(id: string, note: string) => {
+          shapes.value = shapes.value.map((shape) => (shape.id === id ? { ...shape, note } : shape));
+        }}
+      >
+        {{
+          editor: ({ note, commit, close }: { note: string; commit: (next: string) => void; close: () => void }) => (
+            <div>
+              <HkTextarea modelValue={note} onUpdate:modelValue={(v: string) => (draft.value = v)} rows={3} />
+              <HkButton size="sm" variant="primary" onClick={() => commit(draft.value)}>Save</HkButton>
+              <HkButton size="sm" variant="ghost" onClick={close}>Cancel</HkButton>
+            </div>
+          ),
+        }}
+      </HkImageMarkerLayer>
+    );
+  },
+};
+```
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Propiedades**
+
+| Nombre | Tipo | Predeterminado | Obligatorio |
+| --- | --- | --- | --- |
+| `shapes` | `Array as PropType<HkImageAnnotationShape[]>` | `() => []` | — |
+| `width` | `Number` | — | ✓ |
+| `height` | `Number` | — | ✓ |
+| `zoom` | `Number` | `1` | — |
+| `dotSize` | `Number` | `14` | — |
+| `maxNoteLength` | `Number` | `2000` | — |
+| `label` | `String` | `undefined` | — |
+| `openOnHover` | `Boolean` | `true` | — |
+
+**Eventos**
+
+| Evento | Argumento |
+| --- | --- |
+| `update` | `string, string` |
+| `open` | <code>string &#124; null</code> |
+
+<!-- api:end -->

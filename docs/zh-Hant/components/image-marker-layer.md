@@ -1,0 +1,132 @@
+---
+title: ImageMarkerLayer
+icon: message-square-dot
+component:
+  layer: layer3
+  group: media-viewer
+  order: 632
+  vue: HkImageMarkerLayer
+---
+
+# ImageMarkerLayer
+
+`HkImageMarkerLayer` 是影像標註的彈幕半邊：每個帶 `note` 的形狀在其徽標點（匯出器編號的同一個點）得到一個標記，在使用者懸停或點按之前縮成一個點。打開的標記在 [Popover](./popover.md) 裡顯示備註：桌面視窗錨定在點旁邊，手機上升為底部面板，備註本文放在限高的捲動容器裡。`editor` 槽由宿主掛自己的輸入框；本層只管開合狀態與 `update` 回寫。
+
+- 標記是檢視器 `overlay` 槽裡以影像像素定位的 `<circle>`；點的大小經 `zoom` 換算在螢幕上保持恆定。沒有 note 的形狀沒有標記——note 就是標記。
+- 點擊、Enter 或空白鍵切換標記；`openOnHover`（桌面預設）時懸停短暫延遲後打開；Escape、背景或外部點擊關閉。打開的點變大並換色。
+- 彈層標題是形狀的列印序號（陣列順序），備註與匯出點陣圖上的編號對得上。
+- 備註本文在 `HkScrollContainer` 裡捲動（桌面限高 `min(40vh, 14rem)`；面板形態由 popover 自身的 max-height 限制）。超過 `maxNoteLength` 的備註截斷並加省略號。
+- `editor` 槽收到 `{ shape, note, commit, close }`：呼叫 `commit(text)` 發出 `update(id, text)`；空 note 關閉標記。形狀陣列歸宿主，由宿主套用更新。
+- 形狀消失或 note 被清空時標記自動關閉；圖片尺寸（`width` / `height`）變化時整層關閉。
+- `[D]` 僅 Vue：該元件沒有 Rust 鏡像。
+
+## Import
+
+```tsx
+import { HkImageMarkerLayer } from "@celestia-island/hikari";
+```
+
+## 與檢視器組合
+
+overlay 槽把影像空間座標系交給標記層；宿主持有形狀清單並回寫備註。
+
+```hikari tsx
+import { ref } from "vue";
+import {
+  HkImageAnnotator,
+  HkImageMarkerLayer,
+  HkImageViewer,
+  type HkImageAnnotationShape,
+  type HkImageViewerOverlaySlotProps,
+} from "@celestia-island/hikari";
+
+const src = "https://example.com/screenshot.png";
+const shapes = ref<HkImageAnnotationShape[]>([
+  { id: "s1", kind: "rect", x: 120, y: 80, width: 300, height: 200, color: "#e11d48", strokeWidth: 3, note: "This total does not add up" },
+]);
+
+export default {
+  setup() {
+    return () => (
+      <HkImageViewer src={src} alt="Screenshot">
+        {{ overlay: ({ width, height, zoom }: HkImageViewerOverlaySlotProps) => (
+          <HkImageMarkerLayer
+            width={width}
+            height={height}
+            zoom={zoom}
+            shapes={shapes.value}
+            onUpdate={(id: string, note: string) => {
+              shapes.value = shapes.value.map((shape) => (shape.id === id ? { ...shape, note } : shape));
+            }}
+          />
+        ) }}
+      </HkImageViewer>
+    );
+  },
+};
+```
+
+## 在宿主輸入框裡編輯備註
+
+編輯器槽不帶成見：這裡是一個文字域加兩個按鈕，chest 裡則是對話輸入框（含語音）。
+
+```hikari tsx
+import { ref } from "vue";
+import { HkButton, HkImageMarkerLayer, HkTextarea } from "@celestia-island/hikari";
+import type { HkImageAnnotationShape } from "@celestia-island/hikari";
+
+const shapes = ref<HkImageAnnotationShape[]>([]);
+const draft = ref("");
+
+export default {
+  setup() {
+    return () => (
+      <HkImageMarkerLayer
+        width={800}
+        height={600}
+        shapes={shapes.value}
+        onUpdate={(id: string, note: string) => {
+          shapes.value = shapes.value.map((shape) => (shape.id === id ? { ...shape, note } : shape));
+        }}
+      >
+        {{
+          editor: ({ note, commit, close }: { note: string; commit: (next: string) => void; close: () => void }) => (
+            <div>
+              <HkTextarea modelValue={note} onUpdate:modelValue={(v: string) => (draft.value = v)} rows={3} />
+              <HkButton size="sm" variant="primary" onClick={() => commit(draft.value)}>Save</HkButton>
+              <HkButton size="sm" variant="ghost" onClick={close}>Cancel</HkButton>
+            </div>
+          ),
+        }}
+      </HkImageMarkerLayer>
+    );
+  },
+};
+```
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**屬性**
+
+| 名稱 | 類型 | 預設值 | 必填 |
+| --- | --- | --- | --- |
+| `shapes` | `Array as PropType<HkImageAnnotationShape[]>` | `() => []` | — |
+| `width` | `Number` | — | ✓ |
+| `height` | `Number` | — | ✓ |
+| `zoom` | `Number` | `1` | — |
+| `dotSize` | `Number` | `14` | — |
+| `maxNoteLength` | `Number` | `2000` | — |
+| `label` | `String` | `undefined` | — |
+| `openOnHover` | `Boolean` | `true` | — |
+
+**事件**
+
+| 事件 | 負載 |
+| --- | --- |
+| `update` | `string, string` |
+| `open` | <code>string &#124; null</code> |
+
+<!-- api:end -->

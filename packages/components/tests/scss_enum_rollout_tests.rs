@@ -1075,8 +1075,9 @@ fn rollout_batch1_enums_match_the_scanner_in_both_directions() {
         // Batch 2's table heads as read from its source. The value sat at
         // 82 while rows kept landing (#1992-#1998 added three, #2035 pinned
         // them); the batch-1 driver had been red on this pin since before
-        // this change, and HkImageAnnotator is the row that crosses it here.
-        87,
+        // this change, and HkImageAnnotator is the row that crosses it here;
+        // #2132's sibling marker layer adds the next.
+        88,
     );
     for (sheet, compiled_set, count) in batch_entries() {
         if compiled_set.len() != count {

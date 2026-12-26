@@ -214,6 +214,7 @@ DISPLAY_SHEETS: list[str] = [
     "HkImagePreview.scss",
     "HkImageViewer.scss",
     "HkImageAnnotator.scss",
+    "HkImageMarkerLayer.scss",
     "HkTerminal.scss",
     "HkLogWindow.scss",
     "HkJsonTree.scss",

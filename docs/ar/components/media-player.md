@@ -161,6 +161,25 @@ rsx! {
     }
 }
 ```
+## الساعة والسعك والالتقاط المكشوفة
+
+يكشف المثيل السطح الذي تُبنى عليه ملاحظة المقطع / الإطار:
+
+- `currentTime` و`duration` — الساعة الحيّة بالثواني؛
+- `seekTo(time)` — سعك مطلق، محصور في المدة؛
+- `captureFrame()` — للفيديو فقط: يرسم الإطار الحالي على canvas بالحجم الذاتي للعنصر ويعيد blob بصيغة PNG («الأصل» الذي تُرسم عليه ملاحظة الإطار)؛ الصوت لا شيء ليرسمه ويعيد `null`.
+
+```tsx
+const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);
+
+async function annotateThisFrame() {
+  const frame = await player.value?.captureFrame();
+  if (frame) openAnnotator(frame);
+}
+```
+
+ملاحظة الإطار لا تحتاج إذن إلى `<video>` الخام: المشغّل يسلّم الصورة، ويمتد المقطع على صيغة النطاق في [MediaSlider](./media-slider.md).
+
 <!-- api:start -->
 ## API
 

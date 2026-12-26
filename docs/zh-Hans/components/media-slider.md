@@ -143,6 +143,18 @@ rsx! {
 
 **快照限制。** Rust 围栏画出交给它的那个比例的静止帧，什么都不运行；上面那一对里的 `on_update_ratio` 闭包从不被调用，而快照也无法展示进行中的拖动。
 
+## 区间形态：跨一段的两个拇指
+
+传入 `ratioEnd` 后轨道变为区间：浅色选区带取代填充，`ratio` 与 `ratioEnd` 处各出现一个可聚焦的拇指（「起点」「终点」）。拖动任一拇指不会越过另一个：起点钉在终点，终点钉在起点。按在轨道上会抓住较近的一端。方向键以 5% 步进聚焦端（按 Shift 为 1%）。不传 `ratioEnd`，上面的单拇指契约原样不变。
+
+```tsx
+<div style={{ width: 320 }}>
+  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
+</div>
+```
+
+这是媒体段落（带备注的 `from–to` 区间）所依托的形态；播放器暴露了两个端点读取所对的时钟——见 [MediaPlayer](./media-player.md)。
+
 <!-- api:start -->
 ## API
 
@@ -153,6 +165,7 @@ rsx! {
 | 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -163,6 +176,7 @@ rsx! {
 | 事件 | 载荷 |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 

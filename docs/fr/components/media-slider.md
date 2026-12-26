@@ -143,6 +143,18 @@ rsx! {
 
 **Limite de capture.** Une barrière Rust dessine l'image fixe du ratio qu'on lui a remis et n'exécute rien ; la fermeture `on_update_ratio` du couple ci-dessus n'est jamais invoquée, et une capture ne peut pas montrer un glisser en cours.
 
+## Forme intervalle : deux poignées sur une plage
+
+Passez `ratioEnd` et la piste devient un intervalle : une bande de sélection plus claire remplit le rôle du remplissage, et deux poignées focalisables — « début » et « fin » — apparaissent à `ratio` et `ratioEnd`. Glisser une poignée ne franchit jamais l'autre : le début s'arrête à la fin, la fin au début. Un appui sur la piste saisit l'extrémité la plus proche. Les flèches déplacent l'extrémité focalisée de 5 % (1 % avec Maj). Sans `ratioEnd`, le contrat à poignée unique ci-dessus reste intact.
+
+```tsx
+<div style={{ width: 320 }}>
+  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
+</div>
+```
+
+C'est la forme sur laquelle repose un segment média (une plage `from–to` avec une note) ; le lecteur expose l'horloge contre laquelle les deux extrémités se lisent — voir [MediaPlayer](./media-player.md).
+
 <!-- api:start -->
 ## API
 
@@ -153,6 +165,7 @@ rsx! {
 | Nom | Type | Défaut | Obligatoire |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -163,6 +176,7 @@ rsx! {
 | Événement | Argument |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 

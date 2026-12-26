@@ -138,6 +138,18 @@ rsx! {
     }
 }
 ```
+## صيغة النطاق: مقبضان على امتداد
+
+مرّر `ratioEnd` ف يتحول المسار إلى نطاق: يحل شريط تحديد أفتح محل التعبئة، ويظهران مقبضان قابلان للتركيز — «البداية» و«النهاية» — عند `ratio` و`ratioEnd`. سحب مقبض لا يعبر الآخر أبدًا: البداية تتوقف عند النهاية، والنهاية عند البداية. الضغط على المسار يمسك الطرف الأقرب. مفاتيح الأسهم تحرّك الطرف المركّز بمقدار 5 % (1 % مع Shift). من دون `ratioEnd` يبقى عقد المقبض الواحد أعلاه كما هو.
+
+```tsx
+<div style={{ width: 320 }}>
+  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
+</div>
+```
+
+هذه هي الصيغة التي يقوم عليها مقطع الوسائط (امتداد `from–to` مع ملاحظة)؛ والمشغّل يكشف الساعة التي يُقرأ عليها الطرفان — انظر [MediaPlayer](./media-player.md).
+
 <!-- api:start -->
 ## API
 
@@ -148,6 +160,7 @@ rsx! {
 | الاسم | النوع | الافتراضي | مطلوب |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -158,6 +171,7 @@ rsx! {
 | الحدث | الحمولة |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 

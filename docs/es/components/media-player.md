@@ -166,6 +166,25 @@ El par de Rust muestra el contrato controlado: toda intención que Vue realiza e
 
 **Límite de instantánea.** Un fence de Rust renderiza un fotograma fijo: el transporte muestra los números que llevan las props (`0:42 / 3:00`), la barra de búsqueda está deshabilitada cuando `duration` es cero, y no existe ningún elemento multimedia detrás. Ese es el contrato previsto —el espejo es una función pura de sus props—, no una vista previa rota.
 
+## El reloj, el seek y la captura expuestos
+
+La instancia expone la superficie sobre la que se construye una anotación de segmento / de fotograma:
+
+- `currentTime` y `duration` — el reloj en vivo, en segundos;
+- `seekTo(time)` — un seek absoluto, acotado a la duración;
+- `captureFrame()` — solo vídeo: pinta el fotograma actual sobre un canvas al tamaño intrínseco del elemento y resuelve un blob PNG (el «original» sobre el que se dibuja la anotación); el audio no tiene nada que pintar y resuelve `null`.
+
+```tsx
+const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);
+
+async function annotateThisFrame() {
+  const frame = await player.value?.captureFrame();
+  if (frame) openAnnotator(frame);
+}
+```
+
+Una anotación de fotograma no necesita nunca la `<video>` bruta: el reproductor entrega la imagen, y el tramo del segmento va sobre la forma de intervalo de [MediaSlider](./media-slider.md).
+
 <!-- api:start -->
 ## API
 

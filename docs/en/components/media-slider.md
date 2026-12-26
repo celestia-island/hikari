@@ -143,6 +143,18 @@ rsx! {
 
 **Snapshot limit.** A Rust fence draws the still frame of the ratio it was handed and runs nothing; the `on_update_ratio` closure in the pair above is never invoked, and a snapshot cannot show a drag in progress.
 
+## Range form: two thumbs over a span
+
+Pass `ratioEnd` and the track becomes a range: a lighter selection band replaces the fill, and two focusable thumbs — "start" and "end" — appear at `ratio` and `ratioEnd`. Dragging a thumb never crosses the other: the start pins at the end, the end pins at the start. A press on the track grabs the nearer end. Arrow keys step the focused end by 5% (1% with Shift). Omit `ratioEnd` and the single-thumb contract above is untouched.
+
+```tsx
+<div style={{ width: 320 }}>
+  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
+</div>
+```
+
+This is the shape a media segment rides on (a `from–to` span with a note); the player exposes the clock the two ends are read against — see [MediaPlayer](./media-player.md).
+
 <!-- api:start -->
 ## API
 
@@ -153,6 +165,7 @@ rsx! {
 | Name | Type | Default | Required |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -163,6 +176,7 @@ rsx! {
 | Event | Payload |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 

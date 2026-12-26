@@ -143,6 +143,18 @@ rsx! {
 
 **スナップショットの制約。** Rust のフェンスは渡された比率の静止フレームを描画して何も実行しません。上の組の `on_update_ratio` クロージャーは決して呼ばれず、スナップショットは進行中のドラッグを表示できません。
 
+## レンジ形態：区間を挟む二つのつまみ
+
+`ratioEnd` を渡すとトラックがレンジになります。薄い選択帯がフィルに代わり、`ratio` と `ratioEnd` の位置にフォーカス可能なつまみ（「開始」「終了」）が二つ現れます。つまみをドラッグしても他方を越えることはなく、開始は終了に、終了は開始で止まります。トラックを押すと近い方の端を掴みます。矢印キーはフォーカス中の端を 5%（Shift で 1%）動かします。`ratioEnd` を渡さなければ、上の単一つまみの契約はそのままです。
+
+```tsx
+<div style={{ width: 320 }}>
+  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
+</div>
+```
+
+メディア区間（注釈付きの `from–to`）はこの形に乗ります。両端の読み込み先となる時計は [MediaPlayer](./media-player.md) が公開しています。
+
 <!-- api:start -->
 ## API
 
@@ -153,6 +165,7 @@ rsx! {
 | 名前 | 型 | デフォルト | 必須 |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -163,6 +176,7 @@ rsx! {
 | イベント | ペイロード |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 

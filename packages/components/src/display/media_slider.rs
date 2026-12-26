@@ -219,6 +219,11 @@ pub struct MediaSliderProps {
     #[default(0.0)]
     pub buffered: f64,
 
+    /// The end of a selected range; `Some` turns the track into the range
+    /// form (two thumbs and a selection band instead of the fill), exactly
+    /// like Vue's `ratioEnd`.
+    pub ratio_end: Option<f64>,
+
     #[default]
     pub disabled: bool,
 
@@ -235,34 +240,80 @@ pub struct MediaSliderProps {
 
     /// Emitted continuously while dragging (Vue: `update:ratio`).
     pub on_update_ratio: Option<EventHandler<f64>>,
+
+    /// Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`).
+    pub on_update_ratio_end: Option<EventHandler<f64>>,
+}
+
+/// Vue's `emitAt(which, ratio)` in range mode: the start never crosses the
+/// end and the end never crosses the start. `which_end` is `false` for the
+/// start thumb. The single track never calls this (it has no end to pin to).
+pub fn media_slider_clamp_end(which_end: bool, ratio: f64, start: f64, end: f64) -> f64 {
+    if which_end {
+        ratio.max(start)
+    } else {
+        ratio.min(end)
+    }
+}
+
+/// Vue's `onDown` end pick: the end nearest to the press wins.
+pub fn media_slider_nearest_end(ratio: f64, start: f64, end: f64) -> bool {
+    // false = start, true = end
+    (ratio - end).abs() < (ratio - start).abs()
+}
+
+thread_local! {
+    /// WHICH end of a range slider is being dragged (keyed like the drag
+    /// flag): `true` = the end thumb. Only read in range mode.
+    static MEDIA_SLIDER_DRAG_END: std::cell::RefCell<std::collections::BTreeMap<String, bool>> =
+        const { std::cell::RefCell::new(std::collections::BTreeMap::new()) };
 }
 
 #[component]
 pub fn MediaSlider(props: MediaSliderProps) -> Element {
     let disabled = props.disabled;
+    let is_range = props.ratio_end.is_some();
+    let end_value = props.ratio_end.unwrap_or(props.ratio);
 
-    // Vue's `commit`: forward the freshly measured ratio.
+    // Vue's `commit`: forward the freshly measured ratio, clamped to the
+    // other end in range mode.
     let on_update = props.on_update_ratio.clone();
-    let commit = move |ratio: f64| {
-        if let Some(handler) = on_update.as_ref() {
-            handler.call(ratio);
+    let on_update_end = props.on_update_ratio_end.clone();
+    let commit = move |which_end: bool, ratio: f64, start: f64, end: f64| {
+        let value = if is_range {
+            media_slider_clamp_end(which_end, ratio, start, end)
+        } else {
+            ratio
+        };
+        if which_end {
+            if let Some(handler) = on_update_end.as_ref() {
+                handler.call(value);
+            }
+        } else if let Some(handler) = on_update.as_ref() {
+            handler.call(value);
         }
     };
 
     let drag_key_down = props.instance_key.clone();
     let commit_down = commit.clone();
+    let start_down = props.ratio;
+    let end_down = end_value;
     let handle_pointer_down = move |event: PointerEvent| {
         if disabled {
             return;
         }
         set_media_slider_dragging(&drag_key_down, true);
         if let Some(ratio) = media_slider_pointer_ratio(event.client_x, event.current_target) {
-            commit_down(ratio);
+            let which_end = is_range && media_slider_nearest_end(ratio, start_down, end_down);
+            MEDIA_SLIDER_DRAG_END.with(|m| m.borrow_mut().insert(drag_key_down.clone(), which_end));
+            commit_down(which_end, ratio, start_down, end_down);
         }
     };
 
     let drag_key_move = props.instance_key.clone();
     let commit_move = commit.clone();
+    let start_move = props.ratio;
+    let end_move = end_value;
     let handle_pointer_move = move |event: PointerEvent| {
         if disabled || !media_slider_is_dragging(&drag_key_move) {
             return;
@@ -275,7 +326,9 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
             return;
         }
         if let Some(ratio) = media_slider_pointer_ratio(event.client_x, event.current_target) {
-            commit_move(ratio);
+            let which_end = MEDIA_SLIDER_DRAG_END
+                .with(|m| *m.borrow().get(&drag_key_move).unwrap_or(&false));
+            commit_move(which_end, ratio, start_move, end_move);
         }
     };
 
@@ -290,23 +343,40 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
         "left:{}",
         media_slider_rail_pos(props.ratio, MEDIA_SLIDER_RAIL_INSET_PX)
     );
+    let end_thumb_style = format!(
+        "left:{}",
+        media_slider_rail_pos(end_value, MEDIA_SLIDER_RAIL_INSET_PX)
+    );
     let buffered_style = format!(
         "width:{}",
         media_slider_rail_width(props.buffered, MEDIA_SLIDER_RAIL_INSET_PX)
     );
     let aria_value = media_slider_aria_value(props.ratio).to_string();
+    let aria_end_value = media_slider_aria_value(end_value).to_string();
+    let selection_style = format!(
+        "left:{};width:{}",
+        media_slider_rail_pos(props.ratio, MEDIA_SLIDER_RAIL_INSET_PX),
+        media_slider_rail_width((end_value - props.ratio).max(0.0), MEDIA_SLIDER_RAIL_INSET_PX)
+    );
+    let root_class = if is_range {
+        format!("{} hk-media-slider--range", media_slider_root_classes(disabled, &props.class))
+    } else {
+        media_slider_root_classes(disabled, &props.class)
+    };
+    let start_label = props.aria_label.clone().map(|l| format!("{l} start"));
+    let end_label = props.aria_label.clone().map(|l| format!("{l} end"));
 
     rsx! {
         div {
-            class: media_slider_root_classes(disabled, &props.class),
+            class: root_class,
             style: format!("--hk-media-slider-rail-inset:{MEDIA_SLIDER_RAIL_INSET_PX}px"),
             "data-size": props.size.token(),
-            "role": "slider",
-            tabindex: -1_i32,
+            "role": if is_range { "group" } else { "slider" },
+            tabindex: if is_range { None } else { Some("-1".to_string()) },
             "aria-label": props.aria_label.clone(),
-            "aria-valuenow": aria_value,
-            "aria-valuemin": "0",
-            "aria-valuemax": "100",
+            "aria-valuenow": if is_range { None } else { Some(aria_value.clone()) },
+            "aria-valuemin": if is_range { None } else { Some("0".to_string()) },
+            "aria-valuemax": if is_range { None } else { Some("100".to_string()) },
             onpointerdown: handle_pointer_down,
             onpointermove: handle_pointer_move,
             onpointerup: handle_pointer_up,
@@ -316,13 +386,38 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
                     style: buffered_style,
                 }
             }
-            div {
-                class: "hk-media-slider-fill",
-                style: fill_style,
+            if is_range {
+                div {
+                    class: "hk-media-slider-selection",
+                    style: selection_style,
+                }
+            } else {
+                div {
+                    class: "hk-media-slider-fill",
+                    style: fill_style,
+                }
             }
             div {
                 class: "hk-media-slider-thumb",
+                role: if is_range { Some("slider") } else { None },
+                tabindex: if is_range && !disabled { Some("0".to_string()) } else { None },
+                "aria-label": if is_range { start_label } else { None },
+                "aria-valuenow": if is_range { Some(aria_value.clone()) } else { None },
+                "aria-valuemin": if is_range { Some("0".to_string()) } else { None },
+                "aria-valuemax": if is_range { Some(aria_end_value.clone()) } else { None },
                 style: thumb_style,
+            }
+            if is_range {
+                div {
+                    class: "hk-media-slider-thumb",
+                    role: "slider",
+                    tabindex: if disabled { None } else { Some("0".to_string()) },
+                    "aria-label": end_label,
+                    "aria-valuenow": aria_end_value,
+                    "aria-valuemin": aria_value,
+                    "aria-valuemax": "100",
+                    style: end_thumb_style,
+                }
             }
         }
     }
@@ -360,11 +455,61 @@ mod tests {
         let props = MediaSliderProps::default();
         assert_eq!(props.ratio, 0.0);
         assert_eq!(props.buffered, 0.0);
+        assert_eq!(props.ratio_end, None);
         assert!(!props.disabled);
         assert_eq!(props.aria_label, None);
         assert_eq!(props.size, MediaSliderSize::Md);
         assert_eq!(props.class, "");
         assert!(props.on_update_ratio.is_none());
+        assert!(props.on_update_ratio_end.is_none());
+    }
+
+    #[test]
+    fn media_slider_range_clamps_each_end_against_the_other() {
+        // The start pins at the end, the end pins at the start.
+        assert_eq!(media_slider_clamp_end(false, 0.9, 0.2, 0.8), 0.8);
+        assert_eq!(media_slider_clamp_end(false, 0.5, 0.2, 0.8), 0.5);
+        assert_eq!(media_slider_clamp_end(true, 0.1, 0.2, 0.8), 0.2);
+        assert_eq!(media_slider_clamp_end(true, 0.6, 0.2, 0.8), 0.6);
+    }
+
+    #[test]
+    fn media_slider_nearest_end_picks_the_closer_thumb() {
+        // A press nearer the end grabs the end; nearer the start grabs the start.
+        assert!(media_slider_nearest_end(0.7, 0.2, 0.8));
+        assert!(!media_slider_nearest_end(0.3, 0.2, 0.8));
+    }
+
+    #[test]
+    fn media_slider_range_form_renders_band_and_two_thumbs() {
+        let html = MediaSlider(MediaSliderProps {
+            ratio: 0.25,
+            ratio_end: Some(0.75),
+            aria_label: Some("Segment".to_string()),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains("hk-media-slider--range"));
+        assert!(html.contains("hk-media-slider-selection"));
+        assert!(!html.contains("hk-media-slider-fill"));
+        // Two thumbs carry the slider role; the root is a group.
+        assert_eq!(count(&html, "role=\"slider\""), 2);
+        assert!(html.contains("role=\"group\""));
+        assert!(html.contains("Segment start"));
+        assert!(html.contains("Segment end"));
+        assert!(html.contains("aria-valuemin=\"25\""));
+    }
+
+    #[test]
+    fn media_slider_single_track_is_untouched_without_ratio_end() {
+        let html = MediaSlider(MediaSliderProps {
+            ratio: 0.25,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!html.contains("hk-media-slider--range"));
+        assert!(html.contains("hk-media-slider-fill"));
+        assert!(!html.contains("hk-media-slider-selection"));
     }
 
     #[test]

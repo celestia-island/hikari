@@ -143,6 +143,18 @@ rsx! {
 
 **Límite de la instantánea.** Un fence de Rust dibuja el fotograma fijo de la ratio que se le da y no ejecuta nada; el cierre `on_update_ratio` del par de arriba nunca se invoca, y una instantánea no puede mostrar un arrastre en curso.
 
+## Forma de intervalo: dos tiradores sobre un tramo
+
+Pase `ratioEnd` y la pista se convierte en un intervalo: una banda de selección más clara sustituye al relleno, y aparecen dos tiradores enfocables — «inicio» y «fin» — en `ratio` y `ratioEnd`. Arrastrar un tirador nunca cruza el otro: el inicio se detiene en el fin, el fin en el inicio. Una pulsación en la pista toma el extremo más cercano. Las flechas mueven el extremo enfocado un 5 % (1 % con Mayús). Sin `ratioEnd`, el contrato de tirador único de arriba queda intacto.
+
+```tsx
+<div style={{ width: 320 }}>
+  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
+</div>
+```
+
+Es la forma sobre la que va un segmento de medios (un tramo `from–to` con una nota); el reproductor expone el reloj contra el que se leen ambos extremos — véase [MediaPlayer](./media-player.md).
+
 <!-- api:start -->
 ## API
 
@@ -153,6 +165,7 @@ rsx! {
 | Nombre | Tipo | Predeterminado | Obligatorio |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -163,6 +176,7 @@ rsx! {
 | Evento | Argumento |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 

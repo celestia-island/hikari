@@ -166,6 +166,25 @@ Rust 쌍은 제어된 계약을 보여 줍니다: Vue가 로컬에서 수행하�
 
 **스냅샷 한계.** Rust 펜스는 정지된 한 프레임을 렌더링합니다: 전송 컨트롤은 prop이 지닌 숫자를 보여 주고(`0:42 / 3:00`), `duration`이 0이면 탐색 바가 비활성화되며, 그 뒤에 미디어 요소는 존재하지 않습니다. 그것이 의도된 계약입니다 — 미러는 prop의 순수 함수입니다 — 망가진 미리보기가 아닙니다.
 
+## 노출되는 시계·시크·프레임 캡처
+
+인스턴스는 구간 / 프레임 주석의 기반이 되는 면을 노출합니다.
+
+- `currentTime` 과 `duration`——라이브 시계(초)；
+- `seekTo(time)`——절대 시크. 길이로 클램프됩니다；
+- `captureFrame()`——동영상만: 현재 프레임을 요소의 고유 크기로 canvas 에 그려 PNG blob 을 반환합니다(프레임 주석이 그려지는 “원본”). 오디오는 그릴 것이 없어 `null` 을 반환합니다.
+
+```tsx
+const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);
+
+async function annotateThisFrame() {
+  const frame = await player.value?.captureFrame();
+  if (frame) openAnnotator(frame);
+}
+```
+
+프레임 주석에 원본 `<video>` 는 필요 없습니다. 플레이어가 이미지를 건네고 구간은 [MediaSlider](./media-slider.md) 의 범위 형태에 올라탑니다.
+
 <!-- api:start -->
 ## API
 

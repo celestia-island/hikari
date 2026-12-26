@@ -279,6 +279,8 @@ pub fn MediaControlBar(props: MediaControlBarProps) -> Element {
     // Distinct registry keys: the seek and the volume slider share a page, and a
     // shared drag flag would let one drive the other (R2 S1).
     let seek = MediaSlider(MediaSliderProps {
+        ratio_end: None,
+        on_update_ratio_end: None,
         instance_key: "hk-media-controls-seek".to_string(),
         class: "hk-media-controls-seek".to_string(),
         ratio: media_control_bar_seek_ratio(props.progress),

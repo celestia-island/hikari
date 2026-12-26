@@ -166,6 +166,25 @@ Rust の組は制御された契約を示します。Vue がローカルに実�
 
 **スナップショットの制約。** Rust のフェンスは 1 つの静止フレームを描画します。トランスポートはプロップが運ぶ数値（`0:42 / 3:00`）を表示し、シークバーは `duration` がゼロのときは無効になり、その背後にメディア要素は存在しません。これは意図された契約であり、壊れたプレビューではありません。ミラーはプロップに対する純粋な関数です。
 
+## 公開される時計・シーク・フレーム取得
+
+インスタンスは区間 / フレーム注釈の土台となる面を公開します。
+
+- `currentTime` と `duration`——ライブの時計（秒）；
+- `seekTo(time)`——絶対シーク。尺に挟まれます；
+- `captureFrame()`——動画のみ：現在のフレームを要素の固有サイズで canvas に描き、PNG blob を返します（フレーム注釈が描かれる「元画像」）。音声には描くものがなく `null` を返します。
+
+```tsx
+const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);
+
+async function annotateThisFrame() {
+  const frame = await player.value?.captureFrame();
+  if (frame) openAnnotator(frame);
+}
+```
+
+フレーム注釈に生の `<video>` は不要です。プレーヤーが画像を渡し、区間は [MediaSlider](./media-slider.md) のレンジ形態に乗ります。
+
 <!-- api:start -->
 ## API
 

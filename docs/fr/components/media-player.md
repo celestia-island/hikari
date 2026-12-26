@@ -166,6 +166,25 @@ La paire Rust montre le contrat contrôlé : chaque intention que Vue accomplit 
 
 **Limite de capture.** Une barrière Rust rend une image fixe : le transport montre les nombres que portent les props (`0:42 / 3:00`), la barre de position est désactivée quand `duration` est nulle, et aucun élément média n'existe derrière. C'est le contrat prévu — le miroir est une fonction pure de ses props — pas un aperçu cassé.
 
+## L'horloge, le seek et la capture exposés
+
+L'instance expose la surface sur laquelle repose une annotation de segment / d'image :
+
+- `currentTime` et `duration` — l'horloge en direct, en secondes ;
+- `seekTo(time)` — un seek absolu, borné à la durée ;
+- `captureFrame()` — vidéo seulement : peint l'image courante sur un canvas à la taille intrinsèque de l'élément et renvoie un blob PNG (l'« original » sur lequel on dessine une annotation d'image) ; l'audio n'a rien à peindre et renvoie `null`.
+
+```tsx
+const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);
+
+async function annotateThisFrame() {
+  const frame = await player.value?.captureFrame();
+  if (frame) openAnnotator(frame);
+}
+```
+
+Une annotation d'image n'a donc jamais besoin de la `<video>` brute : le lecteur remet l'image, et la plage du segment repose sur la forme intervalle de [MediaSlider](./media-slider.md).
+
 <!-- api:start -->
 ## API
 

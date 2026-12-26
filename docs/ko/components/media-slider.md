@@ -143,6 +143,18 @@ rsx! {
 
 **스냅샷 한계.** Rust 펜스는 넘겨받은 ratio의 정지 화면을 그리고 아무것도 실행하지 않습니다. 위 페어의 `on_update_ratio` 클로저는 절대 호출되지 않으며, 스냅샷은 진행 중인 드래그를 보여 줄 수 없습니다.
 
+## 범위 형태: 구간을 감싸는 두 손잡이
+
+`ratioEnd` 를 넘기면 트랙이 범위가 됩니다. 연한 선택 띠가 채움을 대신하고 `ratio` 와 `ratioEnd` 위치에 포커스 가능한 손잡이(“시작” / “끝”) 두 개가 나타납니다. 손잡이를 드래그해도 반대쪽을 넘지 않습니다. 시작은 끝에서, 끝은 시작에서 멈춥니다. 트랙을 누르면 가까운 쪽 끝을 잡습니다. 방향키는 포커스된 끝을 5%(Shift 는 1%) 움직입니다. `ratioEnd` 를 넘기지 않으면 위의 단일 손잡이 계약은 그대로입니다.
+
+```tsx
+<div style={{ width: 320 }}>
+  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
+</div>
+```
+
+미디어 구간(주석이 붙은 `from–to`)이 이 형태에 올라탑니다. 두 끝이 읽는 시계는 [MediaPlayer](./media-player.md) 가 노출합니다.
+
 <!-- api:start -->
 ## API
 
@@ -153,6 +165,7 @@ rsx! {
 | 이름 | 타입 | 기본값 | 필수 |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -163,6 +176,7 @@ rsx! {
 | 이벤트 | 페이로드 |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 

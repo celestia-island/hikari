@@ -166,6 +166,25 @@ Rust 这一对展示的是受控契约：Vue 在本地执行的每个意图，�
 
 **快照限制。** Rust 围栏渲染的是一帧静止画面：传输条显示 props 携带的数字（`0:42 / 3:00`），`duration` 为零时跳转条处于禁用，背后不存在任何媒体元素。这是有意的契约——镜像只是其 props 的纯函数——而不是坏掉的预览。
 
+## 暴露的时钟、定位与取帧
+
+实例暴露了段落 / 帧标注所依托的能力：
+
+- `currentTime` 与 `duration`——实时时钟，单位秒；
+- `seekTo(time)`——绝对定位，夹在时长之内；
+- `captureFrame()`——仅视频：把当前帧按元素固有尺寸画到 canvas，返回 PNG blob（帧标注所画的「原图」）；音频无可画之物，返回 `null`。
+
+```tsx
+const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);
+
+async function annotateThisFrame() {
+  const frame = await player.value?.captureFrame();
+  if (frame) openAnnotator(frame);
+}
+```
+
+帧标注因此不需要原始 `<video>`：播放器交出画面，段落区间则骑在 [MediaSlider](./media-slider.md) 的区间形态上。
+
 <!-- api:start -->
 ## API
 

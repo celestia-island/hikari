@@ -52,11 +52,14 @@ let dockSeq = 0;
  *    bottom sheets instead of anchored popovers.
  *
  * `collapsed` mills either shape down to a thin bottom-edge handle
- * (full host width) — the takeover state of a remote session. A pointer
- * entering the bottom edge (mouse) or a touch on the handle expands the
- * dock; Escape or an outside pointerdown collapses it again while the
- * grab is open. A milled dock NEVER expands from an unrelated
- * interaction: the handle is the only edge that opens it.
+ * (full host width) — the takeover state of a remote session. A press on
+ * the handle (pointerdown — mouse, pen and touch alike) or keyboard
+ * focus on it expands the dock; a pointer merely hovering the edge
+ * brightens the bar and never opens the dock (the remote machine's
+ * taskbar shares that bottom edge). Escape or an outside pointerdown
+ * collapses it again while the grab is open. A milled dock NEVER
+ * expands from an unrelated interaction: the handle is the only edge
+ * that opens it.
  *
  * Hold semantics (the flagship phone flow: one thumb HOLDS a pad
  * button while the other works the canvas): a held pad KEEPS the card
@@ -81,8 +84,8 @@ let dockSeq = 0;
  * root), while a seat panel and any popover nested in it live in the
  * teleport root and win by never reaching the dock handler. An Escape
  * pressed elsewhere is delegated: the seat closes and the grab re-mills
- * WITHOUT swallowing — a hover grab is not modal and must not steal Esc
- * from the focused remote.
+ * WITHOUT swallowing — a grab is not modal and must not steal Esc from
+ * the focused remote.
  */
 export default defineComponent({
   name: "HkRemoteInputDock",
@@ -131,10 +134,11 @@ export default defineComponent({
      *  LOCAL open that a handle interaction buys, so a host that only
      *  binds `collapsed` still gets a usable dock. */
     const grabbed = ref(false);
-    /** Set while a POINTER interaction is expanding the mill, so the focus
-     *  a click may trigger does not also move the focus. Cleared when the
-     *  interaction ends (collapse, leave, up) — a hover expansion is
-     *  followed by no focus event, so the flag must not outlive it. */
+    /** Set while a POINTER press is expanding the mill, so the focus a
+     *  click may trigger does not also run the keyboard path and move the
+     *  focus. Cleared when the interaction ends (collapse, pointer end)
+     *  and by the host-driven watches, so the flag never outlives its
+     *  press. */
     let expandByPointer = false;
     const rootRef = ref<HTMLElement>();
 
@@ -322,27 +326,20 @@ export default defineComponent({
       first?.focus();
     }
 
-    /** The handle expands on hover for a pointer that can hover, and on
-     *  the touch press itself for a finger (a touch's "enter" IS its
-     *  press — expanding on enter would open the dock under the finger
-     *  before the touch is even meant as a tap). */
-    function onHandleEnter(e: PointerEvent) {
-      if (e.pointerType === "touch") return;
-      expandByPointer = true;
-      expandDock();
-    }
-
-    /** The handle was activated by pointer (touch press / click). */
+    /** The handle was PRESSED (mouse, pen and touch alike): the press IS
+     *  the expansion. Hovering the edge never opens the mill — the
+     *  remote machine's taskbar shares the bottom edge, so a hover
+     *  opening would cover the picture under every reach for it. */
     function onHandleDown() {
       expandByPointer = true;
       expandDock();
     }
 
     /** Drop the pointer-expansion flag. Every path that ends or cancels
-     *  the interaction goes through here — collapse, pointer end, and the
+     *  the press goes through here — collapse, pointer end, and the
      *  host-driven watches — so the NEXT keyboard focus always takes the
-     *  keyboard path (a hover expansion is followed by no focus event, so
-     *  a flag that outlives its interaction silently kills that path). */
+     *  keyboard path (a flag that outlives its press silently kills that
+     *  path). */
     function resetPointerExpansion() {
       expandByPointer = false;
     }
@@ -478,7 +475,6 @@ export default defineComponent({
             class="hk-remote-input-dock__handle"
             aria-label={t("hikari::remoteInput.handle", "Show remote tools")}
             aria-expanded={false}
-            onPointerenter={onHandleEnter}
             onPointerdown={onHandleDown}
             onPointerleave={onHandlePointerEnd}
             onPointerup={onHandlePointerEnd}

@@ -6,10 +6,11 @@
  *
  * - ONE popover at a time, each anchored above its own seat and filled
  *   by the item's named slot — the dock knows nothing about the panel;
- * - a milled dock NEVER expands from an unrelated interaction. Only the
- *   MUT:dock-expand-only-from-bottom-edge.
- *   bottom edge opens it (pointer entering the handle, or a touch on
- *   it); Escape and an outside pointerdown close the grab again.
+ * - a milled dock NEVER expands from an unrelated interaction. Only a
+ *   press on the bottom-edge handle or keyboard focus on it opens the
+ *   dock; hovering the handle is an affordance only (the remote
+ *   machine's taskbar shares that edge). Escape and an outside
+ *   pointerdown close the grab again.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
@@ -197,7 +198,9 @@ describe("HkRemoteInputDock collapsed handle", () => {
     expect(mounted.container.querySelector(".hk-remote-input-dock__dial")).toBeNull();
   });
 
-  it("never expands without a bottom-edge interaction (mutation: unrelated input)", async () => {
+  it("never expands from an unrelated interaction", async () => {
+    // MUT:dock-expand-only-from-bottom-edge — wiring an unrelated input (a
+    // pointer move over the dock root) to the expander reddens this test.
     const mounted = mountDock({ collapsed: true, items: [seat("mouse")] });
     const root = need<HTMLElement>(mounted.container, ".hk-remote-input-dock");
     // Unrelated interactions a milled dock must ignore: a document
@@ -210,22 +213,46 @@ describe("HkRemoteInputDock collapsed handle", () => {
     expect(mounted.container.querySelector(".hk-remote-input-dock__handle")).not.toBeNull();
     expect(mounted.container.querySelector(".hk-remote-input-dock__bar")).toBeNull();
     expect(mounted.collapsedEmits).toEqual([]);
-
-    // The bottom edge: a hovering pointer entering the handle opens it.
-    need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle")
-      .dispatchEvent(new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }));
-    await nextTick();
-    expect(mounted.container.querySelector(".hk-remote-input-dock__bar")).not.toBeNull();
-    expect(mounted.container.querySelector(".hk-remote-input-dock__handle")).toBeNull();
-    expect(mounted.collapsedEmits).toEqual([false]);
   });
 
-  it("a touch on the handle expands it; a touch enter alone does not", async () => {
+  it("a hovering pointer entering the handle does not expand the mill", async () => {
+    // MUT:handle-hover-no-expand — restoring the pointerenter expansion
+    // reddens this test: the bar renders and the handle disappears.
+    const mounted = mountDock({ collapsed: true, items: [seat("mouse")] });
+    const handle = () => need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle");
+    handle().dispatchEvent(new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }));
+    await nextTick();
+    expect(mounted.container.querySelector(".hk-remote-input-dock__handle"), "the handle stays").not.toBeNull();
+    expect(mounted.container.querySelector(".hk-remote-input-dock__bar")).toBeNull();
+    expect(mounted.container.querySelector("[data-collapsed]"), "still the collapsed shape").not.toBeNull();
+    expect(mounted.container.querySelector("[data-dock]")).toBeNull();
+    expect(mounted.collapsedEmits).toEqual([]);
+  });
+
+  it("a press on the milled handle expands the dock (mouse, pen and touch alike)", async () => {
+    // MUT:handle-press-expands — removing the handle's pointerdown expansion
+    // reddens this test (the bar never renders).
+    for (const pointerType of ["mouse", "pen", "touch"]) {
+      const mounted = mountDock({ collapsed: true, items: [seat("mouse")] });
+      need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle")
+        .dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType }));
+      await nextTick();
+      expect(
+        mounted.container.querySelector(".hk-remote-input-dock__bar"),
+        `${pointerType} press expands`,
+      ).not.toBeNull();
+      expect(mounted.container.querySelector(".hk-remote-input-dock__handle")).toBeNull();
+      expect(mounted.collapsedEmits).toEqual([false]);
+    }
+  });
+
+  it("a touch enter alone does not expand; the touch press does", async () => {
     const mounted = mountDock({ collapsed: true, items: [seat("mouse")] });
     const handle = () => need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle");
     handle().dispatchEvent(new PointerEvent("pointerenter", { bubbles: false, pointerType: "touch" }));
     await nextTick();
     expect(mounted.container.querySelector(".hk-remote-input-dock__bar"), "a touch enter is not the touch").toBeNull();
+    expect(mounted.container.querySelector(".hk-remote-input-dock__handle")).not.toBeNull();
     handle().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
     await nextTick();
     expect(mounted.container.querySelector(".hk-remote-input-dock__bar")).not.toBeNull();
@@ -235,7 +262,7 @@ describe("HkRemoteInputDock collapsed handle", () => {
   it("Escape collapses the grabbed dock again", async () => {
     const mounted = mountDock({ collapsed: true, items: [seat("mouse")] });
     need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle")
-      .dispatchEvent(new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }));
+      .dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
     await nextTick();
     expect(mounted.container.querySelector(".hk-remote-input-dock__bar")).not.toBeNull();
     document.dispatchEvent(
@@ -250,7 +277,7 @@ describe("HkRemoteInputDock collapsed handle", () => {
   it("an outside pointerdown collapses the grabbed dock; an inside one does not", async () => {
     const mounted = mountDock({ collapsed: true, items: [seat("mouse")] });
     need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle")
-      .dispatchEvent(new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }));
+      .dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
     await nextTick();
     // Inside the dock: the press belongs to a seat, the dock stays open.
     need<HTMLElement>(mounted.container, ".hk-remote-input-dock__bar")
@@ -268,7 +295,7 @@ describe("HkRemoteInputDock collapsed handle", () => {
     const mounted = mountDock({ collapsed: true });
     expect(mounted.container.querySelector(".hk-remote-input-dock__dial")).toBeNull();
     need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle")
-      .dispatchEvent(new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }));
+      .dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
     await nextTick();
     expect(mounted.container.querySelector(".hk-remote-input-dock__dial")).not.toBeNull();
   });
@@ -289,7 +316,7 @@ describe("HkRemoteInputDock collapsed handle", () => {
     mounts.push(app);
     app.mount(container);
     need<HTMLButtonElement>(container, ".hk-remote-input-dock__handle")
-      .dispatchEvent(new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }));
+      .dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
     await nextTick();
     expect(collapsed.value, "the host dropped its mill state").toBe(false);
     expect(container.querySelector(".hk-remote-input-dock__bar")).not.toBeNull();
@@ -314,7 +341,7 @@ describe("HkRemoteInputDock keyboard accessibility", () => {
 
   function assemble(mounted: Mounted): void {
     const handle = need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle");
-    handle.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }));
+    handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
   }
 
   it("closes the open seat with Escape from the TRIGGER and keeps the dock expanded", async () => {
@@ -459,12 +486,12 @@ describe("HkRemoteInputDock delta regressions", () => {
     ).toBe("true");
   });
 
-  it("keyboard focus expands after a hover grab collapsed again", async () => {
+  it("keyboard focus expands after a press grab collapsed again", async () => {
     const mounted = mountDock({ collapsed: true, items: [seat("mouse"), seat("keys")] });
     let handle = need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle");
-    handle.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }));
+    handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
     await nextTick();
-    expect(mounted.container.querySelector(".hk-remote-input-dock__bar"), "hover expanded").not.toBeNull();
+    expect(mounted.container.querySelector(".hk-remote-input-dock__bar"), "press expanded").not.toBeNull();
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     await nextTick();
     handle = need<HTMLButtonElement>(mounted.container, ".hk-remote-input-dock__handle");
@@ -550,10 +577,10 @@ describe("HkRemoteInputDock escape ownership (delta-2)", () => {
     mounts.push(app);
     app.mount(container);
     need<HTMLButtonElement>(container, ".hk-remote-input-dock__handle").dispatchEvent(
-      new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }),
+      new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }),
     );
     await nextTick();
-    expect(container.querySelector(".hk-remote-input-dock__bar"), "hover expanded").not.toBeNull();
+    expect(container.querySelector(".hk-remote-input-dock__bar"), "press expanded").not.toBeNull();
     // The host drives the mill closed and open again without any Escape.
     collapsed.value = false;
     await nextTick();
@@ -583,7 +610,7 @@ describe("HkRemoteInputDock escape ownership (delta-2)", () => {
     mounts.push(app);
     app.mount(container);
     need<HTMLButtonElement>(container, ".hk-remote-input-dock__handle").dispatchEvent(
-      new PointerEvent("pointerenter", { bubbles: false, pointerType: "mouse" }),
+      new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }),
     );
     await nextTick();
     hidden.value = true;

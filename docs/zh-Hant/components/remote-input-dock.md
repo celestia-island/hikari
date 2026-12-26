@@ -160,7 +160,7 @@ Dock 列的座席是宿主的詞彙——Dock 知道如何成為 Dock，卻不�
 Dock 為每個座席渲染一個 `HkPopover`，錨定在按鈕上方（`placement="top"`），而且同時只開一個。元件不帶任何面板：模式選擇器、剪貼簿歷史、檔案瀏覽器——每個面板都是宿主內容，而這些彈出層裡模式選擇器的標準做法是 `HkTabs variant="segmented"`（分段單選群組），絕不要新造控制項。
 每個座位都是包在標準 `HkTooltip` 裡的 `HkIconButton`，tooltip 文字就是座位的 `label`；v1 撥號盤也帶同一個 tooltip 作為無障礙名稱。打開的面板內容在 popover 內部受限（`max-height: min(60dvh, 32rem)`、`overflow-y: auto`、`overscroll-behavior: contain`），因此高面板——開了額外鍵區的虛擬鍵盤、一條很長的歷史——會在內部捲動，而不會蓋住整個螢幕；`HkPopover` 自己的面板對其它使用方保持不變。
 
-`collapsed` 會把任一種形態收成宿主底邊約 6px 的細條，整寬，標籤為 “Show remote tools”。指標進入底邊（或輕點它）會展開 Dock 並送出 `update:collapsed(false)`；Escape 或外部 pointerdown 會把這次抓取重新收起並送出 `update:collapsed(true)`。收起的 Dock 絕不會因為無關互動而展開——底邊是打開它的那條邊；把鍵盤焦點放到把手上是文件記載的第二條打開路徑，並把焦點移到第一個控制項。只有按鍵瞄準 Dock 或它打開的座席面板時，Dock 才會吞下 Escape；焦點在別處時按鍵繼續傳遞，所以懸停抓取不會偷走遠端的 Esc。
+`collapsed` 會把任一種形態收成宿主底邊約 6px 的細條，整寬，標籤為 “Show remote tools”。按壓細條（滑鼠、觸控筆、手指皆可）會展開 Dock 並送出 `update:collapsed(false)`；懸停只會讓細條變亮（遠端機器的工具列佔用同一條底邊，懸停展開會蓋住畫面）；Escape 或外部 pointerdown 會把這次抓取重新收起並送出 `update:collapsed(true)`。收起的 Dock 絕不會因為無關互動而展開——底邊把手才是打開它的入口；把鍵盤焦點放到把手上是文件記載的第二條打開路徑，並把焦點移到第一個控制項。只有按鍵瞄準 Dock 或它打開的座席面板時，Dock 才會吞下 Escape；焦點在別處時按鍵繼續傳遞，所以抓取不會偷走遠端的 Esc。
 
 下面的範例就是新形態的端到端用法：兩個座席各自帶插槽面板，以及一個可由讀者手動展開的收起把手。
 

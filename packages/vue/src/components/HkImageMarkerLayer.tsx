@@ -1,4 +1,4 @@
-import { computed, defineComponent, nextTick, onBeforeUnmount, ref, watch, type PropType } from "vue";
+import { computed, defineComponent, onBeforeUnmount, ref, watch, type PropType } from "vue";
 
 import HkPopover from "./HkPopover";
 import HkScrollContainer from "./HkScrollContainer";
@@ -74,9 +74,10 @@ export default defineComponent({
   setup(props, { emit, expose, slots }) {
     const openId = ref<string | null>(null);
     const anchorRef = ref<HTMLElement | null>(null);
-    /** The layer root, the anchor of last resort when a marker is opened
-     *  programmatically before its dot is in the DOM. */
+    /** The layer root — the query scope for the rendered dots. */
     const rootRef = ref<HTMLElement | null>(null);
+    /** The open popover instance; a zoom change asks it to re-measure. */
+    const popoverRef = ref<{ reposition?: () => void } | null>(null);
     let hoverTimerId: ReturnType<typeof setTimeout> | undefined;
 
     const safeZoom = computed(() =>
@@ -120,16 +121,12 @@ export default defineComponent({
       emit("open", shape.id);
     }
 
-    /** True while the layer closes only to re-open the same marker (a zoom
-     *  re-anchor): the host must not see a null for an internal flip. */
-    let reanchoring = false;
-
     function close() {
       clearHoverTimer();
       if (openId.value === null) return;
       openId.value = null;
       anchorRef.value = null;
-      if (!reanchoring) emit("open", null);
+      emit("open", null);
     }
 
     function toggleMarker(shape: HkImageAnnotationShape, el: Element) {
@@ -172,21 +169,15 @@ export default defineComponent({
 
     // The popover measures its anchor when it opens and on its own resize
     // signals; an SVG circle moving under the viewer's transform scale fires
-    // neither, so after a zoom the panel would stay where the dot WAS. A
-    // zoom change closes and reopens the open marker in the same tick: the
-    // reopen hands the popover the dot's new rect. The host sees one open
-    // event for the same id, never a null in between.
+    // neither, so after a zoom the panel would stay where the dot WAS. The
+    // layer asks the open popover to re-measure on the next frame instead of
+    // unmounting it — the panel (and the host's editor slot inside it) stays
+    // mounted, and the host sees no close/open for the same marker.
     watch(
       () => props.zoom,
       () => {
-        const id = openId.value;
-        if (id === null) return;
-        reanchoring = true;
-        close();
-        void nextTick(() => {
-          openById(id);
-          reanchoring = false;
-        });
+        if (openId.value === null) return;
+        popoverRef.value?.reposition?.();
       },
     );
 
@@ -208,7 +199,7 @@ export default defineComponent({
       if (!dot) return;
       anchorRef.value = dot;
       openId.value = shape.id;
-      if (!reanchoring) emit("open", shape.id);
+      emit("open", shape.id);
     }
 
     onBeforeUnmount(clearHoverTimer);
@@ -217,8 +208,6 @@ export default defineComponent({
       open: openById,
       close,
       openId,
-      /** The element the open popover is anchored to (tests read identity). */
-      anchor: anchorRef,
     });
 
     return () => {
@@ -257,6 +246,8 @@ export default defineComponent({
                   r={(isOpen ? openDot : closedDot) / 2}
                   tabindex={0}
                   role="button"
+                  aria-haspopup="dialog"
+                  aria-expanded={isOpen}
                   aria-label={excerpt(item.note ?? "")}
                   onClick={(e: MouseEvent) => toggleMarker(item, e.currentTarget as Element)}
                   onKeydown={(e: KeyboardEvent) => {
@@ -275,11 +266,10 @@ export default defineComponent({
           </svg>
           {shape && (
             <HkPopover
+              ref={popoverRef}
               modelValue={openId.value !== null}
               onUpdate:modelValue={(v: boolean) => {
-                // The popover reports closing during a re-anchor flip; that
-                // close is already in flight and must not emit.
-                if (!v && !reanchoring) close();
+                if (!v) close();
               }}
               anchorRef={anchorRef.value}
               placement="right-start"

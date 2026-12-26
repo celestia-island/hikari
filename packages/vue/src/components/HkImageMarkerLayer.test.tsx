@@ -103,7 +103,6 @@ function mountLayer(initial: HkImageAnnotationShape[], options: MountOptions = {
         open: (id: string) => void;
         close: () => void;
         openId: string | null;
-        anchor: HTMLElement | null;
       },
     panel: () => document.querySelector<HTMLElement>(".hk-image-marker-note") as HTMLElement | null,
   };
@@ -142,6 +141,8 @@ describe("HkImageMarkerLayer rendering", () => {
     void sheet;
   });
 
+  // Only a marked shape opens: the note is the marker — MUT:marker-open-guard
+  // (filter only by id, not by note) reddens this case.
   it("refuses to open a shape without a note", async () => {
     const s = mountLayer([shape({ id: "a" }), shape({ id: "b", note: "m" })]);
     s.layer().open("a");
@@ -261,10 +262,10 @@ describe("HkImageMarkerLayer open and close", () => {
     vi.useRealTimers();
   });
 
-  // A zoom change re-anchors the open marker: the popover closes and
-  // reopens against the dot's new rect in the same tick —
-  // MUT:marker-zoom-reanchor (drop the zoom watcher) reddens this case.
-  it("re-anchors an open marker when the zoom changes", async () => {
+  // A zoom change re-anchors the open marker without unmounting the panel
+  // (a remount would drop the host editor's focus and its slot state).
+  // The reposition round-trip itself is pinned in the popover-mock suite.
+  it("keeps an open marker mounted when the zoom changes", async () => {
     const zoom = ref(1);
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -298,14 +299,12 @@ describe("HkImageMarkerLayer open and close", () => {
     await nextTick();
     await nextTick();
     await nextTick();
-    // The host sees ONE open for the id: the internal flip is silent. The
-    // popover really went through a close (unmount) and a reopen: the panel
-    // is a new element, and the popover's modelValue toggled — MUT:marker-
-    // zoom-reanchor (return early) leaves the ORIGINAL panel in place.
+    // The host sees ONE open for the id, and the panel is the same element:
+    // a re-anchor must not unmount the editor slot it carries.
     expect(opens).toEqual(["a"]);
     const reopened = document.querySelector(".hk-image-marker-note")!;
     expect(reopened).not.toBeNull();
-    expect(reopened).not.toBe(firstPanel);
+    expect(reopened).toBe(firstPanel);
   });
 
   // The dot is found by attribute equality, never a CSS selector built from
@@ -328,9 +327,10 @@ describe("HkImageMarkerLayer open and close", () => {
     await nextTick();
     expect(s.opens).toEqual(['we"ird]']);
     expect(s.panel()?.dataset.markerId).toBe('we"ird]');
-    expect(s.layer().anchor).toBe(s.dot('we"ird]'));
   });
 
+  // The hover timer dies with the component — MUT:marker-unmount-timer (drop
+  // the onBeforeUnmount cleanup) reddens this case.
   it("clears a pending hover timer on unmount", () => {
     vi.useFakeTimers();
     const s = mountLayer([shape({ id: "a", note: "n" })]);
@@ -460,18 +460,25 @@ describe("HkImageMarkerLayer popover form", () => {
     expect(Number(s.dot("a")!.getAttribute("r"))).toBeCloseTo(2, 6);
   });
 
-  // A programmatic open anchors to the shape's own dot —
-  // MUT:marker-anchor-root (anchor to the layer root instead) reddens it.
-  it("anchors a programmatic open to the shape's dot", async () => {
-    const s = mountLayer([shape({ id: "a", note: "n" }), shape({ id: "b", note: "m" })]);
-    // expose() unwraps the ref: `anchor` reads back as the element itself.
-    const layer = s.layer() as unknown as { open: (id: string) => void; anchor: HTMLElement | null };
-    layer.open("b");
+});
+
+describe("HkImageMarkerLayer hit yielding and aria state", () => {
+  // While the sibling editor has a selection, its handles own the corner
+  // hit: the rule makes the markers yield the pointer —
+  // MUT:marker-yield-selection (drop the rule) reddens this.
+  it("yields marker hits while the editor holds a selection", () => {
+    const css = readFileSync(join(here, "HkImageMarkerLayer.scss"), "utf8");
+    expect(css).toMatch(/\.hk-image-viewer-overlay:has\(\.hk-image-annotator\.is-selecting\) \.hk-image-marker\s*\{\s*pointer-events: none;/);
+  });
+
+  it("exposes the dot's open state and popup role to assistive tech", async () => {
+    const s = mountLayer([shape({ id: "a", note: "n" })]);
+    const dot = s.dot("a")!;
+    expect(dot.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(dot.getAttribute("aria-expanded")).toBe("false");
+    s.layer().open("a");
     await nextTick();
-    expect(layer.anchor).toBe(s.dot("b"));
-    layer.open("a");
-    await nextTick();
-    expect(layer.anchor).toBe(s.dot("a"));
+    expect(dot.getAttribute("aria-expanded")).toBe("true");
   });
 });
 

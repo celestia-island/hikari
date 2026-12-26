@@ -15,6 +15,14 @@
   overflow: visible;
 }
 
+// While the sibling editor holds a selection its handles own the corner hit:
+// the dot yields the pointer so the handle underneath receives it. The
+// annotator root carries is-selecting only while handles are showing, so
+// markers are clickable again the moment the selection clears.
+.hk-image-viewer-overlay:has(.hk-image-annotator.is-selecting) .hk-image-marker {
+  pointer-events: none;
+}
+
 .hk-image-marker {
   pointer-events: auto;
   cursor: pointer;

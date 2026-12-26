@@ -13,15 +13,15 @@ component:
 `HkImageMarkerLayer` هو نصف الدانماكو من تعليق الصور: كل شكل يحمل `note` يحصل على علامة عند نقطة شارته — النقطة نفسها التي يرقّمها المصدِّر — مطويةً إلى نقطة حتى يحوم المستخدم أو ينقر. العلامة المفتوحة تعرض الملاحظة في [Popover](./popover.md): مثبَّتة بجوار النقطة على سطح المكتب، وترتفع كلوحة سفلية على الهاتف، ومتن الملاحظة في حاوية تمرير محدودة الارتفاع. فتحة `editor` هي حيث يركّب المضيف إدخاله؛ والطبقة تملك فقط حالة الفتح وذهاب `update` وعودته.
 
 - العلامات عناصر `<circle>` ببكسلات الصورة داخل فتحة `overlay` للعارض؛ يبقى حجم النقطة ثابتًا على الشاشة عبر `zoom`. الشكل الذي لا `note` له لا علامة له — الملاحظة هي العلامة.
-- نقرة أو Enter أو مسافة تبدّل العلامة؛ و`openOnHover` (الافتراضي على سطح المكتب) يفتحها عند الحومان بعد تأخير قصير؛ وEscape أو الخلفية أو نقرة بالخارج تغلقها. النقطة المفتوحة تكبر إلى 18 بكسل شاشة وتغيّر لونها.
+- نقرة أو Enter أو مسافة تبدّل العلامة؛ و`openOnHover` (الافتراضي على سطح المكتب) يفتحها عند الحومان بعد تأخير قصير؛ وEscape أو الخلفية أو نقرة بالخارج تغلقها. النقطة المفتوحة تكبر إلى 18 بكسل شاشة (أو تبقى على `dotSize` إن جعله المضيف أكبر) وتغيّر لونها.
 - عنوان المنبثق هو الرقم المطبوع للشكل (ترتيب المصفوفة)، فتُقرأ الملاحظة بالرقم نفسه الذي يحمله الصورة النقطية المصدَّرة.
 - متن الملاحظة يتمرّر داخل `HkScrollContainer` (سطح المكتب: محدود بـ `min(40vh, 14rem)`؛ وشكل اللوحة يحدّه max-height الخاص بالمنبثق). الملاحظات الأطول من `maxNoteLength` تُقتطع مع علامة حذف.
-- فتحة `editor` تستقبل `{ shape, note, commit, close }`: استدعِ `commit(text)` لبث `update(id, text)`؛ وملاحظة فارغة تغلق العلامة. مصفوفة الأشكال ملك المضيف وهو يطبّق التحديث.
+- فتحة `editor` تستقبل `{ shape, note, commit, close }`: استدعِ `commit(text)` لبث `update(id, text)`؛ والملاحظة الفارغة تطلب من المضيف مسحها — تُغلق العلامة بعد أن يعيد المضيف كتابة الملاحظة الفارغة. مصفوفة الأشكال ملك المضيف وهو يطبّق التحديث.
 - العلامة التي يختفي شكلها أو يفقد ملاحظته تُغلق تلقائيًا — وكذلك داخل تأخير الحومان؛ وتغيّر أبعاد الصورة (`width` / `height`) يغلق الطبقة. تغيّر التكبير يعيد تثبيت المنبثق المفتوح على موضع نقطته الجديد (لا يرى المضيف زوج إغلاق/فتح).
 - الاسم المتاح للمنبثق (وعنوان اللوحة على الهاتف) هو الرقم المطبوع، أو ما ترجعه `markerTitle(index, note)` — الطبقة لا تحمل نصًا خاصًا بها. الاسم المتاح للنقطة هو السطر الأول من الملاحظة مقتطعًا إلى `ariaExcerptLength`.
-- عند التركيب بجوار المحرر الشقيق، ضع طبقة العلامات **أولًا** في فتحة overlay: تقع مقابض المحرر فوق النقاط، وتظل الزاوية التي تحمل الاثنين قابلة للسحب.
-- يكشف المثيل `open(id)` (يثبَّت على نقطة ذلك الشكل؛ الشكل الذي لا `note` له يُرفض) و`close()` و`openId` ليقود المضيف الطبقة من شريط أدواته.
-`[D]` Vue فقط: لا توجد مرآة Rust لهذا المكوّن.
+- عند التركيب بجوار المحرر الشقيق في نفس طبقة العارض، تخلي طبقة العلامات المؤشر ما دام المحرر يملك تحديدًا (`.hk-image-viewer-overlay:has(.hk-image-annotator.is-selecting) .hk-image-marker { pointer-events: none }`)، فتبقى الزاوية التي تحمل نقطة ومقبضًا قابلة للسحب، وتعود العلامة قابلة للنقر بمجرد مسح التحديد.
+- يكشف المثيل `open(id)` (يثبَّت على نقطة ذلك الشكل؛ يُرفض الشكل الذي لا `note` له وكذلك الشكل الذي لم تُرسم نقطته بعد — نادِه بعد الرسم) و`close()` و`openId` ليقود المضيف الطبقة من شريط أدواته.
+- `[D]` Vue فقط: لا توجد مرآة Rust لهذا المكوّن.
 
 ## Import
 
@@ -83,24 +83,26 @@ const draft = ref("");
 export default {
   setup() {
     return () => (
-      <HkImageMarkerLayer
-        width={800}
-        height={600}
-        shapes={shapes.value}
-        onUpdate={(id: string, note: string) => {
-          shapes.value = shapes.value.map((shape) => (shape.id === id ? { ...shape, note } : shape));
-        }}
-      >
-        {{
-          editor: ({ note, commit, close }: { note: string; commit: (next: string) => void; close: () => void }) => (
-            <div>
-              <HkTextarea modelValue={note} onUpdate:modelValue={(v: string) => (draft.value = v)} rows={3} />
-              <HkButton size="sm" variant="primary" onClick={() => commit(draft.value)}>Save</HkButton>
-              <HkButton size="sm" variant="ghost" onClick={close}>Cancel</HkButton>
-            </div>
-          ),
-        }}
-      </HkImageMarkerLayer>
+      <div style={{ position: "relative", width: "800px", height: "600px" }}>
+        <HkImageMarkerLayer
+          width={800}
+          height={600}
+          shapes={shapes.value}
+          onUpdate={(id: string, note: string) => {
+            shapes.value = shapes.value.map((shape) => (shape.id === id ? { ...shape, note } : shape));
+          }}
+        >
+          {{
+            editor: ({ note, commit, close }: { note: string; commit: (next: string) => void; close: () => void }) => (
+              <div>
+                <HkTextarea modelValue={note} onUpdate:modelValue={(v: string) => (draft.value = v)} rows={3} />
+                <HkButton size="sm" variant="primary" onClick={() => commit(draft.value)}>Save</HkButton>
+                <HkButton size="sm" variant="ghost" onClick={close}>Cancel</HkButton>
+              </div>
+            ),
+          }}
+        </HkImageMarkerLayer>
+      </div>
     );
   },
 };

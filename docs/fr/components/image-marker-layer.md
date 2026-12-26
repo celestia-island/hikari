@@ -13,15 +13,15 @@ component:
 `HkImageMarkerLayer` est la moitié danmaku de l'annotation d'image : chaque forme portant un `note` reçoit un marqueur à son point de badge — le point même que l'exporteur numérote — réduit à un point jusqu'au survol ou au tap. Le marqueur ouvert montre la note dans une [Popover](./popover.md) : ancrée à côté du point sur ordinateur, montant en feuille inférieure sur téléphone, le corps de la note dans un conteneur défilant à hauteur limitée. Le slot `editor` est où l'hôte monte sa propre entrée ; la couche ne possède que l'état ouvert et l'aller-retour `update`.
 
 - Les marqueurs sont des `<circle>` en pixels d'image dans le slot `overlay` de la visionneuse ; le point garde une taille écran constante grâce à `zoom`. Une forme sans note n'a pas de marqueur — la note est le marqueur.
-- Un clic, Entrée ou Espace bascule le marqueur ; `openOnHover` (défaut ordinateur) l'ouvre au survol après un court délai ; Échap, le fond ou un clic extérieur le ferment. Le point ouvert grandit à 18 pixels écran et change de couleur.
+- Un clic, Entrée ou Espace bascule le marqueur ; `openOnHover` (défaut ordinateur) l'ouvre au survol après un court délai ; Échap, le fond ou un clic extérieur le ferment. Le point ouvert grandit à 18 pixels écran (ou garde `dotSize` si l'hôte le fait plus grand) et change de couleur.
 - Le titre de la popover est le numéro imprimé de la forme (ordre du tableau), si bien que la note se lit avec le même numéro que le bitmap exporté.
 - Le corps de la note défile dans `HkScrollContainer` (ordinateur : limité à `min(40vh, 14rem)` ; la forme feuille est limitée par le max-height de la popover). Les notes plus longues que `maxNoteLength` sont tronquées avec des points de suspension.
-- Le slot `editor` reçoit `{ shape, note, commit, close }` : appelez `commit(text)` pour émettre `update(id, text)` ; une note vide ferme le marqueur. Le tableau de formes appartient à l'hôte, qui applique la mise à jour.
+- Le slot `editor` reçoit `{ shape, note, commit, close }` : appelez `commit(text)` pour émettre `update(id, text)` ; une note vide demande à l'hôte de l'effacer — le marqueur se ferme une fois la note vide réécrite par l'hôte. Le tableau de formes appartient à l'hôte, qui applique la mise à jour.
 - Un marqueur dont la forme disparaît ou perd sa note se ferme de lui-même — y compris pendant le délai de survol ; un redimensionnement de l'image (`width` / `height`) ferme la couche. Un changement de zoom ré-ancre la popover ouverte sur la nouvelle position de son point (l'hôte ne voit aucune paire fermer/ouvrir).
 - Le nom accessible de la popover (et le titre de la feuille téléphone) est le numéro imprimé, ou ce que `markerTitle(index, note)` renvoie — la couche ne porte aucun texte. Le nom accessible d'un point est la première ligne de la note, tronquée à `ariaExcerptLength`.
-- Montée à côté de l'éditeur frère, placez la couche de marqueurs EN PREMIER dans le slot overlay : les poignées de l'éditeur passent au-dessus des points, et un coin qui porte les deux reste déplaçable.
-- L'instance expose `open(id)` (s'ancre au point de cette forme ; une forme sans note est refusée), `close()` et `openId` pour un hôte qui pilote la couche depuis sa propre barre d'outils.
-`[D]` Vue uniquement : il n'y a pas de miroir Rust pour ce composant.
+- Montée à côté de son éditeur frère dans la même surcouche de visionneuse, la couche de marqueurs cède le pointeur tant que l'éditeur garde une sélection (`.hk-image-viewer-overlay:has(.hk-image-annotator.is-selecting) .hk-image-marker { pointer-events: none }`), si bien qu'un coin portant à la fois un point et une poignée reste déplaçable ; le marqueur redevient cliquable dès que la sélection se vide.
+- L'instance expose `open(id)` (s'ancre au point de cette forme ; une forme sans note est refusée, de même qu'une forme dont le point n'est pas encore rendu — appelez après le rendu), `close()` et `openId` pour un hôte qui pilote la couche depuis sa propre barre d'outils.
+- `[D]` Vue uniquement : il n'y a pas de miroir Rust pour ce composant.
 
 ## Import
 
@@ -83,24 +83,26 @@ const draft = ref("");
 export default {
   setup() {
     return () => (
-      <HkImageMarkerLayer
-        width={800}
-        height={600}
-        shapes={shapes.value}
-        onUpdate={(id: string, note: string) => {
-          shapes.value = shapes.value.map((shape) => (shape.id === id ? { ...shape, note } : shape));
-        }}
-      >
-        {{
-          editor: ({ note, commit, close }: { note: string; commit: (next: string) => void; close: () => void }) => (
-            <div>
-              <HkTextarea modelValue={note} onUpdate:modelValue={(v: string) => (draft.value = v)} rows={3} />
-              <HkButton size="sm" variant="primary" onClick={() => commit(draft.value)}>Save</HkButton>
-              <HkButton size="sm" variant="ghost" onClick={close}>Cancel</HkButton>
-            </div>
-          ),
-        }}
-      </HkImageMarkerLayer>
+      <div style={{ position: "relative", width: "800px", height: "600px" }}>
+        <HkImageMarkerLayer
+          width={800}
+          height={600}
+          shapes={shapes.value}
+          onUpdate={(id: string, note: string) => {
+            shapes.value = shapes.value.map((shape) => (shape.id === id ? { ...shape, note } : shape));
+          }}
+        >
+          {{
+            editor: ({ note, commit, close }: { note: string; commit: (next: string) => void; close: () => void }) => (
+              <div>
+                <HkTextarea modelValue={note} onUpdate:modelValue={(v: string) => (draft.value = v)} rows={3} />
+                <HkButton size="sm" variant="primary" onClick={() => commit(draft.value)}>Save</HkButton>
+                <HkButton size="sm" variant="ghost" onClick={close}>Cancel</HkButton>
+              </div>
+            ),
+          }}
+        </HkImageMarkerLayer>
+      </div>
     );
   },
 };

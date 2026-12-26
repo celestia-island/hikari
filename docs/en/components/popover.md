@@ -37,6 +37,8 @@ The Rust form is `Popover(PopoverProps { … })`; the content is the `children: 
 
 ## Placement, geometry and the sheet arm
 
+The instance also exposes `reposition()`, which re-measures the anchor and the panel on the next animation frame. Call it after a layout move the observers cannot see — an ancestor transform change such as a viewer zoom shifts the anchor without resizing it.
+
 The twelve placements are `side` × `start | center | end`; the bare sides (`top`, `bottom`, `left`, `right`) mean *center*. Vue measures the anchor element every time the panel opens or the viewport moves and then flips and clamps inside the viewport gutter. The Rust form takes a **rect** — `PopoverAnchorRect { x, y, width, height }`, measured by the host with `platform::get_bounding_client_rect` or `anchor_rect_from_element_id("<id>")` — and the pure `popover_position_style(placement, anchor, offset)` writes `left` / `top` (or `bottom` / `right` for the `Top*` / `Left*` sides) plus the alignment `transform`. Side offset defaults to 4px on both sides.
 
 The sheet arm keys off `sheet_on_mobile` + the live viewport width (`< 768px`) in Rust and off `useBreakpoint().isMobile` in Vue. On the sheet arm the panel carries `role="dialog"`, `aria-modal="true"`, `tabindex="-1"`, a grabber, a title band and a close button; the anchored arm has `role="dialog"` and nothing else modal about it.

@@ -550,7 +550,12 @@ export default defineComponent({
       return (
         <svg
           ref={rootRef}
-          class={["hk-image-annotator", props.tool === "select" && "is-select", props.readonly && "is-readonly"]
+          class={[
+            "hk-image-annotator",
+            props.tool === "select" && "is-select",
+            props.readonly && "is-readonly",
+            handlesVisible.value && "is-selecting",
+          ]
             .filter(Boolean)
             .join(" ")}
           viewBox={`0 0 ${width} ${height}`}

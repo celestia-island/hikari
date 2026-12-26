@@ -36,6 +36,8 @@ Rust 形态是 `Popover(PopoverProps { … })`；内容是 `children: Element` �
 
 ## 位置、几何与抽屉分支
 
+实例还暴露 `reposition()`：在下一动画帧重新测量锚点与面板。当布局移动对观察器不可见时（例如查看器缩放改变了祖先的 transform，锚点位移但尺寸不变）由宿主调用它。
+
 十二种位置是 `side` × `start | center | end`；裸的边（`top`、`bottom`、`left`、`right`）意思是*居中*。Vue 在每次面板打开或视口移动时测量锚定元素，然后在视口留白之内翻转并夹紧。Rust 形态收一个**矩形**——`PopoverAnchorRect { x, y, width, height }`，由宿主用 `platform::get_bounding_client_rect` 或 `anchor_rect_from_element_id("<id>")` 测量——而纯函数 `popover_position_style(placement, anchor, offset)` 写出 `left` / `top`（`Top*` / `Left*` 侧则是 `bottom` / `right`）加上对齐用的 `transform`。两边侧向偏移都默认 4px。
 
 抽屉分支在 Rust 里由 `sheet_on_mobile` + 当前视口宽度（`< 768px`）决定，在 Vue 里由 `useBreakpoint().isMobile` 决定。在抽屉分支上，面板带 `role="dialog"`、`aria-modal="true"`、`tabindex="-1"`、一个抓手、一条标题带和一个关闭按钮；锚定分支只有 `role="dialog"`，别的模态化性质一概没有。

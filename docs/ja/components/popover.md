@@ -37,6 +37,8 @@ Rust の形は `Popover(PopoverProps { … })` で、内容は `children: Elemen
 
 ## 配置、形状、シートの枝
 
+インスタンスは `reposition()` も公開し、次のアニメーションフレームでアンカーとパネルを再計測します。オブザーバーに見えないレイアウト移動（ビューアーのズームが祖先の transform を変えてアンカーを動かすがサイズは変えない等）の後にホストが呼びます。
+
 12 の配置は `side` × `start | center | end` で、素の側（`top`、`bottom`、`left`、`right`）は*中央*を意味します。Vue はパネルが開くたび、またはビューポートが動くたびにアンカー要素を計測し、ビューポートの余白の内側で反転とクランプを行います。Rust の形は**矩形**（`PopoverAnchorRect { x, y, width, height }`）を取り、ホストが `platform::get_bounding_client_rect` や `anchor_rect_from_element_id("<id>")` で計測します。純粋関数 `popover_position_style(placement, anchor, offset)` が `left` / `top`（`Top*` / `Left*` の側では `bottom` / `right`）と位置合わせの `transform` を書きます。側のオフセットはどちらの側でも既定 4px です。
 
 シートの枝は、Rust では `sheet_on_mobile` とライブのビューポート幅（`< 768px`）で、Vue では `useBreakpoint().isMobile` で切り替わります。シートの枝ではパネルが `role="dialog"`、`aria-modal="true"`、`tabindex="-1"`、グラバー、タイトルの帯、閉じるボタンを運びます。アンカー付きの枝は `role="dialog"` を持ち、それ以外にモーダルなところはありません。

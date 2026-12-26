@@ -37,6 +37,8 @@ La forma de Rust es `Popover(PopoverProps { … })`; el contenido es el campo `c
 
 ## Posicionamiento, geometría y la rama de hoja
 
+La instancia también expone `reposition()`, que vuelve a medir el ancla y el panel en el siguiente fotograma de animación. Llámela tras un movimiento de layout que los observadores no ven: un cambio de transform de un ancestro, como un zoom de visor, mueve el ancla sin redimensionarla.
+
 Las doce posiciones son `side` × `start | center | end`; los lados simples (`top`, `bottom`, `left`, `right`) significan *center*. Vue mide el elemento ancla cada vez que el panel se abre o la ventana se mueve, y después voltea y ciñe dentro del margen de la ventana. La forma de Rust toma un **rectángulo** —`PopoverAnchorRect { x, y, width, height }`, medido por el host con `platform::get_bounding_client_rect` o `anchor_rect_from_element_id("<id>")`— y la función pura `popover_position_style(placement, anchor, offset)` escribe `left` / `top` (o `bottom` / `right` para los lados `Top*` / `Left*`) más la alineación.
 
 La rama de hoja se activa con `sheet_on_mobile` más el ancho de ventana en vivo (`< 768px`) en Rust y con `useBreakpoint().isMobile` en Vue. En la rama de hoja el panel lleva `role="dialog"`, `aria-modal="true"`, `tabindex="-1"`, una agarradera, una banda de título y un botón de cerrar; la rama anclada tiene `role="dialog"` y nada más modal.

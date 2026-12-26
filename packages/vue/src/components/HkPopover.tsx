@@ -128,7 +128,7 @@ export default defineComponent({
     mouseenter: (_event: MouseEvent) => true,
     mouseleave: (_event: MouseEvent) => true,
   },
-  setup(props, { emit, slots }) {
+  setup(props, { emit, slots, expose }) {
     // The scroll scope captured ONCE at setup (null without a scope):
     // attaches re-fire from watcher callbacks, where inject has no
     // component instance to read — the captured value carries the scope
@@ -641,6 +641,12 @@ export default defineComponent({
         }
       },
     );
+
+    /** Re-measure the anchor and the panel on the next animation frame.
+     *  Hosts call this after a layout move their own observers cannot see —
+     *  e.g. an ancestor transform change (a viewer zoom) that moves the
+     *  anchor without resizing it, so the ResizeObserver stays silent. */
+    expose({ reposition: schedulePosition });
 
     onUnmounted(() => {
       // Unmounting while open (e.g. parent v-if's the popover away) never

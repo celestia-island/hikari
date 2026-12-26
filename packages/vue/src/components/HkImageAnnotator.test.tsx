@@ -623,4 +623,20 @@ describe("HkImageAnnotator selection, history and editing", () => {
     expect(s.shapes.value[0]).toMatchObject({ x: 50, y: 60 });
     expect(s.annot().canUndo).toBe(true);
   });
+
+  // The annotator flags the root while handles are showing, so a sibling
+  // marker layer can yield the corner hit to the handles —
+  // MUT:annotator-is-selecting (drop the class) reddens this case.
+  it("flags the root while a selection shows handles", async () => {
+    const s = mountAnnotator({ tool: "select", shapes: [baseRect] });
+    expect(s.svg().classList.contains("is-selecting")).toBe(false);
+    const node = s.svg().querySelector('[data-annotation-id="s1"]')!;
+    node.dispatchEvent(pEvent("pointerdown", 1, 10, 20));
+    node.dispatchEvent(pEvent("pointerup", 1, 10, 20));
+    await nextTick();
+    expect(s.svg().classList.contains("is-selecting")).toBe(true);
+    s.svg().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(s.svg().classList.contains("is-selecting")).toBe(false);
+  });
 });

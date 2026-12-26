@@ -147,10 +147,25 @@ rsx! {
 
 `ratioEnd` 를 넘기면 트랙이 범위가 됩니다. 연한 선택 띠가 채움을 대신하고 `ratio` 와 `ratioEnd` 위치에 포커스 가능한 손잡이(“시작” / “끝”) 두 개가 나타납니다. 손잡이를 드래그해도 반대쪽을 넘지 않습니다. 시작은 끝에서, 끝은 시작에서 멈춥니다. 트랙을 누르면 가까운 쪽 끝을 잡습니다. 방향키는 포커스된 끝을 5%(Shift 는 1%) 움직입니다. `ratioEnd` 를 넘기지 않으면 위의 단일 손잡이 계약은 그대로입니다.
 
-```tsx
-<div style={{ width: 320 }}>
-  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
-</div>
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
 ```
 
 미디어 구간(주석이 붙은 `from–to`)이 이 형태에 올라탑니다. 두 끝이 읽는 시계는 [MediaPlayer](./media-player.md) 가 노출합니다.

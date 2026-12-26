@@ -147,10 +147,25 @@ rsx! {
 
 Pase `ratioEnd` y la pista se convierte en un intervalo: una banda de selección más clara sustituye al relleno, y aparecen dos tiradores enfocables — «inicio» y «fin» — en `ratio` y `ratioEnd`. Arrastrar un tirador nunca cruza el otro: el inicio se detiene en el fin, el fin en el inicio. Una pulsación en la pista toma el extremo más cercano. Las flechas mueven el extremo enfocado un 5 % (1 % con Mayús). Sin `ratioEnd`, el contrato de tirador único de arriba queda intacto.
 
-```tsx
-<div style={{ width: 320 }}>
-  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
-</div>
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
 ```
 
 Es la forma sobre la que va un segmento de medios (un tramo `from–to` con una nota); el reproductor expone el reloj contra el que se leen ambos extremos — véase [MediaPlayer](./media-player.md).

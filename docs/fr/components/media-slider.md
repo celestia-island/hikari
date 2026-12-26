@@ -147,10 +147,25 @@ rsx! {
 
 Passez `ratioEnd` et la piste devient un intervalle : une bande de sélection plus claire remplit le rôle du remplissage, et deux poignées focalisables — « début » et « fin » — apparaissent à `ratio` et `ratioEnd`. Glisser une poignée ne franchit jamais l'autre : le début s'arrête à la fin, la fin au début. Un appui sur la piste saisit l'extrémité la plus proche. Les flèches déplacent l'extrémité focalisée de 5 % (1 % avec Maj). Sans `ratioEnd`, le contrat à poignée unique ci-dessus reste intact.
 
-```tsx
-<div style={{ width: 320 }}>
-  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
-</div>
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
 ```
 
 C'est la forme sur laquelle repose un segment média (une plage `from–to` avec une note) ; le lecteur expose l'horloge contre laquelle les deux extrémités se lisent — voir [MediaPlayer](./media-player.md).

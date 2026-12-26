@@ -404,6 +404,10 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
         }
     });
     let drag_key_thumb = props.instance_key.clone();
+    let thumb_commit_down = commit.clone();
+    let thumb_commit = move |which_end: bool, ratio: f64| {
+        thumb_commit_down(which_end, ratio, props.ratio, end_value);
+    };
     let thumb_down = std::rc::Rc::new(move |which_end: bool, event: PointerEvent| {
         if disabled {
             return;
@@ -411,6 +415,11 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
         event.stop_propagation();
         set_media_slider_dragging(&drag_key_thumb, true);
         MEDIA_SLIDER_DRAG_END.with(|m| m.borrow_mut().insert(drag_key_thumb.clone(), which_end));
+        // The press itself commits that end's position, like a track
+        // press does (the docs: the update fires on the press).
+        if let Some(ratio) = media_slider_pointer_ratio(event.client_x, event.current_target) {
+            thumb_commit(which_end, ratio);
+        }
     });
     // Bound on both thumbs (the single-track start thumb too): the
     // handlers no-op outside range mode, which keeps the rsx attribute

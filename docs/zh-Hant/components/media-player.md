@@ -173,14 +173,33 @@ Rust 那一對展示受控契約：Vue 就地執行的每個意圖在這裡都�
 - `currentTime` 與 `duration`——即時時鐘，單位秒；
 - `seekTo(time)`——絕對定位，夾在時長之內；
 - `captureFrame()`——僅影片：把當前幀按元素固有尺寸畫到 canvas，回傳 PNG blob（幀標註所畫的「原圖」）；音訊無可畫之物，回傳 `null`；跨來源影片未帶 CORS 會污染 canvas，promise 以瀏覽器的 SecurityError **拒絕**——請捕捉。
+- `media` 與 `playing`——原始媒體元素（用於家族未封裝的部分）與即時播放狀態。
 
-```tsx
-const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);
+```hikari tsx
+import { HkMediaPlayer } from "@celestia-island/hikari";
+import { ref } from "vue";
 
-async function annotateThisFrame() {
-  const frame = await player.value?.captureFrame();
-  if (frame) openAnnotator(frame);
-}
+/** What a frame annotation needs from the player. */
+type SegmentSurface = {
+  seekTo(t: number): void;
+  captureFrame(): Promise<Blob | null>;
+};
+
+export default () => {
+  const player = ref<SegmentSurface | null>(null);
+  const frame = ref<Blob | null>(null);
+  const annotateThisFrame = async () => {
+    frame.value = await player.value?.captureFrame() ?? null;
+  };
+  return (
+    <div>
+      <HkMediaPlayer ref={player} src="/clip.mp4" type="video" />
+      <button type="button" onClick={annotateThisFrame}>
+        {frame.value ? "Frame grabbed" : "Grab this frame"}
+      </button>
+    </div>
+  );
+};
 ```
 
 幀標註因此不需要原始 `<video>`：播放器交出畫面，段落區間則騎在 [MediaSlider](./media-slider.md) 的區間形態上。

@@ -142,10 +142,25 @@ rsx! {
 
 مرّر `ratioEnd` ف يتحول المسار إلى نطاق: يحل شريط تحديد أفتح محل التعبئة، ويظهران مقبضان قابلان للتركيز — «البداية» و«النهاية» — عند `ratio` و`ratioEnd`. سحب مقبض لا يعبر الآخر أبدًا: البداية تتوقف عند النهاية، والنهاية عند البداية. الضغط على المسار يمسك الطرف الأقرب. مفاتيح الأسهم تحرّك الطرف المركّز بمقدار 5 % (1 % مع Shift). من دون `ratioEnd` يبقى عقد المقبض الواحد أعلاه كما هو.
 
-```tsx
-<div style={{ width: 320 }}>
-  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
-</div>
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
 ```
 
 هذه هي الصيغة التي يقوم عليها مقطع الوسائط (امتداد `from–to` مع ملاحظة)؛ والمشغّل يكشف الساعة التي يُقرأ عليها الطرفان — انظر [MediaPlayer](./media-player.md).

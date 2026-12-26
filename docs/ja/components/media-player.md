@@ -173,14 +173,33 @@ Rust の組は制御された契約を示します。Vue がローカルに実�
 - `currentTime` と `duration`——ライブの時計（秒）；
 - `seekTo(time)`——絶対シーク。尺に挟まれます；
 - `captureFrame()`——動画のみ：現在のフレームを要素の固有サイズで canvas に描き、PNG blob を返します（フレーム注釈が描かれる「元画像」）。音声には描くものがなく `null` を返します。CORS のないクロスオリジン動画では canvas が汚染され、promise はブラウザの SecurityError で**拒否**されます——捕捉してください。
+- `media` と `playing` —— 生のメディア要素（ファミリーがラップしない部分向け）とライブの再生状態。
 
-```tsx
-const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);
+```hikari tsx
+import { HkMediaPlayer } from "@celestia-island/hikari";
+import { ref } from "vue";
 
-async function annotateThisFrame() {
-  const frame = await player.value?.captureFrame();
-  if (frame) openAnnotator(frame);
-}
+/** What a frame annotation needs from the player. */
+type SegmentSurface = {
+  seekTo(t: number): void;
+  captureFrame(): Promise<Blob | null>;
+};
+
+export default () => {
+  const player = ref<SegmentSurface | null>(null);
+  const frame = ref<Blob | null>(null);
+  const annotateThisFrame = async () => {
+    frame.value = await player.value?.captureFrame() ?? null;
+  };
+  return (
+    <div>
+      <HkMediaPlayer ref={player} src="/clip.mp4" type="video" />
+      <button type="button" onClick={annotateThisFrame}>
+        {frame.value ? "Frame grabbed" : "Grab this frame"}
+      </button>
+    </div>
+  );
+};
 ```
 
 フレーム注釈に生の `<video>` は不要です。プレーヤーが画像を渡し、区間は [MediaSlider](./media-slider.md) のレンジ形態に乗ります。

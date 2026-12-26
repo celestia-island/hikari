@@ -147,10 +147,25 @@ rsx! {
 
 `ratioEnd` を渡すとトラックがレンジになります。薄い選択帯がフィルに代わり、`ratio` と `ratioEnd` の位置にフォーカス可能なつまみ（「開始」「終了」）が二つ現れます。つまみをドラッグしても他方を越えることはなく、開始は終了に、終了は開始で止まります。トラックを押すと近い方の端を掴みます。矢印キーはフォーカス中の端を 5%（Shift で 1%）動かします。`ratioEnd` を渡さなければ、上の単一つまみの契約はそのままです。
 
-```tsx
-<div style={{ width: 320 }}>
-  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
-</div>
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
 ```
 
 メディア区間（注釈付きの `from–to`）はこの形に乗ります。両端の読み込み先となる時計は [MediaPlayer](./media-player.md) が公開しています。

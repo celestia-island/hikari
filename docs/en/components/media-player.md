@@ -173,14 +173,33 @@ The instance exposes the surface a segment / frame annotation builds on:
 - `currentTime` and `duration` — the live clock, in seconds;
 - `seekTo(time)` — an absolute seek, clamped to the duration;
 - `captureFrame()` — video only: paints the current frame onto a canvas at the element's intrinsic size and resolves a PNG blob (the "original" a frame annotation is drawn on); audio has nothing to paint and resolves `null`; a cross-origin video without CORS taints the canvas and the promise REJECTS with the browser's SecurityError — catch it.
+- `media` and `playing` — the raw media element (for what the family does not wrap) and the live play state.
 
-```tsx
-const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);
+```hikari tsx
+import { HkMediaPlayer } from "@celestia-island/hikari";
+import { ref } from "vue";
 
-async function annotateThisFrame() {
-  const frame = await player.value?.captureFrame();
-  if (frame) openAnnotator(frame);
-}
+/** What a frame annotation needs from the player. */
+type SegmentSurface = {
+  seekTo(t: number): void;
+  captureFrame(): Promise<Blob | null>;
+};
+
+export default () => {
+  const player = ref<SegmentSurface | null>(null);
+  const frame = ref<Blob | null>(null);
+  const annotateThisFrame = async () => {
+    frame.value = await player.value?.captureFrame() ?? null;
+  };
+  return (
+    <div>
+      <HkMediaPlayer ref={player} src="/clip.mp4" type="video" />
+      <button type="button" onClick={annotateThisFrame}>
+        {frame.value ? "Frame grabbed" : "Grab this frame"}
+      </button>
+    </div>
+  );
+};
 ```
 
 A frame annotation therefore never needs the raw `<video>`: the player hands over the picture, and the segment span rides on [MediaSlider](./media-slider.md)'s range form.

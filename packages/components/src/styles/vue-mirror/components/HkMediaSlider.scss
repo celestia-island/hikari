@@ -91,6 +91,13 @@
   pointer-events: none;
 }
 
+// The range thumbs are Tab stops: the family focus ring (the same soft
+// halo HkSlider wears), on the thumb rather than the track.
+.hk-media-slider--range .hk-media-slider-thumb:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(var(--color-primary) / 40%);
+}
+
 .hk-media-slider-thumb {
   position: absolute;
   top: 50%;

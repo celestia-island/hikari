@@ -173,14 +173,33 @@ rsx! {
 - `currentTime` и `duration` — живые часы, в секундах;
 - `seekTo(time)` — абсолютный seek, ограниченный длительностью;
 - `captureFrame()` — только видео: рисует текущий кадр на canvas в собственном размере элемента и возвращает blob PNG («оригинал», по которому рисуют аннотацию кадра); аудио рисовать нечего, вернётся `null`; межисточниковое видео без CORS загрязняет canvas, и промис ОТКЛОНЯЕТС с браузерным SecurityError — перехватите его.
+- `media` и `playing` — исходный медиаэлемент (для того, что семейство не оборачивает) и живое состояние воспроизведения.
 
-```tsx
-const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);
+```hikari tsx
+import { HkMediaPlayer } from "@celestia-island/hikari";
+import { ref } from "vue";
 
-async function annotateThisFrame() {
-  const frame = await player.value?.captureFrame();
-  if (frame) openAnnotator(frame);
-}
+/** What a frame annotation needs from the player. */
+type SegmentSurface = {
+  seekTo(t: number): void;
+  captureFrame(): Promise<Blob | null>;
+};
+
+export default () => {
+  const player = ref<SegmentSurface | null>(null);
+  const frame = ref<Blob | null>(null);
+  const annotateThisFrame = async () => {
+    frame.value = await player.value?.captureFrame() ?? null;
+  };
+  return (
+    <div>
+      <HkMediaPlayer ref={player} src="/clip.mp4" type="video" />
+      <button type="button" onClick={annotateThisFrame}>
+        {frame.value ? "Frame grabbed" : "Grab this frame"}
+      </button>
+    </div>
+  );
+};
 ```
 
 Аннотации кадра не нужна исходная `<video>`: плеер отдаёт картинку, а отрезок сегмента едет на диапазонной форме [MediaSlider](./media-slider.md).

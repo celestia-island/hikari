@@ -173,14 +173,33 @@ L'instance expose la surface sur laquelle repose une annotation de segment / d'i
 - `currentTime` et `duration` — l'horloge en direct, en secondes ;
 - `seekTo(time)` — un seek absolu, borné à la durée ;
 - `captureFrame()` — vidéo seulement : peint l'image courante sur un canvas à la taille intrinsèque de l'élément et renvoie un blob PNG (l'« original » sur lequel on dessine une annotation d'image) ; l'audio n'a rien à peindre et renvoie `null` ; une vidéo inter-origine sans CORS contamine le canvas et la promesse est REJETÉE avec le SecurityError du navigateur — attrapez-le.
+- `media` et `playing` — l'élément média brut (pour ce que la famille n'enveloppe pas) et l'état de lecture en direct.
 
-```tsx
-const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);
+```hikari tsx
+import { HkMediaPlayer } from "@celestia-island/hikari";
+import { ref } from "vue";
 
-async function annotateThisFrame() {
-  const frame = await player.value?.captureFrame();
-  if (frame) openAnnotator(frame);
-}
+/** What a frame annotation needs from the player. */
+type SegmentSurface = {
+  seekTo(t: number): void;
+  captureFrame(): Promise<Blob | null>;
+};
+
+export default () => {
+  const player = ref<SegmentSurface | null>(null);
+  const frame = ref<Blob | null>(null);
+  const annotateThisFrame = async () => {
+    frame.value = await player.value?.captureFrame() ?? null;
+  };
+  return (
+    <div>
+      <HkMediaPlayer ref={player} src="/clip.mp4" type="video" />
+      <button type="button" onClick={annotateThisFrame}>
+        {frame.value ? "Frame grabbed" : "Grab this frame"}
+      </button>
+    </div>
+  );
+};
 ```
 
 Une annotation d'image n'a donc jamais besoin de la `<video>` brute : le lecteur remet l'image, et la plage du segment repose sur la forme intervalle de [MediaSlider](./media-slider.md).

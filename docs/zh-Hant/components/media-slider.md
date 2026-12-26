@@ -147,10 +147,25 @@ rsx! {
 
 傳入 `ratioEnd` 後軌道變為區間：淺色選取帶取代填充，`ratio` 與 `ratioEnd` 處各出現一個可聚焦的把手（「起點」「終點」）。拖動任一把手不會越過另一個：起點釘在終點，終點釘在起點。按在軌道上會抓住較近的一端。方向鍵以 5% 步進聚焦端（按 Shift 為 1%）。不傳 `ratioEnd`，上面的單把手契約原樣不變。
 
-```tsx
-<div style={{ width: 320 }}>
-  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
-</div>
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
 ```
 
 這是媒體段落（帶備註的 `from–to` 區間）所依託的形態；播放器暴露了兩個端點讀取所對的時鐘——見 [MediaPlayer](./media-player.md)。

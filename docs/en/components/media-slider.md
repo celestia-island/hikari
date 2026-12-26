@@ -147,10 +147,25 @@ rsx! {
 
 Pass `ratioEnd` and the track becomes a range: a lighter selection band replaces the fill, and two focusable thumbs — "start" and "end" — appear at `ratio` and `ratioEnd`. Dragging a thumb never crosses the other: the start pins at the end, the end pins at the start. A press on the track grabs the nearer end. Arrow keys step the focused end by 5% (1% with Shift). Omit `ratioEnd` and the single-thumb contract above is untouched.
 
-```tsx
-<div style={{ width: 320 }}>
-  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
-</div>
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
 ```
 
 This is the shape a media segment rides on (a `from–to` span with a note); the player exposes the clock the two ends are read against — see [MediaPlayer](./media-player.md).

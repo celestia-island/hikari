@@ -129,8 +129,9 @@ export default defineComponent({
     watch(mediaRef, attachMedia, { flush: "post" });
 
     // The segment / frame surface a host builds on: the live clock, the
-    // absolute seek, and the frame grab. Nothing else of the player's
-    // internals is public.
+    // absolute seek, the frame grab, and the raw media element for what
+    // the family does not wrap (a host wiring its own cues). Nothing
+    // else of the player's internals is public.
     expose({
       media: mediaRef,
       currentTime: current,

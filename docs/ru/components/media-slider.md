@@ -143,10 +143,25 @@ rsx! {
 
 Передайте `ratioEnd`, и дорожка станет диапазоном: более светлая полоса выделения заменит заливку, а в `ratio` и `ratioEnd` появятся два фокусируемых ползунка — «начало» и «конец». Перетаскивание ползунка никогда не пересекает другой: начало упирается в конец, конец — в начало. Нажатие на дорожку берёт более близкий край. Стрелки сдвигают сфокусированный край на 5 % (1 % с Shift). Без `ratioEnd` контракт с одним ползунком выше остаётся нетронутым.
 
-```tsx
-<div style={{ width: 320 }}>
-  <HkMediaSlider ratio={from} ratioEnd={to} ariaLabel="Segment" onUpdate:ratio={(v) => (from = v)} onUpdate:ratioEnd={(v) => (to = v)} />
-</div>
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
 ```
 
 На этой форме едет сегмент медиа (отрезок `from–to` с заметкой); плеер отдаёт часы, по которым читаются оба края — см. [MediaPlayer](./media-player.md).

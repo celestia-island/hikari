@@ -17,7 +17,9 @@ component:
 - 彈層標題是形狀的列印序號（陣列順序），備註與匯出點陣圖上的編號對得上。
 - 備註本文在 `HkScrollContainer` 裡捲動（桌面限高 `min(40vh, 14rem)`；面板形態由 popover 自身的 max-height 限制）。超過 `maxNoteLength` 的備註截斷並加省略號。
 - `editor` 槽收到 `{ shape, note, commit, close }`：呼叫 `commit(text)` 發出 `update(id, text)`；空 note 關閉標記。形狀陣列歸宿主，由宿主套用更新。
-- 形狀消失或 note 被清空時標記自動關閉；圖片尺寸（`width` / `height`）變化時整層關閉。
+- 形狀消失或 note 被清空時標記自動關閉——在懸停延遲內發生也一樣；圖片尺寸（`width` / `height`）變化時整層關閉。縮放變化時打開的彈層重新錨到點的新位置（宿主不會看到一關一開）。
+- 彈層的可存取名（手機面板標題）是列印序號，或 `markerTitle(index, note)` 的回傳值——本層不自帶文案。點的可存取名是 note 的首行，按 `ariaExcerptLength` 摘錄。
+- 與編輯器同掛時把標記層放在 overlay 槽的**前面**：編輯器的控制點就在點之上，同時帶點與控制點的角仍可拖曳。
 - 實例暴露 `open(id)`（錨到該形狀的點；沒有 note 的形狀被拒絕）、`close()` 與 `openId`，供宿主從自己的工具列驅動。
 `[D]` 僅 Vue：該元件沒有 Rust 鏡像。
 
@@ -121,6 +123,8 @@ export default {
 | `maxNoteLength` | `Number` | `2000` | — |
 | `label` | `String` | `undefined` | — |
 | `openOnHover` | `Boolean` | `true` | — |
+| `markerTitle` | `Function as PropType<(index: number, note: string) => string>` | `undefined` | — |
+| `ariaExcerptLength` | `Number` | `80` | — |
 
 **事件**
 

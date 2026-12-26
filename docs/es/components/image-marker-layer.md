@@ -17,7 +17,9 @@ component:
 - El título de la popover es el número impreso de la forma (orden del array), de modo que la nota se lee con el mismo número que el mapa de bits exportado.
 - El cuerpo de la nota se desplaza dentro de `HkScrollContainer` (escritorio: limitado a `min(40vh, 14rem)`; la forma hoja la limita el max-height de la propia popover). Las notas más largas que `maxNoteLength` se truncan con puntos suspensivos.
 - El slot `editor` recibe `{ shape, note, commit, close }`: llame a `commit(text)` para emitir `update(id, text)`; una nota vacía cierra el marcador. El array de formas pertenece al anfitrión, que aplica la actualización.
-- Un marcador cuya forma desaparece o pierde su nota se cierra solo; cambiar el tamaño de la imagen (`width` / `height`) cierra la capa.
+- Un marcador cuya forma desaparece o pierde su nota se cierra solo — también dentro del retardo de hover; cambiar el tamaño de la imagen (`width` / `height`) cierra la capa. Un cambio de zoom re-ancla la popover abierta a la nueva posición de su punto (el anfitrión no ve ningún par cerrar/abrir).
+- El nombre accesible de la popover (y el título de la hoja en teléfono) es el número impreso, o lo que devuelva `markerTitle(index, note)` — la capa no lleva texto propio. El nombre accesible de un punto es la primera línea de la nota, recortada a `ariaExcerptLength`.
+- Montada junto al editor hermano, ponga la capa de marcadores PRIMERO en el slot overlay: los tiradores del editor quedan sobre los puntos, y una esquina que lleva ambos sigue pudiendo arrastrarse.
 - La instancia expone `open(id)` (se ancla al punto de esa forma; una forma sin nota se rechaza), `close()` y `openId` para que un anfitrión impulse la capa desde su propia barra de herramientas.
 `[D]` Solo Vue: no hay espejo Rust para este componente.
 
@@ -121,6 +123,8 @@ export default {
 | `maxNoteLength` | `Number` | `2000` | — |
 | `label` | `String` | `undefined` | — |
 | `openOnHover` | `Boolean` | `true` | — |
+| `markerTitle` | `Function as PropType<(index: number, note: string) => string>` | `undefined` | — |
+| `ariaExcerptLength` | `Number` | `80` | — |
 
 **Eventos**
 

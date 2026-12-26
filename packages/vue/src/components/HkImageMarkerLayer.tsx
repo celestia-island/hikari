@@ -1,4 +1,4 @@
-import { computed, defineComponent, ref, watch, type PropType } from "vue";
+import { computed, defineComponent, nextTick, onBeforeUnmount, ref, watch, type PropType } from "vue";
 
 import HkPopover from "./HkPopover";
 import HkScrollContainer from "./HkScrollContainer";
@@ -52,6 +52,18 @@ export default defineComponent({
     label: { type: String, default: undefined },
     /** Open the marker on hover as well as tap (desktop default). */
     openOnHover: { type: Boolean, default: true },
+    /**
+     * Names the open popover (its accessible name, and the heading the
+     * phone sheet shows). Receives the shape's printed number and its
+     * note; defaults to the bare number. A host supplies the localized
+     * phrase — the layer carries no copy of its own.
+     */
+    markerTitle: {
+      type: Function as PropType<(index: number, note: string) => string>,
+      default: undefined,
+    },
+    /** Longest note excerpt used as a dot's accessible name (default 80). */
+    ariaExcerptLength: { type: Number, default: 80 },
   },
   emits: {
     /** The user edited a note; `note` may be empty to clear it. */
@@ -82,6 +94,14 @@ export default defineComponent({
       return props.shapes.indexOf(shape) + 1;
     });
 
+    /** A dot's accessible name: the note's first line, excerpted so a
+     *  screen reader announces a marker, not a wall of text. */
+    function excerpt(note: string): string {
+      const firstLine = note.split(/\r?\n/, 1)[0] ?? "";
+      const max = Math.max(1, props.ariaExcerptLength);
+      return firstLine.length > max ? firstLine.slice(0, max - 1) + "…" : firstLine;
+    }
+
     function clearHoverTimer() {
       if (hoverTimerId !== undefined) {
         clearTimeout(hoverTimerId);
@@ -91,17 +111,25 @@ export default defineComponent({
 
     function openMarker(shape: HkImageAnnotationShape, el: Element) {
       clearHoverTimer();
+      // The shape may have lost its note or vanished between the hover and
+      // the open (host undo, a cleared note): a marker that no longer exists
+      // must not open, or the layer would hold a ghost id / an empty popover.
+      if (!marked.value.some((item) => item.id === shape.id)) return;
       anchorRef.value = el as HTMLElement;
       openId.value = shape.id;
       emit("open", shape.id);
     }
+
+    /** True while the layer closes only to re-open the same marker (a zoom
+     *  re-anchor): the host must not see a null for an internal flip. */
+    let reanchoring = false;
 
     function close() {
       clearHoverTimer();
       if (openId.value === null) return;
       openId.value = null;
       anchorRef.value = null;
-      emit("open", null);
+      if (!reanchoring) emit("open", null);
     }
 
     function toggleMarker(shape: HkImageAnnotationShape, el: Element) {
@@ -142,20 +170,48 @@ export default defineComponent({
       () => close(),
     );
 
-    /** Open a marker by id. The anchor is its dot when that is already in
-     *  the DOM (the popover needs an element to place against), else the
-     *  layer root. */
+    // The popover measures its anchor when it opens and on its own resize
+    // signals; an SVG circle moving under the viewer's transform scale fires
+    // neither, so after a zoom the panel would stay where the dot WAS. A
+    // zoom change closes and reopens the open marker in the same tick: the
+    // reopen hands the popover the dot's new rect. The host sees one open
+    // event for the same id, never a null in between.
+    watch(
+      () => props.zoom,
+      () => {
+        const id = openId.value;
+        if (id === null) return;
+        reanchoring = true;
+        close();
+        void nextTick(() => {
+          openById(id);
+          reanchoring = false;
+        });
+      },
+    );
+
+    /** Open a marker by id. The popover places itself against the shape's
+     *  dot, so the dot must be in the DOM: a shape the layer has just been
+     *  handed (its dot not rendered yet) is a no-op this tick — the host
+     *  opens it after the render lands. Found by attribute equality over
+     *  the rendered dots, never through a CSS selector built from the id
+     *  (quotes or brackets in an id would make querySelector throw). */
     function openById(id: string) {
       // Only a marked shape can open: the note IS the marker, and a
       // note-less shape has no dot to anchor to.
       const shape = marked.value.find((item) => item.id === id);
       if (!shape) return;
       clearHoverTimer();
-      const dot = rootRef.value?.querySelector(`[data-marker-id="${id}"]`) as HTMLElement | null;
-      anchorRef.value = dot ?? rootRef.value;
+      const dot = [...(rootRef.value?.querySelectorAll<HTMLElement>(".hk-image-marker") ?? [])].find(
+        (el) => el.dataset.markerId === id,
+      );
+      if (!dot) return;
+      anchorRef.value = dot;
       openId.value = shape.id;
-      emit("open", shape.id);
+      if (!reanchoring) emit("open", shape.id);
     }
+
+    onBeforeUnmount(clearHoverTimer);
 
     expose({
       open: openById,
@@ -201,7 +257,7 @@ export default defineComponent({
                   r={(isOpen ? openDot : closedDot) / 2}
                   tabindex={0}
                   role="button"
-                  aria-label={item.note}
+                  aria-label={excerpt(item.note ?? "")}
                   onClick={(e: MouseEvent) => toggleMarker(item, e.currentTarget as Element)}
                   onKeydown={(e: KeyboardEvent) => {
                     if (e.key === "Enter" || e.key === " ") {
@@ -221,13 +277,15 @@ export default defineComponent({
             <HkPopover
               modelValue={openId.value !== null}
               onUpdate:modelValue={(v: boolean) => {
-                if (!v) close();
+                // The popover reports closing during a re-anchor flip; that
+                // close is already in flight and must not emit.
+                if (!v && !reanchoring) close();
               }}
               anchorRef={anchorRef.value}
               placement="right-start"
               offset={8}
               sheetOnMobile
-              title={`${openIndex.value}`}
+              title={props.markerTitle ? props.markerTitle(openIndex.value, note) : String(openIndex.value)}
               closeOnEscape
             >
               <div class="hk-image-marker-note" data-marker-id={shape.id}>

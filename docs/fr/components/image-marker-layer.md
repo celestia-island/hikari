@@ -17,7 +17,9 @@ component:
 - Le titre de la popover est le numéro imprimé de la forme (ordre du tableau), si bien que la note se lit avec le même numéro que le bitmap exporté.
 - Le corps de la note défile dans `HkScrollContainer` (ordinateur : limité à `min(40vh, 14rem)` ; la forme feuille est limitée par le max-height de la popover). Les notes plus longues que `maxNoteLength` sont tronquées avec des points de suspension.
 - Le slot `editor` reçoit `{ shape, note, commit, close }` : appelez `commit(text)` pour émettre `update(id, text)` ; une note vide ferme le marqueur. Le tableau de formes appartient à l'hôte, qui applique la mise à jour.
-- Un marqueur dont la forme disparaît ou perd sa note se ferme de lui-même ; un redimensionnement de l'image (`width` / `height`) ferme la couche.
+- Un marqueur dont la forme disparaît ou perd sa note se ferme de lui-même — y compris pendant le délai de survol ; un redimensionnement de l'image (`width` / `height`) ferme la couche. Un changement de zoom ré-ancre la popover ouverte sur la nouvelle position de son point (l'hôte ne voit aucune paire fermer/ouvrir).
+- Le nom accessible de la popover (et le titre de la feuille téléphone) est le numéro imprimé, ou ce que `markerTitle(index, note)` renvoie — la couche ne porte aucun texte. Le nom accessible d'un point est la première ligne de la note, tronquée à `ariaExcerptLength`.
+- Montée à côté de l'éditeur frère, placez la couche de marqueurs EN PREMIER dans le slot overlay : les poignées de l'éditeur passent au-dessus des points, et un coin qui porte les deux reste déplaçable.
 - L'instance expose `open(id)` (s'ancre au point de cette forme ; une forme sans note est refusée), `close()` et `openId` pour un hôte qui pilote la couche depuis sa propre barre d'outils.
 `[D]` Vue uniquement : il n'y a pas de miroir Rust pour ce composant.
 
@@ -121,6 +123,8 @@ export default {
 | `maxNoteLength` | `Number` | `2000` | — |
 | `label` | `String` | `undefined` | — |
 | `openOnHover` | `Boolean` | `true` | — |
+| `markerTitle` | `Function as PropType<(index: number, note: string) => string>` | `undefined` | — |
+| `ariaExcerptLength` | `Number` | `80` | — |
 
 **Événements**
 

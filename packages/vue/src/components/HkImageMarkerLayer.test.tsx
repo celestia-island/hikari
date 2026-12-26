@@ -35,6 +35,7 @@ interface MountOptions {
   maxNoteLength?: number;
   openOnHover?: boolean;
   withEditor?: boolean;
+  markerTitle?: (index: number, note: string) => string;
 }
 
 function shape(over: Partial<HkImageAnnotationShape> & { id: string }): HkImageAnnotationShape {
@@ -62,6 +63,7 @@ function mountLayer(initial: HkImageAnnotationShape[], options: MountOptions = {
           dotSize: options.dotSize,
           maxNoteLength: options.maxNoteLength,
           openOnHover: options.openOnHover,
+          markerTitle: options.markerTitle,
           shapes: shapes.value,
           onUpdate: (id: string, note: string) => {
             updates.push([id, note]);
@@ -96,7 +98,13 @@ function mountLayer(initial: HkImageAnnotationShape[], options: MountOptions = {
     opens,
     dots,
     dot,
-    layer: () => layer.value as { open: (id: string) => void; close: () => void; openId: string | null },
+    layer: () =>
+      layer.value as {
+        open: (id: string) => void;
+        close: () => void;
+        openId: string | null;
+        anchor: HTMLElement | null;
+      },
     panel: () => document.querySelector<HTMLElement>(".hk-image-marker-note") as HTMLElement | null,
   };
 }
@@ -222,6 +230,119 @@ describe("HkImageMarkerLayer open and close", () => {
     await nextTick();
   });
 
+  // The shape can vanish or lose its note inside the hover delay (host
+  // undo, a cleared note); the pending open must then do nothing —
+  // MUT:marker-hover-race (drop the marked re-check in openMarker) reddens
+  // both halves: a ghost id without a panel, or an empty popover.
+  it("does not open a marker whose shape vanished inside the hover delay", async () => {
+    vi.useFakeTimers();
+    const s = mountLayer([shape({ id: "a", note: "n" })]);
+    s.dot("a")!.dispatchEvent(new MouseEvent("mouseenter"));
+    vi.advanceTimersByTime(50);
+    s.shapes.value = [];
+    await nextTick();
+    vi.advanceTimersByTime(200);
+    expect(s.opens).toEqual([]);
+    expect(s.layer().openId).toBeNull();
+    expect(s.panel()).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("does not open a marker whose note was cleared inside the hover delay", async () => {
+    vi.useFakeTimers();
+    const s = mountLayer([shape({ id: "a", note: "n" })]);
+    s.dot("a")!.dispatchEvent(new MouseEvent("mouseenter"));
+    vi.advanceTimersByTime(50);
+    s.shapes.value = [shape({ id: "a" })];
+    await nextTick();
+    vi.advanceTimersByTime(200);
+    expect(s.opens).toEqual([]);
+    expect(s.panel()).toBeNull();
+    vi.useRealTimers();
+  });
+
+  // A zoom change re-anchors the open marker: the popover closes and
+  // reopens against the dot's new rect in the same tick —
+  // MUT:marker-zoom-reanchor (drop the zoom watcher) reddens this case.
+  it("re-anchors an open marker when the zoom changes", async () => {
+    const zoom = ref(1);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const shapes = ref([shape({ id: "a", note: "n" })]);
+    const opens: Array<string | null> = [];
+    const app = createApp(
+      defineComponent({
+        setup() {
+          return () =>
+            h(HkImageMarkerLayer, {
+              width: 800,
+              height: 600,
+              zoom: zoom.value,
+              shapes: shapes.value,
+              onOpen: (id: string | null) => opens.push(id),
+            })
+        },
+      }),
+    );
+    mounted.push(app);
+    app.mount(container);
+    const dot = container.querySelector<SVGCircleElement>(".hk-image-marker")!;
+    dot.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await nextTick();
+    expect(opens).toEqual(["a"]);
+    const firstPanel = document.querySelector(".hk-image-marker-note");
+    expect(firstPanel).not.toBeNull();
+    zoom.value = 2;
+    // close (tick 1) → reopen (tick 2) → the popover mounts (tick 3).
+    await nextTick();
+    await nextTick();
+    await nextTick();
+    // The host sees ONE open for the id: the internal flip is silent. The
+    // popover really went through a close (unmount) and a reopen: the panel
+    // is a new element, and the popover's modelValue toggled — MUT:marker-
+    // zoom-reanchor (return early) leaves the ORIGINAL panel in place.
+    expect(opens).toEqual(["a"]);
+    const reopened = document.querySelector(".hk-image-marker-note")!;
+    expect(reopened).not.toBeNull();
+    expect(reopened).not.toBe(firstPanel);
+  });
+
+  // The dot is found by attribute equality, never a CSS selector built from
+  // the id: a shape opened in the same tick it was added (its dot not yet in
+  // the DOM) falls back to the root, and an id with quotes or brackets must
+  // not throw — MUT:marker-selector-inject (fall back to querySelector)
+  // reddens this case.
+  it("opens a shape whose id would break a CSS selector, and no-ops before it is a prop", async () => {
+    const s = mountLayer([shape({ id: "z", note: "n" })]);
+    s.shapes.value = [...s.shapes.value, shape({ id: 'we"ird]', note: "n" })];
+    // Same tick: the layer still holds the previous shapes, so this is a
+    // shape it does not know: no open, no throw (MUT:marker-selector-inject).
+    expect(() => s.layer().open('we"ird]')).not.toThrow();
+    expect(s.opens).toEqual([]);
+    await nextTick();
+    // Now the dot is in the DOM: found by attribute equality, never a CSS
+    // selector built from the id (quotes and brackets would throw) —
+    // MUT:marker-selector-inject (fall back to querySelector) reddens this.
+    s.layer().open('we"ird]');
+    await nextTick();
+    expect(s.opens).toEqual(['we"ird]']);
+    expect(s.panel()?.dataset.markerId).toBe('we"ird]');
+    expect(s.layer().anchor).toBe(s.dot('we"ird]'));
+  });
+
+  it("clears a pending hover timer on unmount", () => {
+    vi.useFakeTimers();
+    const s = mountLayer([shape({ id: "a", note: "n" })]);
+    s.dot("a")!.dispatchEvent(new MouseEvent("mouseenter"));
+    expect(vi.getTimerCount()).toBe(1);
+    const app = mounted[mounted.length - 1];
+    app.unmount();
+    mounted.splice(mounted.indexOf(app), 1);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
+
   it("closes when its shape vanishes or loses its note while open", async () => {
     const s = mountLayer([shape({ id: "a", note: "n" }), shape({ id: "b", note: "m" })]);
     s.layer().open("a");
@@ -289,14 +410,35 @@ describe("HkImageMarkerLayer popover form", () => {
     }
   });
 
-  // The popover's accessible name is the printed number —
-  // MUT:marker-title (pass the note instead) reddens this case.
-  it("names the popover by the printed number", async () => {
+  // The popover's accessible name is the printed number, or whatever the
+  // host's markerTitle makes of (number, note) — MUT:marker-title (pass
+  // the note instead) reddens the first half.
+  it("names the popover by the printed number, or by the host's title", async () => {
     const s = mountLayer([shape({ id: "a" }), shape({ id: "b", note: "n" })]);
     s.layer().open("b");
     await nextTick();
-    const panel = document.querySelector<HTMLElement>(".hk-popover-panel")!;
-    expect(panel.getAttribute("aria-label")).toBe("2");
+    expect(document.querySelector<HTMLElement>(".hk-popover-panel")!.getAttribute("aria-label")).toBe("2");
+    s.layer().close();
+    await nextTick();
+    document.body.querySelectorAll(".hk-popover-panel, .hk-popover-scrim, .hk-popover-backdrop").forEach((n) => n.remove());
+
+    const custom = mountLayer([shape({ id: "a", note: "second line" })], {
+      markerTitle: (index: number, note: string) => "Marker " + index + ": " + note,
+    });
+    custom.layer().open("a");
+    await nextTick();
+    expect(document.querySelector<HTMLElement>(".hk-popover-panel")!.getAttribute("aria-label")).toBe("Marker 1: second line");
+  });
+
+  // A dot's accessible name is the note's first line, excerpted —
+  // MUT:marker-aria-excerpt (use the whole note) reddens this case.
+  it("excerpts a long or multi-line note for the dot's accessible name", () => {
+    const long = "first line is quite long indeed ".repeat(6) + "end" + String.fromCharCode(10) + "second line";
+    const s = mountLayer([shape({ id: "a", note: long })]);
+    const label = s.dot("a")!.getAttribute("aria-label")!;
+    expect(label).not.toContain(String.fromCharCode(10));
+    expect(label.length).toBeLessThanOrEqual(80);
+    expect(label.endsWith("…")).toBe(true);
   });
 
   // Enter and Space are consumed so the page never scrolls —

@@ -17,7 +17,9 @@ component:
 - 팝오버 제목은 도형의 인쇄 번호(배열 순서)이며, 메모는 내보낸 비트맵과 같은 번호로 읽힙니다.
 - 메모 본문은 `HkScrollContainer` 안에서 스크롤됩니다(데스크톱은 `min(40vh, 14rem)` 로 제한, 시트 형태는 popover 자체의 max-height 로 제한). `maxNoteLength` 를 넘는 메모는 잘리고 말줄임표가 붙습니다.
 - `editor` 슬롯은 `{ shape, note, commit, close }` 를 받습니다. `commit(text)` 를 호출하면 `update(id, text)` 가 발생하고, 빈 note 는 마커를 닫습니다. 도형 배열은 호스트 소유이며 호스트가 갱신을 적용합니다.
-- 도형이 사라지거나 note 가 사라지면 마커는 저절로 닫히고, 이미지 크기(`width` / `height`)가 바뀌면 레이어 전체가 닫힙니다.
+- 도형이 사라지거나 note 가 사라지면 마커는 저절로 닫히고(호버 지연 중에도 같습니다), 이미지 크기(`width` / `height`)가 바뀌면 레이어 전체가 닫힙니다. 줌이 바뀌면 열린 팝오버는 점의 새 위치에 다시 고정됩니다(호스트에는 닫힘/열림 쌍이 보이지 않습니다).
+- 팝오버의 접근 가능한 이름(휴대폰 시트 제목)은 인쇄 번호 또는 `markerTitle(index, note)` 의 반환값입니다. 레이어는 자체 문구를 갖지 않습니다. 점의 접근 가능한 이름은 note 의 첫 줄을 `ariaExcerptLength` 로 줄인 것입니다.
+- 형제 편집기와 나란히 마운트할 때는 마커 레이어를 overlay 슬롯의 **앞**에 둡니다. 편집기의 핸들이 점 위에 놓여 점과 핸들을 겸하는 모서리도 드래그할 수 있습니다.
 - 인스턴스는 `open(id)`(해당 도형의 점에 고정. note 없는 도형은 거부), `close()`, `openId` 를 노출해 호스트가 자신의 도구 모음에서 레이어를 다룰 수 있게 합니다.
 `[D]` Vue 전용: 이 컴포넌트에는 Rust 미러가 없습니다.
 
@@ -121,6 +123,8 @@ export default {
 | `maxNoteLength` | `Number` | `2000` | — |
 | `label` | `String` | `undefined` | — |
 | `openOnHover` | `Boolean` | `true` | — |
+| `markerTitle` | `Function as PropType<(index: number, note: string) => string>` | `undefined` | — |
+| `ariaExcerptLength` | `Number` | `80` | — |
 
 **이벤트**
 

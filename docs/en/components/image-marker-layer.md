@@ -17,7 +17,9 @@ component:
 - The popover title is the shape's printed number (array order), so the note reads against the same number the exported bitmap carries.
 - The note body scrolls inside `HkScrollContainer` (desktop: capped to `min(40vh, 14rem)`; the sheet form is capped by the popover's own max-height). Notes longer than `maxNoteLength` are truncated with an ellipsis.
 - The `editor` slot receives `{ shape, note, commit, close }`: call `commit(text)` to emit `update(id, text)`; an empty note closes the marker. The host owns the shapes array and applies the update.
-- A marker whose shape disappears or loses its note closes by itself; resizing the image (`width` / `height` change) closes the layer.
+- A marker whose shape disappears or loses its note closes by itself — also when that happens inside the hover delay; resizing the image (`width` / `height` change) closes the layer. A zoom change re-anchors the open popover to its dot's new position (the host sees no close/open pair for it).
+- The popover's accessible name (and the phone sheet heading) is the printed number, or whatever `markerTitle(index, note)` returns — the layer carries no copy of its own. A dot's accessible name is the note's first line, excerpted to `ariaExcerptLength`.
+- Mounted beside `HkImageMarkerLayer`'s sibling editor, put the marker layer FIRST in the overlay slot: the editor's handles then sit above the dots, and a corner that carries both stays draggable.
 - The instance exposes `open(id)` (anchors to that shape's dot; a shape without a note is refused), `close()` and `openId` for a host that drives the layer from its own toolbar.
 `[D]` Vue-only: there is no Rust mirror for this component.
 
@@ -121,6 +123,8 @@ export default {
 | `maxNoteLength` | `Number` | `2000` | — |
 | `label` | `String` | `undefined` | — |
 | `openOnHover` | `Boolean` | `true` | — |
+| `markerTitle` | `Function as PropType<(index: number, note: string) => string>` | `undefined` | — |
+| `ariaExcerptLength` | `Number` | `80` | — |
 
 **Emits**
 

@@ -17,7 +17,9 @@ component:
 - ポップオーバーのタイトルは形状の印刷番号（配列順）で、注釈はエクスポートされたビットマップと同じ番号で読めます。
 - 注釈本文は `HkScrollContainer` 内でスクロールします（デスクトップは `min(40vh, 14rem)` に制限、シート形態は popover 自身の max-height で制限）。`maxNoteLength` を超える注釈は切り詰められ省略記号が付きます。
 - `editor` スロットは `{ shape, note, commit, close }` を受け取ります。`commit(text)` を呼ぶと `update(id, text)` が発火し、空の note はマーカーを閉じます。形状の配列はホストの所有で、ホストが更新を適用します。
-- 形状が消えるか note が失われるとマーカーは自動的に閉じ、画像サイズ（`width` / `height`）が変わるとレイヤーごと閉じます。
+- 形状が消えるか note が失われるとマーカーは自動的に閉じ（ホバー遅延の間でも同じ）、画像サイズ（`width` / `height`）が変わるとレイヤーごと閉じます。ズームが変わると開いているポップオーバーは点の新しい位置へ再アンカーされます（ホストには閉じ／開きのペアは見えません）。
+- ポップオーバーのアクセシブル名（スマホのシート見出し）は印刷番号、または `markerTitle(index, note)` の戻り値です。レイヤーは文言を持ちません。点のアクセシブル名は note の最初の行を `ariaExcerptLength` に切り詰めたものです。
+- 兄弟エディターと並べてマウントするときは、マーカーレイヤーを overlay スロットの**先**に置きます。エディターのハンドルが点の上に来て、点とハンドルを兼ねる角もドラッグできます。
 - インスタンスは `open(id)`（その形状の点にアンカー。note のない形状は拒否）、`close()`、`openId` を公開し、ホストが自分のツールバーからレイヤーを操作できます。
 `[D]` Vue のみ：このコンポーネントに Rust ミラーはありません。
 
@@ -121,6 +123,8 @@ export default {
 | `maxNoteLength` | `Number` | `2000` | — |
 | `label` | `String` | `undefined` | — |
 | `openOnHover` | `Boolean` | `true` | — |
+| `markerTitle` | `Function as PropType<(index: number, note: string) => string>` | `undefined` | — |
+| `ariaExcerptLength` | `Number` | `80` | — |
 
 **イベント**
 

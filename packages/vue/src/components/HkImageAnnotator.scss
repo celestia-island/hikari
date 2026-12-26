@@ -1,0 +1,49 @@
+@use "../styles/polyfill" as *;
+
+.hk-image-annotator {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+  outline: none;
+  @include user-select(none);
+
+  &.is-select {
+    cursor: default;
+  }
+
+  // View-only overlays must not paint a pointer target over the picture:
+  // the viewer's own pan gestures keep working underneath. The shapes and
+  // hit rects below the root carry their own explicit `pointer-events`, which
+  // would otherwise beat an inherited `none` — so the whole subtree is
+  // switched off, and the crosshair cursor goes with it.
+  &.is-readonly {
+    pointer-events: none;
+    cursor: default;
+
+    * {
+      pointer-events: none !important;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hi-color-primary, #7aa2f7);
+    outline-offset: -2px;
+  }
+
+  .hk-image-annotator-handle {
+    cursor: grab;
+
+    &[data-handle="nw"],
+    &[data-handle="se"] {
+      cursor: nwse-resize;
+    }
+
+    &[data-handle="ne"],
+    &[data-handle="sw"] {
+      cursor: nesw-resize;
+    }
+  }
+}

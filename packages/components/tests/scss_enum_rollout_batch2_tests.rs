@@ -59,6 +59,7 @@ include_scss!("src/styles/vue-mirror/components/HkFilePickerField.scss", enum_na
 include_scss!("src/styles/vue-mirror/components/HkFilterPanel.scss", enum_name: FilterPanelSheet);
 include_scss!("src/styles/vue-mirror/components/HkIconButton.scss", enum_name: IconButtonSheet);
 include_scss!("src/styles/vue-mirror/components/HkImageLightbox.scss", enum_name: ImageLightboxSheet);
+include_scss!("src/styles/vue-mirror/components/HkImageAnnotator.scss", enum_name: ImageAnnotatorSheet);
 include_scss!("src/styles/vue-mirror/components/HkImageViewer.scss", enum_name: ImageViewerSheet);
 include_scss!("src/styles/vue-mirror/components/HkInput.scss", enum_name: InputSheet);
 include_scss!("src/styles/vue-mirror/components/HkJsonTree.scss", enum_name: JsonTreeSheet);
@@ -432,6 +433,15 @@ fn batch2_entries() -> Vec<(
                 names
             },
             ImageLightboxSheet::COUNT,
+        ),
+        (
+            "HkImageAnnotator",
+            {
+                let names: std::collections::BTreeSet<&str> =
+                    ImageAnnotatorSheet::ALL.iter().map(|v| v.as_str()).collect();
+                names
+            },
+            ImageAnnotatorSheet::COUNT,
         ),
         (
             "HkImageViewer",
@@ -947,7 +957,7 @@ fn rollout_batch2_scanned_atoms_are_compiled_subset() {
     // duplicate) reds the count and uniqueness pins (rvs4b2b M2b/M4b).
     // Coverage pin (batch-1 style): the driver is blind to table rows it
     // does not iterate, so the batch size itself is pinned.
-    assert_eq!(batch2_entries().len(), 86, "batch coverage shrank");
+    assert_eq!(batch2_entries().len(), 87, "batch coverage shrank");
     // The MEMBER SET from this side too (the pin is shared by #[path]): a row
     // swapped out of batch 2 is named here, not only in the batch-1 driver.
     // MUT: batch-member-dropped -- same anchor as the batch-1 call.

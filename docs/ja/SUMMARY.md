@@ -272,6 +272,7 @@
 - [ビデオプレーヤー](./components/video-player.md)
 - [ズームツールバー](./components/zoom-toolbar.md)
 - [ズームコントロール](./components/zoom-controls.md)
+- [ImageAnnotator](./components/image-annotator.md)
 
 ## メディアプレーヤー {icon=play}
 - [メディアプレーヤー](./components/media-player.md)

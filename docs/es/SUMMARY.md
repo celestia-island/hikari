@@ -272,6 +272,7 @@
 - [Reproductor de vídeo](./components/video-player.md)
 - [Barra de zoom](./components/zoom-toolbar.md)
 - [Controles de zoom](./components/zoom-controls.md)
+- [ImageAnnotator](./components/image-annotator.md)
 
 ## Reproductor multimedia {icon=play}
 - [Reproductor multimedia](./components/media-player.md)

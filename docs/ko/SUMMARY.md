@@ -272,6 +272,7 @@
 - [비디오 플레이어](./components/video-player.md)
 - [줌 툴바](./components/zoom-toolbar.md)
 - [줌 컨트롤](./components/zoom-controls.md)
+- [ImageAnnotator](./components/image-annotator.md)
 
 ## 미디어 플레이어 {icon=play}
 - [미디어 플레이어](./components/media-player.md)

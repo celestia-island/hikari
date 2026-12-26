@@ -274,6 +274,7 @@
 - [VideoPlayer](./components/video-player.md)
 - [ZoomToolbar](./components/zoom-toolbar.md)
 - [ZoomControls](./components/zoom-controls.md)
+- [ImageAnnotator](./components/image-annotator.md)
 
 ## MediaPlayer {icon=play}
 - [MediaPlayer](./components/media-player.md)

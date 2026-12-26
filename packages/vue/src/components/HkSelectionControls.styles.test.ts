@@ -2752,9 +2752,10 @@ describe("label first-line anchoring", () => {
     // adds HkTreeNode / HkVirtualTree / HkDragDropTree as the legacy drag +
     // virtual-scroll static sheets retire; #2061's HkAttachmentStrip added the
     // 162nd import but missed this pin too, reddening the v0.55.588 npm
-    // Release run until this re-grounding. The mirror and both lanes are
-    // co-pinned in the Rust `vue_mirror_drift_tests` registry needle.)
-    expect(imported.length, "mirror imports the regex reads").toBe(162);
+    // Release run until this re-grounding; #2132's HkImageAnnotator lands as
+    // the 163rd and re-grounds it in the same change. The mirror and both
+    // lanes are co-pinned in the Rust `vue_mirror_drift_tests` registry needle.)
+    expect(imported.length, "mirror imports the regex reads").toBe(163);
     expect(imported.length, "mirror imports in the host stylesheet").toBeGreaterThan(100);
     const at = (name: string) => imported.indexOf(name);
     for (const name of ["HkCheckbox", "HkRadio", "HkSwitch", "HkLabel"]) {

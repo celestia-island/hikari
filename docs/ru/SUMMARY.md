@@ -272,6 +272,7 @@
 - [Видеоплеер](./components/video-player.md)
 - [Панель масштабирования](./components/zoom-toolbar.md)
 - [Управление масштабом](./components/zoom-controls.md)
+- [ImageAnnotator](./components/image-annotator.md)
 
 ## Медиаплеер {icon=play}
 - [Медиаплеер](./components/media-player.md)

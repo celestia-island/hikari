@@ -552,4 +552,62 @@ describe("HkImageAnnotator selection, history and editing", () => {
     await nextTick();
     expect(s.shapes.value).toHaveLength(2);
   });
+
+  // A drag that leaves and comes back settles on its start: the release
+  // commits the final shape even when the preview showed something else —
+  // MUT:annotation-release-settle (drop the liveShape comparison) reddens this.
+  it("settles a move that returns to its start instead of freezing on the last frame", async () => {
+    const updates = { count: 0 };
+    const s = mountAnnotator({ tool: "select", shapes: [baseRect], updates });
+    const node = s.svg().querySelector('[data-annotation-id="s1"]')!;
+    node.dispatchEvent(pEvent("pointerdown", 1, 10, 20));
+    s.svg().dispatchEvent(pEvent("pointermove", 1, 40, 50));
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ x: 40, y: 50 });
+    s.svg().dispatchEvent(pEvent("pointerup", 1, 10, 20));
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ x: 10, y: 20 });
+    expect(s.annot().canUndo).toBe(false);
+
+    // The same path through a corner handle: back to the original box.
+    node.dispatchEvent(pEvent("pointerdown", 2, 60, 70));
+    node.dispatchEvent(pEvent("pointerup", 2, 60, 70));
+    await nextTick();
+    const handle = s.svg().querySelector('[data-handle="se"]')!;
+    handle.dispatchEvent(pEvent("pointerdown", 3, 60, 70));
+    s.svg().dispatchEvent(pEvent("pointermove", 3, 100, 120));
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ width: 90, height: 100 });
+    s.svg().dispatchEvent(pEvent("pointerup", 3, 60, 70));
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ width: 50, height: 50 });
+    expect(s.annot().canUndo).toBe(false);
+  });
+
+  // Delete and undo wait while a move/resize gesture is in flight, not only
+  // during a draft — MUT:annotation-gesture-guard (revert to the draft-only
+  // guard) reddens this case.
+  it("does not delete or undo underneath an in-flight gesture", async () => {
+    const s = mountAnnotator({ tool: "select", shapes: [baseRect] });
+    const node = s.svg().querySelector('[data-annotation-id="s1"]')!;
+    node.dispatchEvent(pEvent("pointerdown", 1, 10, 20));
+    s.svg().dispatchEvent(pEvent("pointermove", 1, 30, 50));
+    await nextTick();
+    s.svg().dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+    // Observed BEFORE the release: an ungated delete empties the model here
+    // and the next pointer frame resurrects the shape, so the final state
+    // alone cannot tell the two apart.
+    await nextTick();
+    expect(s.shapes.value).toHaveLength(1);
+    expect(s.annot().canUndo).toBe(false);
+    s.svg().dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(s.shapes.value).toHaveLength(1);
+    expect(s.annot().canUndo).toBe(false);
+    s.svg().dispatchEvent(pEvent("pointermove", 1, 50, 60));
+    s.svg().dispatchEvent(pEvent("pointerup", 1, 50, 60));
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ x: 50, y: 60 });
+    expect(s.annot().canUndo).toBe(true);
+  });
 });

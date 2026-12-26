@@ -37,6 +37,8 @@ type Gesture =
       start: HkImageAnnotationPoint;
       baseShape: HkImageAnnotationShape;
       baseShapes: HkImageAnnotationShape[];
+      /** The shape the live preview last emitted (starts at baseShape). */
+      liveShape: HkImageAnnotationShape;
     }
   | {
       kind: "resize";
@@ -44,6 +46,7 @@ type Gesture =
       handle: HkImageAnnotationHandle;
       baseShape: HkImageAnnotationShape;
       baseShapes: HkImageAnnotationShape[];
+      liveShape: HkImageAnnotationShape;
     };
 
 function closestAttr(target: EventTarget | null, attr: string, boundary: Element | null): string | null {
@@ -230,6 +233,7 @@ export default defineComponent({
             handle: handleAttr as HkImageAnnotationHandle,
             baseShape: selected,
             baseShapes: cloneAnnotationShapes(props.modelValue),
+            liveShape: selected,
           };
           e.preventDefault();
           capturePointer(e);
@@ -246,6 +250,7 @@ export default defineComponent({
               start: point,
               baseShape,
               baseShapes: cloneAnnotationShapes(props.modelValue),
+              liveShape: baseShape,
             };
             e.preventDefault();
             capturePointer(e);
@@ -271,6 +276,7 @@ export default defineComponent({
     function onPointermove(e: PointerEvent) {
       if (gesture && e.pointerId === gesture.pointerId) {
         const nextShape = gestureShapeAt(gesture, pointFromEvent(e));
+        gesture.liveShape = nextShape;
         emitReplacedShape(gesture.baseShapes, gesture.baseShape.id, nextShape);
         return;
       }
@@ -292,10 +298,15 @@ export default defineComponent({
         gesture = null;
         const nextShape = gestureShapeAt(g, pointFromEvent(e));
         const changed = !annotationShapesEqual(nextShape, g.baseShape);
-        // A drag that never moved the shape (a press that merely selected,
-        // or a drag that came back to its start) re-emits nothing and
-        // pushes no history.
-        if (changed) emitReplacedShape(g.baseShapes, g.baseShape.id, nextShape);
+        // The release settles the FINAL shape whenever the live preview is
+        // showing something else — a drag that left and came back must land
+        // on its start, not freeze on the last intermediate frame. History is
+        // pushed only when the final shape differs from where it began: a
+        // press that merely selected, or a drag that returned home, leaves
+        // none.
+        if (!annotationShapesEqual(nextShape, g.liveShape) || changed) {
+          emitReplacedShape(g.baseShapes, g.baseShape.id, nextShape);
+        }
         if (changed) pushPast(g.baseShapes);
         releasePointer(e);
         return;
@@ -376,9 +387,10 @@ export default defineComponent({
       if (props.readonly) return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
-      // History and deletion act on the committed model; a draft in flight
-      // is not part of it yet, so they wait (the draft's own keys come first).
-      if (draft.value && key !== "escape") return;
+      // History and deletion act on the committed model; a draft or a
+      // move/resize gesture in flight is not part of it yet (the gesture
+      // commits on release), so they wait — Escape still abandons it below.
+      if ((draft.value || gesture) && key !== "escape") return;
       if (mod && key === "z") {
         e.preventDefault();
         if (e.shiftKey) redo();

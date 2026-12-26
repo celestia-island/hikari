@@ -170,7 +170,7 @@ describe("HkPopupSelect — the default slot scope (HkPopupSelectSlot)", () => {
   it("keeps the cursor finite when a slot supplies the rows and options is empty", async () => {
     // chest's node picker shape: every row comes from the slot, plus a
     // sentinel row, and `options` is empty. `x % 0` is NaN; the cursor must
-    // stay a whole number so ArrowDown never poisons the rest of the open.
+    // stay a whole number. comment-gate-ok: fixture rationale — M-GUARD (removing either cycle guard) is the mutation that reds this test.
     const scopes: HkPopupSelectSlot[] = [];
     const c = mount(
       <HkPopupSelect

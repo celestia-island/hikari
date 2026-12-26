@@ -308,10 +308,9 @@ describe("HkImageMarkerLayer open and close", () => {
   });
 
   // The dot is found by attribute equality, never a CSS selector built from
-  // the id: a shape opened in the same tick it was added (its dot not yet in
-  // the DOM) falls back to the root, and an id with quotes or brackets must
-  // not throw — MUT:marker-selector-inject (fall back to querySelector)
-  // reddens this case.
+  // the id: an id with quotes or brackets must not throw, and a shape whose
+  // dot is not rendered yet is a no-op — MUT:marker-selector-inject (fall
+  // back to querySelector) reddens this case.
   it("opens a shape whose id would break a CSS selector, and no-ops before it is a prop", async () => {
     const s = mountLayer([shape({ id: "z", note: "n" })]);
     s.shapes.value = [...s.shapes.value, shape({ id: 'we"ird]', note: "n" })];

@@ -80,6 +80,7 @@
 - [状态行](./components/status-row.md)
 - [日期标签](./components/date-tag.md)
 - [倒计时位](./components/countdown-digit.md)
+- [倒计时数字](./components/countdown-number.md)
 - [滚动数字](./components/rolling-number.md)
 - [价格](./components/price.md)
 - [占比条](./components/share-bar.md)

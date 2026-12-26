@@ -110,8 +110,8 @@ registerCssAnimation("hk-picker-pane-fwd-out");
 // components/HkPickerPane.scss — date/time picker view drill back.
 registerCssAnimation("hk-picker-pane-back-in");
 registerCssAnimation("hk-picker-pane-back-out");
-// components/HkCountdownDigit.tsx — countdown digit flip swap (plays
-// once; keyframes ride the component's inline <style>).
+// components/HkCountdownDigit.tsx and HkCountdownNumber.tsx — the countdown
+// digit flip swap (plays once; keyframes ride both components' inline <style>).
 registerCssAnimation("hk-flip-out");
 registerCssAnimation("hk-flip-in");
 // forever while listening; upstreamed from chest's plana-legacy).

@@ -81,6 +81,7 @@
 - [StatusRow](./components/status-row.md)
 - [DateTag](./components/date-tag.md)
 - [CountdownDigit](./components/countdown-digit.md)
+- [CountdownNumber](./components/countdown-number.md)
 - [RollingNumber](./components/rolling-number.md)
 - [Price](./components/price.md)
 - [ShareBar](./components/share-bar.md)

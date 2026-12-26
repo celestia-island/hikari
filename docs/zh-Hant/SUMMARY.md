@@ -79,6 +79,7 @@
 - [狀態列](./components/status-row.md)
 - [日期標籤](./components/date-tag.md)
 - [倒數位](./components/countdown-digit.md)
+- [倒數數字](./components/countdown-number.md)
 - [滾動數字](./components/rolling-number.md)
 - [價格](./components/price.md)
 - [佔比條](./components/share-bar.md)

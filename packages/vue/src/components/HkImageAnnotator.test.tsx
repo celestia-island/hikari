@@ -523,6 +523,10 @@ describe("HkImageAnnotator selection, history and editing", () => {
     node.dispatchEvent(pEvent("pointerup", 1, 10, 20));
     await nextTick();
     expect(s.selected.at(-1)).toBe("s1");
+    // Sampled right after the very first press: a liveShape that starts
+    // empty would emit once here and slip into the baseline below —
+    // MUT:annotation-live-init (initialise liveShape to null) reddens this.
+    expect(updates.count).toBe(0);
     node.dispatchEvent(pEvent("pointerdown", 2, 10, 20));
     s.svg().dispatchEvent(pEvent("pointermove", 2, 50, 60));
     s.svg().dispatchEvent(pEvent("pointermove", 2, 10, 20));
@@ -530,6 +534,15 @@ describe("HkImageAnnotator selection, history and editing", () => {
     const beforeRelease = updates.count;
     expect(beforeRelease).toBeGreaterThan(0);
     s.svg().dispatchEvent(pEvent("pointerup", 2, 10, 20));
+    await nextTick();
+    expect(updates.count).toBe(beforeRelease);
+    expect(s.annot().canUndo).toBe(false);
+
+    // The same contract through a corner handle: a pure press on the handle
+    // re-emits nothing (the resize branch's liveShape starts at the shape).
+    const handle = s.svg().querySelector('[data-handle="se"]')!;
+    handle.dispatchEvent(pEvent("pointerdown", 3, 60, 70));
+    handle.dispatchEvent(pEvent("pointerup", 3, 60, 70));
     await nextTick();
     expect(updates.count).toBe(beforeRelease);
     expect(s.annot().canUndo).toBe(false);

@@ -626,7 +626,7 @@ describe("HkImageAnnotator selection, history and editing", () => {
 
   // The annotator flags the root while handles are showing, so a sibling
   // marker layer can yield the corner hit to the handles —
-  // MUT:annotator-is-selecting (drop the class) reddens this case.
+  // MUT:annotator-has-selection (drop the class) reddens this case.
   it("flags the root while a selection shows handles", async () => {
     const s = mountAnnotator({ tool: "select", shapes: [baseRect] });
     expect(s.svg().classList.contains("is-selecting")).toBe(false);

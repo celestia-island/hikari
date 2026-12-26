@@ -13,12 +13,13 @@ component:
 `HkImageMarkerLayer` は画像注釈の弾幕側です。`note` を持つ各形状に、バッジ位置（エクスポートが番号を振るのと同じ点）でマーカーが付き、ユーザーがホバーかタップするまで点に畳まれます。開いたマーカーは [Popover](./popover.md) に注釈を表示します。デスクトップでは点の横にアンカーし、スマホではボトムシートとして立ち上がり、本文は高さを制限したスクロールコンテナに入ります。`editor` スロットにホストが自分の入力をマウントします。レイヤーが持つのは開閉状態と `update` の往復だけです。
 
 - マーカーはビューアーの `overlay` スロット内の画像ピクセルで配置された `<circle>` です。点の大きさは `zoom` で換算され、画面上で一定に保たれます。note のない形状にマーカーは付きません。note こそがマーカーです。
-- クリック・Enter・Space でマーカーを切り替え、`openOnHover`（デスクトップ既定）では短い遅延のあとホバーで開き、Escape・背景・外側クリックで閉じます。開いた点は大きくなり色が変わります。
+- クリック・Enter・Space でマーカーを切り替え、`openOnHover`（デスクトップ既定）では短い遅延のあとホバーで開き、Escape・背景・外側クリックで閉じます。開いた点は 18 画面ピクセルに大きくなり色が変わります。
 - ポップオーバーのタイトルは形状の印刷番号（配列順）で、注釈はエクスポートされたビットマップと同じ番号で読めます。
 - 注釈本文は `HkScrollContainer` 内でスクロールします（デスクトップは `min(40vh, 14rem)` に制限、シート形態は popover 自身の max-height で制限）。`maxNoteLength` を超える注釈は切り詰められ省略記号が付きます。
 - `editor` スロットは `{ shape, note, commit, close }` を受け取ります。`commit(text)` を呼ぶと `update(id, text)` が発火し、空の note はマーカーを閉じます。形状の配列はホストの所有で、ホストが更新を適用します。
 - 形状が消えるか note が失われるとマーカーは自動的に閉じ、画像サイズ（`width` / `height`）が変わるとレイヤーごと閉じます。
-- `[D]` Vue のみ：このコンポーネントに Rust ミラーはありません。
+- インスタンスは `open(id)`（その形状の点にアンカー。note のない形状は拒否）、`close()`、`openId` を公開し、ホストが自分のツールバーからレイヤーを操作できます。
+`[D]` Vue のみ：このコンポーネントに Rust ミラーはありません。
 
 ## Import
 
@@ -33,7 +34,6 @@ overlay スロットがレイヤーに画像空間の枠を渡します。形状
 ```hikari tsx
 import { ref } from "vue";
 import {
-  HkImageAnnotator,
   HkImageMarkerLayer,
   HkImageViewer,
   type HkImageAnnotationShape,

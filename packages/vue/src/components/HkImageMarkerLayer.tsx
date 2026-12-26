@@ -4,8 +4,6 @@ import HkPopover from "./HkPopover";
 import HkScrollContainer from "./HkScrollContainer";
 import {
   annotationBadgeCenter,
-  annotationShapesEqual,
-  cloneAnnotationShapes,
   defaultAnnotationNumberRadius,
   type HkImageAnnotationShape,
 } from "./imageAnnotationGeometry";
@@ -28,6 +26,9 @@ import "./HkImageMarkerLayer.scss";
  * whose note is cleared on edit is removed from the layer by the host
  * (the `update` event carries the new note, empty included).
  */
+/** Open-state dot diameter in screen pixels (the danmaku "unfold"). */
+const OPEN_DOT_PX = 18;
+
 export default defineComponent({
   name: "HkImageMarkerLayer",
   props: {
@@ -145,7 +146,9 @@ export default defineComponent({
      *  the DOM (the popover needs an element to place against), else the
      *  layer root. */
     function openById(id: string) {
-      const shape = props.shapes.find((item) => item.id === id);
+      // Only a marked shape can open: the note IS the marker, and a
+      // note-less shape has no dot to anchor to.
+      const shape = marked.value.find((item) => item.id === id);
       if (!shape) return;
       clearHoverTimer();
       const dot = rootRef.value?.querySelector(`[data-marker-id="${id}"]`) as HTMLElement | null;
@@ -165,7 +168,11 @@ export default defineComponent({
     return () => {
       const zoom = safeZoom.value;
       const radius = defaultAnnotationNumberRadius(props.width, props.height);
-      const dot = Math.max(4, props.dotSize) / zoom;
+      // Closed and open diameters live in SCREEN pixels and convert through
+      // zoom here, in image units — a CSS `r` on the circle would be SVG
+      // user units (image pixels) and silently undo the conversion.
+      const closedDot = Math.max(4, props.dotSize) / zoom;
+      const openDot = Math.max(closedDot, OPEN_DOT_PX / zoom);
       const shape = openShape.value;
       const note = shape?.note ?? "";
       const overflow = note.length > props.maxNoteLength;
@@ -191,7 +198,7 @@ export default defineComponent({
                   data-marker-id={item.id}
                   cx={c.x}
                   cy={c.y}
-                  r={dot / 2}
+                  r={(isOpen ? openDot : closedDot) / 2}
                   tabindex={0}
                   role="button"
                   aria-label={item.note}

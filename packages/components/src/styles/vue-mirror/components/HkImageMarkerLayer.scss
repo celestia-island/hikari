@@ -40,8 +40,10 @@
     outline: none;
   }
 
+  // The open-state radius is set in TSX (converted through zoom); only
+  // the colour/glow lives here.
   &.is-open {
-    r: 9px;
+    stroke-width: 2px;
   }
 }
 
@@ -73,10 +75,16 @@
   font-weight: 700;
 }
 
-// Desktop popover body: capped and scrollable; the sheet form is capped by
-// the popover's own max-height and scrolls as one.
+// Desktop popover body: capped and scrollable. The sheet form is capped by
+// the popover's own max-height and scrolls as one, so the body cap is
+// lifted there (the panel teleports, so the sheet modifier lives on an
+// ancestor the body can see through :global-ish descendant matching).
 .hk-image-marker-note__body {
   max-height: min(40vh, 14rem);
+}
+
+.hk-popover-panel.hk-is-sheet .hk-image-marker-note__body {
+  max-height: none;
 }
 
 .hk-image-marker-note__text {

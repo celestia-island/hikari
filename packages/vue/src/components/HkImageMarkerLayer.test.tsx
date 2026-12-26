@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
 
 import HkImageMarkerLayer from "./HkImageMarkerLayer";
@@ -15,6 +18,7 @@ import { annotationBadgeCenter, defaultAnnotationNumberRadius, type HkImageAnnot
  *    MUT:marker-vanish-close (drop the shapes watcher) reddens both
  *    "closes when its shape vanishes" and "closes when the note is cleared".
  */
+const here = dirname(fileURLToPath(import.meta.url));
 const mounted: ReturnType<typeof createApp>[] = [];
 const containers: HTMLElement[] = [];
 
@@ -111,6 +115,34 @@ describe("HkImageMarkerLayer rendering", () => {
     expect(dot.getAttribute("role")).toBe("button");
     expect(dot.getAttribute("aria-label")).toBe("look here");
     expect(s.container.querySelector("svg")?.getAttribute("role")).toBe("group");
+  });
+
+  // The open-state dot also stays a constant screen size through zoom —
+  // MUT:marker-open-dot-zoom (pin the open radius in image units) reddens
+  // this case; at a fit zoom below one a fixed image-unit radius would
+  // SHRINK the dot when it opens.
+  it("keeps the open-state dot a constant screen size through zoom", async () => {
+    const s = mountLayer([shape({ id: "a", note: "n" })], { zoom: 0.5, dotSize: 14 });
+    const closed = Number(s.dot("a")!.getAttribute("r")) * 2 * 0.5;
+    s.layer().open("a");
+    await nextTick();
+    const opened = Number(s.dot("a")!.getAttribute("r")) * 2 * 0.5;
+    expect(closed).toBeCloseTo(14, 6);
+    expect(opened).toBeCloseTo(18, 6);
+    expect(opened).toBeGreaterThan(closed);
+    const sheet = document.querySelector(".hk-popover-panel");
+    void sheet;
+  });
+
+  it("refuses to open a shape without a note", async () => {
+    const s = mountLayer([shape({ id: "a" }), shape({ id: "b", note: "m" })]);
+    s.layer().open("a");
+    await nextTick();
+    expect(s.opens).toEqual([]);
+    expect(s.panel()).toBeNull();
+    s.layer().open("missing");
+    await nextTick();
+    expect(s.opens).toEqual([]);
   });
 
   it("follows shape edits: a new note grows a dot, a cleared note drops it", async () => {
@@ -248,6 +280,10 @@ describe("HkImageMarkerLayer popover form", () => {
       const sheet = document.querySelector(".hk-popover-panel.hk-is-sheet");
       expect(sheet, "the panel carries the sheet modifier").not.toBeNull();
       expect(document.querySelector(".hk-popover-scrim")).not.toBeNull();
+      // The sheet scrolls as one: the body's desktop cap is lifted there —
+      // MUT:marker-sheet-body-cap (drop the sheet override) reddens this.
+      const css = readFileSync(join(here, "HkImageMarkerLayer.scss"), "utf-8");
+      expect(css).toMatch(/\.hk-popover-panel\.hk-is-sheet \.hk-image-marker-note__body\s*{\s*max-height: none;/);
     } finally {
       innerWidth.mockRestore();
     }

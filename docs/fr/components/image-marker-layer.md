@@ -13,12 +13,13 @@ component:
 `HkImageMarkerLayer` est la moitié danmaku de l'annotation d'image : chaque forme portant un `note` reçoit un marqueur à son point de badge — le point même que l'exporteur numérote — réduit à un point jusqu'au survol ou au tap. Le marqueur ouvert montre la note dans une [Popover](./popover.md) : ancrée à côté du point sur ordinateur, montant en feuille inférieure sur téléphone, le corps de la note dans un conteneur défilant à hauteur limitée. Le slot `editor` est où l'hôte monte sa propre entrée ; la couche ne possède que l'état ouvert et l'aller-retour `update`.
 
 - Les marqueurs sont des `<circle>` en pixels d'image dans le slot `overlay` de la visionneuse ; le point garde une taille écran constante grâce à `zoom`. Une forme sans note n'a pas de marqueur — la note est le marqueur.
-- Un clic, Entrée ou Espace bascule le marqueur ; `openOnHover` (défaut ordinateur) l'ouvre au survol après un court délai ; Échap, le fond ou un clic extérieur le ferment. Le point ouvert grandit et change de couleur.
+- Un clic, Entrée ou Espace bascule le marqueur ; `openOnHover` (défaut ordinateur) l'ouvre au survol après un court délai ; Échap, le fond ou un clic extérieur le ferment. Le point ouvert grandit à 18 pixels écran et change de couleur.
 - Le titre de la popover est le numéro imprimé de la forme (ordre du tableau), si bien que la note se lit avec le même numéro que le bitmap exporté.
 - Le corps de la note défile dans `HkScrollContainer` (ordinateur : limité à `min(40vh, 14rem)` ; la forme feuille est limitée par le max-height de la popover). Les notes plus longues que `maxNoteLength` sont tronquées avec des points de suspension.
 - Le slot `editor` reçoit `{ shape, note, commit, close }` : appelez `commit(text)` pour émettre `update(id, text)` ; une note vide ferme le marqueur. Le tableau de formes appartient à l'hôte, qui applique la mise à jour.
 - Un marqueur dont la forme disparaît ou perd sa note se ferme de lui-même ; un redimensionnement de l'image (`width` / `height`) ferme la couche.
-- `[D]` Vue uniquement : il n'y a pas de miroir Rust pour ce composant.
+- L'instance expose `open(id)` (s'ancre au point de cette forme ; une forme sans note est refusée), `close()` et `openId` pour un hôte qui pilote la couche depuis sa propre barre d'outils.
+`[D]` Vue uniquement : il n'y a pas de miroir Rust pour ce composant.
 
 ## Import
 
@@ -33,7 +34,6 @@ Le slot overlay remet à la couche son cadre d'espace d'image ; l'hôte garde la
 ```hikari tsx
 import { ref } from "vue";
 import {
-  HkImageAnnotator,
   HkImageMarkerLayer,
   HkImageViewer,
   type HkImageAnnotationShape,

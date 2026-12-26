@@ -13,12 +13,13 @@ component:
 `HkImageMarkerLayer` es la mitad danmaku de la anotación de imagen: cada forma que lleva un `note` recibe un marcador en su punto de insignia —el mismo punto que el exportador numera—, plegado en un punto hasta que el usuario lo pasa o toca. El marcador abierto muestra la nota en un [Popover](./popover.md): anclado junto al punto en un escritorio, subiendo como hoja inferior en un teléfono, con el cuerpo de la nota en un contenedor desplazable de altura limitada. El slot `editor` es donde el anfitrión monta su propia entrada; la capa solo posee el estado abierto y el ida y vuelta de `update`.
 
 - Los marcadores son `<circle>` en píxeles de imagen dentro del slot `overlay` del visor; el punto mantiene un tamaño de pantalla constante mediante `zoom`. Una forma sin nota no tiene marcador — la nota es el marcador.
-- Un clic, Enter o Espacio alterna el marcador; `openOnHover` (predeterminado en escritorio) lo abre al pasar tras una breve demora; Escape, el fondo o un clic fuera lo cierran. El punto abierto crece y cambia de color.
+- Un clic, Enter o Espacio alterna el marcador; `openOnHover` (predeterminado en escritorio) lo abre al pasar tras una breve demora; Escape, el fondo o un clic fuera lo cierran. El punto abierto crece a 18 píxeles de pantalla y cambia de color.
 - El título de la popover es el número impreso de la forma (orden del array), de modo que la nota se lee con el mismo número que el mapa de bits exportado.
 - El cuerpo de la nota se desplaza dentro de `HkScrollContainer` (escritorio: limitado a `min(40vh, 14rem)`; la forma hoja la limita el max-height de la propia popover). Las notas más largas que `maxNoteLength` se truncan con puntos suspensivos.
 - El slot `editor` recibe `{ shape, note, commit, close }`: llame a `commit(text)` para emitir `update(id, text)`; una nota vacía cierra el marcador. El array de formas pertenece al anfitrión, que aplica la actualización.
 - Un marcador cuya forma desaparece o pierde su nota se cierra solo; cambiar el tamaño de la imagen (`width` / `height`) cierra la capa.
-- `[D]` Solo Vue: no hay espejo Rust para este componente.
+- La instancia expone `open(id)` (se ancla al punto de esa forma; una forma sin nota se rechaza), `close()` y `openId` para que un anfitrión impulse la capa desde su propia barra de herramientas.
+`[D]` Solo Vue: no hay espejo Rust para este componente.
 
 ## Import
 
@@ -33,7 +34,6 @@ El slot overlay entrega a la capa su marco de espacio de imagen; el anfitrión c
 ```hikari tsx
 import { ref } from "vue";
 import {
-  HkImageAnnotator,
   HkImageMarkerLayer,
   HkImageViewer,
   type HkImageAnnotationShape,

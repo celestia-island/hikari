@@ -13,12 +13,13 @@ component:
 `HkImageMarkerLayer` is the danmaku half of image annotation: every shape that carries a `note` gets a marker at its badge point — the very point the exporter numbers — collapsed to a dot until the user hovers or taps it. The open marker shows the note in an [Popover](./popover.md): anchored beside the dot on a desktop viewport, rising as a bottom sheet on a phone, the note body in a height-capped scroll container. The `editor` slot is where a host mounts its own input; the layer owns only the open state and the `update` round trip.
 
 - Markers are `<circle>` elements in image pixels inside the viewer's `overlay` slot; the dot stays a constant screen size through `zoom`. A shape without a note gets no marker — the note is the marker.
-- A click, Enter or Space toggles the marker; hover opens it after a short delay when `openOnHover` (desktop default); Escape, the backdrop or an outside click close it. The open dot grows and recolours.
+- A click, Enter or Space toggles the marker; hover opens it after a short delay when `openOnHover` (desktop default); Escape, the backdrop or an outside click close it. The open dot grows to 18 screen pixels and recolours.
 - The popover title is the shape's printed number (array order), so the note reads against the same number the exported bitmap carries.
 - The note body scrolls inside `HkScrollContainer` (desktop: capped to `min(40vh, 14rem)`; the sheet form is capped by the popover's own max-height). Notes longer than `maxNoteLength` are truncated with an ellipsis.
 - The `editor` slot receives `{ shape, note, commit, close }`: call `commit(text)` to emit `update(id, text)`; an empty note closes the marker. The host owns the shapes array and applies the update.
 - A marker whose shape disappears or loses its note closes by itself; resizing the image (`width` / `height` change) closes the layer.
-- `[D]` Vue-only: there is no Rust mirror for this component.
+- The instance exposes `open(id)` (anchors to that shape's dot; a shape without a note is refused), `close()` and `openId` for a host that drives the layer from its own toolbar.
+`[D]` Vue-only: there is no Rust mirror for this component.
 
 ## Import
 
@@ -33,7 +34,6 @@ The overlay slot hands the layer its image-space frame; the host keeps the shape
 ```hikari tsx
 import { ref } from "vue";
 import {
-  HkImageAnnotator,
   HkImageMarkerLayer,
   HkImageViewer,
   type HkImageAnnotationShape,

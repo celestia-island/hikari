@@ -13,12 +13,13 @@ component:
 `HkImageMarkerLayer` 是图像标注的弹幕半边：每个带 `note` 的形状在其徽标点（导出器编号的同一个点）得到一个标记，在用户悬停或点按之前缩成一个点。打开的标记在 [Popover](./popover.md) 里显示备注：桌面视口锚定在点旁边，手机上升为底部面板，备注正文放在限高的滚动容器里。`editor` 槽由宿主挂自己的输入框；本层只管开合状态与 `update` 回写。
 
 - 标记是查看器 `overlay` 槽里以图像像素定位的 `<circle>`；点的大小经 `zoom` 换算在屏幕上保持恒定。没有 note 的形状没有标记——note 就是标记。
-- 点击、Enter 或空格切换标记；`openOnHover`（桌面默认）时悬停短暂延迟后打开；Escape、背景或外部点击关闭。打开的点变大并换色。
+- 点击、Enter 或空格切换标记；`openOnHover`（桌面默认）时悬停短暂延迟后打开；Escape、背景或外部点击关闭。打开的点变大为 18 屏幕像素并换色。
 - 弹层标题是形状的打印序号（数组顺序），备注与导出位图上的编号对得上。
 - 备注正文在 `HkScrollContainer` 里滚动（桌面限高 `min(40vh, 14rem)`；面板形态由 popover 自身的 max-height 限制）。超过 `maxNoteLength` 的备注截断并加省略号。
 - `editor` 槽收到 `{ shape, note, commit, close }`：调用 `commit(text)` 发出 `update(id, text)`；空 note 关闭标记。形状数组归宿主，由宿主应用更新。
 - 形状消失或 note 被清空时标记自动关闭；图片尺寸（`width` / `height`）变化时整层关闭。
-- `[D]` 仅 Vue：该组件没有 Rust 镜像。
+- 实例暴露 `open(id)`（锚到该形状的点；没有 note 的形状被拒绝）、`close()` 与 `openId`，供宿主从自己的工具栏驱动。
+`[D]` 仅 Vue：该组件没有 Rust 镜像。
 
 ## Import
 
@@ -33,7 +34,6 @@ overlay 槽把图像空间坐标系交给标记层；宿主持有形状列表并
 ```hikari tsx
 import { ref } from "vue";
 import {
-  HkImageAnnotator,
   HkImageMarkerLayer,
   HkImageViewer,
   type HkImageAnnotationShape,

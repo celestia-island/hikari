@@ -33,7 +33,7 @@ use hikari_components::*;          // PopupSelect, PopupSelectOption, PopupSelec
 use hikari_components::prelude::*; // PopupSelectProps, PopoverAnchorRect, rsx!, VNode, EventHandler
 ```
 
-La forme Rust est `PopupSelect(PopupSelectProps { … })`. Vue prend un slot par défaut de `HkPopupSelectOption` ainsi que le prop `options` ; le miroir Rust ne rend que `options`. Une ligne personnalisée de ce slot reçoit un périmètre `HkPopupSelectSlot` à chaque rendu — `select(value)` émet et ferme, `close()` ferme seulement, et `highlight(i)` avec `active(i)` déplace et peint le curseur clavier — les mêmes raccordements que les lignes d'origine. L'ancre est un `PopoverAnchorRect` (Vue mesure son propre `triggerRef`) et est transmise au `Popover` réutilisé.
+La forme Rust est `PopupSelect(PopupSelectProps { … })`. Vue prend un slot par défaut de `HkPopupSelectOption` ainsi que le prop `options` ; le miroir Rust ne rend que `options`. Une ligne personnalisée de ce slot reçoit un périmètre `HkPopupSelectSlot` à chaque rendu — `select(value)` émet et ferme, `close()` ferme seulement, et `highlight(i)` avec `active(i)` déplace et peint le curseur clavier — les mêmes raccordements que les lignes d'origine. L'ancre est un `PopoverAnchorRect` (Vue mesure son propre `triggerRef`) et est transmise au `Popover` réutilisé. Les flèches haut/bas font cycle le curseur sur `options.length` : une ligne ajoutée par le slot au-delà d'`options` n'est atteignable qu'au pointeur ; le défilement se cale sur le `data-select-index` de la ligne.
 
 ## Le déclencheur : ce qu'il dit, et comment il avance
 

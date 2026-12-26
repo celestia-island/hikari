@@ -33,7 +33,7 @@ use hikari_components::*;          // PopupSelect, PopupSelectOption, PopupSelec
 use hikari_components::prelude::*; // PopupSelectProps, PopoverAnchorRect, rsx!, VNode, EventHandler
 ```
 
-La forma en Rust es `PopupSelect(PopupSelectProps { … })`. Vue toma un slot predeterminado de `HkPopupSelectOption`s además de la prop `options`; el espejo de Rust renderiza solo `options`. Una fila personalizada de ese slot recibe un alcance `HkPopupSelectSlot` en cada render — `select(value)` emite y cierra, `close()` solo cierra, y `highlight(i)` con `active(i)` mueve y pinta el cursor del teclado — las mismas conexiones que llevan las filas de serie. El ancla es un `PopoverAnchorRect` (Vue mide su propio `triggerRef`) y se pasa tal cual al `Popover` reutilizado.
+La forma en Rust es `PopupSelect(PopupSelectProps { … })`. Vue toma un slot predeterminado de `HkPopupSelectOption`s además de la prop `options`; el espejo de Rust renderiza solo `options`. Una fila personalizada de ese slot recibe un alcance `HkPopupSelectSlot` en cada render — `select(value)` emite y cierra, `close()` solo cierra, y `highlight(i)` con `active(i)` mueve y pinta el cursor del teclado — las mismas conexiones que llevan las filas de serie. El ancla es un `PopoverAnchorRect` (Vue mide su propio `triggerRef`) y se pasa tal cual al `Popover` reutilizado. Las flechas arriba/abajo recorren el cursor según `options.length`, así que una fila añadida por el slot más allá de `options` solo se alcanza con el puntero; el desplazamiento se ancla en el `data-select-index` de la fila.
 
 ## El disparador: qué dice y cómo avanza
 

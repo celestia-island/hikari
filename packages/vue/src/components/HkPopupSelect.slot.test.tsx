@@ -167,6 +167,36 @@ describe("HkPopupSelect — the default slot scope (HkPopupSelectSlot)", () => {
     expect(opened.active(1)).toBe(true);
   });
 
+  it("keeps the cursor finite when a slot supplies the rows and options is empty", async () => {
+    // chest's node picker shape: every row comes from the slot, plus a
+    // sentinel row, and `options` is empty. `x % 0` is NaN; the cursor must
+    // stay a whole number so ArrowDown never poisons the rest of the open.
+    const scopes: HkPopupSelectSlot[] = [];
+    const c = mount(
+      <HkPopupSelect
+        modelValue=""
+        options={[]}
+        v-slots={{
+          default: (scope: HkPopupSelectSlot) => {
+            scopes.push(scope);
+            return <div class="probe-row">{scope.highlightedIndex}</div>;
+          },
+        }}
+      />,
+    );
+    await open(c);
+    const trigger = c.querySelector<HTMLButtonElement>(".hk-popup-select-trigger")!;
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    await nextTick();
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    await nextTick();
+    const last = scopes[scopes.length - 1]!;
+    // -1 is the component's own "nothing highlighted" (the model is empty);
+    // the guard's job is that the cursor stays a whole number, not NaN.
+    expect(Number.isInteger(last.highlightedIndex)).toBe(true);
+    expect(last.highlightedIndex).toBe(-1);
+    expect(document.body.querySelector(".probe-row")!.textContent).toBe("-1");
+  });
   it("a slot that ignores its argument renders as before, and the stock fallback is untouched", async () => {
     // A pre-scope consumer: a zero-argument slot still compiles and renders.
     const legacy = mount(

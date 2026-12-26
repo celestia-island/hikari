@@ -33,7 +33,7 @@ use hikari_components::*;          // PopupSelect, PopupSelectOption, PopupSelec
 use hikari_components::prelude::*; // PopupSelectProps, PopoverAnchorRect, rsx!, VNode, EventHandler
 ```
 
-Rust 形態是 `PopupSelect(PopupSelectProps { … })`。Vue 取 `HkPopupSelectOption` 的預設插槽以及 `options` prop；Rust 鏡像只渲染 `options`。該插槽裡的自訂行每次渲染都會收到一個 `HkPopupSelectSlot` 作用域——`select(value)` 發射並關閉、`close()` 僅關閉、`highlight(i)` 與 `active(i)` 移動並繪製鍵盤游標——與內建行所接的線路相同。錨點是 `PopoverAnchorRect`（Vue 量自己的 `triggerRef`），並轉發給重用的 `Popover`。
+Rust 形態是 `PopupSelect(PopupSelectProps { … })`。Vue 取 `HkPopupSelectOption` 的預設插槽以及 `options` prop；Rust 鏡像只渲染 `options`。該插槽裡的自訂行每次渲染都會收到一個 `HkPopupSelectSlot` 作用域——`select(value)` 發射並關閉、`close()` 僅關閉、`highlight(i)` 與 `active(i)` 移動並繪製鍵盤游標——與內建行所接的線路相同。錨點是 `PopoverAnchorRect`（Vue 量自己的 `triggerRef`），並轉發給重用的 `Popover`。方向鍵上下按 `options.length` 循環游標，所以插槽裡超出 `options` 的行只能用指標到達；捲動定位以行的 `data-select-index` 為鍵。
 
 ## 觸發器：它說什麼，以及如何步進
 

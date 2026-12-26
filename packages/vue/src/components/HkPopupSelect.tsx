@@ -191,6 +191,10 @@ export default defineComponent({
         select,
         close,
         highlight,
+        // A plain number, read HERE on purpose: this read is the reactive
+        // anchor that re-renders the popout content when the cursor moves.
+        // A getter would silently un-anchor it; a Ref would be writable from
+        // a slot. A row reads the live cursor through `active(i)`.
         highlightedIndex: highlightedIndex.value,
         active,
       };
@@ -206,14 +210,18 @@ export default defineComponent({
         if (!isOpen.value) {
           isOpen.value = true;
           highlightedIndex.value = 0;
-        } else {
+        } else if (normalizedOptions.value.length > 0) {
+          // A slot may supply rows with no `options` at all (chest's node
+          // picker adds a sentinel row): `x % 0` is NaN and would poison the
+          // cursor for the rest of the open. With options the arithmetic is
+          // unchanged.
           highlightedIndex.value = (highlightedIndex.value + 1) % normalizedOptions.value.length;
         }
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         if (!isOpen.value) {
           isOpen.value = true;
-        } else {
+        } else if (normalizedOptions.value.length > 0) {
           highlightedIndex.value =
             (highlightedIndex.value - 1 + normalizedOptions.value.length) %
             normalizedOptions.value.length;

@@ -68,10 +68,33 @@ rsx! {
 
 ## 상태 유도와 idle 오버라이드
 
-양쪽 모두 같은 다섯 가지 원시 탐침 상태(`connected`, `disconnected`, `connecting`, `reconnecting`, `failed`)를 필의 세 가지로 접고, 둘 다 `idle`에 마지막 발언권을 줍니다. `idle`은 표시등과 상태 줄을 중립 회색 정지 상태 — "셸은 살아 있고 아직 세션이 없다" — 로 고정하며, 탐침이 무엇을 보고하든 그렇습니다. 그것은 링크에 대한 판정이 아니라 셸에 대한 진술이기 때문입니다. 세션이 없는 인증 표면이 이를 설정하고, 로그인한 표면은 결코 설정하지 않습니다. 나머지 — 버전, 정보 행, 액션 — 는 하나의 연결 방식을 유지합니다.
+양쪽 모두 같은 여섯 가지 원시 탐침 상태(`connected`, `degraded`, `disconnected`, `connecting`, `reconnecting`, `failed`)를 필의 네 가지(`connected`, `degraded`, `reconnecting`, `disconnected`)로 접고, 둘 다 `idle`에 마지막 발언권을 줍니다. `degraded`는 `disconnected`의 변종이 아니라 그 자체로 하나의 판정입니다. 링크가 여전히 응답하므로 필은 노란색("연결 저하")이고 결코 빨강이 아닙니다. 빨강은 "어떤 레인도 전혀 동작하지 않음"을 위해 남겨 둡니다. `idle`은 표시등과 상태 줄을 중립 회색 정지 상태 — "셸은 살아 있고 아직 세션이 없다" — 로 고정하며, 탐침이 무엇을 보고하든 그렇습니다. 그것은 링크에 대한 판정이 아니라 셸에 대한 진술이기 때문입니다. 세션이 없는 인증 표면이 이를 설정하고, 로그인한 표면은 결코 설정하지 않습니다. 나머지 — 버전, 정보 행, 액션 — 는 하나의 연결 방식을 유지합니다.
 
-연결 *정보*(tier, 품질, 지연, 지역, 재시도 카운터)는 Vue 쪽에서 넘겨받는 것이 아니라 유도됩니다. `useConnectionInfo`가 상태를 접고, localhost를 인지하는 전송 tier(`?? (isLocalhostUrl() ? "local" : "ws")`)로 대체하며, 품질을 매핑하고, 카운터를 `?? 0` / `?? 3` / `?? null`로 기본 설정하고, `asn`은 언제나 null로 보고합니다. 미러는 그 단계들을 순수 함수로 이식합니다. `connection_info`, `connection_tier`, `connection_quality`, `connection_is_localhost`, `connection_detect_region`이라서, Rust 호스트가 어느 것이든 정확히 재현할 수 있습니다.
+연결 *정보*(tier, 품질, 지연, 지역, 재시도 카운터)는 Vue 쪽에서 넘겨받는 것이 아니라 유도됩니다. `useConnectionInfo`가 상태를 접고, localhost를 인지하는 전송 tier(`?? (isLocalhostUrl() ? "local" : "ws")`)로 대체하며, 품질(먼저 탐침 자체의 판정, 다음으로 공유 지연 사다리, 마지막으로 tier 표)과 저하 판정(탐침의 플래그, 상태 자체, 또는 poor 품질)을 유도하고, 카운터를 `?? 0` / `?? 3` / `?? null`로 기본 설정하고, `asn`은 언제나 null로 보고합니다. 미러는 그 단계들을 순수 함수로 이식합니다. `connection_info`, `connection_tier`, `connection_quality`, `connection_quality_from_latency`, `connection_quality_derived`, `connection_is_degraded`, `connection_info_state`, `connection_status` / `connection_status_with_probe`, `connection_is_localhost`, `connection_detect_region`이라서, Rust 호스트가 어느 것이든 정확히 재현할 수 있습니다.
 
+저하 판정은 문장 하나를 더 받을 자격이 있습니다. 운영자가 가장 자주 보는 상태이고, 탐침이 스스로 분류할 필요가 없어야 하는 상태이기 때문입니다. 셸은 탐침의 상태가 `degraded`일 때, 연결된 탐침이 `degraded: true`(대체 레인이 경쟁에서 이겼음)를 표시할 때, 또는 유도된 품질이 `poor`일 때 저하를 그립니다. 왕복만 아는 탐침은 두 판정을 비워 두고 공유 사다리가 답합니다 — `<= 120ms` 우수, `<= 350ms` 양호, `<= 900ms` 보통, 그보다 느리면 나쁨 — 상태 바의 지연 칩이 타는 것과 같은 사다리입니다.
+
+```tsx
+const probe: HkConnectionProbeSource = {
+  result: ref<ProbeResult>({
+    connected: true,
+    state: "degraded",      // the poll lane answered; the push lanes did not
+    transportTier: "poll",
+    tier: "poll",
+    latencyMs: 640,         // classified as "fair" by the shared ladder
+    quality: "fair",        // OPTIONAL: the probe's own verdict wins outright
+    degraded: true,         // OPTIONAL: a fallback lane won the race
+    attemptNumber: 1,
+    retryCount: 0,
+    retryTotal: 3,
+    countdown: 0,
+  }),
+  retryNow: () => {},
+};
+app.provide(HK_CONNECTION_PROBE, probe);
+```
+
+미러는 같은 세 가지 사실을 props로 받아(`probe_state: ConnectionStateInput::Degraded`, `degraded: bool`, `quality: Option<String>`) `connection_status_with_probe`로 접으므로, Rust 호스트는 탐침 객체를 소유하지 않고도 노란 표시등을 재현합니다.
 엔진 상태 오버레이는 서버가 로컬 추측을 이기는 유일한 곳입니다. 백엔드의 `"XX"` 알 수 없음 표지가 아닌 비어 있지 않은 `region`이 감지된 지역을 대체하고, nullish가 아닌 `asn`이 로컬 것을 대체합니다. 미러에서는 `merge_engine_network`, Vue에서는 `mergedInfo` 계산 속성입니다.
 
 ```hikari tsx
@@ -102,7 +125,7 @@ rsx! {
 
 ## 델타
 
-- **주입 → props.** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH`가 미러에서 명시적 props(`probe_state`, `transport_tier`, `latency_ms`, `attempt_number`, `retry_total`, `countdown`, `engine_version`, `engine_build_hash`, `engine_region`, `engine_asn`, `locale`, `localhost`, `on_retry`)가 되고, 기본값은 무력한 탐침 그대로입니다. 컨텍스트 조회도, 가져오기도 결코 없습니다.
+- **주입 → props.** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH`가 미러에서 명시적 props(`probe_state`, `transport_tier`, `latency_ms`, `degraded`, `quality`, `attempt_number`, `retry_total`, `countdown`, `engine_version`, `engine_build_hash`, `engine_region`, `engine_asn`, `locale`, `localhost`, `on_retry`)가 되고, 기본값은 무력한 탐침 그대로입니다. 컨텍스트 조회도, 가져오기도 결코 없습니다.
 - **그대로 유지한 특이점.** Vue 셸은 `attemptNumber`를 정보 훅의 `retryCount`로도 넘깁니다(`ProbeResult.retryCount`는 더 이상 권장되지 않는 별칭입니다). 미러는 그 연결 — `retry_count: Some(props.attempt_number)` — 을 재현하므로, 재시도 카운터를 읽는 호스트는 양쪽에서 같은 숫자를 봅니다.
 - **호스트의 두 가지 사실이 props가 됩니다.** Vue에서 `detectRegion()`은 `navigator.language`를 읽고 `isLocalhostUrl()`은 `window.location.hostname`을 읽습니다. wasip2 호스트에는 둘 다 없으므로, 미러가 `locale`(기본값 `"en"`)과 `localhost`(기본값 `false`)를 받습니다.
 - **네트워크 오버레이 형태.** Vue는 상태 봉투에 `network` 객체가 실리면 그것을 병합하고, 미러는 `engine_region` / `engine_asn`을 선택적 prop 둘로 받으며 둘 중 하나라도 있으면 network 객체가 존재했다는 뜻입니다. 어느 필드도 없는 network 객체는 어차피 아무것도 병합하지 않으므로 결과가 일치합니다.
@@ -142,6 +165,8 @@ rsx! {
 | `probe_state` | `ConnectionStateInput` | `ConnectionStateInput::Disconnected` | — |
 | `transport_tier` | `Option<String>` | `Some("unknown".to_string())` | Canonical transport tier (INERT sentinel: `"unknown"`). |
 | `latency_ms` | `Option<f64>` | `None` | — |
+| `quality` | `Option<String>` | `None` | The probe's own quality verdict (Vue: `ProbeResult.quality`), when the transport measured one — it wins over the latency ladder. |
+| `degraded` | `bool` | `false` | The probe's degraded verdict (Vue: `ProbeResult.degraded`): the link still answers, but only through a fallback lane or with a poor round-trip. |
 | `attempt_number` | `u32` | `0` | 1-based connect-attempt counter (also wired as the hook's `retryCount` — the deprecated-alias quirk, kept verbatim). |
 | `retry_total` | `u32` | `0` | — |
 | `countdown` | `u32` | `0` | Seconds until the next automatic probe attempt. |
@@ -161,7 +186,7 @@ rsx! {
 ## 접근성
 
 - 상태 필은 장식이 아니라 실제 컨트롤입니다. 태그는 세부 팝오버를 여는 `<span role="button" tabindex="0">`입니다. Enter와 Space를 자체적으로 처리하므로(`preventDefault` 포함) 필 전체가 키보드로 닿고 조작됩니다.
-- `compact` 모드에서 필은 점으로 접히고 상태와 두 버전을 풀어 쓴 `aria-label`을 얻습니다. 전체 모드에서는 레이블이 보이는 텍스트라 `aria-label`이 더해지지 않고 이름이 내용에서 옵니다. 그 분리가 접힌 형태가 이름 없는 버튼이 되는 것을 막습니다.
+- `compact` 모드에서 필은 점으로 접히고 상태와 두 버전을 풀어 쓴 `aria-label`을 얻습니다. 전체 모드에서는 레이블이 보이는 텍스트라 `aria-label`이 더해지지 않고 이름이 내용에서 옵니다. 그 분리가 접힌 형태가 이름 없는 버튼이 되는 것을 막습니다. 그 이름은 보이는 상태 줄이 쓰는 것과 같은 단어이므로, 저하된 링크는 "연결 저하"로 낭독되고 결코 연결됨으로도, 결코 끊김으로도 읽히지 않습니다.
 - 백엔드 점은 상태를 **색으로만** 지닙니다. 점 스팬에는 `aria-hidden`이 없지만 텍스트도 없고, 상태 단어가 옆의 `.s-status-bar-tag-value`에 있으므로 낭독은 색조에 의존하지 않고 "Backend, Degraded"로 읽힙니다. `label`은 짧게 두고 상태 단어가 일을 하게 하십시오.
 - 가운데 밴드는 role도 내용도 없는 빈 `<div>`입니다. 순전한 그리드 스페이서이고 접근성 트리에 아무것도 보태지 않습니다.
 - `left`, `right`, `actions` 슬롯은 그대로 전달됩니다. 이름, role, 포커스 순서는 모두 호스트가 안에 넣은 것에서 옵니다. `actions` 슬롯은 상태 행의 오른쪽 가장자리에 실리며, 레이블이 붙은 재시도가 은퇴한 뒤 팝오버에서 유일한 복구 편의입니다.

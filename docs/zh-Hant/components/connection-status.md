@@ -68,10 +68,33 @@ rsx! {
 
 ## 狀態推導與 idle 覆寫
 
-兩側都把同樣五種原始探針狀態（`connected`、`disconnected`、`connecting`、`reconnecting`、`failed`）收合成藥丸的三種，而兩側都讓 `idle` 說了算。`idle` 把燈與狀態行釘在中性灰色的靜止狀態——「外殼活著，還沒有工作階段」——**不論探針報告什麼**，因為那是有關外殼的陳述，而不是對連線的判決。無工作階段的認證表面會設它；已登入的表面從不設。其餘一切——版本、資訊列、動作——維持同一套接線。
+兩側都把同樣六種原始探針狀態（`connected`、`degraded`、`disconnected`、`connecting`、`reconnecting`、`failed`）收合成藥丸的四種（`connected`、`degraded`、`reconnecting`、`disconnected`），而兩側都讓 `idle` 說了算。`degraded` 是自成一類的判決，而不是 `disconnected` 的一個變種：連線仍在應答，所以藥丸是黃色（「連線劣化」）而不是紅色——紅色只留給「沒有任何通道可用」。`idle` 把燈與狀態行釘在中性灰色的靜止狀態——「外殼活著，還沒有工作階段」——**不論探針報告什麼**，因為那是有關外殼的陳述，而不是對連線的判決。無工作階段的認證表面會設它；已登入的表面從不設。其餘一切——版本、資訊列、動作——維持同一套接線。
 
-連線*資訊*（層級、品質、延遲、區域、重試計數）在 Vue 一側是推導的，不是傳入的：`useConnectionInfo` 收合狀態、回落到感知 localhost 的傳輸層級（`?? (isLocalhostUrl() ? "local" : "ws")`）、對映品質、以 `?? 0` / `?? 3` / `?? null` 預設計數，並永遠回報 null 的 `asn`。鏡像把那些步驟移植成純函式——`connection_info`、`connection_tier`、`connection_quality`、`connection_is_localhost`、`connection_detect_region`——所以 Rust 宿主能精確重現其中任何一個。
+連線*資訊*（層級、品質、延遲、區域、重試計數）在 Vue 一側是推導的，不是傳入的：`useConnectionInfo` 收合狀態、回落到感知 localhost 的傳輸層級（`?? (isLocalhostUrl() ? "local" : "ws")`）、推導品質（探針自己的判決優先，然後是共用的延遲階梯，最後是層級表）與劣化判決（探針的旗標、狀態本身，或一個很差的品質）、以 `?? 0` / `?? 3` / `?? null` 預設計數，並永遠回報 null 的 `asn`。鏡像把那些步驟移植成純函式——`connection_info`、`connection_tier`、`connection_quality`、`connection_quality_from_latency`、`connection_quality_derived`、`connection_is_degraded`、`connection_info_state`、`connection_status` / `connection_status_with_probe`、`connection_is_localhost`、`connection_detect_region`——所以 Rust 宿主能精確重現其中任何一個。
 
+劣化判決值得多這一句，因為它是操作者最常看到的狀態，也是探針本不該自己分類的那一個：探針狀態為 `degraded`、已連線的探針標出 `degraded: true`（回退通道贏了競速）、或推導出的品質為 `poor` 時，外殼就畫劣化。只認識往返延遲的探針把兩個判決都留空，共用的階梯會回答——`<= 120ms` 極佳、`<= 350ms` 良好、`<= 900ms` 一般，再差就很差——與狀態列延遲小膠囊所乘的階梯相同。
+
+```tsx
+const probe: HkConnectionProbeSource = {
+  result: ref<ProbeResult>({
+    connected: true,
+    state: "degraded",      // 輪詢通道應答了；推送通道沒有
+    transportTier: "poll",
+    tier: "poll",
+    latencyMs: 640,         // 被共用階梯判為 "fair"
+    quality: "fair",        // 選用：探針自己的判決直接勝出
+    degraded: true,         // 選用：回退通道贏了競速
+    attemptNumber: 1,
+    retryCount: 0,
+    retryTotal: 3,
+    countdown: 0,
+  }),
+  retryNow: () => {},
+};
+app.provide(HK_CONNECTION_PROBE, probe);
+```
+
+鏡像把同樣的三個事實當 prop 收下——`probe_state: ConnectionStateInput::Degraded`、`degraded: bool`、`quality: Option<String>`——並用 `connection_status_with_probe` 收合它們，所以 Rust 宿主不需要自己的探針物件就能重現那盞黃燈。
 引擎健康覆蓋層是伺服器贏過本地猜測的唯一地方：非空且不是後端 `"XX"` 未知哨兵的 `region` 取代偵測到的區域，而非 nullish 的 `asn` 取代本地的。那在鏡像裡是 `merge_engine_network`，在 Vue 裡是 `mergedInfo` computed。
 
 ```hikari tsx
@@ -102,7 +125,7 @@ rsx! {
 
 ## 差異
 
-- **注入 → props。** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH` 在鏡像上變成明確 props（`probe_state`、`transport_tier`、`latency_ms`、`attempt_number`、`retry_total`、`countdown`、`engine_version`、`engine_build_hash`、`engine_region`、`engine_asn`、`locale`、`localhost`、`on_retry`），預設值就是原樣無作用的探針。沒有 context 查找，永遠沒有 fetch。
+- **注入 → props。** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH` 在鏡像上變成明確 props（`probe_state`、`transport_tier`、`latency_ms`、`degraded`、`quality`、`attempt_number`、`retry_total`、`countdown`、`engine_version`、`engine_build_hash`、`engine_region`、`engine_asn`、`locale`、`localhost`、`on_retry`），預設值就是原樣無作用的探針。沒有 context 查找，永遠沒有 fetch。
 - **一個原樣保留的怪癖。** Vue 外殼把 `attemptNumber` 也當成 info 鉤子的 `retryCount` 傳入（`ProbeResult.retryCount` 是已棄用的別名）。鏡像重現那套接線——`retry_count: Some(props.attempt_number)`——所以讀重試計數器的宿主在兩側看到同一個數字。
 - **兩個宿主事實變成 props。** `detectRegion()` 在 Vue 讀 `navigator.language`，`isLocalhostUrl()` 讀 `window.location.hostname`；wasip2 宿主兩者都沒有，所以鏡像取 `locale`（預設 `"en"`）與 `localhost`（預設 `false`）。
 - **網路覆蓋的形狀。** Vue 在健康封套帶有 `network` 物件時合併它；鏡像取 `engine_region` / `engine_asn` 作為兩個選填 props，任一存在就表示網路物件存在過。兩個欄位都沒有的網路物件本來就合併不了什麼，所以結果一致。
@@ -142,6 +165,8 @@ rsx! {
 | `probe_state` | `ConnectionStateInput` | `ConnectionStateInput::Disconnected` | — |
 | `transport_tier` | `Option<String>` | `Some("unknown".to_string())` | Canonical transport tier (INERT sentinel: `"unknown"`). |
 | `latency_ms` | `Option<f64>` | `None` | — |
+| `quality` | `Option<String>` | `None` | The probe's own quality verdict (Vue: `ProbeResult.quality`), when the transport measured one — it wins over the latency ladder. |
+| `degraded` | `bool` | `false` | The probe's degraded verdict (Vue: `ProbeResult.degraded`): the link still answers, but only through a fallback lane or with a poor round-trip. |
 | `attempt_number` | `u32` | `0` | 1-based connect-attempt counter (also wired as the hook's `retryCount` — the deprecated-alias quirk, kept verbatim). |
 | `retry_total` | `u32` | `0` | — |
 | `countdown` | `u32` | `0` | Seconds until the next automatic probe attempt. |
@@ -161,7 +186,7 @@ rsx! {
 ## 無障礙
 
 - 狀態藥丸是真的控制項，不是裝飾：標籤是 `<span role="button" tabindex="0">`，開啟細節彈出層。它自己處理 Enter 與 Space（帶 `preventDefault`），所以整個藥丸都能用鍵盤到達與操作。
-- `compact` 模式下藥丸收合成圓點，並得到一個把狀態與兩個版本都說出來的 `aria-label`；完整模式下標籤是可見文字，所以不加 `aria-label`，名稱來自內容。這個分割正是讓收合形態不會變成無名按鈕的東西。
+- `compact` 模式下藥丸收合成圓點，並得到一個把狀態與兩個版本都說出來的 `aria-label`；完整模式下標籤是可見文字，所以不加 `aria-label`，名稱來自內容。這個分割正是讓收合形態不會變成無名按鈕的東西。那個名稱與可見狀態列用的是同一個詞，所以劣化連線被播報為「連線劣化」——既不會被說成已連線，也不會被說成已斷線。
 - 後端圓點把狀態放在**只有顏色**上——圓點 span 沒有 `aria-hidden`，但它也沒有文字，而狀態字坐在它旁邊的 `.s-status-bar-tag-value` 裡，所以播報讀作「Backend, Degraded」而不是靠色相。請讓 `label` 保持簡短，讓狀態字做這件事。
 - 中央帶是沒有角色、沒有內容的空 `<div>`；它純粹是網格間隔，對無障礙樹沒有任何貢獻。
 - `left`、`right` 與 `actions` 插槽原樣轉發——名稱、角色與焦點順序全來自宿主放進去的東西。`actions` 插槽搭在狀態列的右緣，那是具名重試退役之後彈出層裡唯一的復原可負擔性。

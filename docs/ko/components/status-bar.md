@@ -29,13 +29,15 @@ use hikari_components::*;          // StatusBar, StatusBarProps, StatusBarConnec
 use hikari_components::prelude::*; // rsx!, VNode, VElement, event_handler
 ```
 
-`HkStatusBar`는 Vue 배럴에 자기 이름과 `HStatusBar` 두 이름으로 있습니다. 이 바는 페이지의 데이터 신선도 판정과 상태 메시지 저장소를 직접 읽으므로, 대부분의 호스트는 버전과 연결 상태 외에는 아무것도 넘기지 않습니다. Rust 쪽의 `StatusBar`는 props가 프렐류드에 있는 **크레이트 루트** 컴포넌트입니다. `StatusBarConnection`(다섯 상태)와 여분 상세의 형태도 크레이트 루트에 있습니다.
+`HkStatusBar`는 Vue 배럴에 자기 이름과 `HStatusBar` 두 이름으로 있습니다. 이 바는 페이지의 데이터 신선도 판정과 상태 메시지 저장소를 직접 읽으므로, 대부분의 호스트는 버전과 연결 상태 외에는 아무것도 넘기지 않습니다. Rust 쪽의 `StatusBar`는 props가 프렐류드에 있는 **크레이트 루트** 컴포넌트입니다. `StatusBarConnection`(여섯 상태)와 여분 상세의 형태도 크레이트 루트에 있습니다.
 
 ## 필, 버전, 연결 상태
 
 `version`은 패널 자체의 버전 행이며 기본값은 `0.1.0`입니다. `engine_version`은 레이블이 붙은 두 번째 셀을 추가하며 없으면 숨겨지고, `panel_build_hash`와 `engine_build_hash`는 패밀리의 집합 기반 규칙으로 각자의 행에 병합됩니다. 버전 행의 모든 공백 토큰과 그다음 스탬프가 키가 되고 중복은 버려지므로, 어떤 입력 조합도 같은 식별자를 두 번 출력할 수 없으면서 *다른* 커밋은 항상 보이게 됩니다(그 드리프트가 바로 볼 가치가 있는 오래된 임베드 신호입니다).
 
-`connection_status`는 `connected`, `reconnecting`, `connecting`, `disconnected`(기본값), `idle` 중 하나이며 점이 칠하는 색을 결정합니다. 각각 녹색, 황색, 황색, 빨강, 중립입니다. `idle`은 셸은 살아 있지만 세션이 없는 안정 상태의 등으로, 로그인 페이지가 지니는 빛입니다.
+`connection_status`는 `connected`, `degraded`, `reconnecting`, `connecting`, `disconnected`(기본값), `idle` 중 하나이며 점이 칠하는 색을 결정합니다. 건강한 링크는 녹색, 저하된 링크는 **노란색**, 재연결 중이거나 연결 중인 링크는 황색, 끊긴 링크는 빨강, `idle`은 중립 회색입니다. `idle`은 셸은 살아 있지만 세션이 없는 안정 상태의 등으로, 로그인 페이지가 지니는 빛입니다.
+
+`degraded`는 "링크는 여전히 동작하지만 상태가 나쁘다"를 뜻하는 일급 상태입니다. 대체 레인이 경쟁에서 이겼거나 왕복이 느린 경우입니다. 빨강은 "어떤 레인도 전혀 동작하지 않음"을 위해 남겨 둡니다. 예전에는 느리지만 동작하는 링크도 빨갛게 칠해져서, 운영자가 고칠 수 없는 고장처럼 읽혔습니다.
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";
@@ -67,11 +69,42 @@ rsx! { div { {band()} } }
 
 첫 번째 카드는 건전한 형태로, 버전 셀 두 개와 녹색 점입니다. 두 번째는 재연결 중이며, 카드가 시도 한도와 돌아가는 카운트다운이 있는 재시도 행을 보여 주는 상태입니다. 미러는 같은 필드를 스네이크 케이스로 표기하고 병합된 값을 직접 받는데, 그곳에서는 `connectionInfo`가 평탄화되어 있기 때문입니다.
 
+## 저하 표시등
+
+저하된 링크는 감추지 않고 드러냅니다. 필은 **노란색**으로 바뀌고, 상태 단어는 "연결 저하"로 읽히며, 상세 카드는 기울임꼴 힌트 행을 하나 더합니다 — "링크는 유지되지만 응답 품질이 저하되었습니다. 데이터가 늦게 도착할 수 있습니다." — 그래서 운영자는 데이터가 아예 오지 않는 것이 아니라 늦게 오고 있다는 것을 알게 됩니다. 이 표시등은 누르면 의도적으로 **재시도하지 않습니다**(재시도할 것이 없습니다. 레인은 이미 응답했습니다). 재시도 사다리도 "클릭하여 재시도" 행도 자라지 않고, 복구 깜박임은 여전히 녹색 표시등만의 몫입니다. 저하에서 건강으로 돌아오는 것은 실제 복구이므로 깜박이고, 컴포넌트 생애의 첫 연결은 여전히 조용합니다.
+
+판정은 탐침의 것이고, 두 런타임 모두 같은 방식으로 그것을 접습니다. Vue는 탐침의 상태가 `degraded`일 때, 연결된 탐침이 `degraded: true`(대체 레인이 경쟁에서 이겼음)를 표시할 때, 또는 유도된 품질이 `poor`일 때 저하를 그립니다. `useConnectionInfo`는 `HkConnectionInfo.state`에 대해 같은 접기를 수행합니다. 미러는 같은 세 상태(`StatusBarConnection::Degraded`, `ConnectionStateInput::Degraded`, `ConnectionInfoState::Degraded`)와 같은 두 탐침 판정을 props로 지닙니다(`degraded: bool`, `quality: Option<String>`). 밀리초 왕복만 아는 호스트는 그것을 분류할 필요가 없습니다. 공유 지연 사다리가 분류합니다 — `<= 120ms` 우수, `<= 350ms` 양호, `<= 900ms` 보통, 그보다 느리면 나쁨 — 그리고 그것은 지연 칩의 잉크가 타는 것과 같은 사다리입니다.
+
+```hikari tsx
+import { HkStatusBar } from "@celestia-island/hikari";
+
+export default () => (
+  <HkStatusBar version="0.12.3" connectionStatus="degraded" latencyMs={640} standalone={false} />
+);
+```
+
+```hikari rust
+fn degraded_pill() -> VNode {
+    let bar = StatusBar(StatusBarProps {
+        version: "0.12.3".to_string(),
+        connection_status: StatusBarConnection::Degraded,
+        latency_ms: Some(640.0),
+        ..Default::default()
+    });
+    tairitsu_vdom::VNode::Fragment(vec![bar])
+}
+rsx! { div { {degraded_pill()} } }
+```
+
+위 카드는 노란색의 형태입니다. 필 하나, 640ms 왕복 한 번, 어디에도 재시도는 없습니다.
+
 ## 상세 카드: 상태, 프로토콜, 네트워크와 재시도
 
 카드는 호스트가 요청할 때만 열립니다. `popup_open`은 미러에서 제어되고 Vue에서는 내부에서 소유되며, 필을 누르는 것은 양쪽에서 같은 "열기를 요청하고 모드가 허용하면 재시도까지" 의미입니다. 카드 안에서 제목은 언제나 확정된 상태이고("가져오는 중" 플레이스홀더가 아닙니다), 버전 행이 먼저 보이며, 프로브에 의존하는 행(재시도, 프로토콜, 네트워크, 여분 상세)은 그 사실이 생긴 뒤에야 함께 나타납니다.
 
 `transport_tier`는 프로토콜 행입니다. 센티널 값 `none`은 프로토콜 행과 네트워크 행을 모두 숨기며, 데스크톱 셸이 "연결됨"이 로컬 면이 살아 있고 설명할 전송 계층이 없다는 뜻일 때 넘기는 값입니다. `region`과 `asn`이 네트워크 행을 채우고 `is_localhost`가 로컬 패널을 표시합니다. `attempt_number` / `max_retries` / `countdown`이 재시도 행을 채웁니다. `extra_details`는 네트워크 행 뒤에 호스트 행(게이트웨이 엔드포인트, 레지스트리)을 덧붙입니다.
+
+지연 칩의 잉크도 저하 판정이 쓰는 같은 사다리를 탑니다. `<= 120ms`와 `<= 350ms`는 건강으로 읽히고, `<= 900ms`는 경고 색조를 띠며, 그보다 느린 왕복만 빨강이 됩니다. 느린 업링크 위의 100ms 패널은 고장이 아닙니다.
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";
@@ -172,7 +205,7 @@ Vue 카드는 오래된 데이터 판정이 붙은 compact-but-inline 형태입�
 | `engineVersion` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
 | `panelBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
 | `engineBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
-| `connectionStatus` | <code>String as PropType&lt;"connected" &#124; "reconnecting" &#124; "disconnected" &#124; "connecting" &#124; "idle"&gt;</code> | `"disconnected"` | — |
+| `connectionStatus` | <code>String as PropType&lt; "connected" &#124; "degraded" &#124; "reconnecting" &#124; "disconnected" &#124; "connecting" &#124; "idle" &gt;</code> | `"disconnected"` | — |
 | `connectionInfo` | <code>Object as PropType&lt;HkConnectionInfo &#124; null&gt;</code> | `null` | — |
 | `standalone` | `Boolean` | `true` | — |
 | `compact` | `Boolean` | `false` | — |
@@ -225,12 +258,12 @@ Vue 카드는 오래된 데이터 판정이 붙은 compact-but-inline 형태입�
 
 ## 접근성
 
-- 필은 `tabindex="0"`과 링크 상태를 설명하는 `aria-label`을 가진 `role="button"` 요소입니다. compact 모드에서는 그 레이블이 상태 텍스트가 있는 자리이기도 하므로, 점이 유일한 의미 전달자가 되는 일은 없습니다.
+- 필은 `tabindex="0"`과 링크 상태를 설명하는 `aria-label`을 가진 `role="button"` 요소입니다. compact 모드에서는 그 레이블이 상태 텍스트가 있는 자리이기도 하므로, 점이 유일한 의미 전달자가 되는 일은 없습니다. 그 이름은 저하 단어도 발음합니다("연결 저하 · 0.12.3"). 노란 점만으로는 스크린 리더 사용자에게 색만 남고 판정은 남지 않습니다.
 - 버전 셀은 전체 텍스트를 담은 `title` 속성을 지니므로, 잘린 브랜치 식별자도 호버로 읽을 수 있고 title을 읽는 스크린 리더로도 읽을 수 있습니다. 마퀴가 스크롤하지 않는 경우에도 마찬가지입니다.
 - 재시도 행 안의 카운트다운은 공유 롤링 숫자이며 화면 식별 카운트다운과 같은 방식으로 장식용입니다. 재시도 예산은 옆에 말로 적혀 있습니다.
 - 상세 카드는 필에 앵커된 팝업 표면이며 모달이 아닙니다. 포커스를 가두지 않고 페이지를 차단하지도 않습니다. 탭으로 여는 호스트는 바깥 탭으로 닫기까지 동작하게 해야 합니다. 미러는 자체 호버 닫기 타이머를 담지 않기 때문입니다.
 - 밴드는 툴바 z-index로 아래에 `position: fixed`를 씁니다. 셸을 통해 높이를 예약하는 것(채워진 `footer` 슬롯 또는 `footer_height`)이 마지막 콘텐츠 행이 그 아래로 들어가지 않게 하는 방법입니다.
-- 호스트가 제공하는 경우 페이지의 데이터 판정은 아무것도 이기지 못합니다. 끊긴 링크는 그와 무관하게 빨강이고 연결 중인 링크는 황색이며, 오래된 판정은 그 밖에 건강한 상태에서만 나타납니다. 그래서 등이 링크에 대해 거짓말하면서 오래된 데이터를 보고하는 일은 없습니다.
+- 호스트가 제공하는 경우 페이지의 데이터 판정은 아무것도 이기지 못합니다. 끊긴 링크는 그와 무관하게 빨강이고 연결 중인 링크는 황색이며, 오래된 판정은 그 밖에 건강한 상태에서만 나타납니다. 그래서 등이 링크에 대해 거짓말하면서 오래된 데이터를 보고하는 일은 없습니다. 저하된 링크가 저하 판정을 유지하는 것도 같은 이유입니다. 페이지의 데이터 레인은 동작하지만 느린 링크를 다시 녹색으로 만들 수 없습니다.
 
 ## 관련 컴포넌트
 

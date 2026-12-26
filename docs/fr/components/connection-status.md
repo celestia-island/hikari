@@ -68,10 +68,33 @@ Lisez les deux cartes ensemble et l'écart central de la page saute aux yeux. La
 
 ## Dérivation d'état et la surcharge d'inactivité
 
-Les deux côtés replient les mêmes cinq états bruts de sonde (`connected`, `disconnected`, `connecting`, `reconnecting`, `failed`) dans les trois de la pastille, et les deux donnent à `idle` le dernier mot. `idle` épingle la lumière et la ligne d'état sur l'état neutre gris au repos — « la coquille est vivante, pas encore de session » — **quoi que rapporte la sonde**, parce que c'est une affirmation sur la coquille plutôt qu'un verdict sur le lien. Les surfaces d'authentification sans session le posent ; les surfaces connectées jamais.
+Les deux côtés replient les mêmes six états bruts de sonde (`connected`, `degraded`, `disconnected`, `connecting`, `reconnecting`, `failed`) dans les quatre de la pastille (`connected`, `degraded`, `reconnecting`, `disconnected`), et les deux donnent à `idle` le dernier mot. `degraded` est un verdict à part entière plutôt qu'une variante de `disconnected` : le lien répond encore, donc la pastille est jaune (« Connexion dégradée ») et jamais rouge — le rouge est réservé à « aucune voie ne marche du tout ». `idle` épingle la lumière et la ligne d'état sur l'état neutre gris au repos — « la coquille est vivante, pas encore de session » — **quoi que rapporte la sonde**, parce que c'est une affirmation sur la coquille plutôt qu'un verdict sur le lien. Les surfaces d'authentification sans session le posent ; les surfaces connectées jamais. Tout le reste — versions, lignes d'information, actions — garde le même câblage.
 
-L'*information* de connexion (palier, qualité, latence, région, compteurs de nouvelle tentative) est dérivée, pas passée, côté Vue : `useConnectionInfo` replie l'état, retombe sur un palier de transport conscient de localhost (`?? (isLocalhostUrl() ? "local" : "ws")`), mappe la qualité, donne aux compteurs des défauts avec `?? 0` / `?? 3` / `?? null`, et rapporte toujours un `asn` nul. Le miroir porte ces étapes comme fonctions pures — `connection_info`, `connection_tier`, `connection_quality`, `connection_is_localhost`, `connection_detect_region` — pour qu'un hôte Rust puisse reproduire n'importe laquelle exactement.
+L'*information* de connexion (palier, qualité, latence, région, compteurs de nouvelle tentative) est dérivée, pas passée, côté Vue : `useConnectionInfo` replie l'état, retombe sur un palier de transport conscient de localhost (`?? (isLocalhostUrl() ? "local" : "ws")`), dérive la qualité (le verdict propre de la sonde d'abord, puis l'échelle de latence partagée, puis la table des paliers) et le verdict dégradé (le drapeau de la sonde, l'état lui-même, ou une qualité `poor`), donne aux compteurs des défauts avec `?? 0` / `?? 3` / `?? null`, et rapporte toujours un `asn` nul. Le miroir porte ces étapes comme fonctions pures — `connection_info`, `connection_tier`, `connection_quality`, `connection_quality_from_latency`, `connection_quality_derived`, `connection_is_degraded`, `connection_info_state`, `connection_status` / `connection_status_with_probe`, `connection_is_localhost`, `connection_detect_region` — pour qu'un hôte Rust puisse reproduire n'importe laquelle exactement.
 
+Le verdict dégradé mérite la phrase supplémentaire, parce que c'est l'état qu'un opérateur voit le plus souvent et celui qu'une sonde ne devrait pas avoir à classifier elle-même : la coquille peint dégradé quand l'état de la sonde est `degraded`, quand une sonde connectée lève `degraded: true` (une voie de repli a gagné la course), ou quand la qualité dérivée vaut `poor`. Une sonde qui ne connaît qu'un aller-retour laisse les deux verdicts vides et l'échelle partagée répond — `<= 120ms` excellent, `<= 350ms` bon, `<= 900ms` passable, au-delà mauvais — la même échelle que chevauche l'encre de la puce de latence de la barre d'état.
+
+```tsx
+const probe: HkConnectionProbeSource = {
+  result: ref<ProbeResult>({
+    connected: true,
+    state: "degraded",      // the poll lane answered; the push lanes did not
+    transportTier: "poll",
+    tier: "poll",
+    latencyMs: 640,         // classified as "fair" by the shared ladder
+    quality: "fair",        // OPTIONAL: the probe's own verdict wins outright
+    degraded: true,         // OPTIONAL: a fallback lane won the race
+    attemptNumber: 1,
+    retryCount: 0,
+    retryTotal: 3,
+    countdown: 0,
+  }),
+  retryNow: () => {},
+};
+app.provide(HK_CONNECTION_PROBE, probe);
+```
+
+Le miroir prend les mêmes trois faits en props — `probe_state: ConnectionStateInput::Degraded`, `degraded: bool`, `quality: Option<String>` — et les replie avec `connection_status_with_probe`, pour qu'un hôte Rust reproduise la lumière jaune sans posséder d'objet sonde.
 La surcouche de santé du moteur est le seul endroit où le serveur l'emporte sur la supposition locale : une `region` non vide autre que la sentinelle inconnue `"XX"` du backend remplace la région détectée, et un `asn` non nul remplace celui du local. C'est `merge_engine_network` dans le miroir et le computed `mergedInfo` en Vue.
 
 ```hikari tsx
@@ -102,7 +125,7 @@ C'est la paire qui prouve la surcharge. La carte Rust reçoit une sonde *reconne
 
 ## Écarts
 
-- **Injection → props.** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH` deviennent des props explicites sur le miroir (`probe_state`, `transport_tier`, `latency_ms`, `attempt_number`, `retry_total`, `countdown`, `engine_version`, `engine_build_hash`, `engine_region`, `engine_asn`, `locale`, `localhost`, `on_retry`), dont les défauts sont la sonde inerte telle quelle. Aucune lecture de contexte, aucune récupération réseau, jamais.
+- **Injection → props.** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH` deviennent des props explicites sur le miroir (`probe_state`, `transport_tier`, `latency_ms`, `degraded`, `quality`, `attempt_number`, `retry_total`, `countdown`, `engine_version`, `engine_build_hash`, `engine_region`, `engine_asn`, `locale`, `localhost`, `on_retry`), dont les défauts sont la sonde inerte telle quelle. Aucune lecture de contexte, aucune récupération réseau, jamais.
 - **Une bizarrerie gardée telle quelle.** La coquille Vue passe aussi `attemptNumber` comme `retryCount` du hook d'information (`ProbeResult.retryCount` est l'alias déprécié). Le miroir reproduit ce câblage — `retry_count: Some(props.attempt_number)` — pour qu'un hôte qui lit le compteur de nouvelle tentative voie le même nombre des deux côtés.
 - **Deux faits d'hôte deviennent props.** `detectRegion()` lit `navigator.language` et `isLocalhostUrl()` lit `window.location.hostname` en Vue ; un hôte wasip2 n'a ni l'un ni l'autre, donc le miroir prend `locale` (`"en"` par défaut) et `localhost` (`false` par défaut).
 - **Forme de la surcouche réseau.** Vue fusionne un objet `network` quand l'enveloppe de santé en porte un ; le miroir prend `engine_region` / `engine_asn` comme deux props facultatifs, et la présence de l'un ou de l'autre signifie que l'objet réseau existait. Un objet réseau sans aucun des deux ne fusionne de toute façon rien, si bien que les résultats s'accordent.
@@ -142,6 +165,8 @@ C'est la paire qui prouve la surcharge. La carte Rust reçoit une sonde *reconne
 | `probe_state` | `ConnectionStateInput` | `ConnectionStateInput::Disconnected` | — |
 | `transport_tier` | `Option<String>` | `Some("unknown".to_string())` | Canonical transport tier (INERT sentinel: `"unknown"`). |
 | `latency_ms` | `Option<f64>` | `None` | — |
+| `quality` | `Option<String>` | `None` | The probe's own quality verdict (Vue: `ProbeResult.quality`), when the transport measured one — it wins over the latency ladder. |
+| `degraded` | `bool` | `false` | The probe's degraded verdict (Vue: `ProbeResult.degraded`): the link still answers, but only through a fallback lane or with a poor round-trip. |
 | `attempt_number` | `u32` | `0` | 1-based connect-attempt counter (also wired as the hook's `retryCount` — the deprecated-alias quirk, kept verbatim). |
 | `retry_total` | `u32` | `0` | — |
 | `countdown` | `u32` | `0` | Seconds until the next automatic probe attempt. |
@@ -161,7 +186,7 @@ C'est la paire qui prouve la surcharge. La carte Rust reçoit une sonde *reconne
 ## Accessibilité
 
 - La pastille d'état est un vrai contrôle, pas une décoration : l'étiquette est un `<span role="button" tabindex="0">` qui ouvre le popover de détails. Elle gère elle-même Entrée et Espace (avec `preventDefault`), si bien que toute la pastille est atteignable et opérable au clavier.
-- En mode `compact`, la pastille se réduit au point et reçoit un `aria-label` qui épelle l'état et les deux versions ; en mode complet les libellés sont du texte visible, donc aucun `aria-label` n'est ajouté et le nom vient du contenu. Cette séparation est ce qui empêche la forme repliée de devenir un bouton sans nom.
+- En mode `compact`, la pastille se réduit au point et reçoit un `aria-label` qui épelle l'état et les deux versions ; en mode complet les libellés sont du texte visible, donc aucun `aria-label` n'est ajouté et le nom vient du contenu. Cette séparation est ce qui empêche la forme repliée de devenir un bouton sans nom. Ce nom est le même mot que celui de la ligne d'état visible, si bien qu'un lien dégradé est annoncé « Connexion dégradée » — jamais comme connecté, et jamais comme déconnecté.
 - Le point de backend porte son état **en couleur seulement** — le span du point n'a pas d'`aria-hidden`, mais il n'a pas de texte non plus, et le mot d'état repose à côté dans `.s-status-bar-tag-value`, si bien que l'annonce se lit « Backend, Degraded » au lieu de dépendre d'une teinte. Gardez le `label` court et le mot d'état fait le travail.
 - La bande centrale est un `<div>` vide sans rôle ni contenu ; elle n'est qu'un espaceur de grille et n'apporte rien à l'arbre d'accessibilité.
 - Les slots `left`, `right` et `actions` sont transmis tels quels — noms, rôles et ordre de focus viennent tous de ce que l'hôte y place. Le slot `actions` repose au bord droit de la rangée d'état, qui est la seule affordance de reprise dans le popover après le retrait de la nouvelle tentative libellée.

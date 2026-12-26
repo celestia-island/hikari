@@ -68,10 +68,33 @@ rsx! {
 
 ## 状態の導出と idle による上書き
 
-両側とも同じ 5 つの生のプローブ状態（`connected`、`disconnected`、`connecting`、`reconnecting`、`failed`）をピルの 3 つに畳み、どちらも `idle` に最後の決定権を与えます。`idle` は、プローブが何を報告していようと、ライトとステータス行を中立のグレーの静止状態（「シェルは生きている、まだセッションがない」）に固定します。これはリンクへの判定ではなく、シェルについての言明だからです。セッションのない認証サーフェスがこれを設定し、ログイン済みのサーフェスが設定することはありません。それ以外はバージョン、情報行、アクションもすべて同じ配線のままです。
+両側とも同じ 6 つの生のプローブ状態（`connected`、`degraded`、`disconnected`、`connecting`、`reconnecting`、`failed`）をピルの 4 つ（`connected`、`degraded`、`reconnecting`、`disconnected`）に畳み、どちらも `idle` に最後の決定権を与えます。`degraded` は `disconnected` の変種ではなく、それ自体が 1 つの判定です。リンクはまだ応答しているので、ピルは黄色（「接続品質の低下」）であり、決して赤ではありません。赤は「どのレーンもまったく動かない」ために取っておかれます。`idle` は、プローブが何を報告していようと、ライトとステータス行を中立のグレーの静止状態（「シェルは生きている、まだセッションがない」）に固定します。これはリンクへの判定ではなく、シェルについての言明だからです。セッションのない認証サーフェスがこれを設定し、ログイン済みのサーフェスが設定することはありません。それ以外はバージョン、情報行、アクションもすべて同じ配線のままです。
 
-接続の*情報*（tier、品質、レイテンシ、リージョン、リトライカウンター）は、Vue 側では渡されるのではなく導出されます。`useConnectionInfo` が状態を畳み、localhost を考慮したトランスポート tier（`?? (isLocalhostUrl() ? "local" : "ws")`）にフォールバックし、品質をマップし、カウンターを `?? 0` / `?? 3` / `?? null` でデフォルトし、`asn` は常に null として報告します。ミラーはこれらの手順を純粋関数として移植しています。`connection_info`、`connection_tier`、`connection_quality`、`connection_is_localhost`、`connection_detect_region` で、Rust ホストはどれも正確に再現できます。
+接続の*情報*（tier、品質、レイテンシ、リージョン、リトライカウンター）は、Vue 側では渡されるのではなく導出されます。`useConnectionInfo` が状態を畳み、localhost を考慮したトランスポート tier（`?? (isLocalhostUrl() ? "local" : "ws")`）にフォールバックし、品質（まずプローブ自身の判定、次に共有のレイテンシラダー、最後に tier の表）と劣化の判定（プローブのフラグ、状態そのもの、または poor な品質）を導出し、カウンターを `?? 0` / `?? 3` / `?? null` でデフォルトし、`asn` は常に null として報告します。ミラーはこれらの手順を純粋関数として移植しています。`connection_info`、`connection_tier`、`connection_quality`、`connection_quality_from_latency`、`connection_quality_derived`、`connection_is_degraded`、`connection_info_state`、`connection_status` / `connection_status_with_probe`、`connection_is_localhost`、`connection_detect_region` で、Rust ホストはどれも正確に再現できます。
 
+劣化の判定は追加の一文に値します。それはオペレーターが最もよく目にする状態であり、プローブが自分で分類すべきではない状態だからです。シェルは、プローブの状態が `degraded` のとき、接続済みのプローブが `degraded: true`（フォールバックのレーンが競争に勝った）を立てたとき、または導出された品質が `poor` のときに劣化を描きます。往復だけを知るプローブは両方の判定を空のままにし、共有のラダーが答えます。`<= 120ms` は優秀、`<= 350ms` は良好、`<= 900ms` はまずまず、それより遅ければ不良です。これはステータスバーのレイテンシチップが乗るのと同じラダーです。
+
+```tsx
+const probe: HkConnectionProbeSource = {
+  result: ref<ProbeResult>({
+    connected: true,
+    state: "degraded",      // the poll lane answered; the push lanes did not
+    transportTier: "poll",
+    tier: "poll",
+    latencyMs: 640,         // classified as "fair" by the shared ladder
+    quality: "fair",        // OPTIONAL: the probe's own verdict wins outright
+    degraded: true,         // OPTIONAL: a fallback lane won the race
+    attemptNumber: 1,
+    retryCount: 0,
+    retryTotal: 3,
+    countdown: 0,
+  }),
+  retryNow: () => {},
+};
+app.provide(HK_CONNECTION_PROBE, probe);
+```
+
+ミラーは同じ 3 つの事実をプロップとして受け取り（`probe_state: ConnectionStateInput::Degraded`、`degraded: bool`、`quality: Option<String>`）、`connection_status_with_probe` で畳むので、Rust ホストはプローブオブジェクトを持たずに黄色のライトを再現できます。
 サーバーがローカルの推測に勝つ唯一の場所がエンジンヘルスのオーバーレイです。バックエンドの不明を表す `"XX"` 以外の空でない `region` は検出されたリージョンを置き換え、null でない `asn` はローカルのものを置き換えます。ミラーでは `merge_engine_network`、Vue では `mergedInfo` コンピューテッドです。
 
 ```hikari tsx
@@ -102,7 +125,7 @@ rsx! {
 
 ## 差分
 
-- **注入 → プロップ。** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH` はミラーでは明示的なプロップ（`probe_state`、`transport_tier`、`latency_ms`、`attempt_number`、`retry_total`、`countdown`、`engine_version`、`engine_build_hash`、`engine_region`、`engine_asn`、`locale`、`localhost`、`on_retry`）になり、そのデフォルトは不活性プローブそのものです。コンテキスト参照も fetch も、決してありません。
+- **注入 → プロップ。** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH` はミラーでは明示的なプロップ（`probe_state`、`transport_tier`、`latency_ms`、`degraded`、`quality`、`attempt_number`、`retry_total`、`countdown`、`engine_version`、`engine_build_hash`、`engine_region`、`engine_asn`、`locale`、`localhost`、`on_retry`）になり、そのデフォルトは不活性プローブそのものです。コンテキスト参照も fetch も、決してありません。
 - **そのまま残された癖。** Vue のシェルは `attemptNumber` を info フックの `retryCount` としても渡します（`ProbeResult.retryCount` は非推奨の別名です）。ミラーはその配線を再現します（`retry_count: Some(props.attempt_number)`）。リトライカウンターを読むホストは両側で同じ数を見ます。
 - **2 つのホスト上の事実がプロップになります。** Vue では `detectRegion()` が `navigator.language` を、`isLocalhostUrl()` が `window.location.hostname` を読みます。wasip2 ホストにはどちらもないので、ミラーは `locale`（デフォルト `"en"`）と `localhost`（デフォルト `false`）を受け取ります。
 - **ネットワークオーバーレイの形。** Vue はヘルスエンベロープが `network` オブジェクトを運んでいる場合にそれをマージします。ミラーは `engine_region` / `engine_asn` を 2 つの任意プロップとして受け取り、どちらかが存在すればネットワークオブジェクトが存在したことになります。どちらのフィールドも持たないネットワークオブジェクトはそもそも何もマージしないので、結果は一致します。
@@ -142,6 +165,8 @@ rsx! {
 | `probe_state` | `ConnectionStateInput` | `ConnectionStateInput::Disconnected` | — |
 | `transport_tier` | `Option<String>` | `Some("unknown".to_string())` | Canonical transport tier (INERT sentinel: `"unknown"`). |
 | `latency_ms` | `Option<f64>` | `None` | — |
+| `quality` | `Option<String>` | `None` | The probe's own quality verdict (Vue: `ProbeResult.quality`), when the transport measured one — it wins over the latency ladder. |
+| `degraded` | `bool` | `false` | The probe's degraded verdict (Vue: `ProbeResult.degraded`): the link still answers, but only through a fallback lane or with a poor round-trip. |
 | `attempt_number` | `u32` | `0` | 1-based connect-attempt counter (also wired as the hook's `retryCount` — the deprecated-alias quirk, kept verbatim). |
 | `retry_total` | `u32` | `0` | — |
 | `countdown` | `u32` | `0` | Seconds until the next automatic probe attempt. |
@@ -161,7 +186,7 @@ rsx! {
 ## アクセシビリティ
 
 - ステータスピルは装飾ではなく本物のコントロールです。タグは詳細ポップオーバーを開く `<span role="button" tabindex="0">` で、Enter と Space を自分で処理します（`preventDefault` 付き）。ピル全体がキーボードから到達でき、操作できます。
-- `compact` モードではピルがドットに折りたたまれ、状態と両方のバージョンを明示する `aria-label` が付きます。フルモードではラベルが可視テキストなので `aria-label` は追加されず、名前は内容から来ます。この分岐によって、折りたたまれた形が名前のないボタンにならずに済んでいます。
+- `compact` モードではピルがドットに折りたたまれ、状態と両方のバージョンを明示する `aria-label` が付きます。フルモードではラベルが可視テキストなので `aria-label` は追加されず、名前は内容から来ます。この分岐によって、折りたたまれた形が名前のないボタンにならずに済んでいます。その名前は可視のステータス行が使うのと同じ語なので、劣化したリンクは「接続品質の低下」としてアナウンスされ、決して接続済みとしても、決して切断としても読まれません。
 - バックエンドのドットは状態を**色だけで**示します。ドットのスパンは `aria-hidden` ではありませんがテキストも持たず、状態の語はその隣の `.s-status-bar-tag-value` にあります。したがってアナウンスは色相に頼らず「Backend, Degraded」と読まれます。`label` は短く保ち、状態の語に仕事をさせてください。
 - 中央バンドはロールも内容もない空の `<div>` で、純粋にグリッドのスペーサーであり、アクセシビリティツリーに何も寄与しません。
 - `left`、`right`、`actions` スロットはそのまま転送されます。名前、ロール、フォーカス順はすべてホストが中に置くものから決まります。`actions` スロットはステータス行の右端に載り、ラベル付きのリトライが廃止された後にポップオーバーにある唯一の回復アフォーダンスです。

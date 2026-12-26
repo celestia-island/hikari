@@ -79,6 +79,7 @@
 - [ステータス行](./components/status-row.md)
 - [日付タグ](./components/date-tag.md)
 - [カウントダウン数字](./components/countdown-digit.md)
+- [カウントダウン数値](./components/countdown-number.md)
 - [回転数字](./components/rolling-number.md)
 - [価格](./components/price.md)
 - [共有バー](./components/share-bar.md)

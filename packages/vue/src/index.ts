@@ -1097,6 +1097,7 @@ export { HkStatusBar as HStatusBar } from "./components/HkStatusBar";
 export { useConnectionInfo } from "./components/HkConnectionInfo";
 export type { ConnectionStateInput, HkConnectionInfo } from "./components/HkConnectionInfo";
 export { HkCountdownDigit as HCountdownDigit } from "./components/HkCountdownDigit";
+export { HkCountdownNumber as HCountdownNumber } from "./components/HkCountdownNumber";
 export {
   HkConnectionStatus as HConnectionStatus,
   HK_CONNECTION_PROBE,
@@ -1673,6 +1674,7 @@ export { HkCookieConsent as HkCookieConsent } from "./components/HkCookieConsent
 export { HkStatusBar as HkStatusBar, hkMergeVersionDisplay, hkParseIdentity } from "./components/HkStatusBar";
 export type { HkVersionIdentity } from "./components/HkStatusBar";
 export { HkCountdownDigit as HkCountdownDigit } from "./components/HkCountdownDigit";
+export { HkCountdownNumber as HkCountdownNumber } from "./components/HkCountdownNumber";
 export { HkConnectionStatus as HkConnectionStatus } from "./components/HkConnectionStatus";
 export { HkJsonTree as HkJsonTree } from "./components/HkJsonTree";
 

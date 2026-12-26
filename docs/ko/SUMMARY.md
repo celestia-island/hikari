@@ -79,6 +79,7 @@
 - [상태 행](./components/status-row.md)
 - [날짜 태그](./components/date-tag.md)
 - [카운트다운 숫자](./components/countdown-digit.md)
+- [카운트다운 수치](./components/countdown-number.md)
 - [롤링 숫자](./components/rolling-number.md)
 - [가격](./components/price.md)
 - [비율 막대](./components/share-bar.md)

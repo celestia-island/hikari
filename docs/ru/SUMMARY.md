@@ -79,6 +79,7 @@
 - [Строка состояния](./components/status-row.md)
 - [Дата-бейдж](./components/date-tag.md)
 - [Цифра обратного отсчёта](./components/countdown-digit.md)
+- [Число обратного отсчёта](./components/countdown-number.md)
 - [Прокручивающееся число](./components/rolling-number.md)
 - [Цена](./components/price.md)
 - [Полоса доли](./components/share-bar.md)

@@ -43,10 +43,7 @@ async function open(c: HTMLElement) {
   await nextTick();
 }
 
-/** happy-dom never finishes leave transitions, so the panel can outlive a
- *  close — the trigger's `data-state` mirrors `isOpen` (HkSelectSheet.test).
- *  comment-gate-ok: fixture rationale, same note as HkSelectSheet.test — the
- *  assertion reads `data-state`, no mutation applies. */
+/** comment-gate-ok: fixture rationale — happy-dom never finishes leave transitions, so the panel can outlive a close; the assertion reads the trigger's `data-state` (HkSelectSheet.test), no mutation applies. */
 function state(c: HTMLElement): string | undefined {
   return c.querySelector<HTMLButtonElement>(".hk-popup-select-trigger")!.dataset.state;
 }

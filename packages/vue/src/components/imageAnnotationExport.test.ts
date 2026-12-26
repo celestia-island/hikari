@@ -188,6 +188,16 @@ describe("renderAnnotatedImageCanvas", () => {
     expect(lastShapeStroke).toBeLessThan(firstArcIndex);
   });
 
+  // A host numbering shapes across several images of one pass hands the
+  // running total as numberOffset — MUT:annotation-number-offset (ignore the
+  // option) reddens this case.
+  it("starts the badges at numberOffset", () => {
+    const calls: Call[] = [];
+    withCanvasContext(calls);
+    renderAnnotatedImageCanvas(fakeImage(), [rect(), ellipse()], { numberOffset: 4 });
+    expect(calls.filter((call) => call.name === "fillText").map((call) => call.args[0])).toEqual(["4", "5"]);
+  });
+
   it("falls back to the option colour and width and honours the number options", () => {
     const calls: Call[] = [];
     withCanvasContext(calls);

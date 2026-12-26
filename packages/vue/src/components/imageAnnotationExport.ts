@@ -31,6 +31,10 @@ export interface HkAnnotatedImageOptions {
   numberColor?: string;
   /** Set on the `Image` before `src` for a cross-origin source. */
   crossOrigin?: string | null;
+  /** The number the FIRST shape's badge carries (default 1). A host that
+   *  numbers annotations across several images of one send passes the
+   *  running total here, so the badges agree with its text. */
+  numberOffset?: number;
 }
 
 function imageSize(image: HTMLImageElement): { width: number; height: number } {
@@ -117,10 +121,10 @@ function drawAnnotationNumber(
 }
 
 /**
- * Draw the original bitmap plus every shape and its 1-based number onto a
- * fresh canvas at the image's natural size. The input image is drawn
- * first; shapes follow in array order; numbers are drawn last so a later
- * shape never covers an earlier badge.
+ * Draw the original bitmap plus every shape and its number onto a fresh
+ * canvas at the natural size. The input image is drawn first; shapes follow
+ * in array order; numbers are drawn last so a later shape never covers an
+ * earlier badge. Numbers run from `numberOffset` (1 by default).
  */
 export function renderAnnotatedImageCanvas(
   image: HTMLImageElement,
@@ -136,7 +140,10 @@ export function renderAnnotatedImageCanvas(
   ctx.drawImage(image, 0, 0, width, height);
   for (const shape of shapes) drawAnnotationShape(ctx, shape, options);
   const radius = Math.max(0, options.numberRadius ?? defaultAnnotationNumberRadius(width, height));
-  shapes.forEach((shape, index) => drawAnnotationNumber(ctx, shape, index + 1, width, height, radius, options));
+  // Badges run from the offset: a host numbering shapes across several
+  // images of one send keeps the picture and its text in agreement.
+  const offset = Math.max(0, Math.floor(options.numberOffset ?? 1));
+  shapes.forEach((shape, index) => drawAnnotationNumber(ctx, shape, offset + index, width, height, radius, options));
   return canvas;
 }
 

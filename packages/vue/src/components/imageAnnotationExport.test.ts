@@ -21,6 +21,8 @@ import type {
  *    MUT:annotation-export-fallback (ignore options.color/strokeWidth) reddens
  *    "falls back to the option colour and width";
  *  - the requested MIME type and quality reach canvas.toBlob:
+ *    MUT:annotation-number-offset (ignore the option) reddens "starts the
+ *    badges at numberOffset".
  *    MUT:annotation-export-type (drop type/quality) reddens "hands the type
  *    and quality to toBlob".
  */

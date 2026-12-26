@@ -16,7 +16,7 @@ component:
 - `tool` lo controla el anfitrión (`select`, `rect`, `ellipse`, `arrow`); `select` mueve formas, las redimensiona desde sus tiradores y deselecciona al pulsar en vacío. Las otras herramientas dibujan una forma nueva al arrastrar.
 - Las referencias en píxeles de pantalla se convierten por `zoom`: `strokeWidth` es el ancho en pantalla de un trazo nuevo (guardado por forma en píxeles de imagen), un borrador más corto que cuatro píxeles de pantalla se descarta, y los tiradores permanecen en diez píxeles de pantalla con cualquier zoom.
 - Mientras el lienzo tiene el foco: Delete/Backspace elimina la forma seleccionada, Escape cancela un borrador o limpia la selección, Ctrl/Cmd+Z deshace y Shift+Ctrl/Cmd+Z (o Ctrl+Y) rehace.
-- La barra de herramientas es del anfitrión: maneja `tool`, llama a los `undo()`, `redo()` y `deleteSelected()` expuestos, y lee los `canUndo` / `canRedo` expuestos para los estados deshabilitados.
+- La barra de herramientas es del anfitrión: maneja `tool`, llama a los `undo()`, `redo()`, `deleteSelected()` y `clearSelection()` expuestos, y lee los `canUndo` / `canRedo` expuestos para los estados deshabilitados.
 - Exporta con `exportAnnotatedImage(src, shapes, options)` (o el síncrono `renderAnnotatedImageCanvas(image, shapes, options)`): primero se dibuja la imagen original, luego las formas en orden del array y por último los números en el punto de insignia de cada forma. La imagen original nunca se modifica — envía el original y la copia anotada en paralelo.
 - `[D]` Solo Vue: no hay espejo Rust para este componente.
 

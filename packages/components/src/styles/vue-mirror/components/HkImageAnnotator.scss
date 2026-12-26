@@ -25,9 +25,17 @@
   }
 
   // View-only overlays must not paint a pointer target over the picture:
-  // the viewer's own pan gestures keep working underneath.
+  // the viewer's own pan gestures keep working underneath. The shapes and
+  // hit rects below the root carry their own explicit `pointer-events`, which
+  // would otherwise beat an inherited `none` — so the whole subtree is
+  // switched off, and the crosshair cursor goes with it.
   &.is-readonly {
     pointer-events: none;
+    cursor: default;
+
+    * {
+      pointer-events: none !important;
+    }
   }
 
   &:focus-visible {

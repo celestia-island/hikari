@@ -16,7 +16,7 @@ component:
 - `tool` 由宿主驅動（`select`、`rect`、`ellipse`、`arrow`）；`select` 移動形狀、用控制點縮放、在空白處按下取消選取；其它工具拖曳即畫一個新形狀。
 - 螢幕像素參考值經 `zoom` 換算：`strokeWidth` 是新畫的筆畫在螢幕上的寬度（按影像像素存進形狀），短於四個螢幕像素的草稿被丟棄，控制點在任何縮放下都保持十個螢幕像素。
 - 畫布聚焦時：Delete/Backspace 刪除選取形狀，Escape 取消草稿或清空選取，Ctrl/Cmd+Z 復原，Shift+Ctrl/Cmd+Z（或 Ctrl+Y）重做。
-- 工具列歸宿主：驅動 `tool`，呼叫暴露的 `undo()`、`redo()`、`deleteSelected()`，讀取暴露的 `canUndo` / `canRedo` 決定停用態。
+- 工具列歸宿主：驅動 `tool`，呼叫暴露的 `undo()`、`redo()`、`deleteSelected()`、`clearSelection()`，讀取暴露的 `canUndo` / `canRedo` 決定停用態。
 - 用 `exportAnnotatedImage(src, shapes, options)`（或同步的 `renderAnnotatedImageCanvas(image, shapes, options)`）匯出：先畫原圖，再按陣列順序畫形狀，最後在每個形狀的徽標點畫編號。原圖永不變動——把原圖和標註副本並排送出。
 - `[D]` 僅 Vue：該元件沒有 Rust 鏡像。
 

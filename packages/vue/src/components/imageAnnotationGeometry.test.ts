@@ -219,6 +219,10 @@ describe("imageAnnotationGeometry: handles, badges, arrowheads and equality", ()
     expect(head![1][0]).toBeLessThan(100);
     expect(head![2][0]).toBeLessThan(100);
     expect(Math.hypot(head![1][0] - 100, head![1][1])).toBeCloseTo(20, 5);
+    // The two flanks straddle the shaft axis — MUT:annotation-arrow-flank
+    // (fold the second flank onto the first) reddens this case.
+    expect(head![1][1]).toBeGreaterThan(0);
+    expect(head![2][1]).toBeLessThan(0);
     const shortHead = arrowHeadPolygon(arrow({ x1: 90, y1: 0, x2: 100, y2: 0 }), 50);
     expect(Math.hypot(shortHead![1][0] - 100, shortHead![1][1])).toBeCloseTo(10, 5);
     expect(arrowHeadPolygon(arrow({ x2: 0, y2: 0 }))).toBeNull();
@@ -247,5 +251,33 @@ describe("imageAnnotationGeometry: handles, badges, arrowheads and equality", ()
     expect(clampNumber(-1, 0, 10)).toBe(0);
     expect(clampNumber(11, 0, 10)).toBe(10);
     expect(clampNumber(Number.NaN, 0, 10)).toBe(0);
+  });
+});
+
+describe("imageAnnotationGeometry: arrow and id guards", () => {
+  // An endpoint never collapses onto the other —
+  // MUT:annotation-arrow-min (drop the length check) reddens this case.
+  it("ignores an arrow endpoint drag that would leave a zero-length arrow", () => {
+    const shape = arrow({ x1: 10, y1: 10, x2: 100, y2: 10 });
+    expect(resizeAnnotationShape(shape, "end", { x: 10, y: 10 }, 400, 300, 4)).toBe(shape);
+    expect(resizeAnnotationShape(shape, "end", { x: 12, y: 10 }, 400, 300, 4)).toBe(shape);
+    expect(resizeAnnotationShape(shape, "end", { x: 14, y: 10 }, 400, 300, 4)).toMatchObject({ x2: 14, y2: 10 });
+    const mirrored = arrow({ x1: 100, y1: 10, x2: 10, y2: 10 });
+    expect(resizeAnnotationShape(mirrored, "start", { x: 10, y: 10 }, 400, 300, 4)).toBe(mirrored);
+    expect(resizeAnnotationShape(mirrored, "start", { x: 96, y: 10 }, 400, 300, 4)).toMatchObject({ x1: 96, y1: 10 });
+  });
+
+  // New ids skip the ones a host already carries —
+  // MUT:annotation-id-taken (ignore the taken list) reddens this case.
+  it("skips ids that existing shapes already use", () => {
+    // Learn the counter's next value, then pre-occupy exactly the ids it is
+    // about to hand out — only then does the skip branch run.
+    const probe = nextAnnotationId();
+    const n = Number(probe.slice("hk-annotation-".length));
+    const taken = [`hk-annotation-${n + 1}`, `hk-annotation-${n + 2}`, `hk-annotation-${n + 3}`];
+    const first = nextAnnotationId(taken);
+    expect(first).toBe(`hk-annotation-${n + 4}`);
+    expect(taken).not.toContain(first);
+    expect(nextAnnotationId([])).toBe(`hk-annotation-${n + 5}`);
   });
 });

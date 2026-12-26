@@ -185,20 +185,23 @@ export function resizeAnnotationShape(
   minSize = 1,
 ): HkImageAnnotationShape {
   if (shape.kind === "arrow") {
-    if (handle === "start") {
-      return {
-        ...shape,
-        x1: clampNumber(point.x, 0, imageWidth),
-        y1: clampNumber(point.y, 0, imageHeight),
-      };
-    }
-    if (handle === "end") {
-      return {
-        ...shape,
-        x2: clampNumber(point.x, 0, imageWidth),
-        y2: clampNumber(point.y, 0, imageHeight),
-      };
-    }
+    // An endpoint drags freely inside the image but never onto the other
+    // endpoint: a zero-length arrow is invisible and the exporter would
+    // still badge it. Below `minSize` the drag is ignored.
+    const moveEndpoint = (
+      moving: "start" | "end",
+      px: number,
+      py: number,
+      ox: number,
+      oy: number,
+    ): HkImageAnnotationShape => {
+      const x = clampNumber(px, 0, imageWidth);
+      const y = clampNumber(py, 0, imageHeight);
+      if (Math.hypot(x - ox, y - oy) < Math.max(0, minSize)) return shape;
+      return moving === "start" ? { ...shape, x1: x, y1: y } : { ...shape, x2: x, y2: y };
+    };
+    if (handle === "start") return moveEndpoint("start", point.x, point.y, shape.x2, shape.y2);
+    if (handle === "end") return moveEndpoint("end", point.x, point.y, shape.x1, shape.y1);
     return shape;
   }
   if (handle !== "nw" && handle !== "ne" && handle !== "sw" && handle !== "se") return shape;
@@ -302,8 +305,17 @@ export function arrowHeadPolygon(
 
 let annotationSeq = 0;
 
-/** A process-unique id for a new shape (order in the array = printed number). */
-export function nextAnnotationId(): string {
-  annotationSeq += 1;
-  return `hk-annotation-${annotationSeq}`;
+/**
+ * An id for a new shape that no existing shape carries (order in the
+ * array = the printed number). The counter is process-wide; a host that
+ * remounts with persisted `hk-annotation-N` shapes could collide with it,
+ * so the taken ids are skipped.
+ */
+export function nextAnnotationId(taken: readonly string[] = []): string {
+  const used = new Set(taken);
+  for (;;) {
+    annotationSeq += 1;
+    const id = `hk-annotation-${annotationSeq}`;
+    if (!used.has(id)) return id;
+  }
 }

@@ -16,7 +16,7 @@ component:
 - `tool` is host-driven (`select`, `rect`, `ellipse`, `arrow`); `select` moves shapes, resizes them from their handles and deselects on an empty press. The other tools draw a new shape on a drag.
 - Screen-pixel references convert through `zoom`: `strokeWidth` is the screen width of a fresh stroke (stored per shape in image pixels), a draft shorter than four screen pixels is discarded, and handles stay ten screen pixels across zoom changes.
 - While the canvas has focus: Delete/Backspace removes the selected shape, Escape cancels a draft or clears the selection, Ctrl/Cmd+Z undoes and Shift+Ctrl/Cmd+Z (or Ctrl+Y) redoes.
-- A host owns the toolbar: drive `tool`, call the exposed `undo()`, `redo()` and `deleteSelected()`, and read the exposed `canUndo` / `canRedo` for disabled states.
+- A host owns the toolbar: drive `tool`, call the exposed `undo()`, `redo()`, `deleteSelected()` and `clearSelection()`, and read the exposed `canUndo` / `canRedo` for disabled states.
 - Export with `exportAnnotatedImage(src, shapes, options)` (or the synchronous `renderAnnotatedImageCanvas(image, shapes, options)`): the original bitmap is drawn first, shapes follow in array order, numbers are drawn last at each shape's badge point. The original image is never modified — send the original and the annotated copy side by side.
 - `[D]` Vue-only: there is no Rust mirror for this component.
 

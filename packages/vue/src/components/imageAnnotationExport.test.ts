@@ -223,6 +223,16 @@ describe("renderAnnotatedImageCanvas", () => {
     expect(calls.find((call) => call.name === "arc")).toBeUndefined();
   });
 
+  // The default badge radius follows the image's short edge —
+  // MUT:annotation-number-radius (pin it to a constant) reddens this case.
+  it("scales the default badge radius with the image when no option is given", () => {
+    const calls: Call[] = [];
+    withCanvasContext(calls);
+    renderAnnotatedImageCanvas(fakeImage(1000, 800), [rect()]);
+    // Radius 12 pushes the badge off the left edge, so x clamps to 12.
+    expect(calls.find((call) => call.name === "arc")?.args.slice(0, 3)).toEqual([12, 20, 12]);
+  });
+
   it("rejects an image with no intrinsic size and a missing context", () => {
     expect(() => renderAnnotatedImageCanvas(fakeImage(0, 0), [])).toThrow(/intrinsic size/);
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);

@@ -110,7 +110,6 @@ export default defineComponent({
     const past = ref<HkImageAnnotationShape[][]>([]);
     const future = ref<HkImageAnnotationShape[][]>([]);
     let gesture: Gesture | null = null;
-    let gestureMoved = false;
     let draftStart: HkImageAnnotationPoint | null = null;
     let draftPointerId: number | null = null;
 
@@ -232,7 +231,6 @@ export default defineComponent({
             baseShape: selected,
             baseShapes: cloneAnnotationShapes(props.modelValue),
           };
-          gestureMoved = false;
           e.preventDefault();
           capturePointer(e);
           return;
@@ -249,7 +247,6 @@ export default defineComponent({
               baseShape,
               baseShapes: cloneAnnotationShapes(props.modelValue),
             };
-            gestureMoved = false;
             e.preventDefault();
             capturePointer(e);
             return;
@@ -264,7 +261,7 @@ export default defineComponent({
         tool as HkImageAnnotationKind,
         point,
         point,
-        nextAnnotationId(),
+        nextAnnotationId(props.modelValue.map((shape) => shape.id)),
         { color: props.color, strokeWidth: props.strokeWidth / safeZoom.value },
       );
       e.preventDefault();
@@ -273,7 +270,6 @@ export default defineComponent({
 
     function onPointermove(e: PointerEvent) {
       if (gesture && e.pointerId === gesture.pointerId) {
-        gestureMoved = true;
         const nextShape = gestureShapeAt(gesture, pointFromEvent(e));
         emitReplacedShape(gesture.baseShapes, gesture.baseShape.id, nextShape);
         return;
@@ -296,12 +292,11 @@ export default defineComponent({
         gesture = null;
         const nextShape = gestureShapeAt(g, pointFromEvent(e));
         const changed = !annotationShapesEqual(nextShape, g.baseShape);
-        // A press that merely selected (no pointermove) must not emit a
-        // redundant model update; a moved gesture always settles on the
-        // final shape, even when it returned to where it started.
-        if (gestureMoved || changed) emitReplacedShape(g.baseShapes, g.baseShape.id, nextShape);
+        // A drag that never moved the shape (a press that merely selected,
+        // or a drag that came back to its start) re-emits nothing and
+        // pushes no history.
+        if (changed) emitReplacedShape(g.baseShapes, g.baseShape.id, nextShape);
         if (changed) pushPast(g.baseShapes);
-        gestureMoved = false;
         releasePointer(e);
         return;
       }
@@ -331,7 +326,6 @@ export default defineComponent({
       if (gesture && e.pointerId === gesture.pointerId) {
         const g = gesture;
         gesture = null;
-        gestureMoved = false;
         emitShapes(cloneAnnotationShapes(g.baseShapes));
         releasePointer(e);
         return;
@@ -382,6 +376,9 @@ export default defineComponent({
       if (props.readonly) return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
+      // History and deletion act on the committed model; a draft in flight
+      // is not part of it yet, so they wait (the draft's own keys come first).
+      if (draft.value && key !== "escape") return;
       if (mod && key === "z") {
         e.preventDefault();
         if (e.shiftKey) redo();
@@ -400,22 +397,31 @@ export default defineComponent({
       }
       if (e.key === "Escape") {
         e.preventDefault();
-        if (draft.value) {
-          draft.value = null;
-          draftStart = null;
-          draftPointerId = null;
+        if (draft.value || gesture) {
+          abandonGesture();
         } else {
           selectShape(null);
         }
       }
     }
 
+    /** A tool change or an Escape abandons whatever gesture is in flight
+     *  and puts the shapes back where the gesture started. */
+    function abandonGesture() {
+      if (gesture) {
+        const g = gesture;
+        gesture = null;
+        emitShapes(cloneAnnotationShapes(g.baseShapes));
+      }
+      draft.value = null;
+      draftStart = null;
+      draftPointerId = null;
+    }
+
     watch(
       () => props.tool,
       () => {
-        draft.value = null;
-        draftStart = null;
-        draftPointerId = null;
+        abandonGesture();
       },
     );
 

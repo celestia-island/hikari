@@ -16,7 +16,7 @@ component:
 - `tool` 由宿主驱动（`select`、`rect`、`ellipse`、`arrow`）；`select` 移动形状、用控制点缩放、在空白处按下取消选择；其它工具拖动即画一个新形状。
 - 屏幕像素参考值经 `zoom` 换算：`strokeWidth` 是新画的笔画在屏幕上的宽度（按图像像素存进形状），短于四个屏幕像素的草稿被丢弃，控制点在任何缩放下都保持十个屏幕像素。
 - 画布聚焦时：Delete/Backspace 删除选中形状，Escape 取消草稿或清空选择，Ctrl/Cmd+Z 撤销，Shift+Ctrl/Cmd+Z（或 Ctrl+Y）重做。
-- 工具栏归宿主：驱动 `tool`，调用暴露的 `undo()`、`redo()`、`deleteSelected()`，读取暴露的 `canUndo` / `canRedo` 决定禁用态。
+- 工具栏归宿主：驱动 `tool`，调用暴露的 `undo()`、`redo()`、`deleteSelected()`、`clearSelection()`，读取暴露的 `canUndo` / `canRedo` 决定禁用态。
 - 用 `exportAnnotatedImage(src, shapes, options)`（或同步的 `renderAnnotatedImageCanvas(image, shapes, options)`）导出：先画原图，再按数组顺序画形状，最后在每个形状的徽标点画编号。原图永不被改——把原图和标注副本并排发出。
 - `[D]` 仅 Vue：该组件没有 Rust 镜像。
 

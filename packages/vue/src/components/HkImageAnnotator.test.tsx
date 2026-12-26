@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
 
 import HkImageAnnotator from "./HkImageAnnotator";
@@ -19,6 +22,7 @@ import type {
  *    pushPast in the move branch) reddens "moves a shape, then undoes and
  *    redoes".
  */
+const here = dirname(fileURLToPath(import.meta.url));
 const mounted: ReturnType<typeof createApp>[] = [];
 const containers: HTMLElement[] = [];
 
@@ -34,6 +38,8 @@ interface MountOptions {
   tool?: HkImageAnnotationTool;
   readonly?: boolean;
   shapes?: HkImageAnnotationShape[];
+  /** Counts every update:modelValue the component emits. */
+  updates?: { count: number };
 }
 
 function mountAnnotator(options: MountOptions = {}) {
@@ -58,6 +64,7 @@ function mountAnnotator(options: MountOptions = {}) {
           modelValue: shapes.value,
           readonly: options.readonly ?? false,
           "onUpdate:modelValue": (next: HkImageAnnotationShape[]) => {
+            if (options.updates) options.updates.count += 1;
             shapes.value = next;
           },
           onSelect: (id: string | null) => {
@@ -224,6 +231,27 @@ describe("HkImageAnnotator drawing", () => {
     expect(s.selected.at(-1)).toBe(s.shapes.value[0].id);
   });
 
+  // The minimum draft size follows the zoom: four SCREEN pixels —
+  // MUT:annotation-min-zoom (pin it to four image pixels) reddens this case.
+  it("accepts a draft whose screen drag exceeds four pixels at high zoom", async () => {
+    const s = mountAnnotator({ tool: "rect", width: 400, height: 300, zoom: 2 });
+    drag(s.svg(), [20, 20], [26, 26]);
+    await nextTick();
+    expect(s.shapes.value).toHaveLength(1);
+    expect(s.shapes.value[0]).toMatchObject({ width: 3, height: 3 });
+  });
+
+  // Handles stay ten SCREEN pixels — MUT:annotation-handle-zoom (pin the
+  // size, drop the zoom divisor) reddens this case.
+  it("keeps selection handles at ten screen pixels regardless of zoom", async () => {
+    const s = mountAnnotator({ tool: "select", zoom: 2, shapes: [baseRect] });
+    const node = s.svg().querySelector('[data-annotation-id="s1"]')!;
+    node.dispatchEvent(pEvent("pointerdown", 1, 10, 20));
+    node.dispatchEvent(pEvent("pointerup", 1, 10, 20));
+    await nextTick();
+    expect(s.svg().querySelector('[data-handle="se"]')?.getAttribute("width")).toBe("5");
+  });
+
   it("clamps pointer coordinates to the image rectangle", async () => {
     const s = mountAnnotator({ tool: "rect" });
     drag(s.svg(), [-100, -100], [900, 900]);
@@ -239,13 +267,27 @@ describe("HkImageAnnotator drawing", () => {
     await nextTick();
     expect(s.shapes.value).toEqual([]);
 
+    // The readonly guard must hold on the SHAPE node itself —
+    // MUT:annotation-readonly-guard (drop the pointer guard) reddens this
+    // case; the class is what keeps the pointer off the picture —
+    // MUT:annotation-readonly-class (drop is-readonly) reddens it too.
     const ro = mountAnnotator({ tool: "select", readonly: true, shapes: [baseRect] });
-    ro.svg().dispatchEvent(pEvent("pointerdown", 1, 30, 40));
+    expect(ro.svg().getAttribute("class")).toContain("is-readonly");
+    // Every explicit pointer-events below the root must be switched off too —
+    // an inherited none loses to a child's own value (MUT:annotation-readonly-subtree:
+    // drop the descendant rule) reddens this case.
+    const sheet = readFileSync(join(here, "HkImageAnnotator.scss"), "utf-8");
+    const readonlyBlock = sheet.match(/&\.is-readonly\s*{[\s\S]*?\n  \}/)?.[0] ?? "";
+    expect(readonlyBlock).toContain("pointer-events: none !important;");
+    expect(readonlyBlock).toContain("cursor: default;");
+    const roNode = ro.svg().querySelector('[data-annotation-id="s1"]')!;
+    roNode.dispatchEvent(pEvent("pointerdown", 1, 30, 40));
     ro.svg().dispatchEvent(pEvent("pointermove", 1, 60, 70));
     ro.svg().dispatchEvent(pEvent("pointerup", 1, 60, 70));
     ro.svg().dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
     await nextTick();
     expect(ro.shapes.value).toEqual([baseRect]);
+    expect(ro.annot().canUndo).toBe(false);
     expect(ro.svg().querySelector("[data-handle]")).toBeNull();
     expect(ro.svg().hasAttribute("tabindex")).toBe(false);
   });
@@ -298,6 +340,62 @@ describe("HkImageAnnotator selection, history and editing", () => {
     s.svg().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     await nextTick();
     expect(s.selected.at(-1)).toBeNull();
+  });
+
+  // A new stroke after an undo retires the redo stack —
+  // MUT:annotation-redo-reset (stop clearing future) reddens this case.
+  it("retires the redo stack when a new shape is drawn after an undo", async () => {
+    const s = mountAnnotator({ tool: "rect" });
+    drag(s.svg(), [10, 10], [110, 110]);
+    await nextTick();
+    s.tool.value = "select";
+    await nextTick();
+    s.annot().undo();
+    await nextTick();
+    expect(s.annot().canRedo).toBe(true);
+    s.tool.value = "rect";
+    await nextTick();
+    drag(s.svg(), [20, 20], [120, 120]);
+    await nextTick();
+    expect(s.annot().canRedo).toBe(false);
+    expect(s.annot().redo()).toBe(false);
+    expect(s.shapes.value).toHaveLength(1);
+    expect(s.shapes.value[0]).toMatchObject({ x: 20, y: 20 });
+  });
+
+  // History keeps the last fifty snapshots —
+  // MUT:annotation-history-cap (drop the cap) reddens this case.
+  it("caps undo history at fifty entries", async () => {
+    const s = mountAnnotator({ tool: "rect" });
+    for (let i = 0; i < 51; i += 1) {
+      drag(s.svg(), [10 + i, 10], [60 + i, 60], 1 + i);
+      await nextTick();
+    }
+    expect(s.shapes.value).toHaveLength(51);
+    let undones = 0;
+    while (s.annot().undo()) {
+      undones += 1;
+      await nextTick();
+    }
+    expect(undones).toBe(50);
+    expect(s.shapes.value).toHaveLength(1);
+  });
+
+  // Ctrl+Y is the documented redo alias —
+  // MUT:annotation-ctrl-y (drop the branch) reddens this case.
+  it("redoes with the bare Ctrl+Y alias", async () => {
+    const s = mountAnnotator({ tool: "select", shapes: [baseRect] });
+    const node = s.svg().querySelector('[data-annotation-id="s1"]')!;
+    node.dispatchEvent(pEvent("pointerdown", 1, 10, 20));
+    s.svg().dispatchEvent(pEvent("pointermove", 1, 30, 40));
+    s.svg().dispatchEvent(pEvent("pointerup", 1, 30, 40));
+    await nextTick();
+    s.svg().dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ x: 10, y: 20 });
+    s.svg().dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true, bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ x: 30, y: 40 });
   });
 
   it("resizes a selected box from its corner handle", async () => {
@@ -382,5 +480,76 @@ describe("HkImageAnnotator selection, history and editing", () => {
     await nextTick();
     expect(s.shapes.value).toEqual([]);
     expect(s.annot().deleteSelected()).toBe(false);
+  });
+
+  // A tool change or Escape in the middle of a move puts the shape back —
+  // MUT:annotation-abandon (make abandonGesture a no-op) reddens both.
+  it("abandons an in-flight move on a tool change and on Escape", async () => {
+    const s = mountAnnotator({ tool: "select", shapes: [baseRect] });
+    const node = s.svg().querySelector('[data-annotation-id="s1"]')!;
+    node.dispatchEvent(pEvent("pointerdown", 1, 10, 20));
+    s.svg().dispatchEvent(pEvent("pointermove", 1, 40, 50));
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ x: 40, y: 50 });
+    s.tool.value = "rect";
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ x: 10, y: 20 });
+    expect(s.annot().canUndo).toBe(false);
+    s.svg().dispatchEvent(pEvent("pointerup", 1, 40, 50));
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ x: 10, y: 20 });
+
+    s.tool.value = "select";
+    await nextTick();
+    node.dispatchEvent(pEvent("pointerdown", 2, 10, 20));
+    s.svg().dispatchEvent(pEvent("pointermove", 2, 60, 70));
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ x: 60, y: 70 });
+    s.svg().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ x: 10, y: 20 });
+    expect(s.annot().canUndo).toBe(false);
+  });
+
+  // A press that only selects emits nothing, and a drag that returns to its
+  // start commits nothing on release — the live preview moves during the
+  // drag, but the release re-emits no unchanged shape and pushes no history.
+  // MUT:annotation-noop-emit (re-emit on every pointerup) reddens this.
+  it("emits no model update for a press or a drag that moves nothing", async () => {
+    const updates = { count: 0 };
+    const s = mountAnnotator({ tool: "select", shapes: [baseRect], updates });
+    const node = s.svg().querySelector('[data-annotation-id="s1"]')!;
+    node.dispatchEvent(pEvent("pointerdown", 1, 10, 20));
+    node.dispatchEvent(pEvent("pointerup", 1, 10, 20));
+    await nextTick();
+    expect(s.selected.at(-1)).toBe("s1");
+    node.dispatchEvent(pEvent("pointerdown", 2, 10, 20));
+    s.svg().dispatchEvent(pEvent("pointermove", 2, 50, 60));
+    s.svg().dispatchEvent(pEvent("pointermove", 2, 10, 20));
+    await nextTick();
+    const beforeRelease = updates.count;
+    expect(beforeRelease).toBeGreaterThan(0);
+    s.svg().dispatchEvent(pEvent("pointerup", 2, 10, 20));
+    await nextTick();
+    expect(updates.count).toBe(beforeRelease);
+    expect(s.annot().canUndo).toBe(false);
+  });
+
+  // History and deletion wait while a draft is in flight —
+  // MUT:annotation-draft-guard (drop the draft guard) reddens this case.
+  it("does not undo or delete underneath an in-flight draft", async () => {
+    const s = mountAnnotator({ tool: "rect" });
+    drag(s.svg(), [10, 10], [110, 110]);
+    await nextTick();
+    s.svg().dispatchEvent(pEvent("pointerdown", 2, 20, 20));
+    s.svg().dispatchEvent(pEvent("pointermove", 2, 120, 120));
+    await nextTick();
+    s.svg().dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(s.shapes.value).toHaveLength(1);
+    expect(s.annot().canUndo).toBe(true);
+    s.svg().dispatchEvent(pEvent("pointerup", 2, 120, 120));
+    await nextTick();
+    expect(s.shapes.value).toHaveLength(2);
   });
 });

@@ -272,6 +272,7 @@
 - [فيديو](./components/video-player.md)
 - [شريط التكبير](./components/zoom-toolbar.md)
 - [أدوات التكبير](./components/zoom-controls.md)
+- [ImageAnnotator](./components/image-annotator.md)
 
 ## مشغّل وسائط {icon=play}
 - [مشغّل وسائط](./components/media-player.md)

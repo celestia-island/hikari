@@ -101,7 +101,7 @@ rsx! {
 
 Vue captura el puntero al pulsar y sigue `pointermove` / `pointerup` / `pointercancel` en `window`, así que un arrastre que sale de la pista sigue emitiendo hasta soltar. El espejo vincula la familia **mouse** en la raíz (`mousedown` / `mousemove` / `mouseup`), porque un componente allí no puede poseer escuchas de ventana; las consecuencias se dice, no se ocultan: un arrastre que sale de la pista deja de emitir hasta que el puntero vuelve, una suelta fuera de la pista se recupera del estado del botón (`buttons == 0` termina el arrastre), y una pantalla táctil no produce ninguna secuencia de `mousemove`, así que **el arrastre táctil no está disponible**: un toque sigue buscando.
 
-La ratio resultante se calcula a partir del carril medido, no de la ratio del ancho del elemento: `ratioFrom(clientX)` en Vue, `media_slider_ratio_from_pointer` en Rust, ambos fijando a `0..1` y ambos sin responder nada ante un carril demasiado fino para medirse en lugar de inventar una posición.
+La ratio resultante se calcula a partir del carril medido, no de la ratio del ancho del elemento: `ratioFrom(clientX)` en Vue, `media_slider_pointer_ratio` en Rust, ambos fijando a `0..1` y ambos sin responder nada ante un carril demasiado fino para medirse en lugar de inventar una posición.
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";

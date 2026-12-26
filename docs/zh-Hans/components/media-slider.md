@@ -101,7 +101,7 @@ rsx! {
 
 Vue 在按下时捕获指针，并在 `window` 上跟踪 `pointermove` / `pointerup` / `pointercancel`，所以离开轨道的拖动会一直发到松开为止。镜像在根上绑定**鼠标**族事件（`mousedown` / `mousemove` / `mouseup`），因为那里的组件无法拥有 window 监听器；这些后果是说明出来的而不是藏起来的：离开轨道的拖动在指针回来之前停止发出，轨道之外的松开从按钮状态恢复（`buttons == 0` 结束拖动），而触摸屏不会产生 `mousemove` 序列，所以**触摸拖动不可用**——点一下仍然能跳转。
 
-得到的比例从量得的轨道算出，而不是元素的宽度比：Vue 里是 `ratioFrom(clientX)`，Rust 里是 `media_slider_ratio_from_pointer`，两者都夹到 `0..1`，对过窄而无法量测的轨道两者都不回答，而不是编造一个位置。
+得到的比例从量得的轨道算出，而不是元素的宽度比：Vue 里是 `ratioFrom(clientX)`，Rust 里是 `media_slider_pointer_ratio`，两者都夹到 `0..1`，对过窄而无法量测的轨道两者都不回答，而不是编造一个位置。
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";

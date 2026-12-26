@@ -101,7 +101,7 @@ rsx! {
 
 Vue는 누를 때 포인터를 캡처하고 `window`에서 `pointermove` / `pointerup` / `pointercancel`을 추적하므로, 트랙을 벗어난 드래그도 놓을 때까지 계속 값을 발생시킵니다. 미러는 해당 환경의 컴포넌트가 window 리스너를 소유할 수 없기 때문에 루트에 **마우스** 계열(`mousedown` / `mousemove` / `mouseup`)을 바인딩하며, 그 결과는 숨기지 않고 명시합니다: 트랙을 벗어난 드래그는 포인터가 돌아올 때까지 값을 발생시키지 않고, 트랙 밖에서의 놓기는 버튼 상태로 복구하며(`buttons == 0`이면 드래그 종료), 터치스크린은 `mousemove` 시퀀스를 만들지 않으므로 **터치 드래그는 불가능**합니다 — 탭은 여전히 탐색을 수행합니다.
 
-결과 ratio는 엘리먼트 폭의 비율이 아니라 측정된 레일로부터 계산합니다: Vue의 `ratioFrom(clientX)`, Rust의 `media_slider_ratio_from_pointer`가 그렇고, 둘 다 `0..1`로 클램프하며, 측정할 수 없을 만큼 얇은 레일에서는 위치를 지어내지 않고 아무것도 돌려주지 않습니다.
+결과 ratio는 엘리먼트 폭의 비율이 아니라 측정된 레일로부터 계산합니다: Vue의 `ratioFrom(clientX)`, Rust의 `media_slider_pointer_ratio`가 그렇고, 둘 다 `0..1`로 클램프하며, 측정할 수 없을 만큼 얇은 레일에서는 위치를 지어내지 않고 아무것도 돌려주지 않습니다.
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";

@@ -101,7 +101,7 @@ rsx! {
 
 Vue capture le pointeur à la pression et suit `pointermove` / `pointerup` / `pointercancel` sur `window`, si bien qu'un glisser qui sort de la piste continue d'émettre jusqu'au relâchement. Le miroir lie la famille **souris** sur la racine (`mousedown` / `mousemove` / `mouseup`), parce qu'un composant là-bas ne peut pas posséder d'écouteurs de fenêtre ; les conséquences sont énoncées plutôt que cachées : un glisser qui quitte la piste cesse d'émettre jusqu'au retour du pointeur, un relâchement hors de la piste est récupéré depuis l'état du bouton (`buttons == 0` termine le glisser), et un écran tactile ne produit aucune séquence `mousemove`, donc **le glisser tactile n'est pas disponible** — un appui navigue encore.
 
-Le ratio résultant se calcule depuis le rail mesuré, et non depuis le rapport à la largeur de l'élément : `ratioFrom(clientX)` en Vue, `media_slider_ratio_from_pointer` en Rust, les deux bornant dans `0..1` et les deux ne répondant rien pour un rail trop fin pour être mesuré au lieu d'inventer une position.
+Le ratio résultant se calcule depuis le rail mesuré, et non depuis le rapport à la largeur de l'élément : `ratioFrom(clientX)` en Vue, `media_slider_pointer_ratio` en Rust, les deux bornant dans `0..1` et les deux ne répondant rien pour un rail trop fin pour être mesuré au lieu d'inventer une position.
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";

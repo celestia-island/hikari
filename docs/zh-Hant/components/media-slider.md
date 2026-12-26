@@ -101,7 +101,7 @@ rsx! {
 
 Vue 在按壓時捕獲指標，並在 `window` 上追蹤 `pointermove` / `pointerup` / `pointercancel`，所以離開軌道的拖曳在放開之前持續發出。鏡像在根上綁**滑鼠**家族（`mousedown` / `mousemove` / `mouseup`），因為那裡的元件無法擁有視窗監聽器；後果是陳述出來的而不是藏起來：離開軌道的拖曳在指標回來之前停止發出、軌道外的釋放從按鈕狀態復原（`buttons == 0` 結束拖曳），而觸控螢幕不產生 `mousemove` 序列，所以**觸控拖曳不可用**——輕觸仍可拖曳。
 
-得到的比例從量測到的軌道計算，不是從元素寬度的比例：Vue 是 `ratioFrom(clientX)`，Rust 是 `media_slider_ratio_from_pointer`，兩者都夾限進 `0..1`，而對過窄無法量測的軌道兩者都不回答，而不是發明一個位置。
+得到的比例從量測到的軌道計算，不是從元素寬度的比例：Vue 是 `ratioFrom(clientX)`，Rust 是 `media_slider_pointer_ratio`，兩者都夾限進 `0..1`，而對過窄無法量測的軌道兩者都不回答，而不是發明一個位置。
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";

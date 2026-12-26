@@ -101,7 +101,7 @@ rsx! {
 
 Vue captures the pointer on press and tracks `pointermove` / `pointerup` / `pointercancel` on `window`, so a drag that leaves the track keeps emitting until release. The mirror binds the **mouse** family on the root (`mousedown` / `mousemove` / `mouseup`), because a component there cannot own window listeners; the consequences are stated rather than hidden: a drag that leaves the track stops emitting until the pointer returns, a release outside the track is recovered from the button state (`buttons == 0` ends the drag), and a touch screen produces no `mousemove` sequence, so **touch dragging is unavailable** — a tap still seeks.
 
-The resulting ratio is computed from the measured rail, not from the ratio of the element's width: `ratioFrom(clientX)` in Vue, `media_slider_ratio_from_pointer` in Rust, both clamping into `0..1` and both answering nothing for a rail too thin to measure instead of inventing a position.
+The resulting ratio is computed from the measured rail, not from the ratio of the element's width: `ratioFrom(clientX)` in Vue, `media_slider_pointer_ratio` in Rust, both clamping into `0..1` and both answering nothing for a rail too thin to measure instead of inventing a position.
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";

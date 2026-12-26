@@ -101,7 +101,7 @@ rsx! {
 
 Vue は押下時にポインタをキャプチャし、`window` 上で `pointermove` / `pointerup` / `pointercancel` を追跡するので、トラックを離れるドラッグもリリースまで emit し続けます。ミラーはルートに**マウス**ファミリー（`mousedown` / `mousemove` / `mouseup`）をバインドします。そちらのコンポーネントは window のリスナーを所有できないからです。その結果は隠さずに明記します。トラックを離れるドラッグはポインタが戻るまで emit を止め、トラック外でのリリースはボタンの状態から復帰し（`buttons == 0` でドラッグが終わります）、タッチスクリーンでは `mousemove` のシーケンスが発生しないため**タッチでのドラッグは使えません**。タップは引き続きシークできます。
 
-得られる比率は、要素の幅の比率ではなく、計測されたレールから計算されます。Vue では `ratioFrom(clientX)`、Rust では `media_slider_ratio_from_pointer` で、どちらも `0..1` にクランプし、計測できないほど細いレールでは位置を捏造せず何も返しません。
+得られる比率は、要素の幅の比率ではなく、計測されたレールから計算されます。Vue では `ratioFrom(clientX)`、Rust では `media_slider_pointer_ratio` で、どちらも `0..1` にクランプし、計測できないほど細いレールでは位置を捏造せず何も返しません。
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";

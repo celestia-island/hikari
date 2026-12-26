@@ -214,8 +214,10 @@ fn set_media_slider_dragging(instance_key: &str, value: bool) {
     });
 }
 
-/// The pointer's `0..1` ratio across the measured track, or `None` when the
-/// host cannot measure the element (non-DOM builds report a zero-width rect).
+/// The pointer's `0..1` ratio across the measured track, or `None` when there
+/// is no position to report: the host cannot measure the element (non-DOM
+/// builds report a zero-width rect), or the track is no wider than its two
+/// insets (a rail thinner than 12px) — Vue's `null` for the same two cases.
 fn media_slider_pointer_ratio(client_x: i32, current_target: Option<u64>) -> Option<f64> {
     let handle = current_target?;
     let rect = get_bounding_client_rect(DomHandle::from_raw(handle));
@@ -764,7 +766,7 @@ mod tests {
         slider_thumbs(&vnode, &mut all);
         let root = slider_element(&vnode, "hk-media-slider").expect("root");
         // Press the end thumb, then release: the dragged end is cleared.
-        slider_fire(all[1], "pointerdown", PointerEvent::new().client_x(160).buttons(1).current_target(11));
+        slider_fire(all[1], "pointerdown", PointerEvent::new().client_x(160).buttons(1).current_target(12));
         slider_fire(root, "pointerup", PointerEvent::new().client_x(160));
         // A press that CANNOT measure inserts no end but still arms the drag...
         set_test_rect(12, 0.0);
@@ -791,6 +793,43 @@ mod tests {
         slider_fire(root, "pointermove", PointerEvent::new().client_x(5).buttons(1).current_target(13));
         assert!(log.borrow().is_empty(), "a rail too thin to measure emits nothing: {:?}", log.borrow());
         slider_fire(root, "pointerup", PointerEvent::new().client_x(5).current_target(13));
+        // The threshold is the two insets exactly: 12px is still too thin,
+        // 13px reports a position.
+        set_test_rect(13, 12.0);
+        slider_fire(root, "pointerdown", PointerEvent::new().client_x(6).buttons(1).current_target(13));
+        assert!(log.borrow().is_empty(), "12px is still too thin: {:?}", log.borrow());
+        set_test_rect(13, 13.0);
+        slider_fire(root, "pointerdown", PointerEvent::new().client_x(6).buttons(1).current_target(13));
+        assert_eq!(log.borrow().len(), 1, "13px reports a position: {:?}", log.borrow());
+        slider_fire(root, "pointerup", PointerEvent::new().client_x(6).current_target(13));
+    }
+
+    #[test]
+    fn media_slider_release_elsewhere_clears_the_dragged_end_too() {
+        register_test_host();
+        set_test_rect(14, 200.0);
+        let (vnode, log) = slider_range_with_log("elsewhere");
+        let mut all = Vec::new();
+        slider_thumbs(&vnode, &mut all);
+        let root = slider_element(&vnode, "hk-media-slider").expect("root");
+        // Press the END thumb, then a move with no held button: the drag
+        // ended elsewhere and the dragged end must go with it.
+        slider_fire(all[1], "pointerdown", PointerEvent::new().client_x(160).buttons(1).current_target(14));
+        slider_fire(root, "pointermove", PointerEvent::new().client_x(160).buttons(0).current_target(14));
+        assert!(log.borrow().is_empty(), "a buttonless move emits nothing: {:?}", log.borrow());
+        // The stale END can only show through the unmeasurable-press path:
+        // a press that cannot measure inserts no end but still arms the drag,
+        // so a surviving END would make the next move drag the END. With
+        // the release-elsewhere clear it falls back to the START.
+        set_test_rect(14, 0.0);
+        slider_fire(root, "pointerdown", PointerEvent::new().client_x(50).buttons(1).current_target(14));
+        assert!(log.borrow().is_empty(), "an unmeasurable press emits nothing: {:?}", log.borrow());
+        set_test_rect(14, 200.0);
+        slider_fire(root, "pointermove", PointerEvent::new().client_x(50).buttons(1).current_target(14));
+        let log = log.borrow().clone();
+        assert_eq!(log.len(), 1, "one emission: {log:?}");
+        assert!(!log[0].0, "the stale END must not survive a release elsewhere: {log:?}");
+        slider_fire(root, "pointerup", PointerEvent::new().client_x(160).current_target(14));
     }
 
     #[test]
@@ -814,7 +853,6 @@ mod tests {
             })
             .collect();
         assert_eq!(labels, vec!["start".to_string(), "end".to_string()]);
-        assert_eq!(all.len(), 2, "both thumbs carry a name");
         assert!(
             all.iter()
                 .all(|el| el.attributes.iter().any(|(k, v)| k == "tabindex" && v == "0")),

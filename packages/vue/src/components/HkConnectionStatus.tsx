@@ -10,6 +10,7 @@ import {
   useConnectionInfo,
   type ConnectionStateInput,
   type HkConnectionInfo,
+  isDegradedConnection,
 } from "./HkConnectionInfo";
 
 /** Secondary "engine/backend health" traffic-light segment. */
@@ -122,6 +123,13 @@ export const HkConnectionStatus = defineComponent({
     const retryTotal = computed(() => probe.value.retryTotal);
     const countdown = computed(() => probe.value.countdown);
     const latencyMs = computed(() => probe.value.latencyMs);
+    // The probe's own verdicts ride the hook as its two newest refs: the
+    // quality it measured (plana-rpc-client's ConnectionQuality) and the
+    // degraded flag (a fallback lane won the race). A host whose probe only
+    // knows latency leaves both undefined and the hook classifies the
+    // round-trip with the shared thresholds instead.
+    const probeQuality = computed(() => probe.value.quality);
+    const probeDegraded = computed(() => probe.value.degraded);
 
     const { connectionInfo } = useConnectionInfo(
       connectionState,
@@ -131,6 +139,8 @@ export const HkConnectionStatus = defineComponent({
       attemptNumber,
       countdown,
       latencyMs,
+      probeQuality,
+      probeDegraded,
     );
 
     // The page's data verdict (2026-12-03 ruling): the freshness store the
@@ -164,12 +174,23 @@ export const HkConnectionStatus = defineComponent({
       };
     });
 
-    const connectionStatus = computed<"connected" | "reconnecting" | "disconnected" | "idle">(() => {
+    const connectionStatus = computed<
+      "connected" | "degraded" | "reconnecting" | "disconnected" | "idle"
+    >(() => {
       // The idle override wins over the probe: the resting gray light is
       // a definite statement about the SHELL, not a verdict on the link.
       if (props.idle) return "idle";
       const s = probe.value.state;
-      if (s === "connected") return "connected";
+      // Degraded (2026-12-27): the state the probe reported as such wins
+      // outright; a CONNECTED probe turns degraded when it flagged the
+      // fallback itself or when the derived quality is poor. Red stays
+      // reserved for "no lane works at all".
+      if (s === "degraded") return "degraded";
+      if (s === "connected") {
+        return isDegradedConnection(s, mergedInfo.value.quality, probe.value.degraded)
+          ? "degraded"
+          : "connected";
+      }
       if (s === "connecting" || s === "reconnecting") return "reconnecting";
       return "disconnected";
     });

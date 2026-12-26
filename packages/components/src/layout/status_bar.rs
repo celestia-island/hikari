@@ -34,6 +34,7 @@
 //                  color:rgb(var(--color-text)))
 //       div (header row)  quality glyph · status text · latency chip? · actions?
 //       div (retry row)   "Retrying n / m" + countdown digit   (connecting && attempt > 0)
+//       div[data-degraded-hint]  "the link is still up …"     (degraded)
 //       div[role=button]  "Click to retry"                     (disconnected && no actions)
 //       div (panel row)   glyph · "Panel" · version cell
 //       div (engine row)  glyph · "Engine" · version cell      (engine_version)
@@ -114,11 +115,15 @@ use crate::styled::StyledComponent;
 
 pub struct StatusBarComponent;
 
-/// The five connection states (Vue: `connected | reconnecting | disconnected |
-/// connecting | idle`, default `disconnected`).
+/// The six connection states (Vue: `connected | degraded | reconnecting |
+/// disconnected | connecting | idle`, default `disconnected`).
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub enum StatusBarConnection {
     Connected,
+    /// The link answers, but badly: a fallback lane won the race, or the
+    /// round-trip is poor. YELLOW, never red — red is reserved for "no lane
+    /// works at all" (2026-12-27).
+    Degraded,
     Reconnecting,
     #[default]
     Disconnected,
@@ -132,6 +137,7 @@ impl StatusBarConnection {
     pub fn as_str(self) -> &'static str {
         match self {
             StatusBarConnection::Connected => "connected",
+            StatusBarConnection::Degraded => "degraded",
             StatusBarConnection::Reconnecting => "reconnecting",
             StatusBarConnection::Disconnected => "disconnected",
             StatusBarConnection::Connecting => "connecting",
@@ -140,6 +146,8 @@ impl StatusBarConnection {
     }
 
     /// Vue's `connecting = mode === "reconnecting" || mode === "connecting"`.
+    /// `degraded` is a SETTLED state (the link works — it breathes no
+    /// in-flight pulse and keeps the protocol row's tier label).
     pub fn is_connecting(self) -> bool {
         matches!(
             self,
@@ -152,7 +160,9 @@ impl StatusBarConnection {
     pub fn dot_color(self) -> &'static str {
         match self {
             StatusBarConnection::Connected => "var(--hi-success-fg, rgb(var(--color-success)))",
-            StatusBarConnection::Connecting | StatusBarConnection::Reconnecting => {
+            StatusBarConnection::Degraded
+            | StatusBarConnection::Connecting
+            | StatusBarConnection::Reconnecting => {
                 "var(--hi-warning-fg, rgb(var(--color-warning)))"
             }
             StatusBarConnection::Disconnected => "var(--hi-danger-fg, rgb(var(--color-error)))",
@@ -257,6 +267,9 @@ pub fn status_bar_status_text(mode: StatusBarConnection) -> String {
     match mode {
         StatusBarConnection::Idle => t("components.hk.statusBar.idle", "Ready"),
         StatusBarConnection::Connected => t("components.hk.statusBar.connected", "Connected"),
+        StatusBarConnection::Degraded => {
+            t("components.hk.statusBar.degraded", "Connection degraded")
+        }
         StatusBarConnection::Connecting | StatusBarConnection::Reconnecting => {
             t("components.hk.statusBar.connecting", "Connecting...")
         }
@@ -277,13 +290,21 @@ fn status_bar_probe_style(connecting: bool) -> String {
     }
 }
 
-/// Vue's `latencyColor`: `< 30ms` good, `< 100ms` fair, else poor; `None` is
-/// the muted ink.
+/// Vue's `latencyColor`: the family's ONE latency ladder, read through
+/// `qualityFromLatencyMs` — `<= 120` and `<= 350` are readable (success ink),
+/// `<= 900` wears the warning tint, and only a genuinely `poor` round-trip
+/// (> 900ms) wears the error tint. `None` (no measurement) is the muted ink.
 pub fn status_bar_latency_color(ms: Option<f64>) -> &'static str {
     match ms {
         None => "var(--hi-color-muted, rgb(var(--color-muted)))",
-        Some(ms) if ms < 30.0 => "var(--hi-success-fg, rgb(var(--color-success)))",
-        Some(ms) if ms < 100.0 => "var(--hi-warning-fg, rgb(var(--color-warning)))",
+        Some(ms) if !ms.is_finite() || ms < 0.0 => {
+            // No verdict (Vue's `qualityFromLatencyMs` reads "unknown" for
+            // these): muted, never the error ink.
+            "var(--hi-color-muted, rgb(var(--color-muted)))"
+        }
+        Some(ms) if ms <= 120.0 => "var(--hi-success-fg, rgb(var(--color-success)))",
+        Some(ms) if ms <= 350.0 => "var(--hi-success-fg, rgb(var(--color-success)))",
+        Some(ms) if ms <= 900.0 => "var(--hi-warning-fg, rgb(var(--color-warning)))",
         Some(_) => "var(--hi-danger-fg, rgb(var(--color-error)))",
     }
 }
@@ -322,6 +343,28 @@ pub fn status_bar_recover_flash(
         // The FIRST connect of this component's life stays quiet.
         (false, true)
     }
+}
+
+/// Vue's tap semantics as a rule: a press on the pill asks to open the
+/// details card AND fires a transport retry — but only where no lane is
+/// working. A healthy link needs none, the resting idle shell is not a
+/// fault, and a DEGRADED link already answers (it is merely slow), so none
+/// of those may retry behind the user's back.
+pub fn status_bar_retries_on_click(mode: StatusBarConnection) -> bool {
+    matches!(
+        mode,
+        StatusBarConnection::Disconnected
+            | StatusBarConnection::Connecting
+            | StatusBarConnection::Reconnecting
+    )
+}
+
+/// The card's `Click to retry` row: the DISCONNECTED fallback for hosts
+/// without an actions slot. A degraded link never shows it (there is
+/// nothing to retry) and neither does a connecting one (the retry row
+/// already speaks for it).
+pub fn status_bar_shows_click_hint(mode: StatusBarConnection, has_actions: bool) -> bool {
+    mode == StatusBarConnection::Disconnected && !has_actions
 }
 
 /// Vue's compact-mode accessible name:
@@ -656,14 +699,15 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
     let popup_change = props.on_popup_change.clone();
     let mode_for_click = mode;
     let on_tag_activate = move || {
-        // Vue's TAP path: open the details AND retry. `idle` is a settled
-        // resting state, not a fault, so its click must not fire a silent retry
-        // (only the overview opens).
+        // Vue's TAP path: open the details AND retry — but only where no lane
+        // is working. `idle` is a settled resting state, not a fault, and
+        // `degraded` is a WORKING link that merely answers slowly, so neither
+        // fires a silent retry (a retry cannot improve an answer that already
+        // arrived); those clicks only open the overview.
         if let Some(handler) = popup_change.as_ref() {
             handler.call(true);
         }
-        if mode_for_click != StatusBarConnection::Connected
-            && mode_for_click != StatusBarConnection::Idle
+        if status_bar_retries_on_click(mode_for_click)
             && let Some(handler) = retry.as_ref()
         {
             handler.call(());
@@ -745,7 +789,7 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
     } else {
         None
     };
-    let show_click_hint = mode == StatusBarConnection::Disconnected && !actions_gate;
+    let show_click_hint = status_bar_shows_click_hint(mode, actions_gate);
     let click_hint = if show_click_hint {
         let hint_retry = props.on_retry.clone();
         let hint_key = props.on_retry.clone();
@@ -768,6 +812,24 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
                     }
                 },
                 {t("components.hk.statusBar.clickReconnect", "Click to retry")}
+            }
+        })
+    } else {
+        None
+    };
+    // The degraded state's one explanatory row (Vue's `data-degraded-hint`
+    // block): the amber light says "the link works, it is just slow", and this
+    // says so in words. Deliberately NOT a retry control — the link answered,
+    // so there is nothing to retry.
+    let degraded_hint = if mode == StatusBarConnection::Degraded {
+        Some(rsx! {
+            div {
+                "data-degraded-hint": "",
+                style: "font-style:italic;font-size:0.6875rem;margin-bottom:4px;opacity:0.7;max-width:400px",
+                {t(
+                    "components.hk.statusBar.degradedHint",
+                    "The link is still up, but responses are slow - data may arrive late.",
+                )}
             }
         })
     } else {
@@ -906,6 +968,9 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
                         }
                     }
                     if let Some(row) = &retry_row {
+                        {row.clone()}
+                    }
+                    if let Some(row) = &degraded_hint {
                         {row.clone()}
                     }
                     if let Some(hint) = &click_hint {
@@ -1076,6 +1141,12 @@ mod tests {
             StatusBarConnection::Reconnecting.dot_color(),
             "var(--hi-warning-fg, rgb(var(--color-warning)))"
         );
+        // Degraded wears the SAME warning amber a connecting link does, in
+        // a different word — never the error ink (2026-12-27).
+        assert_eq!(
+            StatusBarConnection::Degraded.dot_color(),
+            "var(--hi-warning-fg, rgb(var(--color-warning)))"
+        );
         assert_eq!(
             StatusBarConnection::Disconnected.dot_color(),
             "var(--hi-danger-fg, rgb(var(--color-error)))"
@@ -1095,20 +1166,34 @@ mod tests {
             "var(--hi-success-fg, rgb(var(--color-success)))"
         );
         assert_eq!(
-            status_bar_latency_color(Some(29.9)),
+            status_bar_latency_color(Some(120.0)),
             "var(--hi-success-fg, rgb(var(--color-success)))"
         );
         assert_eq!(
-            status_bar_latency_color(Some(30.0)),
+            status_bar_latency_color(Some(350.0)),
+            "var(--hi-success-fg, rgb(var(--color-success)))"
+        );
+        assert_eq!(
+            status_bar_latency_color(Some(350.5)),
             "var(--hi-warning-fg, rgb(var(--color-warning)))"
         );
         assert_eq!(
-            status_bar_latency_color(Some(99.0)),
+            status_bar_latency_color(Some(900.0)),
             "var(--hi-warning-fg, rgb(var(--color-warning)))"
         );
         assert_eq!(
-            status_bar_latency_color(Some(100.0)),
+            status_bar_latency_color(Some(900.5)),
             "var(--hi-danger-fg, rgb(var(--color-error)))"
+        );
+        // A non-finite / negative measurement carries no verdict: muted,
+        // never the error ink (Vue's `qualityFromLatencyMs` reads unknown).
+        assert_eq!(
+            status_bar_latency_color(Some(f64::NAN)),
+            "var(--hi-color-muted, rgb(var(--color-muted)))"
+        );
+        assert_eq!(
+            status_bar_latency_color(Some(-1.0)),
+            "var(--hi-color-muted, rgb(var(--color-muted)))"
         );
     }
 
@@ -1131,9 +1216,17 @@ mod tests {
             status_bar_status_text(StatusBarConnection::Disconnected),
             "Disconnected"
         );
+        // The degraded word is a first-class state word, not a suffix of
+        // "Disconnected".
+        assert_eq!(
+            status_bar_status_text(StatusBarConnection::Degraded),
+            "Connection degraded"
+        );
         assert!(StatusBarConnection::Connecting.is_connecting());
         assert!(StatusBarConnection::Reconnecting.is_connecting());
         assert!(!StatusBarConnection::Connected.is_connecting());
+        // Degraded is a SETTLED state: no in-flight pulse, no retry row.
+        assert!(!StatusBarConnection::Degraded.is_connecting());
     }
 
     #[test]
@@ -1154,6 +1247,16 @@ mod tests {
             status_bar_tag_classes(StatusBarConnection::Connecting, true),
             "s-status-bar-tag s-status-bar-tag-reconnecting s-status-bar-tag-recovered"
         );
+        // Degraded carries NO modifier: it is not in flight (no breathe
+        // pulse) and the recovery flash only ever lands on a green light.
+        assert_eq!(
+            status_bar_tag_classes(StatusBarConnection::Degraded, false),
+            "s-status-bar-tag"
+        );
+        assert_eq!(
+            status_bar_tag_classes(StatusBarConnection::Degraded, true),
+            "s-status-bar-tag s-status-bar-tag-recovered"
+        );
 
         // Non-compact renders NO aria-label at all.
         assert_eq!(
@@ -1163,6 +1266,12 @@ mod tests {
         assert_eq!(
             status_bar_aria_label(true, StatusBarConnection::Connected, "0.1.0", None).as_deref(),
             Some("Connected · 0.1.0")
+        );
+        // The compact name speaks the degraded word (a dot-only pill has no
+        // other way to say it).
+        assert_eq!(
+            status_bar_aria_label(true, StatusBarConnection::Degraded, "0.1.0", None).as_deref(),
+            Some("Connection degraded · 0.1.0")
         );
         assert_eq!(
             status_bar_aria_label(
@@ -1208,6 +1317,12 @@ mod tests {
         assert_eq!(
             status_bar_recover_flash(StatusBarConnection::Connecting, false),
             (false, false)
+        );
+        // Degraded is not green: leaving it for a healthy link is a real
+        // recovery and flashes (this is the degraded → connected case).
+        assert_eq!(
+            status_bar_recover_flash(StatusBarConnection::Degraded, true),
+            (false, true)
         );
     }
 
@@ -1572,6 +1687,59 @@ mod tests {
         assert_eq!(
             <StatusBarComponent as StyledComponent>::name(),
             "status-bar"
+        );
+    }
+
+    /// The pill's tap rule, state by state: only a lane-less state retries.
+    #[test]
+    fn status_bar_click_rules_only_retry_a_dead_lane() {
+        assert!(status_bar_retries_on_click(StatusBarConnection::Disconnected));
+        assert!(status_bar_retries_on_click(StatusBarConnection::Connecting));
+        assert!(status_bar_retries_on_click(StatusBarConnection::Reconnecting));
+        // The link works in these three: a retry cannot improve it.
+        assert!(!status_bar_retries_on_click(StatusBarConnection::Connected));
+        assert!(!status_bar_retries_on_click(StatusBarConnection::Degraded));
+        assert!(!status_bar_retries_on_click(StatusBarConnection::Idle));
+
+        // The "Click to retry" row belongs to the disconnected fallback alone.
+        assert!(status_bar_shows_click_hint(StatusBarConnection::Disconnected, false));
+        assert!(!status_bar_shows_click_hint(StatusBarConnection::Disconnected, true));
+        assert!(!status_bar_shows_click_hint(StatusBarConnection::Degraded, false));
+        assert!(!status_bar_shows_click_hint(StatusBarConnection::Connecting, false));
+    }
+
+    /// The degraded card, rendered: the amber heading word, the one italic
+    /// hint row, and NO retry affordance (no hint row, no retry ladder).
+    #[test]
+    fn status_bar_renders_the_degraded_hint_without_a_retry() {
+        let html = StatusBar(StatusBarProps {
+            connection_status: StatusBarConnection::Degraded,
+            quality: Some("poor".to_string()),
+            latency_ms: Some(1500.0),
+            transport_tier: Some("poll".to_string()),
+            attempt_number: Some(2),
+            max_retries: Some(3),
+            popup_open: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        for needle in [
+            "data-degraded-hint",
+            "Connection degraded",
+            "The link is still up, but responses are slow - data may arrive late.",
+            // The latency chip wears the error tint at 1500ms…
+            "color:var(--hi-danger-fg, rgb(var(--color-error)))",
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        // …and the card carries no retry: a degraded link already answered.
+        assert!(!html.contains("Click to retry"), "{html}");
+        assert!(!html.contains("Retrying"), "a degraded link has no retry ladder: {html}");
+        assert!(!html.contains("hk-countdown-digit"), "{html}");
+        // The amber light, never the error red.
+        assert!(
+            html.contains("background:var(--hi-warning-fg, rgb(var(--color-warning)))"),
+            "{html}"
         );
     }
 }

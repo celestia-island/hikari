@@ -18,17 +18,106 @@ function isLocalhostUrl(): boolean {
   } catch { return false; }
 }
 
+/**
+ * The connection-QUALITY vocabulary, shared with plana-rpc-client's
+ * `ConnectionQuality`. The literals and the thresholds below are kept
+ * byte-identical on both sides ON PURPOSE and never imported across the
+ * boundary: plana must not depend on hikari, and hikari stays
+ * dependency-free of the protocol packages. Both files carry a comment
+ * naming the other, so a one-sided edit is a visible mistake rather than a
+ * silent divergence.
+ */
+export type HkConnectionQuality = "excellent" | "good" | "fair" | "poor" | "unknown";
+
+/**
+ * Classify a round-trip in milliseconds — the ONE latency ladder of the
+ * family (plana-rpc-client exports the same rule as
+ * `qualityFromLatencyMs`):
+ *
+ * - `<= 120` excellent, `<= 350` good, `<= 900` fair, `> 900` poor;
+ * - no measurement (`null` / `undefined` / non-finite / negative) is
+ *   `unknown` — "no verdict", never "fine".
+ */
+export function qualityFromLatencyMs(
+  latencyMs: number | null | undefined,
+): HkConnectionQuality {
+  if (typeof latencyMs !== "number" || !Number.isFinite(latencyMs) || latencyMs < 0) {
+    return "unknown";
+  }
+  if (latencyMs <= 120) return "excellent";
+  if (latencyMs <= 350) return "good";
+  if (latencyMs <= 900) return "fair";
+  return "poor";
+}
+
+/**
+ * The probe's raw states. `degraded` is the first-class "the link still
+ * works, but badly" verdict (fallback lane won, or the round-trip is
+ * poor): it is NOT a flavour of `disconnected` — red is reserved for "no
+ * lane works at all" (2026-12-27 direction).
+ */
 export type ConnectionStateInput =
   | "connected"
+  | "degraded"
   | "disconnected"
   | "connecting"
   | "reconnecting"
   | "failed";
 
+/** A live link: the two states that have a quality at all. */
+function isLiveState(state: ConnectionStateInput): boolean {
+  return state === "connected" || state === "degraded";
+}
+
+/** The tier table — the LAST resort of the quality ladder (no probe
+ *  quality, no latency): a local panel is excellent, a websocket good,
+ *  anything else (sse / poll) fair. */
+function qualityFromTier(tier: string): HkConnectionQuality {
+  return tier === "local" ? "excellent" : tier === "ws" ? "good" : "fair";
+}
+
+/**
+ * A live link's quality — the ONE rule every surface reads:
+ *
+ * 1. an explicit probe quality wins (the probe measured the lane);
+ * 2. else the round-trip is classified by {@link qualityFromLatencyMs};
+ * 3. else the tier table stands in.
+ *
+ * A link that is not live has no quality at all (`unknown`).
+ */
+export function deriveConnectionQuality(
+  state: ConnectionStateInput,
+  tier: string,
+  latencyMs: number | null,
+  probeQuality?: HkConnectionQuality | null,
+): HkConnectionQuality {
+  if (!isLiveState(state)) return "unknown";
+  if (probeQuality) return probeQuality;
+  const byLatency = qualityFromLatencyMs(latencyMs);
+  if (byLatency !== "unknown") return byLatency;
+  return qualityFromTier(tier);
+}
+
+/**
+ * Is the link degraded? True when the probe SAYS so (its `degraded` flag,
+ * i.e. a fallen-back lane), when the state itself is `degraded`, or when a
+ * live link's quality came out `poor`. A broken link is not degraded — it
+ * is `disconnected`, and red outranks yellow.
+ */
+export function isDegradedConnection(
+  state: ConnectionStateInput,
+  quality: HkConnectionQuality,
+  probeDegraded?: boolean,
+): boolean {
+  if (state === "degraded") return true;
+  if (state !== "connected") return false;
+  return probeDegraded === true || quality === "poor";
+}
+
 export interface HkConnectionInfo {
-  state: "connected" | "reconnecting" | "disconnected";
+  state: "connected" | "degraded" | "reconnecting" | "disconnected";
   tier: string;
-  quality: string;
+  quality: HkConnectionQuality;
   latencyMs: number | null;
   isLocalhost: boolean;
   region: string;
@@ -47,25 +136,25 @@ export function useConnectionInfo(
   attemptNumber?: Ref<number>,
   countdown?: Ref<number>,
   latencyMs?: Ref<number | null>,
+  probeQuality?: Ref<HkConnectionQuality | null | undefined>,
+  probeDegraded?: Ref<boolean | undefined>,
 ): { connectionInfo: Ref<HkConnectionInfo> } {
   const info = computed<HkConnectionInfo>(() => {
     const s = connectionState.value;
-    let state: HkConnectionInfo["state"] = "disconnected";
-    if (s === "connected") state = "connected";
-    else if (s === "connecting" || s === "reconnecting") state = "reconnecting";
-    else if (s === "failed") state = "disconnected";
-
     const tierValue = transportTier?.value ?? (isLocalhostUrl() ? "local" : "ws");
-    let quality = "unknown";
-    if (s === "connected") {
-      quality = tierValue === "local" ? "excellent" : tierValue === "ws" ? "good" : "fair";
-    }
+    const latency = latencyMs?.value ?? null;
+    const quality = deriveConnectionQuality(s, tierValue, latency, probeQuality?.value);
+    const degraded = isDegradedConnection(s, quality, probeDegraded?.value);
+
+    let state: HkConnectionInfo["state"] = "disconnected";
+    if (isLiveState(s)) state = degraded ? "degraded" : "connected";
+    else if (s === "connecting" || s === "reconnecting") state = "reconnecting";
 
     return {
       state,
       tier: tierValue,
       quality,
-      latencyMs: latencyMs?.value ?? null,
+      latencyMs: latency,
       isLocalhost: isLocalhostUrl(),
       region: detectRegion(),
       retryCount: retryCount?.value ?? 0,

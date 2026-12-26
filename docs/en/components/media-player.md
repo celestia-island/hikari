@@ -172,7 +172,7 @@ The instance exposes the surface a segment / frame annotation builds on:
 
 - `currentTime` and `duration` — the live clock, in seconds;
 - `seekTo(time)` — an absolute seek, clamped to the duration;
-- `captureFrame()` — video only: paints the current frame onto a canvas at the element's intrinsic size and resolves a PNG blob (the "original" a frame annotation is drawn on); audio has nothing to paint and resolves `null`.
+- `captureFrame()` — video only: paints the current frame onto a canvas at the element's intrinsic size and resolves a PNG blob (the "original" a frame annotation is drawn on); audio has nothing to paint and resolves `null`; a cross-origin video without CORS taints the canvas and the promise REJECTS with the browser's SecurityError — catch it.
 
 ```tsx
 const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);

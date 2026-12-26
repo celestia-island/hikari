@@ -27,7 +27,7 @@ use hikari_components::*;          // MediaSlider, MediaSliderSize
 use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
 ```
 
-تطلب Vue `ratio`؛ و`buffered` و`disabled` و`ariaLabel` و`size` اختيارية. والصيغة في Rust دالة عادية هي `MediaSlider(MediaSliderProps { … })`، حيث `size` هي `MediaSliderSize::{Md, Sm}` (والافتراضي md) و`ratio` افتراضياً `0.0` لأن كل خاصية في Rust يجب أن تكون قابلة للبناء بلا وسائط.
+تطلب Vue `ratio`؛ و`ratioEnd` و`buffered` و`disabled` و`ariaLabel` و`size` اختيارية. والصيغة في Rust دالة عادية هي `MediaSlider(MediaSliderProps { … })`، حيث `size` هي `MediaSliderSize::{Md, Sm}` (والافتراضي md) و`ratio` افتراضياً `0.0` لأن كل خاصية في Rust يجب أن تكون قابلة للبناء بلا وسائط.
 
 ## المسار والملآن
 

@@ -1,5 +1,6 @@
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from "vue";
 
+import { useI18n } from "../i18n/context";
 import "./HkMediaSlider.scss";
 
 /**
@@ -35,6 +36,7 @@ export default defineComponent({
     "update:ratioEnd": (_ratio: number) => true,
   },
   setup(props, { emit }) {
+    const { t } = useI18n();
     const trackRef = ref<HTMLElement | null>(null);
     const isRange = computed(() => props.ratioEnd !== undefined);
     const endRatio = computed(() => (props.ratioEnd === undefined ? props.ratio : props.ratioEnd));
@@ -61,15 +63,15 @@ export default defineComponent({
       return `calc(${round4(f * 100)}%${op}${Math.abs(px)}px)`;
     }
 
-    function ratioFrom(clientX: number): number {
+    function ratioFrom(clientX: number): number | null {
       const el = trackRef.value;
       if (!el) return 0;
       const rect = el.getBoundingClientRect();
       const rail = rect.width - railInset * 2;
-      // Degenerate rail (hidden or thinner than both insets): re-assert the
-      // current value instead of inventing a position (the Rust mirror's
-      // None → no-emit parity).
-      if (rect.width <= 0 || rail <= 0) return props.ratio;
+      // Degenerate rail (hidden or thinner than both insets): no position to
+      // report, so the caller emits nothing (the Rust mirror's None →
+      // no-emit parity; re-asserting the START would collapse a range).
+      if (rect.width <= 0 || rail <= 0) return null;
       return Math.max(0, Math.min(1, (clientX - rect.left - railInset) / rail));
     }
     function emitAt(which: 0 | 1, ratio: number) {
@@ -84,6 +86,7 @@ export default defineComponent({
     function onDown(e: PointerEvent) {
       if (props.disabled) return;
       const ratio = ratioFrom(e.clientX);
+      if (ratio === null) return;
       // A press exactly between the ends ties to the START; the Rust mirror
       // ties the same way (media_slider_nearest_end).
       dragging = isRange.value
@@ -101,11 +104,22 @@ export default defineComponent({
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     }
     function onMove(e: PointerEvent) {
-      if (dragging !== null) emitAt(dragging, ratioFrom(e.clientX));
+      if (dragging === null) return;
+      const ratio = ratioFrom(e.clientX);
+      if (ratio !== null) emitAt(dragging, ratio);
     }
     function onUp() {
       dragging = null;
     }
+    /** A thumb's accessible name: the track's label plus the localized
+     *  end word, never a bare English fragment. */
+    function rangeLabel(end: "start" | "end"): string {
+      const word = end === "start"
+        ? t("hikari::mediaSlider.start", "start")
+        : t("hikari::mediaSlider.end", "end");
+      return props.ariaLabel ? `${props.ariaLabel} ${word}` : word;
+    }
+
     /** Keyboard: arrow keys move the focused end by one step (5%). */
     function onThumbKey(which: 0 | 1, e: KeyboardEvent) {
       if (props.disabled) return;
@@ -167,7 +181,7 @@ export default defineComponent({
           class="hk-media-slider-thumb"
           role={isRange.value ? "slider" : undefined}
           tabindex={isRange.value && !props.disabled ? 0 : undefined}
-          aria-label={isRange.value ? `${props.ariaLabel ?? ""} ${"start"}` : undefined}
+          aria-label={isRange.value ? rangeLabel("start") : undefined}
           aria-valuenow={isRange.value ? Math.round(props.ratio * 100) : undefined}
           aria-valuemin={isRange.value ? 0 : undefined}
           aria-valuemax={isRange.value ? Math.round(endRatio.value * 100) : undefined}
@@ -180,7 +194,7 @@ export default defineComponent({
             class="hk-media-slider-thumb"
             role="slider"
             tabindex={props.disabled ? undefined : 0}
-            aria-label={`${props.ariaLabel ?? ""} ${"end"}`}
+            aria-label={rangeLabel("end")}
             aria-valuenow={Math.round(endRatio.value * 100)}
             aria-valuemin={Math.round(props.ratio * 100)}
             aria-valuemax={100}

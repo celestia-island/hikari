@@ -172,7 +172,7 @@ L'instance expose la surface sur laquelle repose une annotation de segment / d'i
 
 - `currentTime` et `duration` — l'horloge en direct, en secondes ;
 - `seekTo(time)` — un seek absolu, borné à la durée ;
-- `captureFrame()` — vidéo seulement : peint l'image courante sur un canvas à la taille intrinsèque de l'élément et renvoie un blob PNG (l'« original » sur lequel on dessine une annotation d'image) ; l'audio n'a rien à peindre et renvoie `null`.
+- `captureFrame()` — vidéo seulement : peint l'image courante sur un canvas à la taille intrinsèque de l'élément et renvoie un blob PNG (l'« original » sur lequel on dessine une annotation d'image) ; l'audio n'a rien à peindre et renvoie `null` ; une vidéo inter-origine sans CORS contamine le canvas et la promesse est REJETÉE avec le SecurityError du navigateur — attrapez-le.
 
 ```tsx
 const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);

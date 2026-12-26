@@ -172,7 +172,7 @@ La instancia expone la superficie sobre la que se construye una anotación de se
 
 - `currentTime` y `duration` — el reloj en vivo, en segundos;
 - `seekTo(time)` — un seek absoluto, acotado a la duración;
-- `captureFrame()` — solo vídeo: pinta el fotograma actual sobre un canvas al tamaño intrínseco del elemento y resuelve un blob PNG (el «original» sobre el que se dibuja la anotación); el audio no tiene nada que pintar y resuelve `null`.
+- `captureFrame()` — solo vídeo: pinta el fotograma actual sobre un canvas al tamaño intrínseco del elemento y resuelve un blob PNG (el «original» sobre el que se dibuja la anotación); el audio no tiene nada que pintar y resuelve `null`; un vídeo de otro origen sin CORS contamina el canvas y la promesa se RECHAZA con el SecurityError del navegador — captúrelo.
 
 ```tsx
 const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);

@@ -172,7 +172,7 @@ Rust の組は制御された契約を示します。Vue がローカルに実�
 
 - `currentTime` と `duration`——ライブの時計（秒）；
 - `seekTo(time)`——絶対シーク。尺に挟まれます；
-- `captureFrame()`——動画のみ：現在のフレームを要素の固有サイズで canvas に描き、PNG blob を返します（フレーム注釈が描かれる「元画像」）。音声には描くものがなく `null` を返します。
+- `captureFrame()`——動画のみ：現在のフレームを要素の固有サイズで canvas に描き、PNG blob を返します（フレーム注釈が描かれる「元画像」）。音声には描くものがなく `null` を返します。CORS のないクロスオリジン動画では canvas が汚染され、promise はブラウザの SecurityError で**拒否**されます——捕捉してください。
 
 ```tsx
 const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);

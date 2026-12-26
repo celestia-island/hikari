@@ -172,7 +172,7 @@ Rust 쌍은 제어된 계약을 보여 줍니다: Vue가 로컬에서 수행하�
 
 - `currentTime` 과 `duration`——라이브 시계(초)；
 - `seekTo(time)`——절대 시크. 길이로 클램프됩니다；
-- `captureFrame()`——동영상만: 현재 프레임을 요소의 고유 크기로 canvas 에 그려 PNG blob 을 반환합니다(프레임 주석이 그려지는 “원본”). 오디오는 그릴 것이 없어 `null` 을 반환합니다.
+- `captureFrame()`——동영상만: 현재 프레임을 요소의 고유 크기로 canvas 에 그려 PNG blob 을 반환합니다(프레임 주석이 그려지는 “원본”). 오디오는 그릴 것이 없어 `null` 을 반환합니다. CORS 없는 교차 출처 동영상은 canvas 를 오염시켜 promise 가 브라우저의 SecurityError 로 **거부**됩니다——잡아 주세요.
 
 ```tsx
 const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);

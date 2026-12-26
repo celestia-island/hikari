@@ -172,7 +172,7 @@ Rust 那一對展示受控契約：Vue 就地執行的每個意圖在這裡都�
 
 - `currentTime` 與 `duration`——即時時鐘，單位秒；
 - `seekTo(time)`——絕對定位，夾在時長之內；
-- `captureFrame()`——僅影片：把當前幀按元素固有尺寸畫到 canvas，回傳 PNG blob（幀標註所畫的「原圖」）；音訊無可畫之物，回傳 `null`。
+- `captureFrame()`——僅影片：把當前幀按元素固有尺寸畫到 canvas，回傳 PNG blob（幀標註所畫的「原圖」）；音訊無可畫之物，回傳 `null`；跨來源影片未帶 CORS 會污染 canvas，promise 以瀏覽器的 SecurityError **拒絕**——請捕捉。
 
 ```tsx
 const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);

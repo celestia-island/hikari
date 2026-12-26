@@ -12,8 +12,13 @@ import HkMediaPlayer from "./HkMediaPlayer";
  *    element's intrinsic size and hands back a PNG —
  *    MUT:player-frame-no-draw (skip drawImage) and
  *    MUT:player-frame-wrong-size (a fixed size) each redden it;
- *  - audio has no frame to grab — MUT:player-frame-audio (allow audio)
- *    reddens the null assertion.
+ *  - audio has no frame to grab (an audio element has no video size, which
+ *    is what the null rests on) — the type check alone is an equivalent
+ *    mutation on that path, so this is a recorded one, not a pinned one;
+ *  - a tainted canvas rejects with the browser's error rather than resolving
+ *    null — MUT:player-frame-swallow (catch and resolve null) reddens it;
+ *  - a non-finite seek is ignored — MUT:player-seek-nan (drop the guard)
+ *    reddens it.
  */
 const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];
 afterEach(() => {
@@ -86,6 +91,34 @@ describe("HkMediaPlayer — the exposed segment surface", () => {
     // some fixed box — MUT:player-frame-wrong-size reddens this.
     expect([canvas.width, canvas.height]).toEqual([320, 180]);
     expect(toBlob.mock.calls[0][1]).toBe("image/png");
+  });
+
+  it("rejects when the canvas is tainted instead of resolving null", async () => {
+    const { player } = mountPlayer("video", { w: 320, h: 180 });
+    await nextTick();
+    const makeCanvas = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
+      const c = makeCanvas(tag);
+      if (tag === "canvas") {
+        const ctx = { drawImage: vi.fn() };
+        Object.defineProperty(c, "getContext", { configurable: true, value: () => ctx });
+        Object.defineProperty(c, "toBlob", {
+          configurable: true,
+          value: () => { throw new DOMException("tainted", "SecurityError"); },
+        });
+      }
+      return c;
+    });
+    await expect(player.value!.captureFrame()).rejects.toThrow(/Security|tainted/);
+  });
+
+  it("ignores a non-finite seek", async () => {
+    const { player, el } = mountPlayer("video", { w: 320, h: 180 });
+    await nextTick();
+    player.value!.seekTo(30);
+    expect(() => player.value!.seekTo(Number.NaN)).not.toThrow();
+    expect(() => player.value!.seekTo(Number.POSITIVE_INFINITY)).not.toThrow();
+    expect(el.currentTime).toBe(30);
   });
 
   it("has no frame to grab from audio", async () => {

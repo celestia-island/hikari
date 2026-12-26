@@ -27,7 +27,7 @@ use hikari_components::*;          // MediaSlider, MediaSliderSize
 use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
 ```
 
-Vue requiere `ratio`; `buffered`, `disabled`, `ariaLabel` y `size` son opcionales. La forma en Rust es una función simple, `MediaSlider(MediaSliderProps { … })`, donde `size` es `MediaSliderSize::{Md, Sm}` (md es el predeterminado) y `ratio` vale `0.0` por defecto porque toda prop de Rust debe ser construible sin argumentos.
+Vue requiere `ratio`; `ratioEnd`, `buffered`, `disabled`, `ariaLabel` y `size` son opcionales. La forma en Rust es una función simple, `MediaSlider(MediaSliderProps { … })`, donde `size` es `MediaSliderSize::{Md, Sm}` (md es el predeterminado) y `ratio` vale `0.0` por defecto porque toda prop de Rust debe ser construible sin argumentos.
 
 ## El carril y los dos rellenos
 

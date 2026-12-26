@@ -165,6 +165,8 @@
     "hikari::mediaPlayer.pause": "Пауза",
     "hikari::mediaPlayer.play": "Воспроизвести",
     "hikari::mediaPlayer.seek": "Перемотка",
+    "hikari::mediaSlider.start": "начало",
+    "hikari::mediaSlider.end": "конец",
     "hikari::mediaPlayer.speed": "Скорость воспроизведения",
     "hikari::mediaPlayer.unmute": "Включить звук",
     "hikari::mediaPlayer.volume": "Громкость",

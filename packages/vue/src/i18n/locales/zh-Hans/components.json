@@ -165,6 +165,8 @@
     "hikari::mediaPlayer.pause": "暂停",
     "hikari::mediaPlayer.play": "播放",
     "hikari::mediaPlayer.seek": "拖动",
+    "hikari::mediaSlider.start": "起点",
+    "hikari::mediaSlider.end": "终点",
     "hikari::mediaPlayer.speed": "倍速",
     "hikari::mediaPlayer.unmute": "取消静音",
     "hikari::mediaPlayer.volume": "音量",

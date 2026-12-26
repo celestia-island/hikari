@@ -26,7 +26,7 @@ import { HkMediaSlider } from "@celestia-island/hikari";
 use hikari_components::*;          // MediaSlider, MediaSliderSize
 use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
 ```
-Vue требует `ratio`; `buffered`, `disabled`, `ariaLabel` и `size` необязательны. Rust-форма — обычная функция, `MediaSlider(MediaSliderProps { … })`, где `size` — это `MediaSliderSize::{Md, Sm}` (md по умолчанию), а `ratio` по умолчанию равна `0.0`, потому что каждое свойство Rust должно конструироваться без аргументов.
+Vue требует `ratio`; `ratioEnd`, `buffered`, `disabled`, `ariaLabel` и `size` необязательны. Rust-форма — обычная функция, `MediaSlider(MediaSliderProps { … })`, где `size` — это `MediaSliderSize::{Md, Sm}` (md по умолчанию), а `ratio` по умолчанию равна `0.0`, потому что каждое свойство Rust должно конструироваться без аргументов.
 
 ## Рельс и две заливки
 

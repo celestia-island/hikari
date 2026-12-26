@@ -167,7 +167,7 @@ rsx! {
 
 - `currentTime` و`duration` — الساعة الحيّة بالثواني؛
 - `seekTo(time)` — سعك مطلق، محصور في المدة؛
-- `captureFrame()` — للفيديو فقط: يرسم الإطار الحالي على canvas بالحجم الذاتي للعنصر ويعيد blob بصيغة PNG («الأصل» الذي تُرسم عليه ملاحظة الإطار)؛ الصوت لا شيء ليرسمه ويعيد `null`.
+- `captureFrame()` — للفيديو فقط: يرسم الإطار الحالي على canvas بالحجم الذاتي للعنصر ويعيد blob بصيغة PNG («الأصل» الذي تُرسم عليه ملاحظة الإطار)؛ الصوت لا شيء ليرسمه ويعيد `null`؛ وفيديو من أصل آخر دون CORS يلوّث canvas فتُرفض الوعد بـ SecurityError من المتصفح —التقطها.
 
 ```tsx
 const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);

@@ -27,7 +27,7 @@ use hikari_components::*;          // MediaSlider, MediaSliderSize
 use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
 ```
 
-Vue requires `ratio`; `buffered`, `disabled`, `ariaLabel` and `size` are optional. The Rust form is a plain function, `MediaSlider(MediaSliderProps { … })`, where `size` is `MediaSliderSize::{Md, Sm}` (md is the default) and `ratio` defaults to `0.0` because every Rust prop must be constructible without arguments.
+Vue requires `ratio`; `ratioEnd`, `buffered`, `disabled`, `ariaLabel` and `size` are optional. The Rust form is a plain function, `MediaSlider(MediaSliderProps { … })`, where `size` is `MediaSliderSize::{Md, Sm}` (md is the default) and `ratio` defaults to `0.0` because every Rust prop must be constructible without arguments.
 
 ## The rail and the two fills
 

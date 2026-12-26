@@ -1,8 +1,15 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, ref } from "vue";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+vi.mock("../i18n/context", () => ({
+  useI18n: () => ({
+    t: (key: string, fallback?: string) => ({ "hikari::mediaSlider.start": "Anfang", "hikari::mediaSlider.end": "Ende" } as Record<string, string>)[key] ?? fallback ?? key,
+    locale: { value: "en" },
+  }),
+}));
 
 import HkMediaSlider from "./HkMediaSlider";
 
@@ -126,11 +133,13 @@ describe("HkMediaSlider — the inset rail", () => {
     expect(seen).toEqual([0, 0.5, 1, 0]);
   });
 
-  it("degenerate rails re-assert the current value instead of dividing", () => {
+  // A rail too thin to measure reports no position at all — the Rust
+  // mirror's None → no-emit parity, and the only rule that keeps a RANGE
+  // from collapsing when its track hides mid-drag —
+  // MUT:slider-degenerate-reassert (fall back to props.ratio) reddens it.
+  it("emits nothing from a rail too thin to measure", () => {
     const { slider, seen } = mountSlider(0.5);
-    // 10px rect is thinner than both insets (12px): the press re-emits the
-    // current ratio (the Rust mirror's None → no-emit parity), never a
-    // division blow-up.
+    // 10px rect is thinner than both insets (12px).
     pinRect(slider);
     Object.defineProperty(slider, "getBoundingClientRect", {
       configurable: true,
@@ -138,7 +147,7 @@ describe("HkMediaSlider — the inset rail", () => {
         ({ left: 0, width: 10, height: 6, top: 0, right: 10, bottom: 6, x: 0, y: 0 }) as DOMRect,
     });
     slider.dispatchEvent(pointer("pointerdown", 5));
-    expect(seen).toEqual([0.5]);
+    expect(seen).toEqual([]);
   });
 });
 
@@ -198,6 +207,9 @@ describe("HkMediaSlider — range mode", () => {
     expect(thumbs.map((t) => t.getAttribute("tabindex"))).toEqual(["0", "0"]);
     expect(thumbs.map((t) => t.getAttribute("aria-valuenow"))).toEqual(["25", "75"]);
     expect(thumbs[1].getAttribute("aria-valuemin")).toBe("25");
+    // The end words are localized, never bare English —
+    // MUT:range-label-english (hardcode start/end) reddens this.
+    expect(thumbs.map((t) => t.getAttribute("aria-label"))).toEqual(["Segment Anfang", "Segment Ende"]);
   });
 
   it("keeps the start from crossing the end and the end from crossing the start", async () => {
@@ -222,6 +234,37 @@ describe("HkMediaSlider — range mode", () => {
     // The start pinned to 0.8 and the end, dragged to 0, pinned to the
     // start's CURRENT value — 0.8 — rather than crossing it.
     expect(now).toEqual(["80", "80"]);
+  });
+
+  // A track that becomes unmeasurable MID-DRAG must not collapse the range:
+  // the drag emits nothing rather than re-asserting one end —
+  // MUT:range-collapse-on-hide (re-assert the start on a degenerate rail)
+  // reddens this.
+  it("keeps the range when the track hides mid-drag", () => {
+    const { slider, seen } = mountRange(0.2, 0.8);
+    const [, endThumb] = [...slider.querySelectorAll('[role="slider"]')];
+    endThumb!.dispatchEvent(pointer("pointerdown", 160));
+    Object.defineProperty(slider, "getBoundingClientRect", {
+      configurable: true,
+      value: () =>
+        ({ left: 0, width: 0, height: 0, top: 0, right: 0, bottom: 0, x: 0, y: 0 }) as DOMRect,
+    });
+    window.dispatchEvent(pointer("pointermove", 6));
+    expect(seen).toEqual([]);
+    window.dispatchEvent(pointer("pointerup", 6));
+  });
+
+  // A thumb press reaches its OWN end even when the two overlap (a fresh
+  // segment starts collapsed) — MUT:range-overlap-grabs-start (bubbling to
+  // the track's nearest-end rule) reddens this.
+  it("grabs the end thumb when both overlap", () => {
+    const { slider, seen } = mountRange(0.5, 0.5);
+    const [, endThumb] = [...slider.querySelectorAll('[role="slider"]')];
+    endThumb!.dispatchEvent(pointer("pointerdown", 100));
+    window.dispatchEvent(pointer("pointermove", 160));
+    expect(seen.at(-1)?.[0]).toBe("end");
+    expect(seen.at(-1)?.[1]).toBeCloseTo(0.8, 1);
+    window.dispatchEvent(pointer("pointerup", 160));
   });
 
   it("grabs the nearer end on a track press", () => {

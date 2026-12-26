@@ -146,10 +146,11 @@ export default defineComponent({
       if (m.paused) void m.play();
       else m.pause();
     }
-    /** Seek to an absolute time in seconds (clamped to the duration). */
+    /** Seek to an absolute time in seconds (clamped to the duration). A
+     *  non-finite time is ignored: the browser throws on such a currentTime. */
     function seekTo(time: number) {
       const m = mediaRef.value;
-      if (!m) return;
+      if (!m || !Number.isFinite(time)) return;
       m.currentTime = Number.isFinite(m.duration) && m.duration > 0 ? Math.max(0, Math.min(time, m.duration)) : Math.max(0, time);
       current.value = m.currentTime;
     }
@@ -171,7 +172,16 @@ export default defineComponent({
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
       ctx.drawImage(m, 0, 0, w, h);
-      return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      // A cross-origin video without CORS taints the canvas and toBlob throws
+      // SecurityError synchronously; the promise rejects with it so the host
+      // can tell "no frame" from "frame not readable".
+      return new Promise<Blob | null>((resolve, reject) => {
+        try {
+          canvas.toBlob(resolve, "image/png");
+        } catch (err) {
+          reject(err);
+        }
+      });
     }
 
     function seekToRatio(ratio: number) {

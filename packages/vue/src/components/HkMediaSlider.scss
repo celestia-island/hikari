@@ -74,6 +74,13 @@
   cursor: grabbing;
 }
 
+// A disabled range keeps its thumbs visible but inert: no grab cursor, no
+// pointer target (the drag handlers refuse it anyway).
+.hk-media-slider.is-disabled .hk-media-slider-thumb {
+  cursor: default;
+  pointer-events: none;
+}
+
 .hk-media-slider-thumb {
   position: absolute;
   top: 50%;

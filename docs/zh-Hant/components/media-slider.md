@@ -27,7 +27,7 @@ use hikari_components::*;          // MediaSlider, MediaSliderSize
 use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
 ```
 
-Vue 要求 `ratio`；`buffered`、`disabled`、`ariaLabel` 與 `size` 是選填的。Rust 形態是普通函式 `MediaSlider(MediaSliderProps { … })`，那裡 `size` 是 `MediaSliderSize::{Md, Sm}`（md 是預設），而 `ratio` 預設 `0.0`，因為每個 Rust prop 都必須能在無參數下建構。
+Vue 要求 `ratio`；`ratioEnd`、`buffered`、`disabled`、`ariaLabel` 與 `size` 是選填的。Rust 形態是普通函式 `MediaSlider(MediaSliderProps { … })`，那裡 `size` 是 `MediaSliderSize::{Md, Sm}`（md 是預設），而 `ratio` 預設 `0.0`，因為每個 Rust prop 都必須能在無參數下建構。
 
 ## 軌道與兩種填充
 

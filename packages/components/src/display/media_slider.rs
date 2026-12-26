@@ -263,6 +263,26 @@ pub fn media_slider_nearest_end(ratio: f64, start: f64, end: f64) -> bool {
     (ratio - end).abs() < (ratio - start).abs()
 }
 
+/// Vue's `onThumbKey`: ArrowRight/ArrowLeft step the given end by
+/// 5% (1% with Shift), clamped to 0..1 and then to the other end in range
+/// mode. `None` for any other key (the browser keeps it).
+pub fn media_slider_key_step(
+    key: &str,
+    shift: bool,
+    which_end: bool,
+    start: f64,
+    end: f64,
+) -> Option<(bool, f64)> {
+    let dir = match key {
+        "ArrowRight" => 1.0,
+        "ArrowLeft" => -1.0,
+        _ => return None,
+    };
+    let step = if shift { 0.01 } else { 0.05 };
+    let base = if which_end { end } else { start };
+    let next = (base + dir * step).clamp(0.0, 1.0);
+    Some((which_end, media_slider_clamp_end(which_end, next, start, end)))
+}
 thread_local! {
     /// WHICH end of a range slider is being dragged (keyed like the drag
     /// flag): `true` = the end thumb. Only read in range mode.
@@ -334,7 +354,10 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
     };
 
     let drag_key_up = props.instance_key.clone();
-    let handle_pointer_up = move |_: PointerEvent| set_media_slider_dragging(&drag_key_up, false);
+    let handle_pointer_up = move |_: PointerEvent| {
+        set_media_slider_dragging(&drag_key_up, false);
+        MEDIA_SLIDER_DRAG_END.with(|m| m.borrow_mut().remove(&drag_key_up));
+    };
 
     let fill_style = format!(
         "width:{}",
@@ -359,13 +382,70 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
         media_slider_rail_pos(props.ratio, MEDIA_SLIDER_RAIL_INSET_PX),
         media_slider_rail_width((end_value - props.ratio).max(0.0), MEDIA_SLIDER_RAIL_INSET_PX)
     );
+    // Vue's `onThumbKey` / `onThumbDown`: a thumb press claims its OWN
+    // end (even when the two overlap) and stops the track's nearest-end
+    // rule; the arrow keys step that end.
+    let key_commit = commit.clone();
+    let key_start = props.ratio;
+    let key_end = end_value;
+    let thumb_key = std::rc::Rc::new(move |which_end: bool, event: KeyboardEvent| {
+        if disabled {
+            return;
+        }
+        if let Some((end, value)) = media_slider_key_step(
+            &event.key,
+            event.shift_key,
+            which_end,
+            key_start,
+            key_end,
+        ) {
+            event.prevent_default();
+            key_commit(end, value, key_start, key_end);
+        }
+    });
+    let drag_key_thumb = props.instance_key.clone();
+    let thumb_down = std::rc::Rc::new(move |which_end: bool, event: PointerEvent| {
+        if disabled {
+            return;
+        }
+        event.stop_propagation();
+        set_media_slider_dragging(&drag_key_thumb, true);
+        MEDIA_SLIDER_DRAG_END.with(|m| m.borrow_mut().insert(drag_key_thumb.clone(), which_end));
+    });
+    // Bound on both thumbs (the single-track start thumb too): the
+    // handlers no-op outside range mode, which keeps the rsx attribute
+    // list unconditional.
+    let (down_s, down_e) = (thumb_down.clone(), thumb_down.clone());
+    let (key_s, key_e) = (thumb_key.clone(), thumb_key.clone());
+    let thumb_down_start = move |e: PointerEvent| {
+        if is_range { down_s(false, e) }
+    };
+    let thumb_key_start = move |e: KeyboardEvent| {
+        if is_range { key_s(false, e) }
+    };
+    let thumb_down_end = move |e: PointerEvent| {
+        if is_range { down_e(true, e) }
+    };
+    let thumb_key_end = move |e: KeyboardEvent| {
+        if is_range { key_e(true, e) }
+    };
     let root_class = if is_range {
-        format!("{} hk-media-slider--range", media_slider_root_classes(disabled, &props.class))
+        // Vue's class order: base, range modifier, then disabled and host.
+        let base = media_slider_root_classes(disabled, &props.class);
+        base.replacen("hk-media-slider", "hk-media-slider hk-media-slider--range", 1)
     } else {
         media_slider_root_classes(disabled, &props.class)
     };
-    let start_label = props.aria_label.clone().map(|l| format!("{l} start"));
-    let end_label = props.aria_label.clone().map(|l| format!("{l} end"));
+    let start_word = hikari_i18n::t("components.hk.mediaSlider.start", "start");
+    let end_word = hikari_i18n::t("components.hk.mediaSlider.end", "end");
+    let start_label = is_range.then(|| match props.aria_label.clone() {
+        Some(l) => format!("{l} {start_word}"),
+        None => start_word,
+    });
+    let end_label = is_range.then(|| match props.aria_label.clone() {
+        Some(l) => format!("{l} {end_word}"),
+        None => end_word,
+    });
 
     rsx! {
         div {
@@ -406,6 +486,10 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
                 "aria-valuenow": if is_range { Some(aria_value.clone()) } else { None },
                 "aria-valuemin": if is_range { Some("0".to_string()) } else { None },
                 "aria-valuemax": if is_range { Some(aria_end_value.clone()) } else { None },
+                // Bound always; the handlers no-op on the single track (Vue
+                // binds them only in range mode).
+                onpointerdown: thumb_down_start,
+                onkeydown: thumb_key_start,
                 style: thumb_style,
             }
             if is_range {
@@ -417,6 +501,8 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
                     "aria-valuenow": aria_end_value,
                     "aria-valuemin": aria_value,
                     "aria-valuemax": "100",
+                    onpointerdown: thumb_down_end,
+                    onkeydown: thumb_key_end,
                     style: end_thumb_style,
                 }
             }
@@ -472,6 +558,18 @@ mod tests {
         assert_eq!(media_slider_clamp_end(false, 0.5, 0.2, 0.8), 0.5);
         assert_eq!(media_slider_clamp_end(true, 0.1, 0.2, 0.8), 0.2);
         assert_eq!(media_slider_clamp_end(true, 0.6, 0.2, 0.8), 0.6);
+    }
+
+    #[test]
+    fn media_slider_key_step_moves_the_chosen_end_and_ignores_other_keys() {
+        // Right / left on the chosen end, Shift's finer step, clamped
+        // to the other end in range mode; other keys are left to the host.
+        assert_eq!(media_slider_key_step("ArrowRight", false, false, 0.2, 0.8), Some((false, 0.25)));
+        assert_eq!(media_slider_key_step("ArrowLeft", false, true, 0.2, 0.8), Some((true, 0.75)));
+        assert_eq!(media_slider_key_step("ArrowRight", true, true, 0.2, 0.8), Some((true, 0.81)));
+        // The end cannot step past its start.
+        assert_eq!(media_slider_key_step("ArrowLeft", false, true, 0.2, 0.22), Some((true, 0.2)));
+        assert_eq!(media_slider_key_step("Enter", false, false, 0.2, 0.8), None);
     }
 
     #[test]

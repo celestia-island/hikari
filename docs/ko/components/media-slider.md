@@ -27,7 +27,7 @@ use hikari_components::*;          // MediaSlider, MediaSliderSize
 use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
 ```
 
-Vue에서는 `ratio`가 필수이며, `buffered`, `disabled`, `ariaLabel`, `size`는 선택 사항입니다. Rust 형태는 평범한 함수 `MediaSlider(MediaSliderProps { … })`이고, 여기서 `size`는 `MediaSliderSize::{Md, Sm}`(md가 기본값)이며 `ratio`는 모든 Rust prop이 인자 없이도 생성 가능해야 하므로 기본값이 `0.0`입니다.
+Vue에서는 `ratio`가 필수이며, `ratioEnd`, `buffered`, `disabled`, `ariaLabel`, `size`는 선택 사항입니다. Rust 형태는 평범한 함수 `MediaSlider(MediaSliderProps { … })`이고, 여기서 `size`는 `MediaSliderSize::{Md, Sm}`(md가 기본값)이며 `ratio`는 모든 Rust prop이 인자 없이도 생성 가능해야 하므로 기본값이 `0.0`입니다.
 
 ## 레일과 두 개의 채움
 

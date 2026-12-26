@@ -172,7 +172,7 @@ Rust 这一对展示的是受控契约：Vue 在本地执行的每个意图，�
 
 - `currentTime` 与 `duration`——实时时钟，单位秒；
 - `seekTo(time)`——绝对定位，夹在时长之内；
-- `captureFrame()`——仅视频：把当前帧按元素固有尺寸画到 canvas，返回 PNG blob（帧标注所画的「原图」）；音频无可画之物，返回 `null`。
+- `captureFrame()`——仅视频：把当前帧按元素固有尺寸画到 canvas，返回 PNG blob（帧标注所画的「原图」）；音频无可画之物，返回 `null`；跨源视频未带 CORS 会污染 canvas，promise 以浏览器的 SecurityError **拒绝**——请捕获。
 
 ```tsx
 const player = ref<{ seekTo(t: number): void; captureFrame(): Promise<Blob | null> } | null>(null);

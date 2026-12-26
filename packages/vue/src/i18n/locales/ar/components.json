@@ -165,6 +165,8 @@
     "hikari::mediaPlayer.pause": "إيقاف مؤقت",
     "hikari::mediaPlayer.play": "تشغيل",
     "hikari::mediaPlayer.seek": "بحث",
+    "hikari::mediaSlider.start": "البداية",
+    "hikari::mediaSlider.end": "النهاية",
     "hikari::mediaPlayer.speed": "سرعة التشغيل",
     "hikari::mediaPlayer.unmute": "إلغاء كتم الصوت",
     "hikari::mediaPlayer.volume": "مستوى الصوت",

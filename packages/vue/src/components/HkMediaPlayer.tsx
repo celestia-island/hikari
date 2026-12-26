@@ -23,7 +23,7 @@ export default defineComponent({
     type: { type: String as PropType<MediaKind>, required: true },
     poster: { type: String, default: undefined },
   },
-  setup(props) {
+  setup(props, { expose }) {
     const rootRef = ref<HTMLElement | null>(null);
     const mediaRef = ref<HTMLMediaElement | null>(null);
 
@@ -128,12 +128,52 @@ export default defineComponent({
 
     watch(mediaRef, attachMedia, { flush: "post" });
 
+    // The segment / frame surface a host builds on: the live clock, the
+    // absolute seek, and the frame grab. Nothing else of the player's
+    // internals is public.
+    expose({
+      media: mediaRef,
+      currentTime: current,
+      duration,
+      playing,
+      seekTo,
+      captureFrame,
+    });
+
     function togglePlay() {
       const m = mediaRef.value;
       if (!m) return;
       if (m.paused) void m.play();
       else m.pause();
     }
+    /** Seek to an absolute time in seconds (clamped to the duration). */
+    function seekTo(time: number) {
+      const m = mediaRef.value;
+      if (!m) return;
+      m.currentTime = Number.isFinite(m.duration) && m.duration > 0 ? Math.max(0, Math.min(time, m.duration)) : Math.max(0, time);
+      current.value = m.currentTime;
+    }
+
+    /**
+     * Grab the current video frame as a PNG blob at the element's intrinsic
+     * size — the "original" a frame annotation is drawn on. Video only: an
+     * audio element has nothing to paint, and the caller gets null.
+     */
+    async function captureFrame(): Promise<Blob | null> {
+      const m = mediaRef.value;
+      if (!m || props.type !== "video" || !(m instanceof HTMLVideoElement)) return null;
+      const w = m.videoWidth;
+      const h = m.videoHeight;
+      if (!w || !h) return null;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.drawImage(m, 0, 0, w, h);
+      return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    }
+
     function seekToRatio(ratio: number) {
       const m = mediaRef.value;
       if (!m || !duration.value) return;

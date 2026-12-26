@@ -415,10 +415,6 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
         }
     });
     let drag_key_thumb = props.instance_key.clone();
-    let thumb_commit_down = commit.clone();
-    let thumb_commit = move |which_end: bool, ratio: f64| {
-        thumb_commit_down(which_end, ratio, props.ratio, end_value);
-    };
     let thumb_down = std::rc::Rc::new(move |which_end: bool, event: PointerEvent| {
         if disabled {
             return;
@@ -426,11 +422,10 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
         event.stop_propagation();
         set_media_slider_dragging(&drag_key_thumb, true);
         MEDIA_SLIDER_DRAG_END.with(|m| m.borrow_mut().insert(drag_key_thumb.clone(), which_end));
-        // The press itself commits that end's position, like a track
-        // press does (the docs: the update fires on the press).
-        if let Some(ratio) = media_slider_pointer_ratio(event.client_x, event.current_target) {
-            thumb_commit(which_end, ratio);
-        }
+        // The press only CLAIMS the end — it does not commit: the thumb
+        // is 12px wide, so a press on it measures a degenerate rail (the
+        // docs' "fires on the press" is about the track). Vue does the
+        // same; the first move commits.
     });
     // Bound on both thumbs (the single-track start thumb too): the
     // handlers no-op outside range mode, which keeps the rsx attribute
@@ -584,6 +579,10 @@ mod tests {
         // The end cannot step past its start.
         assert_eq!(media_slider_key_step("ArrowLeft", false, true, 0.2, 0.22), Some((true, 0.2)));
         assert_eq!(media_slider_key_step("Enter", false, false, 0.2, 0.8), None);
+        // Saturates at the ends of the track.
+        assert_eq!(media_slider_key_step("ArrowRight", false, false, 0.98, 0.99), Some((false, 0.99)));
+        assert_eq!(media_slider_key_step("ArrowLeft", false, true, 0.01, 0.02), Some((true, 0.01)));
+        assert_eq!(media_slider_key_step("ArrowLeft", false, false, 0.01, 0.8), Some((false, 0.0)));
     }
 
     #[test]
@@ -593,7 +592,9 @@ mod tests {
         assert!(!media_slider_nearest_end(0.3, 0.2, 0.8));
         // Exactly between the two ends ties to the START, the same way as
         // Vue's `<=`.
-        assert!(!media_slider_nearest_end(0.5, 0.2, 0.8));
+        // (0.5, 0.2, 0.8) is NOT an exact tie in f64 (the two distances differ
+        // by an ulp); (0.5, 0.25, 0.75) is.
+        assert!(!media_slider_nearest_end(0.5, 0.25, 0.75));
     }
 
     #[test]
@@ -623,8 +624,14 @@ mod tests {
         // Two thumbs carry the slider role; the root is a group.
         assert_eq!(count(&html, "role=\"slider\""), 2);
         assert!(html.contains("role=\"group\""));
-        assert!(html.contains("Segment start"));
-        assert!(html.contains("Segment end"));
+        // Each thumb's name sits on the thumb that carries its value:
+        // "start" with 25, "end" with 75 (not just both words somewhere).
+        let start_at = html.find("Segment start").expect("start label");
+        let val_at = html[start_at..].find("aria-valuenow=\"25\"").expect("25 after start");
+        assert!(val_at < 200, "the start label and its value are one thumb");
+        let end_at = html.find("Segment end").expect("end label");
+        let end_val = html[end_at..].find("aria-valuenow=\"75\"").expect("75 after end");
+        assert!(end_val < 200, "the end label and its value are one thumb");
         assert!(html.contains("aria-valuemin=\"25\""));
     }
 

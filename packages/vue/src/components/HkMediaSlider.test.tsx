@@ -165,6 +165,19 @@ describe("HkMediaSlider — the inset rail", () => {
  *    MUT:range-mode-unconditional (treat every track as a range) reddens it.
  */
 describe("HkMediaSlider — range mode", () => {
+  // The family focus halo on the range thumbs, in both the Vue sheet and
+  // its vendored mirror — MUT:range-no-focus-ring (drop the rule) reddens
+  // both halves.
+  it("gives the range thumbs the family focus ring", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const vue = readFileSync(join(here, "HkMediaSlider.scss"), "utf8");
+    const mirror = readFileSync(join(here, "../../../../packages/components/src/styles/vue-mirror/components/HkMediaSlider.scss"), "utf8");
+    const rule = /\.hk-media-slider--range \.hk-media-slider-thumb:focus-visible\s*\{\s*outline: none;\s*box-shadow: 0 0 0 2px rgb\(var\(--color-primary\) \/ 40%\);\s*\}/;
+    expect(vue).toMatch(rule);
+    expect(mirror).toMatch(rule);
+  });
+
+
   function mountRange(start: number, end: number) {
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -265,6 +278,52 @@ describe("HkMediaSlider — range mode", () => {
     expect(seen.at(-1)?.[0]).toBe("end");
     expect(seen.at(-1)?.[1]).toBeCloseTo(0.8, 1);
     window.dispatchEvent(pointer("pointerup", 160));
+  });
+
+  // An EXACT tie (0.5 between 0.25 and 0.75 — equal distances in f64,
+  // unlike 0.2/0.8 which differ by an ulp) goes to the START on both
+  // runtimes — MUT:range-tie-to-end (flip the comparison) reddens this.
+  it("breaks an exact mid-rail tie toward the start", () => {
+    const { slider, seen } = mountRange(0.25, 0.75);
+    slider.dispatchEvent(pointer("pointerdown", 100));
+    expect(seen).toEqual([["start", 0.5]]);
+    slider.dispatchEvent(pointer("pointerup", 100));
+  });
+
+  // Arrow keys saturate at the track ends — MUT:range-key-unclamped (drop
+  // the 0..1 clamp) reddens the first two lines; a disabled range keeps
+  // its thumbs out of the Tab order — MUT:range-tabindex-always (tabindex
+  // 0 even when disabled) reddens the last.
+  it("saturates on the arrow keys and drops the Tab stop when disabled", () => {
+    const { slider, seen } = mountRange(0.98, 0.99);
+    const [startThumb, endThumb] = [...slider.querySelectorAll('[role="slider"]')];
+    startThumb!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    endThumb!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", shiftKey: true, bubbles: true }));
+    expect(seen).toEqual([["start", 0.99], ["end", 0.98]]);
+    const disabledContainer = document.createElement("div");
+    document.body.appendChild(disabledContainer);
+    const app = createApp({
+      setup: () => () => h(HkMediaSlider, { ratio: 0.2, ratioEnd: 0.8, disabled: true, ariaLabel: "Locked" }),
+    });
+    app.mount(disabledContainer);
+    mounts.push({ app, container: disabledContainer });
+    const locked = [...disabledContainer.querySelectorAll<HTMLElement>('[role="slider"]')];
+    expect(locked.map((t) => t.getAttribute("tabindex"))).toEqual([null, null]);
+    expect(locked.map((t) => t.getAttribute("aria-label"))).toEqual(["Locked Anfang", "Locked Ende"]);
+  });
+
+  // No track label: the thumb names are the bare localized words, with no
+  // leading space — MUT:range-label-leading-space (the `${ariaLabel ?? ""} ${word}`
+  // form) reddens this.
+  it("names the thumbs with the bare end words when the track has no label", () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      setup: () => () => h(HkMediaSlider, { ratio: 0.2, ratioEnd: 0.8 }),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    expect([...container.querySelectorAll('[role="slider"]')].map((t) => t.getAttribute("aria-label"))).toEqual(["Anfang", "Ende"]);
   });
 
   it("grabs the nearer end on a track press", () => {

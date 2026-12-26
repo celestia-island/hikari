@@ -191,9 +191,11 @@
 
 /* ── the milled handle (takeover state) ───────────────────────────────
  * A ~6px strip flush on the host bottom edge, full host width. The
- * visible strip IS the handle; a pseudo-element grows its hit area 8px
- * upward so "pointer enters the bottom edge" is a real edge zone
- * rather than a pixel hunt, without painting anything there.
+ * visible strip IS the handle; a pseudo-element grows its press area 8px
+ * upward so "press the bottom edge" is a real edge zone
+ * rather than a pixel hunt, without painting anything there. Hovering
+ * brightens the strip as a visual affordance only — it never opens the
+ * dock, and the media query keeps a finger from a sticky hover.
  */
 .hk-remote-input-dock[data-collapsed] {
   left: 0;
@@ -223,12 +225,19 @@
     height: 8px;
   }
 
-  &:hover {
-    background: rgb(var(--color-primary) / 65%);
+  &:active {
+    background: rgb(var(--color-text) / 40%);
   }
 
   &:focus-visible {
     outline: 2px solid rgb(var(--color-primary) / 70%);
     outline-offset: -2px;
+  }
+}
+
+/* Pointer devices that can hover: the strip brightens under the pointer. */
+@media (hover: hover) {
+  .hk-remote-input-dock__handle:hover {
+    background: rgb(var(--color-text) / 40%);
   }
 }

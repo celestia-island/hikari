@@ -227,6 +227,8 @@
     "hikari::statusBar.connected": "Verbunden",
     "hikari::statusBar.connecting": "Verbinde...",
     "hikari::statusBar.disconnected": "Getrennt",
+    "hikari::statusBar.degraded": "Verbindung beeinträchtigt",
+    "hikari::statusBar.degradedHint": "Die Verbindung steht, aber die Antwortqualität ist gesunken - Daten können verspätet eintreffen.",
     "hikari::statusBar.engine": "Engine",
     "hikari::statusBar.latency": "Latenz",
     "hikari::statusBar.local": "Lokal",

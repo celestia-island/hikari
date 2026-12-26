@@ -227,6 +227,8 @@
     "hikari::statusBar.connected": "已連線",
     "hikari::statusBar.connecting": "連線中...",
     "hikari::statusBar.disconnected": "斷開",
+    "hikari::statusBar.degraded": "連線劣化",
+    "hikari::statusBar.degradedHint": "鏈路仍在線，但回應品質下降——資料可能延遲送達。",
     "hikari::statusBar.engine": "引擎",
     "hikari::statusBar.latency": "延遲",
     "hikari::statusBar.local": "本機",

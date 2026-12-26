@@ -101,7 +101,7 @@ rsx! {
 
 Vue captures the pointer on press and tracks `pointermove` / `pointerup` / `pointercancel` on `window`, so a drag that leaves the track keeps emitting until release. The mirror binds the **mouse** family on the root (`mousedown` / `mousemove` / `mouseup`), because a component there cannot own window listeners; the consequences are stated rather than hidden: a drag that leaves the track stops emitting until the pointer returns, a release outside the track is recovered from the button state (`buttons == 0` ends the drag), and a touch screen produces no `mousemove` sequence, so **touch dragging is unavailable** — a tap still seeks.
 
-The resulting ratio is computed from the measured rail, not from the ratio of the element's width: `ratioFrom(clientX)` in Vue, `media_slider_ratio_from_pointer` in Rust, both clamping into `0..1` and both answering the current value (Vue) or nothing (Rust) for a degenerate rail instead of inventing a position.
+The resulting ratio is computed from the measured rail, not from the ratio of the element's width: `ratioFrom(clientX)` in Vue, `media_slider_ratio_from_pointer` in Rust, both clamping into `0..1` and both answering nothing for a rail too thin to measure instead of inventing a position.
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";
@@ -214,11 +214,11 @@ This is the shape a media segment rides on (a `from–to` span with a note); the
 
 ## Accessibility
 
-- The root is `role="slider"` with `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` derived from the ratio, named by `ariaLabel` when one is passed and nameless otherwise — always pass a label.
+- The single track's root is `role="slider"` with `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` derived from the ratio, named by `ariaLabel` when one is passed and nameless otherwise — always pass a label. In the range form the root is `role="group"` and the values live on the two thumbs.
 - `tabindex` is `-1` on the single track: it is a pointer surface, **not** a Tab stop, and it has no arrow-key stepping. In the range form the two thumbs ARE Tab stops (`tabindex="0"`, `role="slider"`) and take the arrow keys. A keyboard user otherwise reaches the same intent through the owning bar's buttons, or through the host's own controls.
 - `disabled` is expressed through the `is-disabled` class plus inert handlers; a `div` has no native disabled state and the component sets no `aria-disabled`, so a screen reader hears the track as enabled — a host that disables a track should also explain why beside it.
 - The buffered lane is decorative: it carries no text, no role and no accessible name, so a screen reader hears the played position only — which is the position the user controls.
-- The thumb is `aria-hidden` decoration drawn by the sheet; the value the user hears is the `aria-valuenow` percentage, not the pixel geometry.
+- On the single track the thumb is `aria-hidden` decoration drawn by the sheet; the value the user hears is the `aria-valuenow` percentage, not the pixel geometry. In the range form both thumbs are real `role="slider"` controls carrying their own names and values.
 
 ## Related components
 

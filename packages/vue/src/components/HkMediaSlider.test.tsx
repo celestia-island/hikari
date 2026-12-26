@@ -290,10 +290,12 @@ describe("HkMediaSlider — range mode", () => {
     slider.dispatchEvent(pointer("pointerup", 100));
   });
 
-  // Arrow keys saturate at the track ends — MUT:range-key-unclamped (drop
-  // the 0..1 clamp) reddens the first two lines; a disabled range keeps
-  // its thumbs out of the Tab order — MUT:range-tabindex-always (tabindex
-  // 0 even when disabled) reddens the last.
+  // The arrow keys land on values the cross-end clamp accepts, and a
+  // disabled range keeps its thumbs out of the Tab order —
+  // MUT:range-tabindex-always (tabindex 0 even when disabled) reddens the
+  // last. The 0..1 clamp itself is EQUIVALENT here (emitAt already pins
+  // each end to the other, both inside 0..1), so no MUT id claims it on
+  // this side; the Rust mirror's pure function pins the saturation.
   it("saturates on the arrow keys and drops the Tab stop when disabled", () => {
     const { slider, seen } = mountRange(0.98, 0.99);
     const [startThumb, endThumb] = [...slider.querySelectorAll('[role="slider"]')];

@@ -9,13 +9,19 @@
 //
 // DOM contract (mirrors Vue's render output one-to-one):
 //
-//   div.hk-media-slider [.is-disabled] data-size={md|sm} role="slider"
-//          tabindex="-1" [aria-label] aria-valuenow aria-valuemin="0"
-//          aria-valuemax="100" [+host class]   (mousedown/move/up — L88 delta)
+//   div.hk-media-slider [.hk-media-slider--range] [.is-disabled] data-size={md|sm}
+//          role="slider" (single track) | role="group" (range)
+//          tabindex="-1" (single track only) [aria-label]
+//          aria-valuenow aria-valuemin="0" aria-valuemax="100"
+//          (single track only) [+host class]  (pointerdown/move/up — L88 delta)
 //     (root carries an inline --hk-media-slider-rail-inset:{6}px var)
 //     div.hk-media-slider-buffered style="width:calc(F% - Npx)"  (buffered > 0)
-//     div.hk-media-slider-fill     style="width:calc(F% - Npx)"
+//     div.hk-media-slider-fill     style="width:calc(F% - Npx)"   (single track)
+//     div.hk-media-slider-selection style="left:…;width:…"        (range)
 //     div.hk-media-slider-thumb    style="left:calc(F% ± Npx)"
+//         single track: aria-hidden decoration (no role/tabindex)
+//         range: role="slider" tabindex="0" (unless disabled) [aria-label]
+//                aria-valuenow aria-valuemin aria-valuemax, one per end
 //
 // Rail geometry (2026-11-11, mirrored from Vue): the drawable rail is inset
 // by the thumb radius (6px) at each end — a thumb parked on 0/1 rests ON the
@@ -23,17 +29,20 @@
 // ends (2026-12-23 user report: the former flat start squared off the rail's
 // left cap).
 //
-// Vue prop mapping: `ratio` → [`MediaSliderProps::ratio`], `buffered` /
-// `disabled` / `ariaLabel` / `size` one-to-one, `update:ratio` →
-// [`MediaSliderProps::on_update_ratio`]. The position math is Vue's helper by
+// Vue prop mapping: `ratio` → [`MediaSliderProps::ratio`], `ratioEnd` →
+// [`MediaSliderProps::ratio_end`] (its presence switches the range form),
+// `buffered` / `disabled` / `ariaLabel` / `size` one-to-one, `update:ratio` →
+// [`MediaSliderProps::on_update_ratio`] and `update:ratioEnd` →
+// [`MediaSliderProps::on_update_ratio_end`]. The position math is Vue's helper by
 // helper: `ratioFrom` / the rail calc emitters / `Math.round(ratio*100)`
 // all live in the free functions below so they are testable without a DOM.
 //
 // State contract (the tairitsu 0.5.22 limit this wave works under): the only
-// non-reactive bit is the drag flag, a module-level `thread_local!` cell (the
-// house pattern from `basic/slider.rs`) — it never drives rendering, so no
-// `Signal`/`use_state` is involved. The track value itself is controlled-only:
-// `ratio` in, one callback out.
+// non-reactive bits are two module-level `thread_local!` cells keyed per
+// instance (the house pattern from `basic/slider.rs`) — the drag flag and, in
+// the range form, WHICH end is being dragged. Neither ever drives
+// rendering, so no `Signal`/`use_state` is involved. The track value is
+// controlled-only: `ratio` (and `ratioEnd`) in, one callback out per end.
 //
 // Behaviour deltas vs Vue (documented, not accidental):
 //   * POINTER-FAMILY BINDINGS. The track binds `pointerdown` / `pointermove` /
@@ -63,6 +72,13 @@
 //   * The rendered widths/offsets are NOT clamped here: Vue paints
 //     `ratio * 100`% verbatim and leaves clamping to the pointer path and the
 //     owning player (`media_player::media_player_progress_pct`).
+//   * RANGE FORM (`ratio_end: Some`): both runtimes render the selection band,
+//     two thumbs (role=slider, tabindex=0 unless disabled), the localized
+//     `start` / `end` accessible names (i18n keys
+//     `components.hk.mediaSlider.start|end`), a thumb press that CLAIMS its own
+//     end WITHOUT emitting (the docs' "fires on the press" is the track),
+//     and the arrow-key stepping (5%, 1% with Shift, clamped to the other
+//     end). An exact mid-rail tie goes to the start on both sides.
 
 use tairitsu_vdom::{DomHandle, PointerEvent, get_bounding_client_rect};
 
@@ -597,6 +613,193 @@ mod tests {
         assert!(!media_slider_nearest_end(0.5, 0.25, 0.75));
     }
 
+    // ---- event-level pins (the image_viewer.rs precedent) ----
+    //
+    // The handlers are bound into `VElement.event_handlers`; a registered
+    // rect makes the pointer path measurable, so the press / drag end are
+    // observable without a browser. Each test pins one contract:
+    //   * a thumb press CLAIMS its end and emits nothing (the move does);
+    //   * `pointerup` CLEARS the dragged end, so a later unmeasurable press
+    //     cannot leave a stale end for the next move;
+    //   * the range thumb names come from the locale bundle and a disabled
+    //     range drops both Tab stops.
+    static TEST_RECT_WIDTH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+    unsafe fn test_rect(_id: u64) -> tairitsu_vdom::platform::DomRect {
+        tairitsu_vdom::platform::DomRect {
+            x: 0.0,
+            y: 0.0,
+            width: f64::from_bits(TEST_RECT_WIDTH.load(std::sync::atomic::Ordering::SeqCst)),
+            height: 6.0,
+        }
+    }
+
+    unsafe fn test_style(_id: u64, _name: &str, _value: &str) -> Result<(), String> {
+        Ok(())
+    }
+
+    unsafe fn test_attr(_id: u64, _name: &str, _value: &str) {}
+
+    fn set_test_rect(width: f64) {
+        TEST_RECT_WIDTH.store(width.to_bits(), std::sync::atomic::Ordering::SeqCst);
+    }
+
+    fn register_test_host() {
+        // The pointers are plain fns living for the whole test binary.
+        unsafe {
+            tairitsu_vdom::register_wit_functions(test_style, test_rect, test_attr);
+        }
+    }
+
+    fn slider_element<'a>(node: &'a VNode, class: &str) -> Option<&'a VElement> {
+        match node {
+            VNode::Element(el) => {
+                if el
+                    .class
+                    .static_classes
+                    .split_whitespace()
+                    .any(|c| c == class)
+                {
+                    return Some(el);
+                }
+                el.children.iter().find_map(|c| slider_element(c, class))
+            }
+            _ => None,
+        }
+    }
+
+    fn slider_thumbs<'a>(node: &'a VNode, out: &mut Vec<&'a VElement>) {
+        if let VNode::Element(el) = node {
+            if el
+                .class
+                .static_classes
+                .split_whitespace()
+                .any(|c| c == "hk-media-slider-thumb")
+            {
+                out.push(el);
+            }
+            for c in &el.children {
+                slider_thumbs(c, out);
+            }
+        }
+    }
+
+    fn slider_fire(el: &VElement, event: &str, payload: PointerEvent) {
+        let handler = el
+            .event_handlers
+            .get(event)
+            .unwrap_or_else(|| panic!("no {event} listener is bound"));
+        (handler.borrow_mut())(Box::new(payload));
+    }
+
+    type SliderLog = std::rc::Rc<std::cell::RefCell<Vec<(bool, f64)>>>;
+
+    fn slider_range_with_log() -> (VNode, SliderLog) {
+        let log: SliderLog = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let (start_log, end_log) = (log.clone(), log.clone());
+        let vnode = MediaSlider(MediaSliderProps {
+            instance_key: "t".to_string(),
+            ratio: 0.2,
+            ratio_end: Some(0.8),
+            aria_label: Some("Segment".to_string()),
+            on_update_ratio: Some(EventHandler::new(move |v: f64| {
+                start_log.borrow_mut().push((false, v))
+            })),
+            on_update_ratio_end: Some(EventHandler::new(move |v: f64| {
+                end_log.borrow_mut().push((true, v))
+            })),
+            ..Default::default()
+        });
+        (vnode, log)
+    }
+
+    #[test]
+    fn media_slider_thumb_press_claims_its_end_without_emitting() {
+        register_test_host();
+        set_test_rect(200.0);
+        let (vnode, log) = slider_range_with_log();
+        let mut all = Vec::new();
+        slider_thumbs(&vnode, &mut all);
+        assert_eq!(all.len(), 2, "the range renders two thumbs");
+        // The end thumb's own press handler must exist and stay silent.
+        slider_fire(all[1], "pointerdown", PointerEvent::new().client_x(160).buttons(1).current_target(1));
+        assert!(log.borrow().is_empty(), "a thumb press emits nothing");
+        // The first MOVE commits that end.
+        let root = slider_element(&vnode, "hk-media-slider").expect("root");
+        slider_fire(root, "pointermove", PointerEvent::new().client_x(160).buttons(1).current_target(1));
+        let m = log.borrow().clone();
+        assert_eq!(m.len(), 1, "the first move emits once: {m:?}");
+        assert!(m[0].0, "the dragged end is the END: {m:?}");
+        assert!((m[0].1 - (160.0 - 6.0) / 188.0).abs() < 1e-9, "{m:?}");
+        slider_fire(root, "pointerup", PointerEvent::new().client_x(160));
+    }
+
+    #[test]
+    fn media_slider_pointerup_clears_the_dragged_end() {
+        register_test_host();
+        set_test_rect(200.0);
+        let (vnode, log) = slider_range_with_log();
+        let mut all = Vec::new();
+        slider_thumbs(&vnode, &mut all);
+        let root = slider_element(&vnode, "hk-media-slider").expect("root");
+        // Press the end thumb, then release: the dragged end is cleared.
+        slider_fire(all[1], "pointerdown", PointerEvent::new().client_x(160).buttons(1).current_target(1));
+        slider_fire(root, "pointerup", PointerEvent::new().client_x(160));
+        // A press that CANNOT measure inserts no end but still arms the drag...
+        set_test_rect(0.0);
+        slider_fire(root, "pointerdown", PointerEvent::new().client_x(100).buttons(1).current_target(1));
+        // ...and the next measurable move must fall back to the START, not the
+        // stale end.
+        set_test_rect(200.0);
+        slider_fire(root, "pointermove", PointerEvent::new().client_x(100).buttons(1).current_target(1));
+        let log = log.borrow().clone();
+        assert_eq!(log.len(), 1, "one emission: {log:?}");
+        assert!(!log[0].0, "the stale end must not survive pointerup: {log:?}");
+        slider_fire(root, "pointerup", PointerEvent::new().client_x(100));
+    }
+
+    #[test]
+    fn media_slider_range_names_and_tab_stops_follow_the_locale_and_disabled() {
+        // No track label: bare localized words, no leading space.
+        let bare = MediaSlider(MediaSliderProps {
+            ratio: 0.2,
+            ratio_end: Some(0.8),
+            ..Default::default()
+        });
+        let mut all = Vec::new();
+        slider_thumbs(&bare, &mut all);
+        let labels: Vec<String> = all
+            .iter()
+            .map(|el| {
+                el.attributes
+                    .iter()
+                    .find(|(k, _)| k.as_str() == "aria-label")
+                    .map(|(_, v)| v.clone())
+                    .unwrap_or_default()
+            })
+            .collect();
+        assert_eq!(labels, vec!["start".to_string(), "end".to_string()]);
+        assert!(
+            all.iter()
+                .all(|el| el.attributes.iter().any(|(k, v)| k == "tabindex" && v == "0")),
+            "an enabled range keeps both thumbs as Tab stops"
+        );
+        // Disabled: no Tab stops.
+        let off = MediaSlider(MediaSliderProps {
+            ratio: 0.2,
+            ratio_end: Some(0.8),
+            disabled: true,
+            ..Default::default()
+        });
+        let mut off_thumbs = Vec::new();
+        slider_thumbs(&off, &mut off_thumbs);
+        assert!(
+            off_thumbs
+                .iter()
+                .all(|el| !el.attributes.iter().any(|(k, _)| k == "tabindex")),
+            "a disabled range drops its Tab stops"
+        );
+    }
     #[test]
     fn media_slider_root_classes_carry_the_range_modifier_in_vue_order() {
         assert_eq!(

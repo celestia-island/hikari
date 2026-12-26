@@ -101,7 +101,7 @@ rsx! {
 
 Vue 在按壓時捕獲指標，並在 `window` 上追蹤 `pointermove` / `pointerup` / `pointercancel`，所以離開軌道的拖曳在放開之前持續發出。鏡像在根上綁**滑鼠**家族（`mousedown` / `mousemove` / `mouseup`），因為那裡的元件無法擁有視窗監聽器；後果是陳述出來的而不是藏起來：離開軌道的拖曳在指標回來之前停止發出、軌道外的釋放從按鈕狀態復原（`buttons == 0` 結束拖曳），而觸控螢幕不產生 `mousemove` 序列，所以**觸控拖曳不可用**——輕觸仍可拖曳。
 
-得到的比例從量測到的軌道計算，不是從元素寬度的比例：Vue 是 `ratioFrom(clientX)`，Rust 是 `media_slider_ratio_from_pointer`，兩者都夾限進 `0..1`，而對退化軌道兩者都回答當前值（Vue）或什麼都不回答（Rust），而不是發明一個位置。
+得到的比例從量測到的軌道計算，不是從元素寬度的比例：Vue 是 `ratioFrom(clientX)`，Rust 是 `media_slider_ratio_from_pointer`，兩者都夾限進 `0..1`，而對過窄無法量測的軌道兩者都不回答，而不是發明一個位置。
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";
@@ -214,11 +214,11 @@ export default () => {
 
 ## 無障礙
 
-- 根是 `role="slider"`，帶 `aria-valuemin="0"`、`aria-valuemax="100"` 與由比例推導的 `aria-valuenow`，有傳 `ariaLabel` 時由它命名，否則無名——務必傳標籤。
+- 單把手軌道的根是 `role="slider"`，帶 `aria-valuemin="0"`、`aria-valuemax="100"` 與由比例推導的 `aria-valuenow`，有傳 `ariaLabel` 時由它命名，否則無名——務必傳標籤。區間形態下根是 `role="group"`，取值在兩個把手上。
 - 單把手軌道的 `tabindex` 是 `-1`：它是指標表面，**不是** Tab 停靠點，也沒有方向鍵步進。區間形態下兩個把手**是** Tab 停靠點（`tabindex="0"`、`role="slider"`）並回應方向鍵。鍵盤使用者其餘時候經由擁有它的列的按鈕，或經由宿主自己的控制項達到同樣的意圖。
 - `disabled` 以 `is-disabled` 類別加上無作用處理器表達；`div` 沒有原生停用狀態，而元件不設 `aria-disabled`，所以螢幕閱讀器聽到軌道是啟用的——停用軌道的宿主也該在旁邊說明原因。
 - 緩衝車道是裝飾：它不帶文字、不帶角色、不帶無障礙名稱，所以螢幕閱讀器只聽到已播位置——那是使用者控制的位置。
-- 滑塊是樣式表畫出的 `aria-hidden` 裝飾；使用者聽到的值是 `aria-valuenow` 百分比，不是像素幾何。
+- 單把手軌道上滑塊是樣式表畫出的 `aria-hidden` 裝飾；使用者聽到的值是 `aria-valuenow` 百分比，不是像素幾何。區間形態下兩個把手都是有名字有取值的真實 `role="slider"` 控制項。
 
 ## 相關元件
 

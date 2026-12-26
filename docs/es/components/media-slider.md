@@ -101,7 +101,7 @@ rsx! {
 
 Vue captura el puntero al pulsar y sigue `pointermove` / `pointerup` / `pointercancel` en `window`, así que un arrastre que sale de la pista sigue emitiendo hasta soltar. El espejo vincula la familia **mouse** en la raíz (`mousedown` / `mousemove` / `mouseup`), porque un componente allí no puede poseer escuchas de ventana; las consecuencias se dice, no se ocultan: un arrastre que sale de la pista deja de emitir hasta que el puntero vuelve, una suelta fuera de la pista se recupera del estado del botón (`buttons == 0` termina el arrastre), y una pantalla táctil no produce ninguna secuencia de `mousemove`, así que **el arrastre táctil no está disponible**: un toque sigue buscando.
 
-La ratio resultante se calcula a partir del carril medido, no de la ratio del ancho del elemento: `ratioFrom(clientX)` en Vue, `media_slider_ratio_from_pointer` en Rust, ambos fijando a `0..1` y ambos respondiendo el valor actual (Vue) o nada (Rust) para un carril degenerado en lugar de inventar una posición.
+La ratio resultante se calcula a partir del carril medido, no de la ratio del ancho del elemento: `ratioFrom(clientX)` en Vue, `media_slider_ratio_from_pointer` en Rust, ambos fijando a `0..1` y ambos sin responder nada ante un carril demasiado fino para medirse en lugar de inventar una posición.
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";
@@ -214,11 +214,11 @@ Es la forma sobre la que va un segmento de medios (un tramo `from–to` con una 
 
 ## Accesibilidad
 
-- La raíz es `role="slider"` con `aria-valuemin="0"`, `aria-valuemax="100"` y un `aria-valuenow` derivado de la ratio, nombrada por `ariaLabel` cuando se pasa y sin nombre en caso contrario: pase siempre una etiqueta.
+- La raíz de la pista simple es `role="slider"` con `aria-valuemin="0"`, `aria-valuemax="100"` y un `aria-valuenow` derivado de la ratio, nombrada por `ariaLabel` cuando se pasa y sin nombre en caso contrario: pase siempre una etiqueta. En la forma de intervalo la raíz es `role="group"` y los valores viven en los dos tiradores.
 - `tabindex` es `-1` en la pista simple: la pista es una superficie de puntero, **no** una parada de tabulación, y no tiene pasos con teclas de flecha. En la forma de intervalo los dos tiradores SÍ son paradas de tabulación (`tabindex="0"`, `role="slider"`) y toman las flechas. Un usuario de teclado alcanza de otro modo la misma intención mediante los botones de la barra propietaria, o los controles del anfitrión.
 - `disabled` se expresa con la clase `is-disabled` más manejadores inertes; un `div` no tiene estado deshabilitado nativo y el componente no fija ningún `aria-disabled`, así que un lector de pantalla oye la pista como habilitada: un host que deshabilite una pista debería explicar también por qué a su lado.
 - El carril de búfer es decorativo: no lleva texto, ni rol, ni nombre accesible, así que un lector de pantalla oye solo la posición reproducida, que es la posición que el usuario controla.
-- El pulgar es decoración `aria-hidden` dibujada por la hoja; el valor que el usuario oye es el porcentaje de `aria-valuenow`, no la geometría en píxeles.
+- En la pista simple el pulgar es decoración `aria-hidden` dibujada por la hoja; el valor que el usuario oye es el porcentaje de `aria-valuenow`, no la geometría en píxeles. En la forma de intervalo los dos tiradores son controles `role="slider"` reales con sus propios nombres y valores.
 
 ## Componentes relacionados
 

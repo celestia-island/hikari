@@ -101,7 +101,7 @@ rsx! {
 
 Vue capture le pointeur à la pression et suit `pointermove` / `pointerup` / `pointercancel` sur `window`, si bien qu'un glisser qui sort de la piste continue d'émettre jusqu'au relâchement. Le miroir lie la famille **souris** sur la racine (`mousedown` / `mousemove` / `mouseup`), parce qu'un composant là-bas ne peut pas posséder d'écouteurs de fenêtre ; les conséquences sont énoncées plutôt que cachées : un glisser qui quitte la piste cesse d'émettre jusqu'au retour du pointeur, un relâchement hors de la piste est récupéré depuis l'état du bouton (`buttons == 0` termine le glisser), et un écran tactile ne produit aucune séquence `mousemove`, donc **le glisser tactile n'est pas disponible** — un appui navigue encore.
 
-Le ratio résultant se calcule depuis le rail mesuré, et non depuis le rapport à la largeur de l'élément : `ratioFrom(clientX)` en Vue, `media_slider_ratio_from_pointer` en Rust, les deux bornant dans `0..1` et les deux répondant la valeur courante (Vue) ou rien (Rust) pour un rail dégénéré au lieu d'inventer une position.
+Le ratio résultant se calcule depuis le rail mesuré, et non depuis le rapport à la largeur de l'élément : `ratioFrom(clientX)` en Vue, `media_slider_ratio_from_pointer` en Rust, les deux bornant dans `0..1` et les deux ne répondant rien pour un rail trop fin pour être mesuré au lieu d'inventer une position.
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";
@@ -214,11 +214,11 @@ C'est la forme sur laquelle repose un segment média (une plage `from–to` avec
 
 ## Accessibilité
 
-- La racine est `role="slider"` avec `aria-valuemin="0"`, `aria-valuemax="100"` et un `aria-valuenow` dérivé du ratio, nommée par `ariaLabel` quand il est passé et sans nom sinon — passez toujours un libellé.
+- La racine de la piste simple est `role="slider"` avec `aria-valuemin="0"`, `aria-valuemax="100"` et un `aria-valuenow` dérivé du ratio, nommée par `ariaLabel` quand il est passé et sans nom sinon — passez toujours un libellé. Sous la forme intervalle la racine est `role="group"` et les valeurs vivent sur les deux poignées.
 - `tabindex` vaut `-1` sur la piste simple : la piste est une surface de pointeur, **pas** une étape de tabulation, et elle n'a aucun pas aux flèches. Sous la forme intervalle, les deux poignées SONT des étapes de tabulation (`tabindex="0"`, `role="slider"`) et prennent les flèches. Un utilisateur au clavier atteint sinon la même intention par les boutons de la barre propriétaire, ou par les contrôles de l'hôte.
 - `disabled` s'exprime par la classe `is-disabled` plus des gestionnaires inertes ; un `div` n'a pas d'état désactivé natif et le composant ne pose aucun `aria-disabled`, donc un lecteur d'écran entend la piste comme active — un hôte qui désactive une piste devrait aussi en expliquer la raison à côté.
 - La voie tampon est décorative : elle ne porte ni texte, ni rôle, ni nom accessible, donc un lecteur d'écran n'entend que la position jouée — qui est la position que l'utilisateur contrôle.
-- Le curseur est une décoration `aria-hidden` dessinée par la feuille ; la valeur que l'utilisateur entend est le pourcentage `aria-valuenow`, pas la géométrie en pixels.
+- Sur la piste simple le curseur est une décoration `aria-hidden` dessinée par la feuille ; la valeur que l'utilisateur entend est le pourcentage `aria-valuenow`, pas la géométrie en pixels. Sous la forme intervalle les deux poignées sont de vrais contrôles `role="slider"` avec leurs propres noms et valeurs.
 
 ## Composants associés
 

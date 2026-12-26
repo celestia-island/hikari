@@ -52,14 +52,14 @@ export default () => (
 
 一次翻牌由變化數字格內的一對數字組成：翻出的舊數字（`hk-flip-out`，向上翻出）與翻入的新數字（`hk-flip-in`，絕對定位在 `1ch` 視窗裡、從下方翻入）。未變化的數字格保留自己的 DOM 節點、不播放動畫；值不變是空操作。字串長度變化時，所有格都在靜止狀態重建。
 
-下面的範例依次走過任務日誌統計列攜帶的幾種格式形態。按下 `Next` 會替換整個字串，因此變化的數字翻牌，而分隔符與單位字母保持不動。
+下面的範例依次走過任務日誌統計列攜帶的幾種等長格式化時長，因此只有變化的數字翻牌，分隔符與尾隨單位保持不動。若字串長度變化，整排會重建。
 
 ```hikari tsx
 import { ref } from "vue";
 import { HkCountdownNumber, HkButton } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const samples = ["147", "1.2k", "9.8s", "12,345"];
+const samples = ["9.1s", "9.2s", "9.3s", "9.4s"];
 const index = ref(0);
 const row: CSSProperties = { display: "flex", alignItems: "center", gap: "12px", fontSize: "28px" };
 

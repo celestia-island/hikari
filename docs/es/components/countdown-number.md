@@ -52,14 +52,14 @@ export default () => (
 
 Un fotograma de volteo es un par dentro de la celda numérica cambiada: el dígito saliente (`hk-flip-out`, animado hacia arriba y fuera) y el entrante (`hk-flip-in`, absoluto dentro de la ventana `1ch` y animado desde abajo). Las celdas numéricas sin cambios conservan su nodo DOM y no se animan; un valor repetido no hace nada. Cuando la longitud de la cadena cambia, en su lugar todas las celdas se reconstruyen en reposo.
 
-El ejemplo siguiente recorre las formas formateadas que lleva una tira de estadísticas del registro de tareas. El botón `Next` cambia la cadena entera, así que los dígitos que cambian voltean mientras los separadores y las letras de unidad quedan fijos.
+El ejemplo siguiente recorre duraciones formateadas de igual longitud que puede llevar una tira de estadísticas del registro de tareas: solo los dígitos que cambian voltean, mientras los separadores y la unidad final quedan fijos. Un cambio de longitud de cadena reconstruiría toda la fila en su lugar.
 
 ```hikari tsx
 import { ref } from "vue";
 import { HkCountdownNumber, HkButton } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const samples = ["147", "1.2k", "9.8s", "12,345"];
+const samples = ["9.1s", "9.2s", "9.3s", "9.4s"];
 const index = ref(0);
 const row: CSSProperties = { display: "flex", alignItems: "center", gap: "12px", fontSize: "28px" };
 

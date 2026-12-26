@@ -52,14 +52,14 @@ export default () => (
 
 Une image de bascule est une paire dans la cellule numérique modifiée : le chiffre sortant (`hk-flip-out`, animé vers le haut et sortant) et le chiffre entrant (`hk-flip-in`, en absolu dans la fenêtre `1ch` et animé depuis le bas). Les cellules numériques inchangées gardent leur nœud DOM et ne s'animent pas ; une valeur identique ne fait rien. Quand la longueur de chaîne change, toutes les cellules sont reconstruites au repos à la place.
 
-L'exemple ci-dessous parcourt les formes formatées que porte une bande de statistiques de journal de tâches. Le bouton `Next` remplace toute la chaîne : les chiffres modifiés basculent pendant que les séparateurs et les lettres d'unité restent fixes.
+L'exemple ci-dessous parcourt des durées formatées de même longueur que peut porter une bande de statistiques de journal de tâches : seuls les chiffres modifiés basculent, tandis que les séparateurs et l'unité finale restent fixes. Un changement de longueur de chaîne reconstruirait toute la rangée à la place.
 
 ```hikari tsx
 import { ref } from "vue";
 import { HkCountdownNumber, HkButton } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const samples = ["147", "1.2k", "9.8s", "12,345"];
+const samples = ["9.1s", "9.2s", "9.3s", "9.4s"];
 const index = ref(0);
 const row: CSSProperties = { display: "flex", alignItems: "center", gap: "12px", fontSize: "28px" };
 

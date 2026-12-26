@@ -52,14 +52,14 @@ export default () => (
 
 フリップの1フレームは、変わった数字セルの中の1組です。出ていく数字（`hk-flip-out`、上へ抜ける）と入ってくる数字（`hk-flip-in`、`1ch` の窓の中で絶対配置され、下から入る）。変わらない数字セルは DOM ノードを保ったままアニメーションしません。同じ値なら何もしません。文字列の長さが変わると、代わりにすべてのセルが静止状態で再構築されます。
 
-下の例はタスクログの統計ストリップが持つ整形形を順に切り替えます。`Next` を押すと文字列全体が入れ替わるので、変わった数字がフリップし、区切り文字と単位の文字は動きません。
+下の例はタスクログの統計ストリップが持つ同じ長さの整形済み時間を順に切り替えます。そのため変わった数字だけがフリップし、区切り文字と末尾の単位は動きません。文字列の長さが変われば、代わりに列全体が再構築されます。
 
 ```hikari tsx
 import { ref } from "vue";
 import { HkCountdownNumber, HkButton } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const samples = ["147", "1.2k", "9.8s", "12,345"];
+const samples = ["9.1s", "9.2s", "9.3s", "9.4s"];
 const index = ref(0);
 const row: CSSProperties = { display: "flex", alignItems: "center", gap: "12px", fontSize: "28px" };
 

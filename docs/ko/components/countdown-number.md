@@ -52,14 +52,14 @@ export default () => (
 
 플립 프레임은 바뀐 숫자 셀 안의 한 쌍입니다. 나가는 숫자(`hk-flip-out`, 위로 빠져나감)와 들어오는 숫자(`hk-flip-in`, `1ch` 창 안에 절대 배치되어 아래에서 들어옴)입니다. 바뀌지 않은 숫자 셀은 DOM 노드를 유지하며 애니메이션하지 않습니다. 같은 값은 아무 동작도 하지 않습니다. 문자열 길이가 바뀌면 대신 모든 셀이 정지 상태로 다시 만들어집니다.
 
-아래 예제는 작업 로그 통계 스트립이 담는 형식들을 차례로 보여 줍니다. `Next`를 누르면 문자열 전체가 바뀌므로 바뀐 숫자가 플립하고 구분자와 단위 글자는 가만히 있습니다.
+아래 예제는 작업 로그 통계 스트립이 담는 길이가 같은 형식화된 시간들을 차례로 보여 줍니다. 그래서 변한 숫자만 플립하고 구분자와 끝 단위는 그대로입니다. 문자열 길이가 바뀌면 대신 행 전체가 다시 만들어집니다.
 
 ```hikari tsx
 import { ref } from "vue";
 import { HkCountdownNumber, HkButton } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const samples = ["147", "1.2k", "9.8s", "12,345"];
+const samples = ["9.1s", "9.2s", "9.3s", "9.4s"];
 const index = ref(0);
 const row: CSSProperties = { display: "flex", alignItems: "center", gap: "12px", fontSize: "28px" };
 

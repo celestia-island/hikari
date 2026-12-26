@@ -52,14 +52,14 @@ export default () => (
 
 A flip frame is a pair inside the changed digit cell: the outgoing digit (`hk-flip-out`, animated up and out) and the incoming digit (`hk-flip-in`, absolute inside the `1ch` window and animated from below). Unchanged digit cells keep their DOM node and do not animate; a repeated value is a no-op. When the string length changes, every cell is rebuilt at rest instead.
 
-The example below steps through the formatted shapes a task-log strip carries. The `Next` press swaps a whole string, so digits that change flip while the separators and unit letters stay fixed.
+The example below steps through equal-length formatted durations a task-log strip carries, so only the digits that change flip while the separators and the trailing unit stay fixed. A string-length change would rebuild the whole row instead.
 
 ```hikari tsx
 import { ref } from "vue";
 import { HkCountdownNumber, HkButton } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
-const samples = ["147", "1.2k", "9.8s", "12,345"];
+const samples = ["9.1s", "9.2s", "9.3s", "9.4s"];
 const index = ref(0);
 const row: CSSProperties = { display: "flex", alignItems: "center", gap: "12px", fontSize: "28px" };
 

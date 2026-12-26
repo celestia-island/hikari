@@ -171,6 +171,16 @@ describe("HkImageMarkerLayer open and close", () => {
     await nextTick();
     expect(s.opens.at(-1)).toBeNull();
 
+    // Leaving before the delay cancels the pending open —
+    // MUT:marker-hover-cancel (drop onMouseleave) reddens this half.
+    const dot2 = s.dot("a")!;
+    dot2.dispatchEvent(new MouseEvent("mouseenter"));
+    vi.advanceTimersByTime(100);
+    dot2.dispatchEvent(new MouseEvent("mouseleave"));
+    vi.advanceTimersByTime(200);
+    expect(s.opens.at(-1)).toBeNull();
+    expect(s.opens).toEqual(["a", null]);
+
     const quiet = mountLayer([shape({ id: "q", note: "n" })], { openOnHover: false });
     quiet.dot("q")!.dispatchEvent(new MouseEvent("mouseenter"));
     vi.advanceTimersByTime(500);
@@ -198,6 +208,22 @@ describe("HkImageMarkerLayer open and close", () => {
     expect(s.opens.at(-1)).toBeNull();
   });
 
+  // An outside press reaches HkPopover's document shield (its
+  // closeOnBackdrop defaults to true) and closes the marker. The shield is
+  // the popover's own; this pin guards the wiring — that the layer does
+  // not opt out of it.
+  it("closes on an outside press through the popover backdrop", async () => {
+    const s = mountLayer([shape({ id: "a", note: "n" })]);
+    s.layer().open("a");
+    await nextTick();
+    expect(s.panel()).not.toBeNull();
+    document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await nextTick();
+    expect(s.opens.at(-1)).toBeNull();
+    expect(s.panel()).toBeNull();
+  });
+
   it("closes the layer when the image size changes", async () => {
     const s = mountLayer([shape({ id: "a", note: "n" })]);
     s.layer().open("a");
@@ -205,6 +231,69 @@ describe("HkImageMarkerLayer open and close", () => {
     s.width.value = 400;
     await nextTick();
     expect(s.opens.at(-1)).toBeNull();
+  });
+});
+
+describe("HkImageMarkerLayer popover form", () => {
+  // A phone-width viewport docks the popover as a bottom sheet —
+  // MUT:marker-sheet-mobile (drop sheetOnMobile) reddens this case.
+  it("docks as a bottom sheet on a phone-width viewport", async () => {
+    const innerWidth = vi.spyOn(window, "innerWidth", "get").mockReturnValue(390);
+    try {
+      const s = mountLayer([shape({ id: "a", note: "n" })]);
+      window.dispatchEvent(new Event("resize"));
+      await nextTick();
+      s.layer().open("a");
+      await nextTick();
+      const sheet = document.querySelector(".hk-popover-panel.hk-is-sheet");
+      expect(sheet, "the panel carries the sheet modifier").not.toBeNull();
+      expect(document.querySelector(".hk-popover-scrim")).not.toBeNull();
+    } finally {
+      innerWidth.mockRestore();
+    }
+  });
+
+  // The popover's accessible name is the printed number —
+  // MUT:marker-title (pass the note instead) reddens this case.
+  it("names the popover by the printed number", async () => {
+    const s = mountLayer([shape({ id: "a" }), shape({ id: "b", note: "n" })]);
+    s.layer().open("b");
+    await nextTick();
+    const panel = document.querySelector<HTMLElement>(".hk-popover-panel")!;
+    expect(panel.getAttribute("aria-label")).toBe("2");
+  });
+
+  // Enter and Space are consumed so the page never scrolls —
+  // MUT:marker-kbd-prevent (drop preventDefault) reddens this case.
+  it("consumes Enter and Space on the dot", async () => {
+    const s = mountLayer([shape({ id: "a", note: "n" })]);
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    s.dot("a")!.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+    s.dot("a")!.dispatchEvent(space);
+    expect(space.defaultPrevented).toBe(true);
+  });
+
+  // The dot never collapses below a usable size —
+  // MUT:marker-dot-floor (drop the lower bound) reddens this case.
+  it("keeps a floor on the dot diameter", () => {
+    const s = mountLayer([shape({ id: "a", note: "n" })], { dotSize: 2 });
+    expect(Number(s.dot("a")!.getAttribute("r"))).toBeCloseTo(2, 6);
+  });
+
+  // A programmatic open anchors to the shape's own dot —
+  // MUT:marker-anchor-root (anchor to the layer root instead) reddens it.
+  it("anchors a programmatic open to the shape's dot", async () => {
+    const s = mountLayer([shape({ id: "a", note: "n" }), shape({ id: "b", note: "m" })]);
+    // expose() unwraps the ref: `anchor` reads back as the element itself.
+    const layer = s.layer() as unknown as { open: (id: string) => void; anchor: HTMLElement | null };
+    layer.open("b");
+    await nextTick();
+    expect(layer.anchor).toBe(s.dot("b"));
+    layer.open("a");
+    await nextTick();
+    expect(layer.anchor).toBe(s.dot("a"));
   });
 });
 

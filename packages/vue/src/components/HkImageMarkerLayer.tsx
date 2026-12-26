@@ -158,6 +158,8 @@ export default defineComponent({
       open: openById,
       close,
       openId,
+      /** The element the open popover is anchored to (tests read identity). */
+      anchor: anchorRef,
     });
 
     return () => {
@@ -220,7 +222,6 @@ export default defineComponent({
               sheetOnMobile
               title={`${openIndex.value}`}
               closeOnEscape
-              closeOnBackdrop
             >
               <div class="hk-image-marker-note" data-marker-id={shape.id}>
                 <div class="hk-image-marker-note__head">

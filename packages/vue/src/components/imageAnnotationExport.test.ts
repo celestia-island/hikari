@@ -200,6 +200,21 @@ describe("renderAnnotatedImageCanvas", () => {
     expect(calls.filter((call) => call.name === "fillText").map((call) => call.args[0])).toEqual(["4", "5"]);
   });
 
+  // The offset is a whole number clamped at zero: a fractional offset
+  // rounds down and a negative one starts at 0 — MUT:annotation-number-
+  // offset-raw (skip floor / clamp) reddens both lines.
+  it("floors and clamps the offset", () => {
+    const calls: Call[] = [];
+    withCanvasContext(calls);
+    const texts = (offset: number) => {
+      calls.length = 0;
+      renderAnnotatedImageCanvas(fakeImage(), [rect(), ellipse()], { numberOffset: offset });
+      return calls.filter((call) => call.name === "fillText").map((call) => call.args[0]);
+    };
+    expect(texts(4.7)).toEqual(["4", "5"]);
+    expect(texts(-2)).toEqual(["0", "1"]);
+  });
+
   it("falls back to the option colour and width and honours the number options", () => {
     const calls: Call[] = [];
     withCanvasContext(calls);

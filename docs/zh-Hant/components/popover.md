@@ -37,6 +37,8 @@ Rust 形態是 `Popover(PopoverProps { … })`；內容是 `children: Element` �
 
 ## 定位、幾何與底板那一支
 
+實例還暴露 `reposition()`：在下一個動畫影格重新量測錨點與面板。當布局移動對觀察器不可見時（例如檢視器縮放改變了祖先的 transform，錨點位移但尺寸不變）由宿主呼叫它。
+
 十二種定位是 `side` × `start | center | end`；裸側邊（`top`、`bottom`、`left`、`right`）意指*置中*。Vue 在面板每次開啟或視窗區移動時量測錨點元素，然後在視窗區淨空內翻轉與夾限。Rust 形態取**矩形**——`PopoverAnchorRect { x, y, width, height }`，由宿主以 `platform::get_bounding_client_rect` 或 `anchor_rect_from_element_id("<id>")` 量測——而純函式 `popover_position_style(placement, anchor, offset)` 寫 `left` / `top`（或 `Top*` / `Left*` 側的 `bottom` / `right`）加上對齊 `transform`。側邊偏移兩側都預設 4px。
 
 底板那一支在 Rust 依 `sheet_on_mobile` + 即時視窗區寬度（`< 768px`）、在 Vue 依 `useBreakpoint().isMobile` 決定。底板那一支上面板帶 `role="dialog"`、`aria-modal="true"`、`tabindex="-1"`、抓取條、標題帶與關閉按鈕；錨定那一支有 `role="dialog"`，沒有其他模態性質。

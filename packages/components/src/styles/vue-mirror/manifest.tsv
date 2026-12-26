@@ -113,6 +113,7 @@ components/HkImageLightbox.scss	components/HkImageLightbox.scss
 components/HkImagePreview.scss	components/HkImagePreview.scss
 components/HkImageViewer.scss	components/HkImageViewer.scss
 components/HkImageAnnotator.scss	components/HkImageAnnotator.scss
+components/HkImageMarkerLayer.scss	components/HkImageMarkerLayer.scss
 components/HkTerminal.scss	components/HkTerminal.scss
 components/HkLogWindow.scss	components/HkLogWindow.scss
 components/HkJsonTree.scss	components/HkJsonTree.scss

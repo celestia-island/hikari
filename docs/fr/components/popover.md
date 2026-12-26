@@ -37,6 +37,8 @@ La forme Rust est `Popover(PopoverProps { … })` ; le contenu est le champ `chi
 
 ## Placement, géométrie et la branche feuille
 
+L'instance expose aussi `reposition()`, qui re-mesure l'ancre et le panneau à la prochaine frame d'animation. Appelez-la après un déplacement de layout que les observateurs ne voient pas — un changement de transform d'un ancêtre, comme un zoom de visionneuse, déplace l'ancre sans la redimensionner.
+
 Les douze placements sont `side` × `start | center | end` ; les côtés nus (`top`, `bottom`, `left`, `right`) signifient *centre*. Vue mesure l'élément d'ancre chaque fois que le panneau s'ouvre ou que la fenêtre bouge, puis retourne et borne à l'intérieur de la gouttière de fenêtre. La forme Rust prend un **rect** — `PopoverAnchorRect { x, y, width, height }`, mesuré par l'hôte avec `platform::get_bounding_client_rect` ou `anchor_rect_from_element_id("<id>")` — et la fonction pure `popover_position_style(placement, anchor, offset)` écrit `left` / `top` (ou `bottom` / `right` pour les côtés `Top*` / `Left*`) plus le `transform` d'alignement. Le décalage latéral vaut 4 px par défaut des deux côtés.
 
 La branche feuille se déclenche sur `sheet_on_mobile` + la largeur de fenêtre courante (`< 768px`) en Rust et sur `useBreakpoint().isMobile` en Vue. Sur la branche feuille, le panneau porte `role="dialog"`, `aria-modal="true"`, `tabindex="-1"`, une poignée, une bande de titre et un bouton de fermeture ; la branche ancrée n'a que `role="dialog"` et rien de modal.

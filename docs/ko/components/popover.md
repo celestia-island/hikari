@@ -37,6 +37,8 @@ Rust 형태는 `Popover(PopoverProps { … })`이고, 콘텐츠는 `children: El
 
 ## 배치, 지오메트리, 시트 팔
 
+인스턴스는 `reposition()` 도 공개하여 다음 애니메이션 프레임에서 앵커와 패널을 다시 측정합니다. 관찰자가 볼 수 없는 레이아웃 이동(뷰어 줌이 조상 transform을 바꾸어 앵커를 옮기지만 크기는 그대로인 경우 등) 뒤에 호스트가 호출합니다.
+
 열두 배치는 `side` × `start | center | end`이고, 맨 면(`top`, `bottom`, `left`, `right`)은 *가운데*를 뜻합니다. Vue는 패널이 열릴 때나 뷰포트가 움직일 때마다 앵커 요소를 측정하고 뷰포트 거터 안에서 뒤집고 클램프합니다. Rust 형태는 **rect**를 받습니다. 호스트가 `platform::get_bounding_client_rect`나 `anchor_rect_from_element_id("<id>")`로 측정하는 `PopoverAnchorRect { x, y, width, height }`이고, 순수 함수 `popover_position_style(placement, anchor, offset)`가 `left` / `top`(`Top*` / `Left*` 면에서는 `bottom` / `right`)과 정렬 `transform`을 씁니다. 면 오프셋은 양쪽 모두 기본 4px입니다.
 
 시트 팔은 Rust에서 `sheet_on_mobile` + 실시간 뷰포트 폭(`< 768px`)에, Vue에서 `useBreakpoint().isMobile`에 걸립니다. 시트 팔에서 패널은 `role="dialog"`, `aria-modal="true"`, `tabindex="-1"`, 그랩 핸들, 제목 띠, 닫기 버튼을 갖고, 앵커 팔은 `role="dialog"` 외에는 모달스러운 것이 없습니다.

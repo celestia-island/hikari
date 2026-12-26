@@ -1,0 +1,113 @@
+// VENDORED MIRROR — byte-identical re-copy of the canonical Vue sheet
+// under packages/vue/src (the Vue library is the design-system source of
+// truth; the Rust crate compiles this copy so both forms ship the same
+// CSS, and so the crates.io sdist — which cannot reach ../vue — stays
+// self-contained).
+//
+// Edit the upstream sheet, then: python3 scripts/sync-vue-mirror.py
+// Drift guard: packages/components/tests/vue_mirror_drift_tests.rs
+// VENDORED MIRROR — do not hand-edit here.
+
+@use "../styles/polyfill" as *;
+
+// The layer is a sibling of the editor inside the viewer's overlay slot:
+// it must not swallow the picture's gestures except on the dots themselves.
+.hk-image-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hk-image-markers-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+// While the sibling editor holds a selection its handles own the corner hit:
+// the dot yields the pointer so the handle underneath receives it. The
+// annotator root carries is-selecting only while handles are showing, so
+// markers are clickable again the moment the selection clears.
+.hk-image-viewer-overlay:has(.hk-image-annotator.is-selecting) .hk-image-marker {
+  pointer-events: none;
+}
+
+.hk-image-marker {
+  pointer-events: auto;
+  cursor: pointer;
+  fill: var(--hi-color-primary, #7aa2f7);
+  stroke: rgb(255 255 255 / 90%);
+  stroke-width: 1.5px;
+  transition: r 0.12s ease-out, fill 0.12s ease-out;
+
+  &:hover,
+  &.is-open,
+  &:focus-visible {
+    fill: var(--hi-color-accent, #f7b500);
+    outline: none;
+  }
+
+  // The open-state radius is set in TSX (converted through zoom); only
+  // the colour/glow lives here.
+  &.is-open {
+    stroke-width: 2px;
+  }
+}
+
+.hk-image-marker-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8, 0.5rem);
+  min-width: 0;
+  max-width: min(22rem, calc(100vw - 2 * var(--viewport-gutter, 16px)));
+}
+
+.hk-image-marker-note__head {
+  display: flex;
+  align-items: center;
+}
+
+.hk-image-marker-note__index {
+  @include user-select(all);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding-inline: 0.35rem;
+  border-radius: var(--radius-full, 9999px);
+  background: var(--hi-color-primary, #7aa2f7);
+  color: var(--hi-color-on-primary, #fff);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+// Desktop popover body: capped and scrollable. The sheet form is capped by
+// the popover's own max-height and scrolls as one, so the body cap is
+// lifted there (the panel teleports, so the sheet modifier lives on an
+// ancestor the body can see through :global-ish descendant matching).
+.hk-image-marker-note__body {
+  max-height: min(40vh, 14rem);
+}
+
+.hk-popover-panel.hk-is-sheet .hk-image-marker-note__body {
+  max-height: none;
+}
+
+.hk-image-marker-note__text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  @include user-select(text);
+}
+
+.hk-image-marker-note__more {
+  color: var(--hi-color-muted, rgb(var(--color-muted)));
+}
+
+.hk-image-marker-note__editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6, 0.375rem);
+}

@@ -275,6 +275,7 @@
 - [ZoomToolbar](./components/zoom-toolbar.md)
 - [ZoomControls](./components/zoom-controls.md)
 - [ImageAnnotator](./components/image-annotator.md)
+- [ImageMarkerLayer](./components/image-marker-layer.md)
 
 ## MediaPlayer {icon=play}
 - [MediaPlayer](./components/media-player.md)

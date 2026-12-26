@@ -273,6 +273,7 @@
 - [줌 툴바](./components/zoom-toolbar.md)
 - [줌 컨트롤](./components/zoom-controls.md)
 - [ImageAnnotator](./components/image-annotator.md)
+- [ImageMarkerLayer](./components/image-marker-layer.md)
 
 ## 미디어 플레이어 {icon=play}
 - [미디어 플레이어](./components/media-player.md)

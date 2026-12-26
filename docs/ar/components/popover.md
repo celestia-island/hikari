@@ -37,6 +37,8 @@ use hikari_components::prelude::*; // PopoverProps, rsx!, VNode, EventHandler
 
 ## التوضيع والهندسة وذراع الورقة
 
+يكشف المثيل أيضًا `reposition()`، الذي يعيد قياس المرساة واللوحة في إطار الرسم التالي. استدعه بعد حركة تخطيط لا تراها المراقبات — تغيّر transform في سلف (مثل تكبير العارض) يحرّك المرساة دون تغيير حجمها.
+
 المواضع الاثنا عشر هي `side` × `start | center | end`؛ والجوانب العارية (`top`، و`bottom`، و`left`، و`right`) تعني *الوسط*. وتقيس Vue عنصر المرساة كلما فُتحت اللوحة أو تحرّك منفذ العرض ثم تقلب وتقيّد داخل هامش منفذ العرض. أما شكل Rust فيأخذ **مستطيلاً** — `PopoverAnchorRect { x, y, width, height }`، يقيسه المضيف بـ `platform::get_bounding_client_rect` أو `anchor_rect_from_element_id("<id>")` — والدالة الخالصة `popover_position_style(placement, anchor, offset)` تكتب `left` / `top` (أو `bottom` / `right` للجوانب `Top*` / `Left*`) مع `transform` محاذاة. وتباعد الجانب 4px افتراضياً على الجانبين.
 
 وذراع الورقة يشتغل على `sheet_on_mobile` + عرض منفذ العرض الحيّ (`< 768px`) في Rust وعلى `useBreakpoint().isMobile` في Vue. وفي ذراع الورقة تحمل اللوحة `role="dialog"`، و`aria-modal="true"`، و`tabindex="-1"`، ومقبضاً، ونطاق عنوان، وزر إغلاق؛ أما الذراع المرتكزة فلها `role="dialog"` ولا شيء حوارياً غير ذلك.

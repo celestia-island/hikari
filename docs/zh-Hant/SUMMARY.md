@@ -273,6 +273,7 @@
 - [縮放工具列](./components/zoom-toolbar.md)
 - [縮放控制項](./components/zoom-controls.md)
 - [ImageAnnotator](./components/image-annotator.md)
+- [ImageMarkerLayer](./components/image-marker-layer.md)
 
 ## 媒體播放器 {icon=play}
 - [媒體播放器](./components/media-player.md)

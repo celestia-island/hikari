@@ -17,7 +17,7 @@ component:
 - 画面ピクセルの基準は `zoom` で換算されます。`strokeWidth` は新しく描く線の画面上の幅（形状には画像ピクセルで保存）、4 画面ピクセル未満の下書きは破棄され、ハンドルはズームが変わっても 10 画面ピクセルを保ちます。
 - キャンバスにフォーカスがある間：Delete/Backspace は選択形状を削除、Escape は下書き取消しか選択解除、Ctrl/Cmd+Z は取り消し、Shift+Ctrl/Cmd+Z（または Ctrl+Y）はやり直し。
 - ツールバーはホストの持ち物です。`tool` を駆動し、公開された `undo()`・`redo()`・`deleteSelected()`・`clearSelection()` を呼び、公開された `canUndo` / `canRedo` で無効状態を出します。
-- `exportAnnotatedImage(src, shapes, options)`（または同期の `renderAnnotatedImageCanvas(image, shapes, options)`）で書き出します：元画像を先に描き、形状を配列順に描き、最後に各形状のバッジ位置へ番号を描きます。元画像は決して変更されません——元画像と注釈付きコピーを並べて送ります。
+- `exportAnnotatedImage(src, shapes, options)`（または同期の `renderAnnotatedImageCanvas(image, shapes, options)`）で書き出します：元画像を先に描き、形状を配列順に描き、最後に各形状のバッジ位置へ番号を描きます。元画像は決して変更されません——元画像と注釈付きコピーを並べて送ります。1 回の送信が複数枚にまたがるときは `numberOffset` を渡し、バッジを連番の途中から始めます。
 - `[D]` Vue のみ：このコンポーネントに Rust ミラーはありません。
 
 ## Import

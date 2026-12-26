@@ -21,6 +21,8 @@ import type {
  *    MUT:annotation-export-fallback (ignore options.color/strokeWidth) reddens
  *    "falls back to the option colour and width";
  *  - the requested MIME type and quality reach canvas.toBlob:
+ *    MUT:annotation-number-offset (ignore the option) reddens "starts the
+ *    badges at numberOffset".
  *    MUT:annotation-export-type (drop type/quality) reddens "hands the type
  *    and quality to toBlob".
  */
@@ -186,6 +188,31 @@ describe("renderAnnotatedImageCanvas", () => {
     const firstArcIndex = calls.findIndex((call) => call.name === "arc");
     const lastShapeStroke = calls.map((call) => call.name).lastIndexOf("strokeRect");
     expect(lastShapeStroke).toBeLessThan(firstArcIndex);
+  });
+
+  // A host numbering shapes across several images of one pass hands the
+  // running total as numberOffset — MUT:annotation-number-offset (ignore the
+  // option) reddens this case.
+  it("starts the badges at numberOffset", () => {
+    const calls: Call[] = [];
+    withCanvasContext(calls);
+    renderAnnotatedImageCanvas(fakeImage(), [rect(), ellipse()], { numberOffset: 4 });
+    expect(calls.filter((call) => call.name === "fillText").map((call) => call.args[0])).toEqual(["4", "5"]);
+  });
+
+  // The offset is a whole number clamped at zero: a fractional offset
+  // rounds down and a negative one starts at 0 — MUT:annotation-number-
+  // offset-raw (skip floor / clamp) reddens both lines.
+  it("floors and clamps the offset", () => {
+    const calls: Call[] = [];
+    withCanvasContext(calls);
+    const texts = (offset: number) => {
+      calls.length = 0;
+      renderAnnotatedImageCanvas(fakeImage(), [rect(), ellipse()], { numberOffset: offset });
+      return calls.filter((call) => call.name === "fillText").map((call) => call.args[0]);
+    };
+    expect(texts(4.7)).toEqual(["4", "5"]);
+    expect(texts(-2)).toEqual(["0", "1"]);
   });
 
   it("falls back to the option colour and width and honours the number options", () => {

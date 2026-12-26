@@ -17,7 +17,7 @@ component:
 - Les références en pixels d'écran passent par `zoom` : `strokeWidth` est la largeur écran d'un trait neuf (stockée par forme en pixels d'image), un brouillon plus court que quatre pixels d'écran est écarté, et les poignées restent à dix pixels d'écran quel que soit le zoom.
 - Quand le canevas a le focus : Delete/Backspace supprime la forme sélectionnée, Escape annule un brouillon ou vide la sélection, Ctrl/Cmd+Z annule et Shift+Ctrl/Cmd+Z (ou Ctrl+Y) rétablit.
 - L'hôte possède la barre d'outils : pilotez `tool`, appelez les `undo()`, `redo()`, `deleteSelected()` et `clearSelection()` exposés, et lisez les `canUndo` / `canRedo` exposés pour les états désactivés.
-- Exportez avec `exportAnnotatedImage(src, shapes, options)` (ou le synchrone `renderAnnotatedImageCanvas(image, shapes, options)`) : l'image d'origine est dessinée d'abord, les formes suivent dans l'ordre du tableau, les numéros sont dessinés en dernier au point de badge de chaque forme. L'image d'origine n'est jamais modifiée — envoyez l'original et la copie annotée côte à côte.
+- Exportez avec `exportAnnotatedImage(src, shapes, options)` (ou le synchrone `renderAnnotatedImageCanvas(image, shapes, options)`) : l'image d'origine est dessinée d'abord, les formes suivent dans l'ordre du tableau, les numéros sont dessinés en dernier au point de badge de chaque forme. L'image d'origine n'est jamais modifiée — envoyez l'original et la copie annotée côte à côte. Passez `numberOffset` pour commencer les badges à un numéro courant quand un envoi couvre plusieurs images.
 - `[D]` Vue uniquement : il n'y a pas de miroir Rust pour ce composant.
 
 ## Import

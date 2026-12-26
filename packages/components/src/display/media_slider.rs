@@ -162,6 +162,17 @@ pub fn media_slider_root_classes(disabled: bool, class: &str) -> String {
     classes
 }
 
+/// The root class list with the range form folded in: Vue's order is
+/// base, range modifier, then the disabled modifier and the host class.
+pub fn media_slider_root_classes_for(is_range: bool, disabled: bool, class: &str) -> String {
+    let base = media_slider_root_classes(disabled, class);
+    if is_range {
+        base.replacen("hk-media-slider", "hk-media-slider hk-media-slider--range", 1)
+    } else {
+        base
+    }
+}
+
 thread_local! {
     /// WHICH sliders are being dragged, keyed by [`MediaSliderProps::instance_key`].
     /// A single global flag would make every slider on the page share the drag
@@ -438,13 +449,7 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
     let thumb_key_end = move |e: KeyboardEvent| {
         if is_range { key_e(true, e) }
     };
-    let root_class = if is_range {
-        // Vue's class order: base, range modifier, then disabled and host.
-        let base = media_slider_root_classes(disabled, &props.class);
-        base.replacen("hk-media-slider", "hk-media-slider hk-media-slider--range", 1)
-    } else {
-        media_slider_root_classes(disabled, &props.class)
-    };
+    let root_class = media_slider_root_classes_for(is_range, disabled, &props.class);
     let start_word = hikari_i18n::t("components.hk.mediaSlider.start", "start");
     let end_word = hikari_i18n::t("components.hk.mediaSlider.end", "end");
     let start_label = is_range.then(|| match props.aria_label.clone() {
@@ -589,6 +594,18 @@ mod tests {
         // Exactly between the two ends ties to the START, the same way as
         // Vue's `<=`.
         assert!(!media_slider_nearest_end(0.5, 0.2, 0.8));
+    }
+
+    #[test]
+    fn media_slider_root_classes_carry_the_range_modifier_in_vue_order() {
+        assert_eq!(
+            media_slider_root_classes_for(true, true, "host"),
+            "hk-media-slider hk-media-slider--range is-disabled host"
+        );
+        assert_eq!(
+            media_slider_root_classes_for(false, false, ""),
+            "hk-media-slider"
+        );
     }
 
     #[test]

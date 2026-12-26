@@ -19,7 +19,7 @@ component:
 - `editor` 슬롯은 `{ shape, note, commit, close }` 를 받습니다. `commit(text)` 를 호출하면 `update(id, text)` 가 발생하고, 빈 note 는 호스트에 비우기를 알리고, 호스트가 되돌려 쓴 뒤 마커가 닫힙니다. 도형 배열은 호스트 소유이며 호스트가 갱신을 적용합니다.
 - 도형이 사라지거나 note 가 사라지면 마커는 저절로 닫히고(호버 지연 중에도 같습니다), 이미지 크기(`width` / `height`)가 바뀌면 레이어 전체가 닫힙니다. 줌이 바뀌면 열린 팝오버는 점의 새 위치에 다시 고정됩니다(호스트에는 닫힘/열림 쌍이 보이지 않습니다).
 - 팝오버의 접근 가능한 이름(휴대폰 시트 제목)은 인쇄 번호 또는 `markerTitle(index, note)` 의 반환값입니다. 레이어는 자체 문구를 갖지 않습니다. 점의 접근 가능한 이름은 note 의 첫 줄을 `ariaExcerptLength` 로 줄인 것입니다.
-- 같은 뷰어 overlay 안에서 형제 편집기와 나란히 마운트하면, 편집기가 선택을 가진 동안 마커가 포인터를 양보합니다(`.hk-image-viewer-overlay:has(.hk-image-annotator.is-selecting) .hk-image-marker { pointer-events: none }`). 점과 핸들을 겸하는 모서리도 드래그할 수 있고, 선택이 풀리면 마커는 다시 클릭할 수 있습니다.
+- 같은 뷰어 overlay 안에서 형제 편집기와 나란히 마운트하면, 편집기가 선택을 가진 동안 마커가 포인터를 양보합니다(`.hk-image-viewer-overlay:has(.hk-image-annotator.is-selecting) .hk-image-marker { pointer-events: none }`). 점과 핸들을 겸하는 모서리도 드래그할 수 있고, 선택이 풀리면 마커는 다시 클릭할 수 있습니다. `:has()` 셀렉터는 에버그린 엔진(Chrome/Edge 105+, Firefox 121+, Safari 15.4+)이 필요하며, hikari의 다른 `:has()` 시트와 같은 하한입니다.
 - 인스턴스는 `open(id)`(해당 도형의 점에 고정. note 없는 도형과 아직 점이 렌더링되지 않은 도형은 거부——렌더 후 호출), `close()`, `openId` 를 노출해 호스트가 자신의 도구 모음에서 레이어를 다룰 수 있게 합니다.
 - `[D]` Vue 전용: 이 컴포넌트에는 Rust 미러가 없습니다.
 

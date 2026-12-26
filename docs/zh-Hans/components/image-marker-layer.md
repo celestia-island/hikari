@@ -19,7 +19,7 @@ component:
 - `editor` 槽收到 `{ shape, note, commit, close }`：调用 `commit(text)` 发出 `update(id, text)`；空 note 通知宿主清空——宿主写回空 note 后标记才关闭。形状数组归宿主，由宿主应用更新。
 - 形状消失或 note 被清空时标记自动关闭——在悬停延迟内发生也一样；图片尺寸（`width` / `height`）变化时整层关闭。缩放变化时打开的弹层重新锚到点的新位置（宿主不会看到一关一开）。
 - 弹层的可访问名（手机面板标题）是打印序号，或 `markerTitle(index, note)` 的返回值——本层不自带文案。点的可访问名是 note 的首行，按 `ariaExcerptLength` 摘录。
-- 与同级编辑器同挂在一个查看器 overlay 里时，编辑器持有选中态期间标记让出指针（`.hk-image-viewer-overlay:has(.hk-image-annotator.is-selecting) .hk-image-marker { pointer-events: none }`），同时带点与手柄的角仍可拖动；选中态一清，标记立刻恢复可点。
+- 与同级编辑器同挂在一个查看器 overlay 里时，编辑器持有选中态期间标记让出指针（`.hk-image-viewer-overlay:has(.hk-image-annotator.is-selecting) .hk-image-marker { pointer-events: none }`），同时带点与手柄的角仍可拖动；选中态一清，标记立刻恢复可点。 `:has()` 选择器需要常青引擎（Chrome/Edge 105+、Firefox 121+、Safari 15.4+），与 hikari 其它使用 `:has()` 的样式表同一底线。
 - 实例暴露 `open(id)`（锚到该形状的点；没有 note 的形状、以及点还没渲染出来的形状都被拒绝——请在渲染后调用）、`close()` 与 `openId`，供宿主从自己的工具栏驱动。
 - `[D]` 仅 Vue：该组件没有 Rust 镜像。
 

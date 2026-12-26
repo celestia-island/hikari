@@ -19,7 +19,7 @@ component:
 - `editor` スロットは `{ shape, note, commit, close }` を受け取ります。`commit(text)` を呼ぶと `update(id, text)` が発火し、空の note はホストにクリアを伝え、ホストが書き戻してからマーカーが閉じます。形状の配列はホストの所有で、ホストが更新を適用します。
 - 形状が消えるか note が失われるとマーカーは自動的に閉じ（ホバー遅延の間でも同じ）、画像サイズ（`width` / `height`）が変わるとレイヤーごと閉じます。ズームが変わると開いているポップオーバーは点の新しい位置へ再アンカーされます（ホストには閉じ／開きのペアは見えません）。
 - ポップオーバーのアクセシブル名（スマホのシート見出し）は印刷番号、または `markerTitle(index, note)` の戻り値です。レイヤーは文言を持ちません。点のアクセシブル名は note の最初の行を `ariaExcerptLength` に切り詰めたものです。
-- 同じビューアーの overlay の中で兄弟エディターと並んでマウントすると、エディターが選択を持つ間マーカーはポインターを譲ります（`.hk-image-viewer-overlay:has(.hk-image-annotator.is-selecting) .hk-image-marker { pointer-events: none }`）。点とハンドルを兼ねる角もドラッグでき、選択が外れるとマーカーは再びクリックできます。
+- 同じビューアーの overlay の中で兄弟エディターと並んでマウントすると、エディターが選択を持つ間マーカーはポインターを譲ります（`.hk-image-viewer-overlay:has(.hk-image-annotator.is-selecting) .hk-image-marker { pointer-events: none }`）。点とハンドルを兼ねる角もドラッグでき、選択が外れるとマーカーは再びクリックできます。 `:has()` セレクターはエバーグリーンエンジン（Chrome/Edge 105+、Firefox 121+、Safari 15.4+）が必要で、hikari の他の `:has()` シートと同じ下限です。
 - インスタンスは `open(id)`（その形状の点にアンカー。note のない形状と、点がまだ描画されていない形状は拒否——描画後に呼んでください）、`close()`、`openId` を公開し、ホストが自分のツールバーからレイヤーを操作できます。
 - `[D]` Vue のみ：このコンポーネントに Rust ミラーはありません。
 

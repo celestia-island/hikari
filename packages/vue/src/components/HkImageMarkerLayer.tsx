@@ -150,7 +150,11 @@ export default defineComponent({
     }
 
     // A marker whose shape vanished (deleted, undone, or its note cleared
-    // by the host) must not leave a popover pointing at nothing.
+    // by the host) must not leave a popover pointing at nothing. The layer's
+    // props lag the host's ref by a render: an open() issued in the SAME
+    // tick the host cleared a note still finds the old shape, opens, and is
+    // closed again by this pass — the host sees one open then one close.
+    // Hosts open after the render lands (documented).
     watch(
       () => props.shapes,
       (next) => {

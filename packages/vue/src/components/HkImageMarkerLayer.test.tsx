@@ -323,6 +323,7 @@ describe("HkImageMarkerLayer open and close", () => {
     // Now the dot is in the DOM: found by attribute equality, never a CSS
     // selector built from the id (quotes and brackets would throw) —
     // MUT:marker-selector-inject (fall back to querySelector) reddens this.
+    // A shape with no dot to anchor to is a no-op, never a root fallback.
     s.layer().open('we"ird]');
     await nextTick();
     expect(s.opens).toEqual(['we"ird]']);
@@ -341,6 +342,21 @@ describe("HkImageMarkerLayer open and close", () => {
     mounted.splice(mounted.indexOf(app), 1);
     expect(vi.getTimerCount()).toBe(0);
     vi.useRealTimers();
+  });
+
+  // Documented boundary: an open() in the SAME tick the host cleared a
+  // note still sees the layer's previous shapes (props lag the ref by a
+  // render), so it opens — and the shapes pass that lands next closes it.
+  // Hosts open after the render. Pinned so the sequence stays honest:
+  // exactly one open, then one close, and nothing left open.
+  it("opens then closes when the host cleared the note in the same tick", async () => {
+    const s = mountLayer([shape({ id: "a", note: "n" })]);
+    s.shapes.value = [shape({ id: "a" })];
+    s.layer().open("a");
+    await nextTick();
+    expect(s.opens).toEqual(["a", null]);
+    expect(s.panel()).toBeNull();
+    expect(s.layer().openId).toBeNull();
   });
 
   it("closes when its shape vanishes or loses its note while open", async () => {
@@ -439,6 +455,12 @@ describe("HkImageMarkerLayer popover form", () => {
     expect(label).not.toContain(String.fromCharCode(10));
     expect(label.length).toBeLessThanOrEqual(80);
     expect(label.endsWith("…")).toBe(true);
+
+    // The first-line split on its own: a short multi-line note must stop at
+    // the newline, not run into line two — MUT:marker-excerpt-first-line
+    // (drop the split) reddens this half.
+    const s2 = mountLayer([shape({ id: "a", note: "first" + String.fromCharCode(10) + "second" })]);
+    expect(s2.dot("a")!.getAttribute("aria-label")).toBe("first");
   });
 
   // Enter and Space are consumed so the page never scrolls —

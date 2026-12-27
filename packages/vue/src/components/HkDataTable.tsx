@@ -562,7 +562,6 @@ export default defineComponent({
     function onTablePointerdown(event: PointerEvent) {
       if (!rangeOn.value || event.button !== 0) return;
       const mode = props.rangeSelect!.mode;
-      onTablePointerdownFresh();
       const header = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-range-col]");
       if (header) {
         if (mode === "cells" || mode === "rows") return;
@@ -626,15 +625,33 @@ export default defineComponent({
     }
     function onTablePointerup() {
       dragAnchor.value = null;
-      // The pick's click lands right after this pointerup; it disarms the
-      // flag itself. Should it never come (the pointer left the header
-      // before releasing), the next pointerdown disarms it instead, so a
-      // stale pick never eats a later plain header click.
+      // The pick's click lands right after this pointerup, in the same task
+      // sequence, and disarms the flag itself. One macrotask after the
+      // release that click has either arrived or never will: disarm, so a
+      // stale pick never eats a later plain header click (pointer or keyboard).
+      if (headerPick.value) {
+        const pick = headerPick;
+        setTimeout(() => { pick.value = false; }, 0);
+      }
     }
-    /** Any new gesture disarms a stale pick (the column pick's click, when
-     *  it comes, has already landed between the two gestures). */
-    function onTablePointerdownFresh() {
-      headerPick.value = false;
+    /** Bring a display row into the rendered subset: on a paginated table
+     *  the page that holds it (v-model:page, the host applies it), on a
+     *  windowed one scroll the viewport to it. A row already rendered is
+     *  left alone. */
+    function revealRow(row: number) {
+      if (props.pageSize > 0) {
+        const page = Math.floor(row / props.pageSize) + 1;
+        if (page !== props.page) emit("update:page", page);
+        return;
+      }
+      const el = viewportRef.value;
+      const virtual = props.virtual;
+      if (!el || !virtual || virtual.rowHeight <= 0) return;
+      const top = row * virtual.rowHeight;
+      if (top < el.scrollTop || top + virtual.rowHeight > el.scrollTop + el.clientHeight) {
+        el.scrollTop = Math.max(0, top - virtual.rowHeight);
+        scrollTop.value = el.scrollTop;
+      }
     }
     /** Focus the anchor cell once the DOM reflects the new selection: a
      *  press (preventDefault keeps the browser from moving focus) and a
@@ -677,6 +694,11 @@ export default defineComponent({
         const r = clampRow(current.r1 + dr);
         const c = clampCol(current.c1 + dc);
         setRange(normalizeRange(r, c, r, c, "cells"));
+        // The display rows may span pages or a window: a move past the
+        // rendered subset turns the page (the host owns it) or scrolls the
+        // window, so the new anchor is on screen to take focus after the
+        // render that follows.
+        revealRow(r);
         focusAnchor();
       }
     }
@@ -1041,13 +1063,16 @@ export default defineComponent({
                   // which is the selection's column space.
                   data-range-col={rangeOn.value ? colIndex : undefined}
                   onClick={(event: MouseEvent) => {
-                    if (headerPick.value) {
-                      // A column pick's click: not a sort.
+                    // A column pick's click: not a sort. Only a pointer click
+                    // (detail > 0) can be one — a keyboard activation (Enter)
+                    // always sorts, even with a stale pick armed.
+                    if (headerPick.value && event.detail > 0) {
                       headerPick.value = false;
                       event.preventDefault();
                       event.stopPropagation();
                       return;
                     }
+                    headerPick.value = false;
                     toggleSort(field.key);
                   }}
                 >

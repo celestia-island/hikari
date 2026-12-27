@@ -96,4 +96,12 @@ describe("HkDataTable scss contract", () => {
     const dead = scss.match(/--hk-color-[a-z0-9_-]+/gi);
     expect(dead, "no dead --hk-color-* tokens").toBeNull();
   });
+  it("keeps the consumer-header pick marker out of layout", () => {
+    // A block or flex header slot squeezed to its content when the marker
+    // was an inline-flex box; `display: contents` is the layout-neutral form
+    // — MUT:range-header-wrapper-box reddens this.
+    const rule = declarations(".hk-data-table__header-pick");
+    expect(rule, "the marker has a rule").not.toBeNull();
+    expect(rule!.get("display")).toBe("contents");
+  });
 });

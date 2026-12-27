@@ -29,13 +29,15 @@ use hikari_components::*;          // StatusBar, StatusBarProps, StatusBarConnec
 use hikari_components::prelude::*; // rsx!, VNode, VElement, event_handler
 ```
 
-`HkStatusBar` está en el barrel de Vue como sí misma y como `HStatusBar`; la barra lee directamente el veredicto de frescura de datos de la página y el almacén de mensajes de estado, así que la mayoría de los hosts no pasan nada más allá de las versiones y el estado de conexión. En el lado de Rust `StatusBar` es un componente de **raíz de crate** con props en el prelude; `StatusBarConnection` (los cinco estados) y la forma de detalle extra también están en la raíz del crate.
+`HkStatusBar` está en el barrel de Vue como sí misma y como `HStatusBar`; la barra lee directamente el veredicto de frescura de datos de la página y el almacén de mensajes de estado, así que la mayoría de los hosts no pasan nada más allá de las versiones y el estado de conexión. En el lado de Rust `StatusBar` es un componente de **raíz de crate** con props en el prelude; `StatusBarConnection` (los seis estados) y la forma de detalle extra también están en la raíz del crate.
 
 ## La píldora, las versiones y el estado de conexión
 
 `version` es la línea de versión propia del panel y vale `0.1.0` por defecto. `engine_version` añade una segunda celda etiquetada y se oculta cuando falta; `panel_build_hash` y `engine_build_hash` se fusionan en sus líneas mediante la regla basada en conjuntos de la familia: cada token separado por espacios de la línea de versión y después la estampa se clavea, y un duplicado se descarta, así que ningún par de entradas puede imprimir dos veces una misma identidad mientras un commit *distinto* queda siempre visible (esa divergencia es la señal de inclusión obsoleta que merece verse).
 
-`connection_status` es uno de `connected`, `reconnecting`, `connecting`, `disconnected` (el predeterminado) o `idle`, y es lo que pinta el punto: verde, ámbar, ámbar, rojo y neutro respectivamente. `idle` es la luz de reposo de «el shell está vivo pero no hay sesión» que lleva una página de inicio de sesión.
+`connection_status` es uno de `connected`, `degraded`, `reconnecting`, `connecting`, `disconnected` (el predeterminado) o `idle`, y es lo que pinta el punto: verde para un enlace sano, **amarillo** para uno degradado, ámbar para uno que se reconecta o conecta, rojo para uno desconectado, y el gris neutro para `idle`. `idle` es la luz de reposo de «el shell está vivo pero no hay sesión» que lleva una página de inicio de sesión.
+
+`degraded` es el estado de primera clase de «el enlace sigue funcionando, pero mal»: un carril de respaldo ganó la carrera, o el viaje de ida y vuelta es pobre. El rojo sigue reservado para «ningún carril funciona en absoluto»: antes un enlace lento pero operativo se pintaba de rojo, lo que se leía como una avería que el operador no podía arreglar.
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";
@@ -67,11 +69,42 @@ rsx! { div { {band()} } }
 
 La primera tarjeta es la forma sana: dos celdas de versión y un punto verde. La segunda está en mitad de una reconexión, donde la tarjeta mostraría la fila de reintento con el presupuesto de intentos y la cuenta atrás rotatoria. El espejo escribe los mismos campos en snake case y toma los valores fusionados directamente, porque `connectionInfo` está aplanado allí.
 
+## La luz degradada
+
+Un enlace degradado se declara, no se oculta. La píldora se vuelve AMARILLA, su palabra de estado dice «Conexión degradada», y la tarjeta de detalles añade una fila de sugerencia en cursiva —«El enlace sigue activo, pero la calidad de las respuestas ha empeorado; los datos pueden llegar con retraso.»— para que el operador sepa que los datos llegan tarde y no que no llegan. La luz deliberadamente **no** reintenta al pulsarla (no hay nada que reintentar: el carril respondió), no crece ninguna escalera de reintento ni una fila «Click to retry», y el destello de recuperación sigue perteneciendo solo a la luz verde: volver de degradado a sano es una recuperación real y parpadea; la primera conexión en la vida del componente sigue en silencio.
+
+El veredicto es de la sonda, y ambos runtimes lo pliegan igual. Vue pinta degradado cuando el estado de la sonda es `degraded`, cuando una sonda conectada marca `degraded: true` (un carril de respaldo ganó la carrera), o cuando la calidad derivada es `poor`; `useConnectionInfo` hace el mismo pliegue para `HkConnectionInfo.state`. El espejo lleva los mismos tres estados (`StatusBarConnection::Degraded`, `ConnectionStateInput::Degraded`, `ConnectionInfoState::Degraded`) y los mismos dos veredictos de sonda como props (`degraded: bool`, `quality: Option<String>`). Un host que solo conoce un viaje de ida y vuelta en milisegundos no tiene que clasificarlo: lo hace la escala compartida de latencia —`<= 120ms` excelente, `<= 350ms` bueno, `<= 900ms` aceptable, por encima pobre— y es la misma escala que cabalga la tinta del chip de latencia.
+
+```hikari tsx
+import { HkStatusBar } from "@celestia-island/hikari";
+
+export default () => (
+  <HkStatusBar version="0.12.3" connectionStatus="degraded" latencyMs={640} standalone={false} />
+);
+```
+
+```hikari rust
+fn degraded_pill() -> VNode {
+    let bar = StatusBar(StatusBarProps {
+        version: "0.12.3".to_string(),
+        connection_status: StatusBarConnection::Degraded,
+        latency_ms: Some(640.0),
+        ..Default::default()
+    });
+    tairitsu_vdom::VNode::Fragment(vec![bar])
+}
+rsx! { div { {degraded_pill()} } }
+```
+
+La tarjeta de arriba es la forma amarilla: una píldora, un viaje de ida y vuelta de 640ms y ningún reintento en ninguna parte.
+
 ## La tarjeta de detalles: estado, protocolo, red y reintentos
 
 La tarjeta solo se abre cuando el host lo pide: `popup_open` es controlada en el espejo y propia interna en Vue, y una pulsación en la píldora tiene la misma semántica de «pedir abrir y, cuando el modo lo permita, reintentar» en ambos. Dentro, el encabezado es siempre un estado definido —nunca un marcador de posición de «fetching»—, las filas de versión aparecen de entrada, y las filas que dependen de la sonda (reintento, protocolo, red, detalles extra) se unen solo cuando existen sus hechos.
 
 `transport_tier` es la fila de protocolo; el valor centinela `none` suprime tanto la fila de protocolo como la de red, que es lo que pasa un shell de escritorio cuando «connected» solo significa que la cara local está arriba y no hay transporte que describir. `region` y `asn` llenan la fila de red, y `is_localhost` marca un panel local. `attempt_number` / `max_retries` / `countdown` llenan la fila de reintento. `extra_details` añade filas del host (un endpoint de pasarela, un registro) después de la fila de red.
+
+La tinta del chip de latencia cabalga la misma escala que usa el veredicto degradado: `<= 120ms` y `<= 350ms` se leen como sanas, `<= 900ms` lleva el tinte de advertencia, y solo un viaje de ida y vuelta más lento se vuelve rojo: un panel de 100ms sobre un enlace ascendente lento no es una avería.
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";
@@ -172,7 +205,7 @@ La tarjeta de Vue es la forma compacta pero en línea con un veredicto de datos 
 | `engineVersion` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
 | `panelBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
 | `engineBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
-| `connectionStatus` | <code>String as PropType&lt;"connected" &#124; "reconnecting" &#124; "disconnected" &#124; "connecting" &#124; "idle"&gt;</code> | `"disconnected"` | — |
+| `connectionStatus` | <code>String as PropType&lt; "connected" &#124; "degraded" &#124; "reconnecting" &#124; "disconnected" &#124; "connecting" &#124; "idle" &gt;</code> | `"disconnected"` | — |
 | `connectionInfo` | <code>Object as PropType&lt;HkConnectionInfo &#124; null&gt;</code> | `null` | — |
 | `standalone` | `Boolean` | `true` | — |
 | `compact` | `Boolean` | `false` | — |
@@ -225,12 +258,12 @@ La tarjeta de Vue es la forma compacta pero en línea con un veredicto de datos 
 
 ## Accesibilidad
 
-- La píldora es un elemento `role="button"` con `tabindex="0"` y un `aria-label` que describe el estado del enlace; en modo compacto esa etiqueta es también donde vive el texto de estado, así que el punto nunca es el único portador del significado.
+- La píldora es un elemento `role="button"` con `tabindex="0"` y un `aria-label` que describe el estado del enlace; en modo compacto esa etiqueta es también donde vive el texto de estado, así que el punto nunca es el único portador del significado. Ese nombre pronuncia también la palabra degradada («Conexión degradada · 0.12.3»): un punto amarillo a solas dejaría a un usuario de lector de pantalla con un color y ningún veredicto.
 - Las celdas de versión llevan atributos `title` con el texto completo, así que una identidad de rama recortada sigue siendo legible al pasar por encima y por un lector de pantalla que lea el título, incluso donde la marquesina de otro modo la desplazaría.
 - La cuenta atrás dentro de la fila de reintento es el dígito rotatorio compartido y es decorativa igual que la cuenta atrás de identificación de pantalla: el presupuesto de reintento se dice en palabras a su lado.
 - La tarjeta de detalles es una superficie de popup anclada a la píldora, no un modal: no atrapa el foco ni bloquea la página. Un host que la abra con un toque debería también hacer que funcione el descarte por toque exterior, porque el espejo no lleva ningún temporizador de cierre por hover propio.
 - La banda es `position: fixed` al fondo con el z-index de la barra de herramientas; reservar su altura mediante el shell (un slot `footer` relleno o `footer_height`) es lo que mantiene las últimas filas de contenido fuera de debajo.
-- El veredicto de datos de la página —cuando un host lo aporta— no gana a nada: un enlace desconectado es rojo y uno conectando es ámbar en cualquier caso, y un veredicto obsoleto solo aparece sobre una luz por lo demás sana, así que la luz nunca miente sobre el enlace para informar de datos obsoletos.
+- El veredicto de datos de la página —cuando un host lo aporta— no gana a nada: un enlace desconectado es rojo y uno conectando es ámbar en cualquier caso, y un veredicto obsoleto solo aparece sobre una luz por lo demás sana, así que la luz nunca miente sobre el enlace para informar de datos obsoletos. Un enlace degradado conserva su veredicto degradado por la misma razón: el carril de datos de la página no puede volver a poner verde un enlace que funciona pero va lento.
 
 ## Componentes relacionados
 

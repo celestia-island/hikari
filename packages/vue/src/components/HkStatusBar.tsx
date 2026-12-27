@@ -5,7 +5,7 @@ import { useI18n } from "../i18n/context";
 import { HIKARI_FONT_MONO } from "../theme/fontContext";
 
 import HPopover from "./HkPopover";
-import type { HkConnectionInfo } from "./HkConnectionInfo";
+import { qualityFromLatencyMs, type HkConnectionInfo } from "./HkConnectionInfo";
 import { useStatusMessages, type StatusMessage } from "../composables/useStatusMessages";
 import { HkCountdownDigit } from "./HkCountdownDigit";
 import { HkPlaceholderMarquee } from "./HkPlaceholderMarquee";
@@ -148,10 +148,22 @@ function fmtClock(epoch: number): string {
   }
 }
 
+/** The latency chip's ink. It rides the family's ONE latency ladder
+ *  (`qualityFromLatencyMs`, the same rule the probe's own verdict uses):
+ *  `<= 120` and `<= 350` are readable, `<= 900` earns the warning tint,
+ *  and only a genuinely `poor` round-trip (> 900ms) wears the error tint —
+ *  a 100ms panel over a slow uplink is not a fault. `null` (no
+ *  measurement) stays muted. */
 function latencyColor(ms: number | null): string {
   if (ms === null) return "var(--hi-color-muted, rgb(var(--color-muted)))";
-  if (ms < 30) return "var(--hi-color-success-fg, rgb(var(--color-success)))";
-  if (ms < 100) return "var(--hi-color-warning-fg, rgb(var(--color-warning)))";
+  const quality = qualityFromLatencyMs(ms);
+  if (quality === "excellent" || quality === "good") {
+    return "var(--hi-color-success-fg, rgb(var(--color-success)))";
+  }
+  if (quality === "fair") return "var(--hi-color-warning-fg, rgb(var(--color-warning)))";
+  // unknown carries no verdict (a non-finite / negative measurement) —
+  // muted, never the error ink.
+  if (quality === "unknown") return "var(--hi-color-muted, rgb(var(--color-muted)))";
   return "var(--hi-color-danger-fg, rgb(var(--color-error)))";
 }
 
@@ -317,7 +329,9 @@ export const HkStatusBar = defineComponent({
     panelBuildHash: { type: String as PropType<string | undefined>, default: undefined },
     engineBuildHash: { type: String as PropType<string | undefined>, default: undefined },
     connectionStatus: {
-      type: String as PropType<"connected" | "reconnecting" | "disconnected" | "connecting" | "idle">,
+      type: String as PropType<
+        "connected" | "degraded" | "reconnecting" | "disconnected" | "connecting" | "idle"
+      >,
       default: "disconnected",
     },
     connectionInfo: {
@@ -456,6 +470,12 @@ export const HkStatusBar = defineComponent({
       connected: "var(--hi-color-success-fg, rgb(var(--color-success)))",
       connecting: "var(--hi-color-warning-fg, rgb(var(--color-warning)))",
       reconnecting: "var(--hi-color-warning-fg, rgb(var(--color-warning)))",
+      // Degraded (2026-12-27): the link answers, but badly (a fallback
+      // lane won, or the round-trip is poor). The same warning amber a
+      // connecting link wears, in a different WORD — red is reserved for
+      // "no lane works at all", which is why every host that used to paint
+      // this case red now reads a yellow light instead of a false alarm.
+      degraded: "var(--hi-color-warning-fg, rgb(var(--color-warning)))",
       disconnected: "var(--hi-color-danger-fg, rgb(var(--color-error)))",
       // Idle (2026-10-17 user direction): the shell is alive but has no
       // session — the login page's resting light. Neutral gray, not red:
@@ -533,6 +553,18 @@ export const HkStatusBar = defineComponent({
     // retry behind a touch tap. Real user clicks always arrive later
     // than this short window.
     let touchEchoGuardUntil = 0;
+    /** Modes whose light answers a click with a TRANSPORT retry: only the
+     *  states in which no lane is working. A healthy link needs none, the
+     *  resting idle shell is not a fault, and a DEGRADED link works — it is
+     *  merely slow — so a click there only opens the card (a silent retry
+     *  would look like a dead control doing invisible work, and a retry
+     *  cannot improve a link that already answered). */
+    function retryOnClick(): boolean {
+      return props.connectionStatus === "disconnected"
+        || props.connectionStatus === "connecting"
+        || props.connectionStatus === "reconnecting";
+    }
+
     function onTagClick() {
       if (Date.now() < touchEchoGuardUntil) return;
       // A YELLOW light on a connected link means the PAGE stopped
@@ -548,7 +580,9 @@ export const HkStatusBar = defineComponent({
       // Idle is a SETTLED resting state ("shell alive, no session"), not
       // a fault — clicking the gray light must not fire a silent retry
       // (R3 catch: it looked like a dead control doing invisible work).
-      if (props.connectionStatus !== "connected" && props.connectionStatus !== "idle") {
+      // Degraded joins that settled set (2026-12-27): the link works, so
+      // there is nothing for a retry to prove.
+      if (retryOnClick()) {
         props.onRetry?.();
       }
     }
@@ -558,7 +592,10 @@ export const HkStatusBar = defineComponent({
     // popover must not double-fire the retry through the button.
     function onRetryButtonClick() {
       if (Date.now() < touchEchoGuardUntil) return;
-      if (props.connectionStatus !== "connected") {
+      // The row only renders for a disconnected link; the gate spells that
+      // out so the control can never retry a live (connected/degraded) or
+      // resting (idle) light.
+      if (props.connectionStatus === "disconnected") {
         props.onRetry?.();
       }
     }
@@ -662,6 +699,7 @@ export const HkStatusBar = defineComponent({
       const statusText = mode === "idle" ? t("hikari::statusBar.idle", "Ready")
         : stale ? t("hikari::statusBar.staleData", "Connected · data out of date")
         : mode === "connected" ? t("hikari::statusBar.connected", "Connected")
+        : mode === "degraded" ? t("hikari::statusBar.degraded", "Connection degraded")
         : mode === "reconnecting" || mode === "connecting" ? t("hikari::statusBar.connecting", "Connecting...")
         : t("hikari::statusBar.disconnected", "Disconnected");
 
@@ -860,6 +898,22 @@ export const HkStatusBar = defineComponent({
                     </div>
                   )}
                 </>
+              )}
+              {mode === "degraded" && (
+                // The degraded state's one explanatory row (2026-12-27): the
+                // amber light says "the link works, it is just slow", and this
+                // says so in words. Italic, hint-sized, the same row geometry
+                // as the stale hint above — and deliberately NOT a retry
+                // control: the link answered, so there is nothing to retry.
+                <div
+                  data-degraded-hint=""
+                  style={{ fontStyle: "italic", fontSize: "0.6875rem", marginBottom: "4px", opacity: 0.7, maxWidth: "400px" }}
+                >
+                  {t(
+                    "hikari::statusBar.degradedHint",
+                    "The link is still up, but responses are slow - data may arrive late.",
+                  )}
+                </div>
               )}
               {statusMessages.length > 0 && statusMessages.map((message) => (
                 // One message row, in the SAME geometry family as the

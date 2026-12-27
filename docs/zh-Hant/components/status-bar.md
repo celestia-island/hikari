@@ -29,13 +29,15 @@ use hikari_components::*;          // StatusBar, StatusBarProps, StatusBarConnec
 use hikari_components::prelude::*; // rsx!, VNode, VElement, event_handler
 ```
 
-`HkStatusBar` 在 Vue barrel 以它自己與 `HStatusBar` 存在；這條條直接讀頁面的資料新鮮度判定與狀態訊息 store，所以多數宿主除了版本與連線狀態什麼都不傳。Rust 一側 `StatusBar` 是 **crate 根**元件，props 在 prelude；`StatusBarConnection`（五個狀態）與額外細節形狀也在 crate 根。
+`HkStatusBar` 在 Vue barrel 以它自己與 `HStatusBar` 存在；這條條直接讀頁面的資料新鮮度判定與狀態訊息 store，所以多數宿主除了版本與連線狀態什麼都不傳。Rust 一側 `StatusBar` 是 **crate 根**元件，props 在 prelude；`StatusBarConnection`（六個狀態）與額外細節形狀也在 crate 根。
 
 ## 藥丸、版本與連線狀態
 
 `version` 是面板自己的版本行，預設 `0.1.0`。`engine_version` 加上第二個具名格，缺席時隱藏；`panel_build_hash` 與 `engine_build_hash` 經由家族的集合式規則併進它們的行——版本行的每個空白 token 然後戳記都被鍵住，重複的丟掉，所以沒有任何一對輸入能把同一個身分印兩次，而*不同*的提交永遠保持可見（那個漂移就是值得看見的過期嵌入訊號）。
 
-`connection_status` 是 `connected`、`reconnecting`、`connecting`、`disconnected`（預設）或 `idle` 之一，而它是圓點所畫的：分別是綠、琥珀、琥珀、紅、中性。`idle` 是外殼活著但沒有工作階段的靜止燈，登入頁所戴的。
+`connection_status` 是 `connected`、`degraded`、`reconnecting`、`connecting`、`disconnected`（預設）或 `idle` 之一，而它是圓點所畫的：健康連線為綠、劣化連線為**黃**、重連或連線中為琥珀、斷線為紅、`idle` 為中性灰。`idle` 是外殼活著但沒有工作階段的靜止燈，登入頁所戴的。
+
+`degraded` 是一等公民的「連線仍能工作，但品質很差」狀態：回退通道贏了競速，或往返延遲很差。紅色只留給「沒有任何通道可用」——過去一條緩慢但仍能工作的連線也被畫成紅色，讀起來像是操作者無法修復的故障。
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";
@@ -67,11 +69,42 @@ rsx! { div { {band()} } }
 
 第一張卡片是健康形狀——兩個版本格與綠圓點。第二張是重連中，卡片會顯示帶嘗試預算與滾動倒數的重試列。鏡像以 snake_case 拼同樣的欄位並直接接收已合併的值，因為 `connectionInfo` 在那裡被攤平。
 
+## 劣化燈
+
+劣化的連線會被說出來，而不是被藏起來。藥丸變成**黃**色，狀態詞讀作「連線劣化」，細節卡再加一行斜體提示——「鏈路仍在線，但回應品質下降——資料可能延遲送達。」——這樣操作者就知道資料是遲到而不是沒到。這盞燈故意**不**在點擊時重試（沒有什麼可重試的：通道已經應答了），它也不會長出重試階梯或「點擊重試」那一列，而恢復閃爍依然只屬於綠燈——從劣化回到健康是一次真實的恢復，會閃一下；元件生命期內的第一次連線仍然保持安靜。
+
+判定來自探測，兩個執行時用同一種方式摺疊它。Vue 在探測狀態為 `degraded`、已連線的探測標出 `degraded: true`（回退通道贏了競速）、或推導出的品質為 `poor` 時畫劣化；`useConnectionInfo` 對 `HkConnectionInfo.state` 做同樣的摺疊。鏡像帶著同樣的三個狀態（`StatusBarConnection::Degraded`、`ConnectionStateInput::Degraded`、`ConnectionInfoState::Degraded`）以及同樣的兩個探測判定作為 props（`degraded: bool`、`quality: Option<String>`）。只認識毫秒往返延遲的宿主不必自己分類：共用的延遲階梯會做——`<= 120ms` 極佳、`<= 350ms` 良好、`<= 900ms` 一般，再差就很差——它也正是指延遲小膠囊著色所乘的同一把階梯。
+
+```hikari tsx
+import { HkStatusBar } from "@celestia-island/hikari";
+
+export default () => (
+  <HkStatusBar version="0.12.3" connectionStatus="degraded" latencyMs={640} standalone={false} />
+);
+```
+
+```hikari rust
+fn degraded_pill() -> VNode {
+    let bar = StatusBar(StatusBarProps {
+        version: "0.12.3".to_string(),
+        connection_status: StatusBarConnection::Degraded,
+        latency_ms: Some(640.0),
+        ..Default::default()
+    });
+    tairitsu_vdom::VNode::Fragment(vec![bar])
+}
+rsx! { div { {degraded_pill()} } }
+```
+
+上面這張卡片就是黃色的形狀：一顆藥丸、一次 640ms 的往返、任何地方都沒有重試。
+
 ## 細節卡：狀態、協定、網路與重試
 
 卡片只在宿主要求時開：`popup_open` 在鏡像受控、在 Vue 內部擁有，而按藥丸在兩者都是同樣的「要求開啟，模式允許時重試」語意。裡面標題永遠是確定的狀態——永不是「fetching」佔位——版本列先出現，而依賴探測的列（重試、協定、網路、額外細節）只在它們的事實存在時加入。
 
 `transport_tier` 是協定列；哨兵值 `none` 壓下協定與網路兩列，那是桌面外殼在「connected」只意味本地面起來、沒有傳輸可描述時所傳的。`region` 與 `asn` 填網路列，`is_localhost` 標記本機面板。`attempt_number` / `max_retries` / `countdown` 填重試列。`extra_details` 在網路列之後附加宿主列（一個閘道端點、一個 registry）。
+
+延遲小膠囊的著色乘的是劣化判定所用的同一把階梯：`<= 120ms` 與 `<= 350ms` 讀作健康，`<= 900ms` 戴警告色，只有更慢的往返才轉紅——一條 100ms 的面板跑在慢上行鏈路上並不是故障。
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";
@@ -172,7 +205,7 @@ Vue 卡片是壓縮但行內的形狀，配資料過期的判定——黃燈與�
 | `engineVersion` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
 | `panelBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
 | `engineBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
-| `connectionStatus` | <code>String as PropType&lt;"connected" &#124; "reconnecting" &#124; "disconnected" &#124; "connecting" &#124; "idle"&gt;</code> | `"disconnected"` | — |
+| `connectionStatus` | <code>String as PropType&lt; "connected" &#124; "degraded" &#124; "reconnecting" &#124; "disconnected" &#124; "connecting" &#124; "idle" &gt;</code> | `"disconnected"` | — |
 | `connectionInfo` | <code>Object as PropType&lt;HkConnectionInfo &#124; null&gt;</code> | `null` | — |
 | `standalone` | `Boolean` | `true` | — |
 | `compact` | `Boolean` | `false` | — |
@@ -225,12 +258,12 @@ Vue 卡片是壓縮但行內的形狀，配資料過期的判定——黃燈與�
 
 ## 無障礙
 
-- 藥丸是 `role="button"` 元素，帶 `tabindex="0"` 與描述連線狀態的 `aria-label`；壓縮模式裡那個標籤也是狀態文字所在，所以圓點永不是意義的唯一承載者。
+- 藥丸是 `role="button"` 元素，帶 `tabindex="0"` 與描述連線狀態的 `aria-label`；壓縮模式裡那個標籤也是狀態文字所在，所以圓點永不是意義的唯一承載者。那個名字也會說出劣化詞（「連線劣化 · 0.12.3」）：只有黃點會讓螢幕閱讀器使用者拿到一個顏色而沒有判定。
 - 版本格帶全文 `title` 屬性，所以被裁切的分支身分仍可懸停讀，也可由讀 title 的螢幕閱讀器讀，即使在跑馬燈否則會捲動它的地方。
 - 重試列裡的倒數是共用滾動數字，而它以螢幕識別倒數同樣的方式是裝飾——重試預算在它旁邊以文字陳述。
 - 細節卡是錨在藥丸上的彈出表面，不是模態：它不鎖焦點也不阻擋頁面。輕觸開啟它的宿主也應該讓外部輕觸關閉有效，因為鏡像不帶自己的懸停關閉計時器。
 - 帶是 `position: fixed` 在底部、用工具列 z-index；經由外殼保留它的高度（填了 `footer` 插槽或 `footer_height`）才是讓最後幾列內容不壓在它底下的東西。
-- 頁面的資料判定——宿主提供時——不壓過任何東西：斷線的連線是紅色、連線中是琥珀，不論如何，而過期判定只在其他方面健康的燈上出現，所以燈永不為回報過期資料而對連線撒謊。
+- 頁面的資料判定——宿主提供時——不壓過任何東西：斷線的連線是紅色、連線中是琥珀，不論如何，而過期判定只在其他方面健康的燈上出現，所以燈永不為回報過期資料而對連線撒謊。劣化連線出於同樣的理由保留劣化判定：頁面的資料通道不能把一條能工作但緩慢的連線重新變綠。
 
 ## 相關元件
 

@@ -151,3 +151,91 @@ describe("HkConnectionStatus (shell)", () => {
     expect(tag.hasAttribute("data-inline-versions")).toBe(false);
   });
 });
+
+describe("HkConnectionStatus degraded derivation (2026-12-27)", () => {
+  // The shell turns the probe's verdicts into the pill's mode. Three
+  // independent triggers must land on the SAME yellow light, and a healthy
+  // probe must stay green: the compact aria-label is the readable surface
+  // (a dot-only pill carries its state there).
+  type ProbeOverrides = Partial<{
+    state: "connected" | "degraded" | "disconnected" | "connecting" | "reconnecting" | "failed";
+    latencyMs: number | null;
+    quality: "excellent" | "good" | "fair" | "poor" | "unknown";
+    degraded: boolean;
+  }>;
+
+  function mountProbe(overrides: ProbeOverrides = {}, retryNow: () => void = () => {}) {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () => h(HkConnectionStatus, { standalone: false, version: "1.2.3", compact: true }),
+    });
+    app.provide(HK_CONNECTION_PROBE, {
+      result: ref({
+        connected: true,
+        state: "connected" as const,
+        transportTier: "poll",
+        tier: "poll",
+        latencyMs: 42,
+        attemptNumber: 1,
+        retryCount: 0,
+        retryTotal: 3,
+        countdown: 0,
+        ...overrides,
+      }),
+      retryNow,
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    return container;
+  }
+
+  function nameOf(container: HTMLElement): string | null {
+    return container.querySelector<HTMLElement>(".s-status-bar-tag")!.getAttribute("aria-label");
+  }
+
+  it("reads the probe's own degraded state", async () => {
+    const container = mountProbe({ state: "degraded", latencyMs: 1500 });
+    await nextTick();
+    expect(nameOf(container)).toBe("Connection degraded · 1.2.3");
+    expect(container.querySelector<HTMLElement>(".s-status-bar-dot")!.style.background).toContain(
+      "warning",
+    );
+  });
+
+  it("reads the probe's degraded flag on a connected probe", async () => {
+    // A fallback lane won the race: the link answers, so the light is yellow.
+    const container = mountProbe({ state: "connected", degraded: true, latencyMs: 20 });
+    await nextTick();
+    expect(nameOf(container)).toBe("Connection degraded · 1.2.3");
+  });
+
+  it("reads a poor quality — measured or declared — on a connected probe", async () => {
+    const measured = mountProbe({ state: "connected", latencyMs: 1500 });
+    await nextTick();
+    expect(nameOf(measured)).toBe("Connection degraded · 1.2.3");
+    const declared = mountProbe({ state: "connected", latencyMs: 20, quality: "poor" });
+    await nextTick();
+    expect(nameOf(declared)).toBe("Connection degraded · 1.2.3");
+  });
+
+  it("keeps a healthy probe green and a dead one red", async () => {
+    const healthy = mountProbe({ state: "connected", latencyMs: 40 });
+    await nextTick();
+    expect(nameOf(healthy)).toBe("Connected · 1.2.3");
+    const dead = mountProbe({ state: "disconnected", latencyMs: null });
+    await nextTick();
+    expect(nameOf(dead)).toBe("Disconnected · 1.2.3");
+  });
+
+  it("does not fire the probe's retry from a degraded light", async () => {
+    // The click rule is the transport's: a degraded light only opens the
+    // card, so the probe's retryNow stays untouched.
+    const retryNow = vi.fn();
+    const container = mountProbe({ state: "degraded", latencyMs: 1500 }, retryNow);
+    await nextTick();
+    container.querySelector<HTMLElement>(".s-status-bar-tag")!.click();
+    await nextTick();
+    expect(retryNow).not.toHaveBeenCalled();
+  });
+});

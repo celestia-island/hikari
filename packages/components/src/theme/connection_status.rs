@@ -88,6 +88,10 @@ pub struct ConnectionStatusComponent;
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum ConnectionStateInput {
     Connected,
+    /// The link answers, but badly (a fallback lane won, or the round-trip is
+    /// poor) — the first-class "degraded" verdict of 2026-12-27, NOT a flavour
+    /// of `Disconnected`: red is reserved for "no lane works at all".
+    Degraded,
     #[default]
     Disconnected,
     Connecting,
@@ -100,6 +104,7 @@ impl ConnectionStateInput {
     pub fn as_str(self) -> &'static str {
         match self {
             ConnectionStateInput::Connected => "connected",
+            ConnectionStateInput::Degraded => "degraded",
             ConnectionStateInput::Disconnected => "disconnected",
             ConnectionStateInput::Connecting => "connecting",
             ConnectionStateInput::Reconnecting => "reconnecting",
@@ -108,10 +113,13 @@ impl ConnectionStateInput {
     }
 }
 
-/// The three-valued info state (Vue: `HkConnectionInfo["state"]`).
+/// The four-valued info state (Vue: `HkConnectionInfo["state"]`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum ConnectionInfoState {
     Connected,
+    /// The link is up and answers, but badly (see `ConnectionStateInput::
+    /// Degraded`).
+    Degraded,
     Reconnecting,
     #[default]
     Disconnected,
@@ -122,6 +130,7 @@ impl ConnectionInfoState {
     pub fn as_str(self) -> &'static str {
         match self {
             ConnectionInfoState::Connected => "connected",
+            ConnectionInfoState::Degraded => "degraded",
             ConnectionInfoState::Reconnecting => "reconnecting",
             ConnectionInfoState::Disconnected => "disconnected",
         }
@@ -133,7 +142,9 @@ impl ConnectionInfoState {
 pub struct ConnectionInfo {
     pub state: ConnectionInfoState,
     pub tier: String,
-    pub quality: &'static str,
+    /// The derived quality (Vue: `HkConnectionQuality`); a `String` because an
+    /// explicit probe verdict passes through verbatim.
+    pub quality: String,
     pub latency_ms: Option<f64>,
     pub is_localhost: bool,
     pub region: String,
@@ -156,6 +167,10 @@ pub struct ConnectionInfoInput {
     pub attempt_number: Option<u32>,
     pub countdown: Option<u32>,
     pub latency_ms: Option<f64>,
+    /// The probe's own quality verdict (Vue: `ProbeResult.quality`).
+    pub probe_quality: Option<String>,
+    /// The probe's degraded flag (Vue: `ProbeResult.degraded`).
+    pub probe_degraded: bool,
     pub is_localhost: bool,
     /// The locale `detectRegion()` reads (Vue: `navigator.language`; the
     /// neutral default mirrors the browser's `en`).
@@ -172,6 +187,8 @@ impl Default for ConnectionInfoInput {
             attempt_number: None,
             countdown: None,
             latency_ms: None,
+            probe_quality: None,
+            probe_degraded: false,
             is_localhost: false,
             locale: "en".to_string(),
         }
@@ -235,11 +252,12 @@ impl ConnectionBackendState {
     }
 }
 
-/// Vue's state fold: connected → connected; connecting/reconnecting →
-/// reconnecting; disconnected/failed → disconnected.
+/// Vue's state fold: connected → connected; degraded → degraded;
+/// connecting/reconnecting → reconnecting; disconnected/failed → disconnected.
 pub fn connection_info_state(state: ConnectionStateInput) -> ConnectionInfoState {
     match state {
         ConnectionStateInput::Connected => ConnectionInfoState::Connected,
+        ConnectionStateInput::Degraded => ConnectionInfoState::Degraded,
         ConnectionStateInput::Connecting | ConnectionStateInput::Reconnecting => {
             ConnectionInfoState::Reconnecting
         }
@@ -263,7 +281,10 @@ pub fn connection_tier(transport_tier: Option<&str>, is_localhost: bool) -> Stri
 /// excellent, `ws` → good, anything else → fair; every other state is
 /// `unknown`.
 pub fn connection_quality(state: ConnectionStateInput, tier: &str) -> &'static str {
-    if state != ConnectionStateInput::Connected {
+    if !matches!(
+        state,
+        ConnectionStateInput::Connected | ConnectionStateInput::Degraded
+    ) {
         return "unknown";
     }
     match tier {
@@ -271,6 +292,67 @@ pub fn connection_quality(state: ConnectionStateInput, tier: &str) -> &'static s
         "ws" => "good",
         _ => "fair",
     }
+}
+
+/// Vue's `qualityFromLatencyMs` — the family's ONE latency ladder, kept
+/// byte-identical to plana-rpc-client's export on purpose (hikari stays
+/// dependency-free of the protocol packages, so the two copies are a
+/// contract): `<= 120` excellent, `<= 350` good, `<= 900` fair, `> 900`
+/// poor. `None` / non-finite / negative is "no verdict" (`None`), never
+/// "fine".
+pub fn connection_quality_from_latency(latency_ms: Option<f64>) -> Option<&'static str> {
+    match latency_ms {
+        // No measurement, or a shape that is not a duration: no verdict.
+        Some(ms) if !ms.is_finite() || ms < 0.0 => None,
+        Some(ms) if ms <= 120.0 => Some("excellent"),
+        Some(ms) if ms <= 350.0 => Some("good"),
+        Some(ms) if ms <= 900.0 => Some("fair"),
+        Some(_) => Some("poor"),
+        None => None,
+    }
+}
+
+/// Vue's `deriveConnectionQuality`: a live link's quality, in the same
+/// three-step order the Vue hook uses — the explicit probe verdict first,
+/// then the round-trip's rung, then the tier table. A link that is not live
+/// has no quality at all.
+pub fn connection_quality_derived(
+    state: ConnectionStateInput,
+    tier: &str,
+    latency_ms: Option<f64>,
+    probe_quality: Option<&str>,
+) -> String {
+    if !matches!(
+        state,
+        ConnectionStateInput::Connected | ConnectionStateInput::Degraded
+    ) {
+        return "unknown".to_string();
+    }
+    if let Some(explicit) = probe_quality.filter(|quality| !quality.is_empty()) {
+        return explicit.to_string();
+    }
+    if let Some(by_latency) = connection_quality_from_latency(latency_ms) {
+        return by_latency.to_string();
+    }
+    connection_quality(state, tier).to_string()
+}
+
+/// Vue's `isDegradedConnection`: true when the probe SAYS so, when the state
+/// itself is `degraded`, or when a live link's quality came out `poor`. A
+/// broken link is not degraded — it is `disconnected`, and red outranks
+/// yellow.
+pub fn connection_is_degraded(
+    state: ConnectionStateInput,
+    quality: &str,
+    probe_degraded: bool,
+) -> bool {
+    if state == ConnectionStateInput::Degraded {
+        return true;
+    }
+    if state != ConnectionStateInput::Connected {
+        return false;
+    }
+    probe_degraded || quality == "poor"
 }
 
 /// Vue's `isLocalhostUrl()` hostname check (no `window` on wasip2 — the
@@ -312,9 +394,24 @@ pub fn connection_detect_region(locale: &str) -> String {
 /// and the always-null `asn` included.
 pub fn connection_info(input: &ConnectionInfoInput) -> ConnectionInfo {
     let tier = connection_tier(input.transport_tier.as_deref(), input.is_localhost);
+    // The quality ladder and the degraded verdict, exactly as the Vue hook
+    // derives them (2026-12-27): the probe's own quality first, then the
+    // round-trip rung, then the tier table; degraded when the probe says so,
+    // the state says so, or a live link's quality is poor.
+    let quality = connection_quality_derived(
+        input.state,
+        &tier,
+        input.latency_ms,
+        input.probe_quality.as_deref(),
+    );
+    let degraded = connection_is_degraded(input.state, &quality, input.probe_degraded);
+    let state = match connection_info_state(input.state) {
+        ConnectionInfoState::Connected if degraded => ConnectionInfoState::Degraded,
+        folded => folded,
+    };
     ConnectionInfo {
-        state: connection_info_state(input.state),
-        quality: connection_quality(input.state, &tier),
+        state,
+        quality,
         tier,
         latency_ms: input.latency_ms,
         is_localhost: input.is_localhost,
@@ -356,14 +453,44 @@ pub fn merge_engine_network(
 /// probe (the resting gray light is a definite statement about the SHELL);
 /// otherwise connected → connected, connecting/reconnecting →
 /// reconnecting, everything else → disconnected.
+///
+/// The two probe-only verdicts (`degraded`, `quality`) have their own entry
+/// point, `connection_status_with_probe`; this two-argument form is kept for
+/// hosts that drive the light from the raw state alone and is exactly that
+/// call with neither verdict supplied.
 pub fn connection_status(idle: bool, state: ConnectionStateInput) -> StatusBarConnection {
+    connection_status_with_probe(idle, state, false, None)
+}
+
+/// The FULL Vue rule (2026-12-27), probe verdicts included: `idle` wins; a
+/// `degraded` probe state reads degraded; a `connected` one reads degraded
+/// when the probe flagged a fallback lane or the derived quality is poor,
+/// else connected; connecting/reconnecting → reconnecting; everything else →
+/// disconnected. Red stays reserved for the disconnected states.
+pub fn connection_status_with_probe(
+    idle: bool,
+    state: ConnectionStateInput,
+    probe_degraded: bool,
+    quality: Option<&str>,
+) -> StatusBarConnection {
     if idle {
         return StatusBarConnection::Idle;
     }
-    match connection_info_state(state) {
-        ConnectionInfoState::Connected => StatusBarConnection::Connected,
-        ConnectionInfoState::Reconnecting => StatusBarConnection::Reconnecting,
-        ConnectionInfoState::Disconnected => StatusBarConnection::Disconnected,
+    match state {
+        ConnectionStateInput::Connected => {
+            if connection_is_degraded(state, quality.unwrap_or("unknown"), probe_degraded) {
+                StatusBarConnection::Degraded
+            } else {
+                StatusBarConnection::Connected
+            }
+        }
+        ConnectionStateInput::Degraded => StatusBarConnection::Degraded,
+        ConnectionStateInput::Connecting | ConnectionStateInput::Reconnecting => {
+            StatusBarConnection::Reconnecting
+        }
+        ConnectionStateInput::Disconnected | ConnectionStateInput::Failed => {
+            StatusBarConnection::Disconnected
+        }
     }
 }
 
@@ -400,6 +527,16 @@ pub struct ConnectionStatusProps {
     pub transport_tier: Option<String>,
 
     pub latency_ms: Option<f64>,
+
+    /// The probe's own quality verdict (Vue: `ProbeResult.quality`), when the
+    /// transport measured one — it wins over the latency ladder.
+    pub quality: Option<String>,
+
+    /// The probe's degraded verdict (Vue: `ProbeResult.degraded`): the link
+    /// still answers, but only through a fallback lane or with a poor
+    /// round-trip. Distinct from a disconnected probe (2026-12-27).
+    #[default]
+    pub degraded: bool,
 
     /// 1-based connect-attempt counter (also wired as the hook's
     /// `retryCount` — the deprecated-alias quirk, kept verbatim).
@@ -458,10 +595,21 @@ pub fn ConnectionStatus(props: ConnectionStatusProps) -> Element {
         attempt_number: Some(props.attempt_number),
         countdown: Some(props.countdown),
         latency_ms: props.latency_ms,
+        probe_quality: props.quality.clone(),
+        probe_degraded: props.degraded,
         is_localhost: props.localhost,
         locale: props.locale.clone(),
     });
     let info = merge_engine_network(info, props.engine_region.as_deref(), props.engine_asn);
+    // The light's verdict: Vue derives it from the probe state PLUS the two
+    // probe verdicts (`probe.degraded`, the merged quality), so the mirror
+    // hands the same three facts to the same rule.
+    let light = connection_status_with_probe(
+        props.idle,
+        props.probe_state,
+        props.degraded,
+        Some(info.quality.as_str()),
+    );
 
     let bar = StatusBar(StatusBarProps {
         has_connection_info: Some(true),
@@ -469,8 +617,8 @@ pub fn ConnectionStatus(props: ConnectionStatusProps) -> Element {
         panel_build_hash: props.panel_build_hash.clone(),
         engine_version: props.engine_version.clone(),
         engine_build_hash: props.engine_build_hash.clone(),
-        connection_status: connection_status(props.idle, props.probe_state),
-        quality: Some(info.quality.to_string()),
+        connection_status: light,
+        quality: Some(info.quality.clone()),
         latency_ms: info.latency_ms,
         transport_tier: Some(info.tier.clone()),
         attempt_number: Some(info.attempt_number),
@@ -553,6 +701,8 @@ mod tests {
         assert_eq!(props.probe_state, ConnectionStateInput::Disconnected);
         assert_eq!(props.transport_tier.as_deref(), Some("unknown"));
         assert_eq!(props.latency_ms, None);
+        assert!(props.quality.is_none(), "the inert probe measured no quality");
+        assert!(!props.degraded, "the inert probe claims no degraded link");
         assert_eq!(props.attempt_number, 0);
         assert_eq!(props.retry_total, 0);
         assert_eq!(props.countdown, 0);
@@ -571,10 +721,16 @@ mod tests {
     }
 
     #[test]
-    fn connection_info_state_folds_five_states_into_three() {
+    fn connection_info_state_folds_six_states_into_four() {
         assert_eq!(
             connection_info_state(ConnectionStateInput::Connected),
             ConnectionInfoState::Connected
+        );
+        // `degraded` is the fourth info state — it survives the fold
+        // verbatim (the link is up; it is merely slow).
+        assert_eq!(
+            connection_info_state(ConnectionStateInput::Degraded),
+            ConnectionInfoState::Degraded
         );
         assert_eq!(
             connection_info_state(ConnectionStateInput::Connecting),
@@ -604,7 +760,7 @@ mod tests {
     }
 
     #[test]
-    fn connection_quality_only_exists_while_connected() {
+    fn connection_quality_only_exists_on_a_live_link() {
         assert_eq!(
             connection_quality(ConnectionStateInput::Connected, "local"),
             "excellent"
@@ -615,6 +771,15 @@ mod tests {
         );
         assert_eq!(
             connection_quality(ConnectionStateInput::Connected, "sse"),
+            "fair"
+        );
+        // A degraded link is LIVE: the tier table still answers for it.
+        assert_eq!(
+            connection_quality(ConnectionStateInput::Degraded, "local"),
+            "excellent"
+        );
+        assert_eq!(
+            connection_quality(ConnectionStateInput::Degraded, "sse"),
             "fair"
         );
         assert_eq!(
@@ -685,11 +850,15 @@ mod tests {
             attempt_number: Some(2),
             countdown: Some(7),
             latency_ms: Some(42.0),
+            probe_quality: None,
+            probe_degraded: false,
             is_localhost: false,
             locale: "zh-Hans".to_string(),
         });
         assert_eq!(live.state, ConnectionInfoState::Connected);
-        assert_eq!(live.quality, "good");
+        // The 42ms round-trip lands on the ladder's first rung — the tier
+        // table is only the LAST resort once a measurement exists.
+        assert_eq!(live.quality, "excellent");
         assert_eq!(live.latency_ms, Some(42.0));
         assert_eq!(live.region, "CN");
         assert_eq!(live.max_retries, 5);
@@ -742,6 +911,183 @@ mod tests {
             connection_status(false, ConnectionStateInput::Failed),
             StatusBarConnection::Disconnected
         );
+    }
+
+    /// The shared latency ladder, boundary by boundary. It is the SAME rule
+    /// plana-rpc-client exports; a one-sided edit is the drift this pins.
+    #[test]
+    fn connection_quality_from_latency_follows_the_shared_ladder() {
+        assert_eq!(connection_quality_from_latency(None), None);
+        assert_eq!(connection_quality_from_latency(Some(f64::NAN)), None);
+        assert_eq!(connection_quality_from_latency(Some(-1.0)), None);
+        assert_eq!(connection_quality_from_latency(Some(0.0)), Some("excellent"));
+        assert_eq!(connection_quality_from_latency(Some(120.0)), Some("excellent"));
+        assert_eq!(connection_quality_from_latency(Some(120.5)), Some("good"));
+        assert_eq!(connection_quality_from_latency(Some(350.0)), Some("good"));
+        assert_eq!(connection_quality_from_latency(Some(350.5)), Some("fair"));
+        assert_eq!(connection_quality_from_latency(Some(900.0)), Some("fair"));
+        assert_eq!(connection_quality_from_latency(Some(900.5)), Some("poor"));
+    }
+
+    /// The three-step ladder: probe verdict, then latency, then the tier
+    /// table — and no quality at all off a live link.
+    #[test]
+    fn connection_quality_derived_prefers_probe_then_latency_then_tier() {
+        // 1. The probe's own verdict wins even against a fast measurement.
+        assert_eq!(
+            connection_quality_derived(
+                ConnectionStateInput::Connected,
+                "ws",
+                Some(20.0),
+                Some("fair"),
+            ),
+            "fair"
+        );
+        // An EMPTY probe verdict is no verdict: the ladder answers.
+        assert_eq!(
+            connection_quality_derived(
+                ConnectionStateInput::Connected,
+                "ws",
+                Some(20.0),
+                Some(""),
+            ),
+            "excellent"
+        );
+        // 2. A measurement classifies by the shared thresholds.
+        assert_eq!(
+            connection_quality_derived(ConnectionStateInput::Connected, "local", Some(700.0), None),
+            "fair"
+        );
+        // 3. No measurement: the tier table stands in.
+        assert_eq!(
+            connection_quality_derived(ConnectionStateInput::Connected, "ws", None, None),
+            "good"
+        );
+        assert_eq!(
+            connection_quality_derived(ConnectionStateInput::Connected, "local", None, None),
+            "excellent"
+        );
+        assert_eq!(
+            connection_quality_derived(ConnectionStateInput::Connected, "poll", None, None),
+            "fair"
+        );
+        // A degraded link keeps a quality; a dead one has none.
+        assert_eq!(
+            connection_quality_derived(ConnectionStateInput::Degraded, "ws", Some(1200.0), None),
+            "poor"
+        );
+        assert_eq!(
+            connection_quality_derived(ConnectionStateInput::Disconnected, "ws", Some(20.0), Some("good")),
+            "unknown"
+        );
+    }
+
+    /// The degraded verdict's three triggers — and the one state that is NOT
+    /// degraded (a broken link is disconnected, red outranks yellow).
+    #[test]
+    fn connection_is_degraded_reads_the_probe_flag_state_and_quality() {
+        assert!(connection_is_degraded(ConnectionStateInput::Degraded, "good", false));
+        assert!(connection_is_degraded(ConnectionStateInput::Connected, "good", true));
+        assert!(connection_is_degraded(ConnectionStateInput::Connected, "poor", false));
+        assert!(!connection_is_degraded(ConnectionStateInput::Connected, "good", false));
+        assert!(!connection_is_degraded(ConnectionStateInput::Disconnected, "poor", true));
+        assert!(!connection_is_degraded(ConnectionStateInput::Reconnecting, "poor", true));
+    }
+
+    /// The light's full rule, probe verdicts included (Vue's
+    /// `HkConnectionStatus.connectionStatus`).
+    #[test]
+    fn connection_status_with_probe_reads_the_degraded_verdicts() {
+        // The probe's own degraded state wins outright.
+        assert_eq!(
+            connection_status_with_probe(false, ConnectionStateInput::Degraded, false, Some("fair")),
+            StatusBarConnection::Degraded
+        );
+        // A CONNECTED probe turns amber when it flagged a fallback lane…
+        assert_eq!(
+            connection_status_with_probe(false, ConnectionStateInput::Connected, true, Some("good")),
+            StatusBarConnection::Degraded
+        );
+        // …or when the derived quality is poor…
+        assert_eq!(
+            connection_status_with_probe(false, ConnectionStateInput::Connected, false, Some("poor")),
+            StatusBarConnection::Degraded
+        );
+        // …and stays green otherwise.
+        assert_eq!(
+            connection_status_with_probe(false, ConnectionStateInput::Connected, false, Some("good")),
+            StatusBarConnection::Connected
+        );
+        // `idle` still has the last word over every probe verdict.
+        assert_eq!(
+            connection_status_with_probe(true, ConnectionStateInput::Degraded, true, Some("poor")),
+            StatusBarConnection::Idle
+        );
+        assert_eq!(
+            connection_status_with_probe(false, ConnectionStateInput::Reconnecting, true, Some("poor")),
+            StatusBarConnection::Reconnecting
+        );
+        assert_eq!(
+            connection_status_with_probe(false, ConnectionStateInput::Disconnected, false, None),
+            StatusBarConnection::Disconnected
+        );
+        // The two-argument form is that call with no probe verdicts.
+        assert_eq!(
+            connection_status(false, ConnectionStateInput::Connected),
+            connection_status_with_probe(false, ConnectionStateInput::Connected, false, None)
+        );
+    }
+
+    /// A live link whose quality is poor folds to the info's degraded state
+    /// (Vue: `useConnectionInfo`), and the probe's own verdict does the same.
+    #[test]
+    fn connection_info_marks_a_poor_live_link_degraded() {
+        let poor = connection_info(&ConnectionInfoInput {
+            state: ConnectionStateInput::Connected,
+            transport_tier: Some("poll".to_string()),
+            latency_ms: Some(1500.0),
+            ..Default::default()
+        });
+        assert_eq!(poor.state, ConnectionInfoState::Degraded);
+        assert_eq!(poor.quality, "poor");
+
+        let flagged = connection_info(&ConnectionInfoInput {
+            state: ConnectionStateInput::Connected,
+            transport_tier: Some("ws".to_string()),
+            latency_ms: Some(30.0),
+            probe_degraded: true,
+            ..Default::default()
+        });
+        assert_eq!(flagged.state, ConnectionInfoState::Degraded);
+        assert_eq!(flagged.quality, "excellent");
+
+        // An explicit probe quality overrides the measurement's verdict.
+        let declared = connection_info(&ConnectionInfoInput {
+            state: ConnectionStateInput::Connected,
+            transport_tier: Some("ws".to_string()),
+            latency_ms: Some(30.0),
+            probe_quality: Some("poor".to_string()),
+            ..Default::default()
+        });
+        assert_eq!(declared.state, ConnectionInfoState::Degraded);
+
+        // A healthy link stays connected.
+        let healthy = connection_info(&ConnectionInfoInput {
+            state: ConnectionStateInput::Connected,
+            transport_tier: Some("ws".to_string()),
+            latency_ms: Some(30.0),
+            ..Default::default()
+        });
+        assert_eq!(healthy.state, ConnectionInfoState::Connected);
+    }
+
+    /// The raw and folded state tokens the two runtimes exchange.
+    #[test]
+    fn connection_state_tokens_match_vue() {
+        assert_eq!(ConnectionStateInput::Degraded.as_str(), "degraded");
+        assert_eq!(ConnectionStateInput::Connected.as_str(), "connected");
+        assert_eq!(ConnectionInfoState::Degraded.as_str(), "degraded");
+        assert_eq!(ConnectionInfoState::Connected.as_str(), "connected");
     }
 
     #[test]
@@ -866,5 +1212,63 @@ mod tests {
                 "the admin-token chrome must own the s-status-bar* rules (missing {class_name})"
             );
         }
+    }
+
+    /// The shell's degraded light, rendered: a CONNECTED probe that flagged a
+    /// fallback lane paints the warning amber (never the error red) and speaks
+    /// the degraded word — the compact aria-label is where the word lives.
+    #[test]
+    fn connection_status_renders_a_degraded_light_yellow() {
+        let html = ConnectionStatus(ConnectionStatusProps {
+            probe_state: ConnectionStateInput::Connected,
+            degraded: true,
+            latency_ms: Some(1500.0),
+            compact: true,
+            version: "1.2.3".to_string(),
+            transport_tier: Some("poll".to_string()),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            html.contains("background:var(--hi-warning-fg, rgb(var(--color-warning)))"),
+            "a degraded link must wear the warning amber: {html}"
+        );
+        assert!(
+            !html.contains("background:var(--hi-danger-fg, rgb(var(--color-error)))"),
+            "red is reserved for no lane at all: {html}"
+        );
+        assert!(
+            html.contains(r#"aria-label="Connection degraded · 1.2.3""#),
+            "the compact name speaks the degraded word: {html}"
+        );
+
+        // A poor round-trip on a connected probe is the same verdict without
+        // the flag, and a healthy fast link stays green.
+        let poor = ConnectionStatus(ConnectionStatusProps {
+            probe_state: ConnectionStateInput::Connected,
+            latency_ms: Some(1500.0),
+            compact: true,
+            version: "1.2.3".to_string(),
+            transport_tier: Some("poll".to_string()),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            poor.contains(r#"aria-label="Connection degraded · 1.2.3""#),
+            "a poor quality alone degrades the light: {poor}"
+        );
+        let fast = ConnectionStatus(ConnectionStatusProps {
+            probe_state: ConnectionStateInput::Connected,
+            latency_ms: Some(40.0),
+            compact: true,
+            version: "1.2.3".to_string(),
+            transport_tier: Some("poll".to_string()),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            fast.contains(r#"aria-label="Connected · 1.2.3""#),
+            "a fast live link stays connected: {fast}"
+        );
     }
 }

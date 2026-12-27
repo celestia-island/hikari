@@ -1094,8 +1094,12 @@ export {
 
 export { HkCookieConsent as HCookieConsent } from "./components/HkCookieConsent";
 export { HkStatusBar as HStatusBar } from "./components/HkStatusBar";
-export { useConnectionInfo } from "./components/HkConnectionInfo";
-export type { ConnectionStateInput, HkConnectionInfo } from "./components/HkConnectionInfo";
+export { useConnectionInfo, qualityFromLatencyMs } from "./components/HkConnectionInfo";
+export type {
+  ConnectionStateInput,
+  HkConnectionInfo,
+  HkConnectionQuality,
+} from "./components/HkConnectionInfo";
 export { HkCountdownDigit as HCountdownDigit } from "./components/HkCountdownDigit";
 export { HkCountdownNumber as HCountdownNumber } from "./components/HkCountdownNumber";
 export {

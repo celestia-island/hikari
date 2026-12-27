@@ -68,10 +68,33 @@ Read the two cards together and the page's central delta is visible at once. The
 
 ## State derivation and the idle override
 
-Both sides fold the same five raw probe states (`connected`, `disconnected`, `connecting`, `reconnecting`, `failed`) into the pill's three, and both give `idle` the last word. `idle` pins the light and the status line to the neutral gray resting state — "the shell is alive, no session yet" — **whatever the probe reports**, because that is a statement about the shell rather than a verdict on the link. Sessionless auth surfaces set it; logged-in surfaces never do. Everything else — versions, info rows, actions — keeps the one wiring.
+Both sides fold the same six raw probe states (`connected`, `degraded`, `disconnected`, `connecting`, `reconnecting`, `failed`) into the pill's four (`connected`, `degraded`, `reconnecting`, `disconnected`), and both give `idle` the last word. `degraded` is a verdict of its own rather than a flavour of `disconnected`: the link still answers, so the pill is yellow ("Connection degraded") and never red — red is reserved for "no lane works at all". `idle` pins the light and the status line to the neutral gray resting state — "the shell is alive, no session yet" — **whatever the probe reports**, because that is a statement about the shell rather than a verdict on the link. Sessionless auth surfaces set it; logged-in surfaces never do. Everything else — versions, info rows, actions — keeps the one wiring.
 
-The connection *info* (tier, quality, latency, region, retry counters) is derived, not passed, on the Vue side: `useConnectionInfo` folds the state, falls back to a localhost-aware transport tier (`?? (isLocalhostUrl() ? "local" : "ws")`), maps quality, defaults the counters with `?? 0` / `?? 3` / `?? null`, and always reports a null `asn`. The mirror ports those steps as pure functions — `connection_info`, `connection_tier`, `connection_quality`, `connection_is_localhost`, `connection_detect_region` — so a Rust host can reproduce any of them exactly.
+The connection *info* (tier, quality, latency, region, retry counters) is derived, not passed, on the Vue side: `useConnectionInfo` folds the state, falls back to a localhost-aware transport tier (`?? (isLocalhostUrl() ? "local" : "ws")`), derives the quality (the probe's own verdict first, then the shared latency ladder, then the tier table) and the degraded verdict (the probe's flag, the state itself, or a poor quality), defaults the counters with `?? 0` / `?? 3` / `?? null`, and always reports a null `asn`. The mirror ports those steps as pure functions — `connection_info`, `connection_tier`, `connection_quality`, `connection_quality_from_latency`, `connection_quality_derived`, `connection_is_degraded`, `connection_info_state`, `connection_status` / `connection_status_with_probe`, `connection_is_localhost`, `connection_detect_region` — so a Rust host can reproduce any of them exactly.
 
+The degraded verdict deserves the extra sentence, because it is the state an operator most often sees and the one a probe should not have to classify itself: the shell paints degraded when the probe's state is `degraded`, when a connected probe flags `degraded: true` (a fallback lane won the race), or when the derived quality is `poor`. A probe that only knows a round-trip leaves both verdicts empty and the shared ladder answers — `<= 120ms` excellent, `<= 350ms` good, `<= 900ms` fair, above that poor — the same ladder the status bar's latency chip rides.
+
+```tsx
+const probe: HkConnectionProbeSource = {
+  result: ref<ProbeResult>({
+    connected: true,
+    state: "degraded",      // the poll lane answered; the push lanes did not
+    transportTier: "poll",
+    tier: "poll",
+    latencyMs: 640,         // classified as "fair" by the shared ladder
+    quality: "fair",        // OPTIONAL: the probe's own verdict wins outright
+    degraded: true,         // OPTIONAL: a fallback lane won the race
+    attemptNumber: 1,
+    retryCount: 0,
+    retryTotal: 3,
+    countdown: 0,
+  }),
+  retryNow: () => {},
+};
+app.provide(HK_CONNECTION_PROBE, probe);
+```
+
+The mirror takes the same three facts as props — `probe_state: ConnectionStateInput::Degraded`, `degraded: bool`, `quality: Option<String>` — and folds them with `connection_status_with_probe`, so a Rust host reproduces the yellow light without owning a probe object.
 The engine-health overlay is the one place the server wins over the local guess: a non-empty `region` other than the backend's `"XX"` unknown sentinel replaces the detected region, and a non-nullish `asn` replaces the local one. That is `merge_engine_network` in the mirror and the `mergedInfo` computed in Vue.
 
 ```hikari tsx
@@ -102,7 +125,7 @@ This is the pair that proves the override. The Rust card is given a *reconnectin
 
 ## Deltas
 
-- **Injection → props.** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH` become explicit props on the mirror (`probe_state`, `transport_tier`, `latency_ms`, `attempt_number`, `retry_total`, `countdown`, `engine_version`, `engine_build_hash`, `engine_region`, `engine_asn`, `locale`, `localhost`, `on_retry`), whose defaults are the inert probe verbatim. No context lookup, no fetch, ever.
+- **Injection → props.** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH` become explicit props on the mirror (`probe_state`, `transport_tier`, `latency_ms`, `degraded`, `quality`, `attempt_number`, `retry_total`, `countdown`, `engine_version`, `engine_build_hash`, `engine_region`, `engine_asn`, `locale`, `localhost`, `on_retry`), whose defaults are the inert probe verbatim. No context lookup, no fetch, ever.
 - **A quirk kept verbatim.** The Vue shell passes `attemptNumber` as the info hook's `retryCount` as well (`ProbeResult.retryCount` is the deprecated alias). The mirror reproduces that wiring — `retry_count: Some(props.attempt_number)` — so a host reading the retry counter sees the same number on both sides.
 - **Two host facts become props.** `detectRegion()` reads `navigator.language` and `isLocalhostUrl()` reads `window.location.hostname` in Vue; a wasip2 host has neither, so the mirror takes `locale` (default `"en"`) and `localhost` (default `false`).
 - **Network overlay shape.** Vue merges a `network` object when the health envelope carries one; the mirror takes `engine_region` / `engine_asn` as two optional props, and either being present means the network object existed. A network object with neither field merges nothing anyway, so the outcomes agree.
@@ -142,6 +165,8 @@ This is the pair that proves the override. The Rust card is given a *reconnectin
 | `probe_state` | `ConnectionStateInput` | `ConnectionStateInput::Disconnected` | — |
 | `transport_tier` | `Option<String>` | `Some("unknown".to_string())` | Canonical transport tier (INERT sentinel: `"unknown"`). |
 | `latency_ms` | `Option<f64>` | `None` | — |
+| `quality` | `Option<String>` | `None` | The probe's own quality verdict (Vue: `ProbeResult.quality`), when the transport measured one — it wins over the latency ladder. |
+| `degraded` | `bool` | `false` | The probe's degraded verdict (Vue: `ProbeResult.degraded`): the link still answers, but only through a fallback lane or with a poor round-trip. |
 | `attempt_number` | `u32` | `0` | 1-based connect-attempt counter (also wired as the hook's `retryCount` — the deprecated-alias quirk, kept verbatim). |
 | `retry_total` | `u32` | `0` | — |
 | `countdown` | `u32` | `0` | Seconds until the next automatic probe attempt. |
@@ -161,7 +186,7 @@ This is the pair that proves the override. The Rust card is given a *reconnectin
 ## Accessibility
 
 - The status pill is a real control, not decoration: the tag is a `<span role="button" tabindex="0">` that opens the details popover. It handles Enter and Space itself (with `preventDefault`), so the whole pill is reachable and operable from the keyboard.
-- In `compact` mode the pill collapses to the dot and gets an `aria-label` that spells out the state and both versions; in full mode the labels are visible text, so no `aria-label` is added and the name comes from the content. That split is what keeps the collapsed form from becoming an unnamed button.
+- In `compact` mode the pill collapses to the dot and gets an `aria-label` that spells out the state and both versions; in full mode the labels are visible text, so no `aria-label` is added and the name comes from the content. That name is the same word the visible status line uses, so a degraded link is announced as "Connection degraded" — never as connected, and never as disconnected. That split is what keeps the collapsed form from becoming an unnamed button.
 - The backend dot carries its state in **colour only** — the dot span has no `aria-hidden`, but it also has no text, and the state word sits beside it in `.s-status-bar-tag-value`, so the announcement reads "Backend, Degraded" rather than relying on a hue. Keep the `label` short and the state word does the work.
 - The centre band is an empty `<div>` with no role and no content; it is purely a grid spacer and contributes nothing to the accessibility tree.
 - The `left`, `right` and `actions` slots are forwarded as they are — names, roles and focus order all come from what the host puts inside them. The `actions` slot rides the status row's right edge, which is the only recovery affordance in the popover after the labelled retry was retired.

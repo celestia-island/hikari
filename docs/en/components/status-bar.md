@@ -35,7 +35,9 @@ use hikari_components::prelude::*; // rsx!, VNode, VElement, event_handler
 
 `version` is the panel's own version line and defaults to `0.1.0`. `engine_version` adds a second labelled cell and is hidden when absent; `panel_build_hash` and `engine_build_hash` merge into their lines through the family's set-based rule — every whitespace token of the version line and then the stamp is keyed, and a duplicate is dropped, so no pair of inputs can print one identity twice while a *different* commit always stays visible (that drift is the stale-embed signal worth seeing).
 
-`connection_status` is one of `connected`, `reconnecting`, `connecting`, `disconnected` (the default) or `idle`, and it is what the dot paints: green, amber, amber, red, neutral respectively. `idle` is the shell-is-alive-but-no-session resting light a login page wears.
+`connection_status` is one of `connected`, `degraded`, `reconnecting`, `connecting`, `disconnected` (the default) or `idle`, and it is what the dot paints: green for a healthy link, **yellow** for a degraded one, amber for a reconnecting or connecting one, red for a disconnected one, and the neutral gray for `idle`. `idle` is the shell-is-alive-but-no-session resting light a login page wears.
+
+`degraded` is the first-class "the link still works, but badly" state: a fallback lane won the race, or the round-trip is poor. Red stays reserved for "no lane works at all" — a slow-but-working link used to be painted red, which read as a fault the operator could not fix.
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";
@@ -67,11 +69,42 @@ rsx! { div { {band()} } }
 
 The first card is the healthy shape — two version cells and a green dot. The second is mid-reconnect, where the card would show the retry row with the attempt budget and the rolling countdown. The mirror spells the same fields in snake case and takes the merged values directly, because `connectionInfo` is flattened there.
 
+## The degraded light
+
+A degraded link is stated, not hidden. The pill turns YELLOW, its status word reads "Connection degraded", and the details card adds one italic hint row — "The link is still up, but responses are slow - data may arrive late." — so the operator knows the data is arriving late rather than not at all. The light deliberately does **not** retry on a press (there is nothing to retry: the lane answered), it grows no retry ladder and no "Click to retry" row, and the recovery flash still belongs to the green light alone — coming back from degraded to healthy is a real recovery and blinks; the first connect of the component's life still stays quiet.
+
+The verdict is the probe's, and both runtimes fold it the same way. Vue paints degraded when the probe's state is `degraded`, when a connected probe flags `degraded: true` (a fallback lane won the race), or when the derived quality is `poor`; `useConnectionInfo` performs the same fold for `HkConnectionInfo.state`. The mirror carries the same three states (`StatusBarConnection::Degraded`, `ConnectionStateInput::Degraded`, `ConnectionInfoState::Degraded`) and the same two probe verdicts as props (`degraded: bool`, `quality: Option<String>`). A host that only knows a round-trip in milliseconds does not have to classify it: the shared latency ladder does — `<= 120ms` excellent, `<= 350ms` good, `<= 900ms` fair, above that poor — and it is the same ladder the latency chip's ink rides.
+
+```hikari tsx
+import { HkStatusBar } from "@celestia-island/hikari";
+
+export default () => (
+  <HkStatusBar version="0.12.3" connectionStatus="degraded" latencyMs={640} standalone={false} />
+);
+```
+
+```hikari rust
+fn degraded_pill() -> VNode {
+    let bar = StatusBar(StatusBarProps {
+        version: "0.12.3".to_string(),
+        connection_status: StatusBarConnection::Degraded,
+        latency_ms: Some(640.0),
+        ..Default::default()
+    });
+    tairitsu_vdom::VNode::Fragment(vec![bar])
+}
+rsx! { div { {degraded_pill()} } }
+```
+
+The card above is the yellow shape: one pill, one 640ms round-trip, no retry anywhere.
+
 ## The details card: state, protocol, network and retries
 
 The card only opens when the host asks: `popup_open` is controlled in the mirror and owned internally in Vue, and a press on the pill is the same "ask to open and, when the mode allows it, retry" semantic in both. Inside, the heading is always a definite state — never a "fetching" placeholder — the version rows show up front, and the probe-dependent rows (retry, protocol, network, extra details) join only once their facts exist.
 
 `transport_tier` is the protocol row; the sentinel value `none` suppresses both the protocol and the network rows, which is what a desktop shell passes when "connected" only means the local face is up and there is no transport to describe. `region` and `asn` fill the network row, and `is_localhost` marks a local panel. `attempt_number` / `max_retries` / `countdown` fill the retry row. `extra_details` appends host rows (a gateway endpoint, a registry) after the network row.
+
+The latency chip's ink rides the same ladder the degraded verdict uses: `<= 120ms` and `<= 350ms` read as healthy, `<= 900ms` wears the warning tint, and only a slower round-trip turns red — a 100ms panel over a slow uplink is not a fault.
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";
@@ -172,7 +205,7 @@ The Vue card is the compact-but-inline shape with a stale-data verdict — the y
 | `engineVersion` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
 | `panelBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
 | `engineBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
-| `connectionStatus` | <code>String as PropType&lt;"connected" &#124; "reconnecting" &#124; "disconnected" &#124; "connecting" &#124; "idle"&gt;</code> | `"disconnected"` | — |
+| `connectionStatus` | <code>String as PropType&lt; "connected" &#124; "degraded" &#124; "reconnecting" &#124; "disconnected" &#124; "connecting" &#124; "idle" &gt;</code> | `"disconnected"` | — |
 | `connectionInfo` | <code>Object as PropType&lt;HkConnectionInfo &#124; null&gt;</code> | `null` | — |
 | `standalone` | `Boolean` | `true` | — |
 | `compact` | `Boolean` | `false` | — |
@@ -225,12 +258,12 @@ The Vue card is the compact-but-inline shape with a stale-data verdict — the y
 
 ## Accessibility
 
-- The pill is a `role="button"` element with `tabindex="0"` and an `aria-label` describing the link state; in compact mode that label is also where the state text lives, so the dot is never the only carrier of the meaning.
+- The pill is a `role="button"` element with `tabindex="0"` and an `aria-label` describing the link state; in compact mode that label is also where the state text lives, so the dot is never the only carrier of the meaning. That name speaks the degraded word too ("Connection degraded · 0.12.3"): a yellow dot alone would leave a screen-reader user with a colour and no verdict.
 - The version cells carry `title` attributes with the full text, so a clipped branch identity is still readable on hover and by a screen reader that reads the title, even where the marquee would otherwise scroll it.
 - The countdown inside the retry row is the shared rolling digit and is decorative in the same way the screen-identify countdown is — the retry budget is stated in words beside it.
 - The details card is a popup surface anchored to the pill, not a modal: it does not trap focus and does not block the page. A host that opens it on a tap should also make the outside-tap dismissal work, because the mirror carries no hover-close timer of its own.
 - The band is `position: fixed` at the bottom with the toolbar z-index; reserving its height through the shell (a filled `footer` slot or `footer_height`) is what keeps the last content rows out from under it.
-- The page's data verdict — when a host supplies one — outranks nothing: a disconnected link is red and a connecting one amber regardless, and a stale verdict only ever shows on an otherwise healthy light, so the light never lies about the link to report stale data.
+- The page's data verdict — when a host supplies one — outranks nothing: a disconnected link is red and a connecting one amber regardless, and a stale verdict only ever shows on an otherwise healthy light, so the light never lies about the link to report stale data. A degraded link keeps its degraded verdict for the same reason: the page's data lane cannot turn a working-but-slow link green again.
 
 ## Related components
 

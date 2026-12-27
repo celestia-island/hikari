@@ -229,6 +229,8 @@
     "hikari::statusBar.connected": "Conectado",
     "hikari::statusBar.connecting": "Conectando...",
     "hikari::statusBar.disconnected": "Desconectado",
+    "hikari::statusBar.degraded": "Conexão degradada",
+    "hikari::statusBar.degradedHint": "O enlace continua ativo, mas a qualidade das respostas piorou - os dados podem chegar com atraso.",
     "hikari::statusBar.engine": "Motor",
     "hikari::statusBar.latency": "Latência",
     "hikari::statusBar.local": "Local",

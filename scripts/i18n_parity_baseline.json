@@ -494,6 +494,8 @@
     "statusBar.clickReconnect",
     "statusBar.connected",
     "statusBar.connecting",
+    "statusBar.degraded",
+    "statusBar.degradedHint",
     "statusBar.disconnected",
     "statusBar.engine",
     "statusBar.idle",

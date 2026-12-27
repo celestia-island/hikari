@@ -68,9 +68,33 @@ rsx! {
 
 ## Вывод состояния и переопределение idle
 
-Обе стороны сводят одни и те же пять сырых состояний пробы (`connected`, `disconnected`, `connecting`, `reconnecting`, `failed`) в три состояния таблетки, и обе отдают последнее слово `idle`. `idle` прибивает свет и строку статуса к нейтральному серому состоянию покоя — «оболочка жива, сессии ещё нет» — **что бы ни сообщала проба**, потому что это утверждение об оболочке, а не вердикт о канале связи. Его выставляют поверхности аутентификации без сессии; залогиненные поверхности — никогда. Всё остальное — версии, строки информации, действия — сохраняет ту же проводку.
+Обе стороны сводят одни и те же шесть сырых состояний пробы (`connected`, `degraded`, `disconnected`, `connecting`, `reconnecting`, `failed`) в четыре состояния таблетки (`connected`, `degraded`, `reconnecting`, `disconnected`), и обе отдают последнее слово `idle`. `degraded` — самостоятельный вердикт, а не оттенок `disconnected`: канал всё ещё отвечает, поэтому таблетка жёлтая («Соединение ухудшено») и никогда не красная; красный зарезервирован за «ни одна дорожка вообще не работает». `idle` прибивает свет и строку статуса к нейтральному серому состоянию покоя — «оболочка жива, сессии ещё нет» — **что бы ни сообщала проба**, потому что это утверждение об оболочке, а не вердикт о канале связи. Его выставляют поверхности аутентификации без сессии; залогиненные поверхности — никогда. Всё остальное — версии, строки информации, действия — сохраняет ту же проводку.
 
-*Информация* о подключении (tier, качество, задержка, регион, счётчики повторов) на стороне Vue выводится, а не передаётся: `useConnectionInfo` сводит состояние, откатывается к транспортному tier, учитывающему localhost (`?? (isLocalhostUrl() ? "local" : "ws")`), отображает качество, задаёт значения по умолчанию для счётчиков через `?? 0` / `?? 3` / `?? null` и всегда сообщает `asn` равным null. Зеркало переносит эти шаги как чистые функции — `connection_info`, `connection_tier`, `connection_quality`, `connection_is_localhost`, `connection_detect_region` — так что Rust-хост может воспроизвести любую из них в точности.
+*Информация* о подключении (tier, качество, задержка, регион, счётчики повторов) на стороне Vue выводится, а не передаётся: `useConnectionInfo` сводит состояние, откатывается к транспортному tier, учитывающему localhost (`?? (isLocalhostUrl() ? "local" : "ws")`), выводит качество (сначала собственный вердикт пробы, затем общая лестница задержек, затем таблица tier) и вердикт деградации (флаг пробы, само состояние или плохое качество), задаёт значения по умолчанию для счётчиков через `?? 0` / `?? 3` / `?? null` и всегда сообщает `asn` равным null. Зеркало переносит эти шаги как чистые функции — `connection_info`, `connection_tier`, `connection_quality`, `connection_quality_from_latency`, `connection_quality_derived`, `connection_is_degraded`, `connection_info_state`, `connection_status` / `connection_status_with_probe`, `connection_is_localhost`, `connection_detect_region` — так что Rust-хост может воспроизвести любую из них в точности.
+
+Вердикт деградации заслуживает отдельной фразы, потому что это то состояние, которое оператор видит чаще всего, и то, которое проба не должна классифицировать сама: оболочка рисует деградацию, когда состояние пробы — `degraded`, когда подключённая проба помечает `degraded: true` (гонку выиграла резервная дорожка) или когда выведенное качество — `poor`. Проба, которая знает только круговой обход, оставляет оба вердикта пустыми, и отвечает общая лестница — `<= 120ms` отлично, `<= 350ms` хорошо, `<= 900ms` терпимо, выше — плохо — та же лестница, по которой окрашивается чип задержки строки состояния.
+
+```tsx
+const probe: HkConnectionProbeSource = {
+  result: ref<ProbeResult>({
+    connected: true,
+    state: "degraded",      // the poll lane answered; the push lanes did not
+    transportTier: "poll",
+    tier: "poll",
+    latencyMs: 640,         // classified as "fair" by the shared ladder
+    quality: "fair",        // OPTIONAL: the probe's own verdict wins outright
+    degraded: true,         // OPTIONAL: a fallback lane won the race
+    attemptNumber: 1,
+    retryCount: 0,
+    retryTotal: 3,
+    countdown: 0,
+  }),
+  retryNow: () => {},
+};
+app.provide(HK_CONNECTION_PROBE, probe);
+```
+
+Зеркало принимает те же три факта как свойства — `probe_state: ConnectionStateInput::Degraded`, `degraded: bool`, `quality: Option<String>` — и сводит их через `connection_status_with_probe`, так что Rust-хост воспроизводит жёлтый свет, не владея объектом пробы.
 
 Оверлей работоспособности движка — единственное место, где сервер побеждает локальную догадку: непустой `region`, отличный от неизвестного сентинела бэкенда `"XX"`, заменяет определённый регион, а `asn`, не равный nullish, заменяет локальный. В зеркале это `merge_engine_network`, а в Vue — computed `mergedInfo`.
 
@@ -102,7 +126,7 @@ rsx! {
 
 ## Отличия
 
-- **Внедрение → свойства.** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH` становятся явными свойствами в зеркале (`probe_state`, `transport_tier`, `latency_ms`, `attempt_number`, `retry_total`, `countdown`, `engine_version`, `engine_build_hash`, `engine_region`, `engine_asn`, `locale`, `localhost`, `on_retry`), значения по умолчанию которых дословно повторяют инертную пробу. Никакого поиска в контексте, никакого fetch — никогда.
+- **Внедрение → свойства.** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH` становятся явными свойствами в зеркале (`probe_state`, `transport_tier`, `latency_ms`, `degraded`, `quality`, `attempt_number`, `retry_total`, `countdown`, `engine_version`, `engine_build_hash`, `engine_region`, `engine_asn`, `locale`, `localhost`, `on_retry`), значения по умолчанию которых дословно повторяют инертную пробу. Никакого поиска в контексте, никакого fetch — никогда.
 - **Странность, сохранённая дословно.** Оболочка Vue передаёт `attemptNumber` ещё и как `retryCount` хука информации (`ProbeResult.retryCount` — устаревший псевдоним). Зеркало воспроизводит эту проводку — `retry_count: Some(props.attempt_number)` — так что хост, читающий счётчик повторов, видит одно и то же число на обеих сторонах.
 - **Два факта хоста становятся свойствами.** В Vue `detectRegion()` читает `navigator.language`, а `isLocalhostUrl()` читает `window.location.hostname`; у хоста wasip2 нет ни того, ни другого, поэтому зеркало принимает `locale` (по умолчанию `"en"`) и `localhost` (по умолчанию `false`).
 - **Форма сетевого оверлея.** Vue сливает объект `network`, когда конверт работоспособности его несёт; зеркало принимает `engine_region` / `engine_asn` как два необязательных свойства, и наличие любого из них означает, что объект сети существовал. Объект сети без обоих полей всё равно ничего не сливает, так что результаты совпадают.
@@ -142,6 +166,8 @@ rsx! {
 | `probe_state` | `ConnectionStateInput` | `ConnectionStateInput::Disconnected` | — |
 | `transport_tier` | `Option<String>` | `Some("unknown".to_string())` | Canonical transport tier (INERT sentinel: `"unknown"`). |
 | `latency_ms` | `Option<f64>` | `None` | — |
+| `quality` | `Option<String>` | `None` | The probe's own quality verdict (Vue: `ProbeResult.quality`), when the transport measured one — it wins over the latency ladder. |
+| `degraded` | `bool` | `false` | The probe's degraded verdict (Vue: `ProbeResult.degraded`): the link still answers, but only through a fallback lane or with a poor round-trip. |
 | `attempt_number` | `u32` | `0` | 1-based connect-attempt counter (also wired as the hook's `retryCount` — the deprecated-alias quirk, kept verbatim). |
 | `retry_total` | `u32` | `0` | — |
 | `countdown` | `u32` | `0` | Seconds until the next automatic probe attempt. |
@@ -161,7 +187,7 @@ rsx! {
 ## Доступность
 
 - Таблетка статуса — настоящий элемент управления, а не украшение: тег это `<span role="button" tabindex="0">`, который открывает поповер с деталями. Он сам обрабатывает Enter и Space (с `preventDefault`), так что вся таблетка достижима и управляема с клавиатуры.
-- В режиме `compact` таблетка сворачивается до точки и получает `aria-label`, который проговаривает состояние и обе версии; в полном режиме подписи — видимый текст, поэтому `aria-label` не добавляется, и имя берётся из содержимого. Именно это разделение не даёт свёрнутой форме стать безымянной кнопкой.
+- В режиме `compact` таблетка сворачивается до точки и получает `aria-label`, который проговаривает состояние и обе версии; в полном режиме подписи — видимый текст, поэтому `aria-label` не добавляется, и имя берётся из содержимого. Это имя — то же слово, что использует видимая строка статуса, поэтому деградировавший канал объявляется как «Соединение ухудшено» — никогда как подключённый и никогда как отключённый. Именно это разделение не даёт свёрнутой форме стать безымянной кнопкой.
 - Точка бэкенда несёт своё состояние **только цветом** — у span точки нет `aria-hidden`, но нет и текста, а слово состояния сидит рядом в `.s-status-bar-tag-value`, поэтому объявление читается как "Backend, Degraded", а не полагается на оттенок. Держи `label` коротким, а работу пусть делает слово состояния.
 - Центральная полоса — пустой `<div>` без роли и без содержимого; это чисто распорка сетки, и она ничего не добавляет в дерево доступности.
 - Слоты `left`, `right` и `actions` пробрасываются как есть — имена, роли и порядок фокуса целиком приходят из того, что хост кладёт внутрь. Слот `actions` прилегает к правому краю строки статуса — это единственная возможность восстановления в поповере после того, как подписанный повтор был выведен из употребления.

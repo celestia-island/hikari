@@ -229,6 +229,8 @@
     "hikari::statusBar.connected": "Подключено",
     "hikari::statusBar.connecting": "Подключение...",
     "hikari::statusBar.disconnected": "Отключено",
+    "hikari::statusBar.degraded": "Соединение ухудшено",
+    "hikari::statusBar.degradedHint": "Канал ещё работает, но качество ответов снизилось - данные могут приходить с задержкой.",
     "hikari::statusBar.engine": "Движок",
     "hikari::statusBar.latency": "Задержка",
     "hikari::statusBar.local": "Локально",

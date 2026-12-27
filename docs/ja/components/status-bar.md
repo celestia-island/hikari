@@ -29,13 +29,15 @@ use hikari_components::*;          // StatusBar, StatusBarProps, StatusBarConnec
 use hikari_components::prelude::*; // rsx!, VNode, VElement, event_handler
 ```
 
-`HkStatusBar` は自分自身として、また `HStatusBar` として Vue のバレルにあります。バーはページのデータ鮮度の判定とステータスメッセージストアを直接読むので、ほとんどのホストはバージョンと接続状態以外に何も渡しません。Rust 側では `StatusBar` がプロップをプレリュードした**クレートルート**のコンポーネントです。`StatusBarConnection`（5 つの状態）と追加詳細の型もクレートルートにあります。
+`HkStatusBar` は自分自身として、また `HStatusBar` として Vue のバレルにあります。バーはページのデータ鮮度の判定とステータスメッセージストアを直接読むので、ほとんどのホストはバージョンと接続状態以外に何も渡しません。Rust 側では `StatusBar` がプロップをプレリュードした**クレートルート**のコンポーネントです。`StatusBarConnection`（6 つの状態）と追加詳細の型もクレートルートにあります。
 
 ## ピル、バージョン、接続状態
 
 `version` はパネル自身のバージョン行で、デフォルトは `0.1.0` です。`engine_version` は 2 つ目のラベル付きセルを加え、なければ非表示になります。`panel_build_hash` と `engine_build_hash` は、ファミリーの集合ベースのルールでそれぞれの行に統合されます。バージョン行の空白区切りのトークンとその後にスタンプをすべてキー化し、重複は捨てるので、どの入力の組でも 1 つの同一性が 2 回表示されることはなく、*異なる*コミットは常に見えたままになります（このずれこそ、見る価値のある古い埋め込みの signal です）。
 
-`connection_status` は `connected`、`reconnecting`、`connecting`、`disconnected`（デフォルト）、`idle` のいずれかで、ドットが塗る色を決めます。それぞれ緑、琥珀、琥珀、赤、中立です。`idle` はシェルは生きているがセッションがないときの休止灯で、ログインページが灯す色です。
+`connection_status` は `connected`、`degraded`、`reconnecting`、`connecting`、`disconnected`（デフォルト）、`idle` のいずれかで、ドットが塗る色を決めます。健康なリンクは緑、劣化したリンクは**黄**、再接続中または接続中は琥珀、切断は赤、`idle` は中立のグレーです。`idle` はシェルは生きているがセッションがないときの休止灯で、ログインページが灯す色です。
+
+`degraded` は「リンクはまだ動くが、調子が悪い」を表す第一級の状態です。フォールバックのレーンが競争に勝ったか、往復が遅いかです。赤は「どのレーンもまったく動かない」ために取っておかれます。以前は、遅いながら動いているリンクも赤く塗られ、オペレーターが直せない故障のように読めていました。
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";
@@ -67,11 +69,42 @@ rsx! { div { {band()} } }
 
 最初のカードは健全な形で、2 つのバージョンセルと緑のドットです。2 つ目は再接続の途中で、カードは試行予算とローリングカウントダウン付きの再試行行を表示します。ミラーは同じフィールドを snake_case で綴り、統合済みの値を直接受け取ります。`connectionInfo` がそこではフラット化されているからです。
 
+## 劣化のライト
+
+劣化したリンクは隠さずに明示します。ピルは**黄色**に変わり、ステータス語は「接続品質の低下」と表示され、詳細カードはイタリックのヒント行を 1 行加えます —「リンクは維持されていますが、応答品質が低下しています。データの到着が遅れる可能性があります。」— これでオペレーターは、データが届いていないのではなく遅れて届くのだと分かります。このライトは押しても意図的に**再試行しません**（再試行すべきものは何もありません。レーンは応答済みです）。再試行のラダーも「クリックして再試行」の行も生えず、復帰の点滅は依然として緑のライトだけのものです。劣化から健全へ戻るのは本物の復帰なので点滅し、コンポーネントの生涯で最初の接続は今も静かなままです。
+
+判定はプローブのもので、両方のランタイムがそれを同じように畳みます。Vue は、プローブの状態が `degraded` のとき、接続済みのプローブが `degraded: true`（フォールバックのレーンが競争に勝った）を立てたとき、または導出された品質が `poor` のときに劣化を描きます。`useConnectionInfo` は `HkConnectionInfo.state` に対して同じ畳み込みを行います。ミラーは同じ 3 つの状態（`StatusBarConnection::Degraded`、`ConnectionStateInput::Degraded`、`ConnectionInfoState::Degraded`）と同じ 2 つのプローブ判定をプロップとして持ちます（`degraded: bool`、`quality: Option<String>`）。ミリ秒の往復だけを知るホストは、それを分類する必要はありません。共有のレイテンシラダーが分類します。`<= 120ms` は優秀、`<= 350ms` は良好、`<= 900ms` はまずまず、それより遅ければ不良です。そしてこれは、レイテンシチップのインクが乗るのと同じラダーです。
+
+```hikari tsx
+import { HkStatusBar } from "@celestia-island/hikari";
+
+export default () => (
+  <HkStatusBar version="0.12.3" connectionStatus="degraded" latencyMs={640} standalone={false} />
+);
+```
+
+```hikari rust
+fn degraded_pill() -> VNode {
+    let bar = StatusBar(StatusBarProps {
+        version: "0.12.3".to_string(),
+        connection_status: StatusBarConnection::Degraded,
+        latency_ms: Some(640.0),
+        ..Default::default()
+    });
+    tairitsu_vdom::VNode::Fragment(vec![bar])
+}
+rsx! { div { {degraded_pill()} } }
+```
+
+上のカードは黄色の形です。1 つのピル、1 回の 640ms の往復、どこにも再試行はありません。
+
 ## 詳細カード：状態、プロトコル、ネットワーク、再試行
 
 カードはホストが求めたときにだけ開きます。`popup_open` はミラーでは制御され、Vue では内部で所有され、ピルの押下はどちらでも同じ「開くよう求め、モードが許せば再試行する」意味です。内側の見出しは常に確定した状態で、決して「取得中」のプレースホルダーではなく、バージョン行は先頭に表示され、プローブに依存する行（再試行、プロトコル、ネットワーク、追加詳細）は事実が揃ってから加わります。
 
 `transport_tier` はプロトコル行です。センチネル値 `none` はプロトコル行とネットワーク行の両方を抑止し、デスクトップシェルが「接続済み」をローカルのフェイスが起動しているだけで記述すべき転送がない意味として渡すときに使います。`region` と `asn` がネットワーク行を、`is_localhost` がローカルパネルであることを示します。`attempt_number` / `max_retries` / `countdown` が再試行行を埋めます。`extra_details` はネットワーク行の後にホストの行（ゲートウェイのエンドポイント、レジストリなど）を追加します。
+
+レイテンシチップのインクも、劣化の判定が使うのと同じラダーに乗ります。`<= 120ms` と `<= 350ms` は健全として読まれ、`<= 900ms` は警告の色味をまとい、それより遅い往復だけが赤くなります。遅い上り回線上の 100ms のパネルは故障ではありません。
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";
@@ -172,7 +205,7 @@ Vue のカードはコンパクトでありながらインラインの形で、�
 | `engineVersion` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
 | `panelBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
 | `engineBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
-| `connectionStatus` | <code>String as PropType&lt;"connected" &#124; "reconnecting" &#124; "disconnected" &#124; "connecting" &#124; "idle"&gt;</code> | `"disconnected"` | — |
+| `connectionStatus` | <code>String as PropType&lt; "connected" &#124; "degraded" &#124; "reconnecting" &#124; "disconnected" &#124; "connecting" &#124; "idle" &gt;</code> | `"disconnected"` | — |
 | `connectionInfo` | <code>Object as PropType&lt;HkConnectionInfo &#124; null&gt;</code> | `null` | — |
 | `standalone` | `Boolean` | `true` | — |
 | `compact` | `Boolean` | `false` | — |
@@ -225,12 +258,12 @@ Vue のカードはコンパクトでありながらインラインの形で、�
 
 ## アクセシビリティ
 
-- ピルは `role="button"` の要素で、`tabindex="0"` とリンク状態を説明する `aria-label` を持ちます。コンパクトモードではそのラベルが状態テキストの置き場所でもあるので、ドットだけが意味を運ぶことはありません。
+- ピルは `role="button"` の要素で、`tabindex="0"` とリンク状態を説明する `aria-label` を持ちます。コンパクトモードではそのラベルが状態テキストの置き場所でもあるので、ドットだけが意味を運ぶことはありません。その名前は劣化の語も発します（「接続品質の低下 · 0.12.3」）。黄色いドットだけでは、スクリーンリーダーのユーザーには色だけが残り、判定は伝わりません。
 - バージョンセルは完全なテキストを持つ `title` 属性を伴うので、切り詰められたブランチの識別子もホバー時に、また title を読むスクリーンリーダーからも読めます。そうでなければマーキーがスクロールさせていた場合でもです。
 - 再試行行の中のカウントダウンは共有のローリング数字で、画面識別のカウントダウンと同じく装飾的です。再試行の予算はその隣に言葉で示されています。
 - 詳細カードはピルにアンカーされたポップアップサーフェスで、モーダルではありません。フォーカスをトラップせず、ページをブロックしません。タップで開くホストは外側タップでの閉じ方も機能させてください。ミラーは自前のホバー閉じタイマーを持たないからです。
 - バンドはツールバーの z-index で下部に `position: fixed` されます。最後のコンテンツ行をその下から出しておくのは、シェルを通じて（`footer` スロットを埋めるか `footer_height` で）高さを確保することです。
-- ページのデータ判定は、ホストが供給した場合でも何よりも優先されません。リンクが切断されていれば赤、接続中なら琥珀であり、古い判定は健全なライトのときにしか現れないので、古いデータを報告するためにリンクについてライトが嘘をつくことはありません。
+- ページのデータ判定は、ホストが供給した場合でも何よりも優先されません。リンクが切断されていれば赤、接続中なら琥珀であり、古い判定は健全なライトのときにしか現れないので、古いデータを報告するためにリンクについてライトが嘘をつくことはありません。劣化したリンクが劣化の判定を保つのは同じ理由です。ページのデータレーンは、動いているが遅いリンクを緑に戻すことはできません。
 
 ## 関連コンポーネント
 

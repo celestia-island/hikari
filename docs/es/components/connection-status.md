@@ -68,9 +68,33 @@ Lea las dos tarjetas juntas y el delta central de la página se ve de inmediato.
 
 ## Derivación del estado y la anulación de inactivo
 
-Ambos lados pliegan los mismos cinco estados crudos de sonda (`connected`, `disconnected`, `connecting`, `reconnecting`, `failed`) en los tres de la píldora, y ambos dan a `idle` la última palabra. `idle` fija la luz y la línea de estado en el estado de reposo gris neutro —«el envoltorio está vivo, aún sin sesión»— **diga lo que diga la sonda**, porque eso es una afirmación sobre el envoltorio y no un veredicto sobre el enlace. Las superficies de autenticación sin sesión lo activan; las superficies con sesión iniciada nunca. Todo lo demás —versiones, filas de información, acciones— conserva el único cableado.
+Ambos lados pliegan los mismos seis estados crudos de la sonda (`connected`, `degraded`, `disconnected`, `connecting`, `reconnecting`, `failed`) en los cuatro de la píldora (`connected`, `degraded`, `reconnecting`, `disconnected`), y ambos dan a `idle` la última palabra. `degraded` es un veredicto propio y no un matiz de `disconnected`: el enlace sigue respondiendo, así que la píldora es amarilla («Conexión degradada») y nunca roja; el rojo está reservado para «ningún carril funciona en absoluto». `idle` fija la luz y la línea de estado en el estado de reposo gris neutro —«el shell está vivo, aún sin sesión»— **diga lo que diga la sonda**, porque eso es una afirmación sobre el shell y no un veredicto sobre el enlace. Las superficies de autenticación sin sesión lo activan; las superficies con sesión iniciada nunca. Todo lo demás —versiones, filas de información, acciones— conserva el único cableado.
 
-La *información* de conexión (tier, calidad, latencia, región, contadores de reintento) se deriva, no se pasa, en el lado de Vue: `useConnectionInfo` pliega el estado, recurre a un tier de transporte consciente de localhost (`?? (isLocalhostUrl() ? "local" : "ws")`), asigna la calidad, pone por defecto los contadores con `?? 0` / `?? 3` / `?? null`, e informa siempre de un `asn` nulo. El espejo porta esos pasos como funciones puras —`connection_info`, `connection_tier`, `connection_quality`, `connection_is_localhost`, `connection_detect_region`—, así que un host de Rust puede reproducir cualquiera de ellas exactamente.
+La *información* de conexión (tier, calidad, latencia, región, contadores de reintento) se deriva, no se pasa, en el lado de Vue: `useConnectionInfo` pliega el estado, recurre a un tier de transporte consciente de localhost (`?? (isLocalhostUrl() ? "local" : "ws")`), deriva la calidad (primero el veredicto propio de la sonda, después la escala compartida de latencia y después la tabla de tiers) y el veredicto degradado (el indicador de la sonda, el estado mismo o una calidad pobre), pone por defecto los contadores con `?? 0` / `?? 3` / `?? null`, e informa siempre de un `asn` nulo. El espejo porta esos pasos como funciones puras —`connection_info`, `connection_tier`, `connection_quality`, `connection_quality_from_latency`, `connection_quality_derived`, `connection_is_degraded`, `connection_info_state`, `connection_status` / `connection_status_with_probe`, `connection_is_localhost`, `connection_detect_region`—, así que un host de Rust puede reproducir cualquiera de ellas exactamente.
+
+El veredicto degradado merece la frase extra, porque es el estado que un operador ve más a menudo y el que una sonda no debería tener que clasificar por sí misma: el shell pinta degradado cuando el estado de la sonda es `degraded`, cuando una sonda conectada marca `degraded: true` (un carril de respaldo ganó la carrera), o cuando la calidad derivada es `poor`. Una sonda que solo conoce un viaje de ida y vuelta deja ambos veredictos vacíos y responde la escala compartida —`<= 120ms` excelente, `<= 350ms` bueno, `<= 900ms` aceptable, por encima pobre—, la misma escala que cabalga el chip de latencia de la barra de estado.
+
+```tsx
+const probe: HkConnectionProbeSource = {
+  result: ref<ProbeResult>({
+    connected: true,
+    state: "degraded",      // the poll lane answered; the push lanes did not
+    transportTier: "poll",
+    tier: "poll",
+    latencyMs: 640,         // classified as "fair" by the shared ladder
+    quality: "fair",        // OPTIONAL: the probe's own verdict wins outright
+    degraded: true,         // OPTIONAL: a fallback lane won the race
+    attemptNumber: 1,
+    retryCount: 0,
+    retryTotal: 3,
+    countdown: 0,
+  }),
+  retryNow: () => {},
+};
+app.provide(HK_CONNECTION_PROBE, probe);
+```
+
+El espejo toma los mismos tres hechos como props —`probe_state: ConnectionStateInput::Degraded`, `degraded: bool`, `quality: Option<String>`— y los pliega con `connection_status_with_probe`, así que un host de Rust reproduce la luz amarilla sin poseer un objeto de sonda.
 
 La superposición de salud del motor es el único lugar donde el servidor gana a la suposición local: una `region` no vacía distinta del centinela desconocido `"XX"` del backend reemplaza la región detectada, y un `asn` no nulo reemplaza el local. Eso es `merge_engine_network` en el espejo y el computed `mergedInfo` en Vue.
 
@@ -102,7 +126,7 @@ Este es el par que demuestra la anulación. A la tarjeta de Rust se le da una so
 
 ## Deltas
 
-- **Inyección → props.** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH` pasan a ser props explícitas en el espejo (`probe_state`, `transport_tier`, `latency_ms`, `attempt_number`, `retry_total`, `countdown`, `engine_version`, `engine_build_hash`, `engine_region`, `engine_asn`, `locale`, `localhost`, `on_retry`), cuyos valores predeterminados son la sonda inerte tal cual. Sin búsqueda de contexto, sin fetch, nunca.
+- **Inyección → props.** `HK_CONNECTION_PROBE` / `HK_ENGINE_HEALTH` pasan a ser props explícitas en el espejo (`probe_state`, `transport_tier`, `latency_ms`, `degraded`, `quality`, `attempt_number`, `retry_total`, `countdown`, `engine_version`, `engine_build_hash`, `engine_region`, `engine_asn`, `locale`, `localhost`, `on_retry`), cuyos valores predeterminados son la sonda inerte tal cual. Sin búsqueda de contexto, sin fetch, nunca.
 - **Una peculiaridad conservada tal cual.** El envoltorio de Vue pasa `attemptNumber` también como `retryCount` del hook de información (`ProbeResult.retryCount` es el alias obsoleto). El espejo reproduce ese cableado —`retry_count: Some(props.attempt_number)`— así que un host que lea el contador de reintentos ve el mismo número en ambos lados.
 - **Dos hechos del host pasan a ser props.** `detectRegion()` lee `navigator.language` e `isLocalhostUrl()` lee `window.location.hostname` en Vue; un host wasip2 no tiene ninguno de los dos, así que el espejo toma `locale` (predeterminado `"en"`) y `localhost` (predeterminado `false`).
 - **Forma de la superposición de red.** Vue fusiona un objeto `network` cuando el sobre de salud lleva uno; el espejo toma `engine_region` / `engine_asn` como dos props opcionales, y que cualquiera de las dos esté presente significa que el objeto de red existía. Un objeto de red sin ninguno de los dos campos no fusiona nada de todos modos, así que los resultados coinciden.
@@ -142,6 +166,8 @@ Este es el par que demuestra la anulación. A la tarjeta de Rust se le da una so
 | `probe_state` | `ConnectionStateInput` | `ConnectionStateInput::Disconnected` | — |
 | `transport_tier` | `Option<String>` | `Some("unknown".to_string())` | Canonical transport tier (INERT sentinel: `"unknown"`). |
 | `latency_ms` | `Option<f64>` | `None` | — |
+| `quality` | `Option<String>` | `None` | The probe's own quality verdict (Vue: `ProbeResult.quality`), when the transport measured one — it wins over the latency ladder. |
+| `degraded` | `bool` | `false` | The probe's degraded verdict (Vue: `ProbeResult.degraded`): the link still answers, but only through a fallback lane or with a poor round-trip. |
 | `attempt_number` | `u32` | `0` | 1-based connect-attempt counter (also wired as the hook's `retryCount` — the deprecated-alias quirk, kept verbatim). |
 | `retry_total` | `u32` | `0` | — |
 | `countdown` | `u32` | `0` | Seconds until the next automatic probe attempt. |
@@ -161,7 +187,7 @@ Este es el par que demuestra la anulación. A la tarjeta de Rust se le da una so
 ## Accesibilidad
 
 - La píldora de estado es un control real, no decoración: la etiqueta es un `<span role="button" tabindex="0">` que abre el popover de detalles. Maneja Enter y Espacio por sí mismo (con `preventDefault`), así que toda la píldora es alcanzable y operable con teclado.
-- En modo `compact` la píldora colapsa al punto y recibe un `aria-label` que deletrea el estado y ambas versiones; en modo completo las etiquetas son texto visible, así que no se añade `aria-label` y el nombre viene del contenido. Esa división es la que impide que la forma colapsada se convierta en un botón sin nombre.
+- En modo `compact` la píldora colapsa al punto y recibe un `aria-label` que deletrea el estado y ambas versiones; en modo completo las etiquetas son texto visible, así que no se añade `aria-label` y el nombre viene del contenido. Ese nombre es la misma palabra que usa la línea de estado visible, así que un enlace degradado se anuncia como «Conexión degradada», nunca como conectado ni como desconectado. Esa división es la que impide que la forma colapsada se convierta en un botón sin nombre.
 - El punto de backend transporta su estado **solo en color**: el span del punto no tiene `aria-hidden`, pero tampoco tiene texto, y la palabra de estado se sitúa a su lado en `.s-status-bar-tag-value`, así que el anuncio dice «Backend, Degraded» en lugar de depender de un tono. Mantenga `label` corta y la palabra de estado hace el trabajo.
 - La banda central es un `<div>` vacío sin rol y sin contenido; es puramente un espaciador de cuadrícula y no aporta nada al árbol de accesibilidad.
 - Los slots `left`, `right` y `actions` se reenvían tal cual: los nombres, roles y orden de foco vienen todos de lo que el host ponga dentro. El slot `actions` viaja en el borde derecho de la fila de estado, que es el único recurso de recuperación del popover tras retirarse el reintento con etiqueta.

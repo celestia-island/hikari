@@ -29,13 +29,15 @@ use hikari_components::*;          // StatusBar, StatusBarProps, StatusBarConnec
 use hikari_components::prelude::*; // rsx!, VNode, VElement, event_handler
 ```
 
-`HkStatusBar` est dans le barillet Vue sous son nom propre et sous `HStatusBar` ; la barre lit directement le verdict de fraîcheur de données de la page et le magasin de messages de statut, si bien que la plupart des hôtes ne passent rien au-delà des versions et de l'état de connexion. Côté Rust, `StatusBar` est un composant de **racine de crate** aux props dans le prelude ; `StatusBarConnection` (les cinq états) et la forme de détail supplémentaire sont de racine de crate aussi.
+`HkStatusBar` est dans le barillet Vue sous son nom propre et sous `HStatusBar` ; la barre lit directement le verdict de fraîcheur de données de la page et le magasin de messages de statut, si bien que la plupart des hôtes ne passent rien au-delà des versions et de l'état de connexion. Côté Rust, `StatusBar` est un composant de **racine de crate** aux props dans le prelude ; `StatusBarConnection` (les six états) et la forme de détail supplémentaire sont de racine de crate aussi.
 
 ## La pastille, les versions et l'état de connexion
 
 `version` est la ligne de version propre au panneau et vaut `0.1.0` par défaut. `engine_version` ajoute une seconde cellule libellée et se cache quand elle est absente ; `panel_build_hash` et `engine_build_hash` se fondent dans leurs lignes par la règle en ensembles de la famille — chaque jeton séparé par espace de la ligne de version puis l'estampille sont indexés, et un doublon est écarté, si bien qu'aucun couple d'entrées ne peut imprimer une identité deux fois tandis qu'un commit *différent* reste toujours visible (cette dérive est le signal d'intégration périmée qui vaut la peine d'être vu).
 
-`connection_status` vaut `connected`, `reconnecting`, `connecting`, `disconnected` (le défaut) ou `idle`, et c'est ce que peint le point : respectivement vert, ambre, ambre, rouge, neutre. `idle` est le feu de repos « la coquille est vivante mais pas de session » que porte une page de connexion.
+`connection_status` vaut `connected`, `degraded`, `reconnecting`, `connecting`, `disconnected` (le défaut) ou `idle`, et c'est ce que peint le point : vert pour un lien sain, **jaune** pour un lien dégradé, ambre pour un lien en reconnexion ou en connexion, rouge pour un lien déconnecté, et le gris neutre pour `idle`. `idle` est le feu de repos « la coquille est vivante mais pas de session » que porte une page de connexion.
+
+`degraded` est l'état de première classe du « le lien marche encore, mais mal » : une voie de repli a gagné la course, ou l'aller-retour est mauvais. Le rouge reste réservé à « aucune voie ne marche du tout » — un lien lent mais fonctionnel était auparavant peint en rouge, ce qui se lisait comme une panne que l'opérateur ne pouvait pas réparer.
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";
@@ -67,11 +69,42 @@ rsx! { div { {band()} } }
 
 La première carte est la forme saine — deux cellules de version et un point vert. La seconde est en pleine reconnexion, où la carte montrerait la rangée de nouvelle tentative avec le budget d'essais et le compte à rebours roulant. Le miroir épelle les mêmes champs en snake case et prend les valeurs fusionnées directement, parce que `connectionInfo` y est aplati.
 
+## Le feu dégradé
+
+Un lien dégradé est énoncé, pas caché. La pastille passe au **JAUNE**, son mot d'état lit « Connexion dégradée », et la carte de détails ajoute une rangée d'indice en italique — « La liaison reste active, mais la qualité des réponses est dégradée - les données peuvent arriver en retard. » — pour que l'opérateur sache que les données arrivent en retard plutôt que pas du tout. Le feu ne réessaie délibérément **pas** sur une pression (il n'y a rien à réessayer : la voie a répondu), il ne pousse ni échelle de nouvelle tentative ni rangée « Click to retry », et le clignotement de récupération reste l'affaire du seul feu vert — revenir de dégradé à sain est une vraie récupération et clignote ; la première connexion de la vie du composant reste silencieuse.
+
+Le verdict est celui de la sonde, et les deux runtimes le replient de la même façon. Vue peint dégradé quand l'état de la sonde est `degraded`, quand une sonde connectée lève `degraded: true` (une voie de repli a gagné la course), ou quand la qualité dérivée vaut `poor` ; `useConnectionInfo` fait le même repli pour `HkConnectionInfo.state`. Le miroir porte les mêmes trois états (`StatusBarConnection::Degraded`, `ConnectionStateInput::Degraded`, `ConnectionInfoState::Degraded`) et les mêmes deux verdicts de sonde en props (`degraded: bool`, `quality: Option<String>`). Un hôte qui ne connaît qu'un aller-retour en millisecondes n'a pas à le classifier : l'échelle de latence partagée s'en charge — `<= 120ms` excellent, `<= 350ms` bon, `<= 900ms` passable, au-delà mauvais — et c'est la même échelle sur laquelle roule l'encre de la puce de latence.
+
+```hikari tsx
+import { HkStatusBar } from "@celestia-island/hikari";
+
+export default () => (
+  <HkStatusBar version="0.12.3" connectionStatus="degraded" latencyMs={640} standalone={false} />
+);
+```
+
+```hikari rust
+fn degraded_pill() -> VNode {
+    let bar = StatusBar(StatusBarProps {
+        version: "0.12.3".to_string(),
+        connection_status: StatusBarConnection::Degraded,
+        latency_ms: Some(640.0),
+        ..Default::default()
+    });
+    tairitsu_vdom::VNode::Fragment(vec![bar])
+}
+rsx! { div { {degraded_pill()} } }
+```
+
+La carte ci-dessus est la forme jaune : une pastille, un aller-retour de 640 ms, aucun réessai nulle part.
+
 ## La carte de détails : état, protocole, réseau et nouvelles tentatives
 
 La carte ne s'ouvre que quand l'hôte le demande : `popup_open` est contrôlé dans le miroir et possédé en interne en Vue, et une pression sur la pastille a la même sémantique « demander l'ouverture et, quand le mode le permet, réessayer » des deux côtés. Dedans, le titre est toujours un état définitif — jamais un substitut « chargement » — les rangées de version apparaissent d'emblée, et les rangées dépendantes de la sonde (nouvelle tentative, protocole, réseau, détails supplémentaires) ne rejoignent la carte qu'une fois leurs faits existants.
 
 `transport_tier` est la rangée de protocole ; la valeur sentinelle `none` supprime la rangée de protocole comme celle de réseau, ce que passe une coquille de bureau quand « connecté » ne signifie que la face locale est debout et qu'il n'y a aucun transport à décrire. `region` et `asn` remplissent la rangée réseau, et `is_localhost` marque un panneau local. `attempt_number` / `max_retries` / `countdown` remplissent la rangée de nouvelle tentative. `extra_details` ajoute des rangées d'hôte (un endpoint de passerelle, un registre) après la rangée réseau.
+
+L'encre de la puce de latence roule sur la même échelle que le verdict dégradé : `<= 120ms` et `<= 350ms` se lisent comme sains, `<= 900ms` porte la teinte d'avertissement, et seul un aller-retour plus lent passe au rouge — un panneau à 100 ms sur une liaison montante lente n'est pas une panne.
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";
@@ -172,7 +205,7 @@ La carte Vue est la forme compacte mais en ligne avec un verdict de données pé
 | `engineVersion` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
 | `panelBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
 | `engineBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
-| `connectionStatus` | <code>String as PropType&lt;"connected" &#124; "reconnecting" &#124; "disconnected" &#124; "connecting" &#124; "idle"&gt;</code> | `"disconnected"` | — |
+| `connectionStatus` | <code>String as PropType&lt; "connected" &#124; "degraded" &#124; "reconnecting" &#124; "disconnected" &#124; "connecting" &#124; "idle" &gt;</code> | `"disconnected"` | — |
 | `connectionInfo` | <code>Object as PropType&lt;HkConnectionInfo &#124; null&gt;</code> | `null` | — |
 | `standalone` | `Boolean` | `true` | — |
 | `compact` | `Boolean` | `false` | — |
@@ -225,12 +258,12 @@ La carte Vue est la forme compacte mais en ligne avec un verdict de données pé
 
 ## Accessibilité
 
-- La pastille est un élément `role="button"` avec `tabindex="0"` et un `aria-label` décrivant l'état du lien ; en mode compact, ce libellé est aussi l'endroit où vit le texte d'état, pour que le point ne soit jamais le seul porteur du sens.
+- La pastille est un élément `role="button"` avec `tabindex="0"` et un `aria-label` décrivant l'état du lien ; en mode compact, ce libellé est aussi l'endroit où vit le texte d'état, pour que le point ne soit jamais le seul porteur du sens. Ce nom prononce aussi le mot dégradé (« Connexion dégradée · 0.12.3 ») : un point jaune seul laisserait un utilisateur de lecteur d'écran avec une couleur et aucun verdict.
 - Les cellules de version portent des attributs `title` avec le texte entier, pour qu'une identité de branche rognée reste lisible au survol et par un lecteur d'écran qui lit le titre, même là où le défilé la ferait défiler autrement.
 - Le compte à rebours dans la rangée de nouvelle tentative est le chiffre roulant partagé et il est décoratif de la même façon que le compte à rebours d'identification d'écran — le budget de nouvelle tentative est énoncé en mots à côté.
 - La carte de détails est une surface popup ancrée à la pastille, pas un dialogue modal : elle ne piège pas le focus et ne bloque pas la page. Un hôte qui l'ouvre sur une tape devrait aussi faire marcher la fermeture à la tape extérieure, parce que le miroir ne porte aucun minuteur de fermeture au survol propre.
 - La bande est en `position: fixed` en bas avec le z-index de barre d'outils ; réserver sa hauteur par la coquille (un slot `footer` rempli ou `footer_height`) est ce qui garde les dernières rangées de contenu hors de dessous.
-- Le verdict de données de la page — quand un hôte en fournit un — ne prime sur rien : un lien déconnecté est rouge et un lien en connexion ambre quoi qu'il arrive, et un verdict périmé ne s'affiche jamais que sur un feu autrement sain, pour que le feu ne mente jamais sur le lien en rapportant des données périmées.
+- Le verdict de données de la page — quand un hôte en fournit un — ne prime sur rien : un lien déconnecté est rouge et un lien en connexion ambre quoi qu'il arrive, et un verdict périmé ne s'affiche jamais que sur un feu autrement sain, pour que le feu ne mente jamais sur le lien en rapportant des données périmées. Un lien dégradé garde son verdict dégradé pour la même raison : la voie de données de la page ne peut pas rendre vert un lien qui marche mais lentement.
 
 ## Composants associés
 

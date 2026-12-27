@@ -12,6 +12,8 @@ Run:  python3 -m unittest discover -s scripts/tests -p 'docs_fences_test.py'
     where node and the web package's install exist, with the real `vue-tsc`;
   - `check-rust`, where cargo and a prepared registry exist, with the real
     build (a fence that does not compile, a program that panics).  [comment-gate-ok: 说明该用例为何存在——负对照证明门禁能拒绝坏输入]
+*  - `check-prose` over a fixture tree (a vertical tab splitlines would
+    swallow, a repeated sentence under the length cap, the exemptions).
 
 Set `HIKARI_DOCS_SKIP_HEAVY=1` to skip the two compiler-backed controls.
 """
@@ -289,6 +291,73 @@ class RustGate(unittest.TestCase):
             tree.close()
             if cache_parent is None:
                 shutil.rmtree(cache, ignore_errors=True)
+
+
+class ProseGate(unittest.TestCase):
+    """`check-prose` over a fixture tree — the file-walking half that the
+    in-process `--selftest` cannot reach: how the page is split into lines,
+    which prefixes are exempt, and what the exit code is.  [comment-gate-ok: 文件遍历半边的负对照——证明门禁在真页面上会拒绝拼接与 splitlines 会吞掉的控制符]"""
+
+    def test_clean_pages_pass(self) -> None:
+        tree = Tree()
+        self.addCleanup(tree._tmp.cleanup)
+        # A heading of 4,001 characters and a table row with a repeated cell
+        # are exempt from the length rule; the repetition rule still reads the
+        # table row, so this page must fail on THAT line and nothing else.
+        tree.write("en", "table", page() + chr(10) + "# " + df.prose_distinct(4001) + chr(10) + "| " + ("x y z " * 300) + " |" + chr(10))
+        code, out = tree.run("check-prose")
+        self.assertEqual(code, 1, out)
+        self.assertIn("docs/en/components/table.md", out)
+        self.assertEqual(out.count("repeats"), 1, out)
+        self.assertNotIn("line is", out, "the heading and the table row are exempt from the length rule")
+
+    def test_a_leading_bom_and_typography_pass(self) -> None:
+        tree = Tree()
+        self.addCleanup(tree._tmp.cleanup)
+        tree.write("en", "clean", page() + chr(10) + chr(0xFEFF) + "leading BOM" + chr(10) + "a" + chr(0xA0) + "b" + chr(0x200B) + "c" + chr(9) + "tab" + chr(10))
+        code, out = tree.run("check-prose")
+        self.assertEqual(code, 0, out)
+
+    def test_a_vertical_tab_is_seen_as_a_control_character(self) -> None:
+        # str.splitlines() would treat this vertical tab as a line break and
+        # hide it; splitting on the newline alone catches it —
+        # MUT:prose-splitlines (splitlines() instead of split(chr(10))) reddens this.
+        tree = Tree()
+        self.addCleanup(tree._tmp.cleanup)
+        tree.write("en", "vt", page() + chr(10) + "a vertical" + chr(11) + "tab" + chr(10))
+        code, out = tree.run("check-prose")
+        self.assertEqual(code, 1, out)
+        self.assertIn("U+000B", out)
+
+    def test_a_repeated_sentence_under_the_length_cap_is_a_splice(self) -> None:
+        # The incident shape: 39 characters x 25 = 975, far under 4,000, and
+        # a stride-20 scan would have walked past it.
+        tree = Tree()
+        self.addCleanup(tree._tmp.cleanup)
+        tree.write("en", "splice", page() + chr(10) + ("The same sentence over and over again. " * 25) + chr(10))
+        code, out = tree.run("check-prose")
+        self.assertEqual(code, 1, out)
+        self.assertIn("repeats", out)
+
+    def test_selftest_runs_before_the_tree_is_read(self) -> None:
+        # Straight into main with a root that cannot be read: Tree.run would
+        # append its own --root after this one and argparse keeps the LAST,
+        # so the first cut of this test never exercised the broken tree at
+        # all. MUT:prose-selftest-after-pageset (a selftest placed after
+        # page_set()) reddens this.
+        out = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = df.main(["check-prose", "--selftest", "--root", "/nonexistent/docs-root"])
+        self.assertEqual(code, 0, out.getvalue() + err.getvalue())
+        self.assertIn("selftest OK", out.getvalue())
+
+    def test_selftest_is_refused_for_other_commands(self) -> None:
+        out = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err), self.assertRaises(SystemExit):
+            df.main(["check-parity", "--selftest", "--root", "/nonexistent/docs-root"])
+        self.assertIn("check-prose only", err.getvalue())
 
 
 class Scope(unittest.TestCase):

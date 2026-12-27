@@ -104,6 +104,8 @@ export default {
 };
 ```
 
+`visible-range` (`{ r1, r2 }`, filas globales) se emite cuando una ventana virtual muestra una NUEVA banda de filas; un desplazamiento que se queda en la misma banda no emite nada, ni tampoco una ventana vacía. Es independiente de `rangeSelect`: sirve a un anfitrión que carga una hoja grande bajo demanda y precarga la banda nombrada.
+
 ## Fórmulas
 
 Un campo `formula` lleva el texto de la expresión evaluada por el motor hikari-wasm-formula mediante `useFormula`. Los registros se procesan por lotes con `evalFormulaBatch`, proyectados al dominio de valores del motor por `toFormulaCells` (los arreglos se unen con comas, los objetos se leen como vacío). Un error del motor pinta la celda de color de advertencia y pone `code` / `detail` en su title.
@@ -150,6 +152,10 @@ Una celda de relación solo almacena el/los id(s) del registro objetivo. El comp
 ## Edición
 
 Totalmente **controlado**: doble clic en una celda (o enfóquela y pulse Intro / F2), Intro o blur confirma, Escape cancela. El editor toma el foco en cuanto se abre. Intro y Escape los consume el editor, así que un formulario anfitrión alrededor de la tabla no se envía y un diálogo envolvente no se cierra. El componente emite `update:records` (un arreglo nuevo) y `cell-change` y nunca muta el arreglo del anfitrión — un anfitrión que ignore `update:records` conserva el valor anterior. Las copias son superficiales: el registro modificado y sus `cells` son objetos nuevos, los demás conservan su referencia y los arreglos anidados se comparten.
+
+## Selección por rango
+
+`rangeSelect` convierte la rejilla en un selector de rango para que un anfitrión devuelva la selección a sus propias coordenadas (una nota de tabla sobre `Sheet1!B2:D5`, por ejemplo). Pase `{ mode }` donde `mode` es `cells`, `rows`, `cols` o `any`; la selección se informa mediante `v-model:range` como un `HkDataRange` — `{ r1, c1, r2, c2, kind }`, inclusivo y normalizado, en el **espacio de índices mostrado**: filas de todas las páginas en el orden ordenado y filtrado, columnas en el orden de `fields`. Una pulsación en una celda ancla un rectángulo que un arrastre extiende; Mayús+pulsación en una cabecera elige columnas enteras (una pulsación simple ordena, una elección de columna nunca ordena); una pulsación en la franja de cabecera de fila — presente cuando se pueden elegir filas — elige filas enteras. Mayús+pulsación en una celda extiende desde el ancla. La celda ancla recibe el foco: las flechas la mueven, Mayús+flechas extienden el rectángulo, Escape limpia; filas y columnas se eligen con el puntero. El doble clic de una celda editable conserva su sentido. Un anfitrión que ordena o filtra por sí mismo limpia la selección.
 
 ## Slots y carga útil
 

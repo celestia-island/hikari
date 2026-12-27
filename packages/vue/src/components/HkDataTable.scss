@@ -147,8 +147,19 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hk-accent, #3b82f6) 55%, transparent);
 }
 
+// A pinned cell must stay opaque (HkTable's own contract): the selection
+// tints it the same way without turning the column see-through.
+.hk-table-cell.hk-table-cell-pinned.hk-data-table__cell-selected {
+  background: color-mix(in srgb, var(--hk-accent, #3b82f6) 18%, var(--hk-surface, #fff));
+}
+
 .hk-table-cell.hk-data-table__cell-anchor {
   box-shadow: inset 0 0 0 2px var(--hk-accent, #3b82f6);
+}
+
+.hk-data-table__header-pick {
+  display: inline-flex;
+  align-items: center;
 }
 
 .hk-data-table__row-head {

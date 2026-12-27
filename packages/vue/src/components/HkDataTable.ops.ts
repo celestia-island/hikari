@@ -106,17 +106,24 @@ export function rangeCovers(range: HkDataRange, row: number, col: number): boole
   return row >= range.r1 && row <= range.r2 && col >= range.c1 && col <= range.c2;
 }
 
+/** The page's offset into the filtered set (`0` without pagination). */
+export function pageOffsetOf(page: number, pageSize: number): number {
+  return pageSize > 0 ? (page - 1) * pageSize : 0;
+}
+
+/** A virtual window's first row, derived from the window's own pad — the
+ *  same arithmetic `virtualizeRecords` used, so the two can never disagree. */
+export function windowStartOf(padTop: number, rowHeight: number): number {
+  return Math.round(padTop / Math.max(1, rowHeight));
+}
+
 /** The visible row window as GLOBAL display indices: the window's first
- *  row plus the page's offset into the filtered set. `null` when the
- *  table is not windowed. */
-export function globalWindow(
-  page: number,
-  pageSize: number,
-  windowStart: number,
-  windowEnd: number,
-): { r1: number; r2: number } | null {
-  if (pageSize <= 0) return { r1: windowStart, r2: windowEnd };
-  const offset = (page - 1) * pageSize;
+ *  row plus the page's offset into the filtered set. */
+export function globalWindow(page: number, pageSize: number, windowStart: number, windowEnd: number): { r1: number; r2: number } | null {
+  // An empty window (no records, or a page past the last one) is no band:
+  // its end would sit before its start.
+  if (windowEnd < windowStart) return null;
+  const offset = pageOffsetOf(page, pageSize);
   return { r1: offset + windowStart, r2: offset + windowEnd };
 }
 

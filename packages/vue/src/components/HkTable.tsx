@@ -261,7 +261,7 @@ export default defineComponent({
      *  stays with the consumer — it listens on the table element and reads
      *  the `data-row-index` / `data-col-index` the cell now carries. */
     cellState: {
-      type: Function as PropType<(rowIndex: number, colIndex: number) => { class?: string[]; data?: Record<string, string>; col?: number } | null>,
+      type: Function as PropType<(rowIndex: number, colIndex: number) => { class?: string[]; data?: Record<string, string> } | null>,
       default: undefined,
     },
     /** Render the trailing row-actions column (HkRowActions trigger).
@@ -325,7 +325,11 @@ export default defineComponent({
     /** A section band's disclosure control was pressed. */
     "section-toggle": (_payload: { key: string; collapsed: boolean }) => true,
   },
-  setup(props, { emit, slots }) {
+  setup(props, { emit, slots, expose }) {
+    // The table's root element for a composing consumer (HkDataTable
+    // focuses its range anchor inside it).
+    const rangeRootRef = ref<HTMLElement | null>(null);
+    expose({ root: () => rangeRootRef.value });
     // The scroll scope captured ONCE at setup (null without a scope):
     // attaches re-fire from watcher callbacks, where inject has no
     // component instance to read — the captured value carries the scope
@@ -1597,7 +1601,7 @@ export default defineComponent({
 
     return () => {
       return (
-      <div ref={wrapperHostRef} class="hk-table-host">
+      <div ref={(el: unknown) => { wrapperHostRef.value = el as HTMLElement | undefined; rangeRootRef.value = el as HTMLElement | null; }} class="hk-table-host">
         <div ref={wrapperRef} class="hk-table-wrapper">
         <table
           class={tableCls.value}

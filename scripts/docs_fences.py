@@ -657,7 +657,8 @@ def prose_selftest() -> int:
         ("a sentence with a" + chr(7) + "bell", ["control character U+0007"]),
         ("a sentence with a	tab", []),
         ("  indented " + chr(27) + "[0m escape", ["control character U+001B"]),
-        # splitlines() would have eaten these as line breaks.
+        # splitlines() would have eaten these as line breaks —
+        # MUT:prose-splitlines reddens the first three.
         ("a vertical" + chr(11) + "tab", ["control character U+000B"]),
         ("a form" + chr(12) + "feed", ["control character U+000C"]),
         ("a group" + chr(29) + "separator", ["control character U+001D"]),
@@ -667,7 +668,8 @@ def prose_selftest() -> int:
         (chr(0xFEFF) + "leading BOM is allowed", []),
         ("a" + chr(0xA0) + "nbsp and a" + chr(0x200B) + "zwsp are typography", []),
         # The incident shape: a sentence repeated 25 times stays under the
-        # length cap and must still read as a splice.
+        # length cap; only a step-1 scan catches it — MUT:prose-stride-20
+        # (a strided window walk) reddens this.
         ("The same sentence over and over again. " * 25, ["repeats"]),
         ("a" * 41 * 96, ["repeats"]),
         # The exact lower bound of the repetition rule, and its off-phase twin

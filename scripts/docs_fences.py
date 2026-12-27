@@ -43,8 +43,9 @@ output), so the bytes checked here are the bytes the site compiles.
   `PROSE_MAX_LINE` characters (a locale edit once glued a sentence into an
   18 KB single line and every other gate stayed green); no run of 40
   characters repeating `PROSE_MAX_REPEAT` times or more inside one line (the
-  signature of a spliced-together rewrite, scanned at every offset because a
-  repeated sentence has a period of its own length); and no control character
+  signature of a spliced-together rewrite, scanned at every offset on lines of
+  at least 320 characters, because a repeated sentence has a period of its own
+  length); and no control character
   (C0 except tab, DEL, C1, U+2028/2029, a BOM anywhere but the line start;
   NBSP, soft hyphen and the zero-width joiners are typography, not control).
   Table rows, headings,
@@ -662,8 +663,9 @@ def prose_selftest() -> int:
         ("a sentence with a" + chr(7) + "bell", ["control character U+0007"]),
         ("a sentence with a	tab", []),
         ("  indented " + chr(27) + "[0m escape", ["control character U+001B"]),
-        # splitlines() would have eaten these as line breaks —
-        # MUT:prose-splitlines reddens the first three.
+        # splitlines() would have eaten these as line breaks. The split
+        # itself is pinned one level up, by ProseGate's vertical-tab fixture
+        # (MUT:prose-splitlines): this function only ever sees whole lines.
         ("a vertical" + chr(11) + "tab", ["control character U+000B"]),
         ("a form" + chr(12) + "feed", ["control character U+000C"]),
         ("a group" + chr(29) + "separator", ["control character U+001D"]),

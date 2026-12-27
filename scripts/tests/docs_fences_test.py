@@ -304,11 +304,11 @@ class ProseGate(unittest.TestCase):
         # A heading of 4,001 characters and a table row with a repeated cell
         # are exempt from the length rule; the repetition rule still reads the
         # table row, so this page must fail on THAT line and nothing else.
-        tree.write("en", "table", page() + chr(10) + "# " + ("w" * 4001) + chr(10) + "| " + ("x y z " * 300) + " |" + chr(10))
+        tree.write("en", "table", page() + chr(10) + "# " + df.prose_distinct(4001) + chr(10) + "| " + ("x y z " * 300) + " |" + chr(10))
         code, out = tree.run("check-prose")
         self.assertEqual(code, 1, out)
         self.assertIn("docs/en/components/table.md", out)
-        self.assertIn("repeats", out)
+        self.assertEqual(out.count("repeats"), 1, out)
         self.assertNotIn("line is", out, "the heading and the table row are exempt from the length rule")
 
     def test_a_leading_bom_and_typography_pass(self) -> None:

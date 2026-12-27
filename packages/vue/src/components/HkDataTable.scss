@@ -136,3 +136,24 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+// Range selection (the 2026-12-26 report-media ruling's T1b): the selected
+// cells take a tint and an inset ring; the anchor cell — where a drag
+// started and where the keyboard walks from — carries the focus ring so a
+// keyboard operator sees the caret. The row-head strip is a plain narrow
+// lane at the table's start edge; it never shows text.
+.hk-table-cell.hk-data-table__cell-selected {
+  background: color-mix(in srgb, var(--hk-accent, #3b82f6) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hk-accent, #3b82f6) 55%, transparent);
+}
+
+.hk-table-cell.hk-data-table__cell-anchor {
+  box-shadow: inset 0 0 0 2px var(--hk-accent, #3b82f6);
+}
+
+.hk-data-table__row-head {
+  display: block;
+  width: 100%;
+  min-height: 1.5rem;
+  cursor: crosshair;
+}

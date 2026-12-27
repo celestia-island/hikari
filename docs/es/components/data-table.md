@@ -194,6 +194,8 @@ El nombre del control de orden está localizado y refleja su estado (orden ascen
 | `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `scrollDock` | `Boolean` | `false` | — |
+| `rangeSelect` | <code>Object as PropType&lt;{ mode: "cells" &#124; "rows" &#124; "cols" &#124; "any" }&gt;</code> | `undefined` | — |
+| `range` | <code>Object as PropType&lt;HkDataRange &#124; null&gt;</code> | `undefined` | — |
 
 **Eventos**
 
@@ -207,6 +209,8 @@ El nombre del control de orden está localizado y refleja su estado (orden ascen
 | `update:page` | `number` |
 | `update:collapsedSections` | `string[]` |
 | `section-toggle` | `{ key: string; collapsed: boolean }` |
+| `update:range` | <code>HkDataRange &#124; null</code> |
+| `visible-range` | `{ r1: number; r2: number }` |
 
 ### Rust
 

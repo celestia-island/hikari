@@ -194,6 +194,8 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `scrollDock` | `Boolean` | `false` | — |
+| `rangeSelect` | <code>Object as PropType&lt;{ mode: "cells" &#124; "rows" &#124; "cols" &#124; "any" }&gt;</code> | `undefined` | — |
+| `range` | <code>Object as PropType&lt;HkDataRange &#124; null&gt;</code> | `undefined` | — |
 
 **Événements**
 
@@ -207,6 +209,8 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `update:page` | `number` |
 | `update:collapsedSections` | `string[]` |
 | `section-toggle` | `{ key: string; collapsed: boolean }` |
+| `update:range` | <code>HkDataRange &#124; null</code> |
+| `visible-range` | `{ r1: number; r2: number }` |
 
 ### Rust
 

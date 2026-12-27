@@ -151,6 +151,10 @@ rsx! {
 
 완전히 **제어**됩니다: 셀을 두 번 클릭하거나(또는 포커스 후 Enter / F2) Enter 또는 blur로 확정, Escape로 취소. 편집기는 열리는 순간 포커스를 받습니다. Enter와 Escape는 편집기가 소비하므로 표를 감싼 호스트 폼은 제출되지 않고 바깥 대화상자도 닫히지 않습니다. 컴포넌트는 `update:records`(새 배열)와 `cell-change`를 발신하며 호스트의 배열을 결코 변경하지 않습니다 — `update:records`를 무시하는 호스트는 이전 값을 유지합니다. 복사는 얕습니다: 변경된 레코드와 그 `cells`는 새 객체이고 다른 레코드는 참조를 유지하며 중첩 배열은 공유됩니다.
 
+## 범위 선택
+
+`rangeSelect`는 그리드를 범위 선택기로 바꾸어, 호스트가 선택을 자신의 좌표(예: `Sheet1!B2:D5`의 표 메모)로 매핑할 수 있게 합니다. `{ mode }`를 전달하며 `mode`는 `cells` / `rows` / `cols` / `any`입니다. 선택은 `v-model:range`로 `HkDataRange`(`{ r1, c1, r2, c2, kind }`, 0기반·양끝 포함·정규화됨)로 **표시 인덱스 공간**에서 보고됩니다. 행은 정렬과 필터 뒤의 모든 페이지에 걸친 순서, 열은 `fields` 순서입니다. 호스트는 테이블이 어떻게 페이징하거나 윈도우했는지와 무관하게 시트 범위나 레코드 id 목록으로 매핑합니다. 셀을 누르면 사각형이 고정되고 드래그로 넓어집니다. Shift+헤더 누름은 열 전체(일반 헤더 누름은 여전히 정렬), 행 머리 strips를 누르면 행 전체를 선택합니다. Shift+셀 누름은 기존 앵커에서 넓어집니다. 방향키로 앵커 이동, Shift+방향키로 확장, Escape로 해제합니다. 가상 창이 움직이면 `visible-range`(`{ r1, r2 }`, 전역 표시 행)가 발생하여 필요할 때 큰 시트를 가져오는 호스트가 해당 구간을 미리 가져옵니다.​
+
 ## 슬롯과 페이로드
 
 소비자의 `header-<key>` 슬롯은 기본 정렬 컨트롤을 대체하고 `{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }`를 받습니다 — 이것은 **이 표**의 라이브 정렬 상태입니다(여기서는 HkTable 자체 정렬을 켜지지 않습니다). `sortKey` / `sortDirection`은 그 컬럼 자체의 상태를 말하고, `sorts`는 전체 우선순위 스택이며 `sortIndex`는 0부터 시작하는 그 위치입니다(해당 컬럼이 비활성이면 -1). 소비자의 `cell-<key>` 슬롯은 HkTable의 `{ row, value, index }`를 받으며 `row`는 레코드의 cells에 내부 키 `__id`(행 식별)를 더한 것입니다. 따라서 `__id`라는 이름의 필드는 예약되어 덮어쓰여집니다. 레코드 id는 고유하고 비어 있지 않아야 합니다 — 그것들이 행 키입니다. `colIndex`는 `fields` 안의 인덱스입니다. 소비자의 `footer-<key>` 슬롯은 요약 셀 하나를 덮어씁니다(페이로드 `{ col, colIndex }`). HkTable과 마찬가지로 **어느** footer 슬롯이든 있으면 푸터 행이 렌더링됩니다(`summaries` 유무와 무관).
@@ -194,6 +198,8 @@ rsx! {
 | `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `scrollDock` | `Boolean` | `false` | — |
+| `rangeSelect` | <code>Object as PropType&lt;{ mode: "cells" &#124; "rows" &#124; "cols" &#124; "any" }&gt;</code> | `undefined` | — |
+| `range` | <code>Object as PropType&lt;HkDataRange &#124; null&gt;</code> | `undefined` | — |
 
 **이벤트**
 
@@ -207,6 +213,8 @@ rsx! {
 | `update:page` | `number` |
 | `update:collapsedSections` | `string[]` |
 | `section-toggle` | `{ key: string; collapsed: boolean }` |
+| `update:range` | <code>HkDataRange &#124; null</code> |
+| `visible-range` | `{ r1: number; r2: number }` |
 
 ### Rust
 

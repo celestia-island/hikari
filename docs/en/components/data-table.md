@@ -151,6 +151,10 @@ A relation cell stores target record id(s) only. The component never resolves an
 
 Fully **controlled**: double-click a cell (or focus it and press Enter / F2), Enter or blur commits, Escape cancels. The editor takes focus the moment it opens. Enter and Escape are consumed by the editor, so a host form around the table does not submit and an enclosing dialog does not close. The component emits `update:records` (a new array) and `cell-change`, and never mutates the host's array — a host that ignores `update:records` keeps the old value. Copies are shallow: the changed record and its `cells` are new objects, other records keep their references, and nested arrays are shared.
 
+## Range selection
+
+`rangeSelect` turns the grid into a range picker for a host that maps a selection back to its own coordinates (a spreadsheet note over `Sheet1!B2:D5`). Pass `{ mode }` where `mode` is `cells`, `rows`, `cols` or `any`; the selection is reported through `v-model:range` as an `HkDataRange` — `{ r1, c1, r2, c2, kind }`, 0-based, inclusive and normalised, in the DISPLAY index space: rows over every page in the sorted, filtered order, columns in `fields` order. A host maps it to a sheet range or a record id list without caring how the table paged or windowed the data. A press on a cell anchors a rectangle a drag extends; Shift+press on a header picks whole columns (a plain header press still sorts); a press on the row-head strip — present when rows may be picked — picks whole rows. Shift+press on a cell extends from the existing anchor. Arrow keys walk the anchor, Shift+arrows extend, Escape clears. The editable cell's double-click keeps its own meaning: a drag never opens the editor and a press without a move selects without editing. `visible-range` (`{ r1, r2 }`, global display rows) fires whenever a virtual window moves, so a host fetching a large sheet on demand prefetches the band it names.
+
 ## Slots and payloads
 
 A consumer `header-<key>` slot replaces the default sort control and receives `{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }` — THIS table's live sort state (HkTable's own sort is never on here). `colIndex` is the index in `fields`; `sortKey`/`sortDirection` speak for that column, while `sorts` is the whole priority stack and `sortIndex` its 0-based position (-1 when the column is inactive). A consumer `cell-<key>` slot receives HkTable's `{ row, value, index }`, where `row` is the record's cells plus an internal `__id` key (the row identity); a field literally named `__id` is therefore reserved and gets overwritten. Record ids must be unique and non-empty — they are the row keys. A `footer-<key>` slot overrides one summary cell (payload `{ col, colIndex }`) and — as on HkTable — a footer row renders whenever ANY footer slot exists, with or without `summaries`.
@@ -194,6 +198,8 @@ The sort control's name is localized and carries its state (sorted ascending / d
 | `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `scrollDock` | `Boolean` | `false` | — |
+| `rangeSelect` | <code>Object as PropType&lt;{ mode: "cells" &#124; "rows" &#124; "cols" &#124; "any" }&gt;</code> | `undefined` | — |
+| `range` | <code>Object as PropType&lt;HkDataRange &#124; null&gt;</code> | `undefined` | — |
 
 **Emits**
 
@@ -207,6 +213,8 @@ The sort control's name is localized and carries its state (sorted ascending / d
 | `update:page` | `number` |
 | `update:collapsedSections` | `string[]` |
 | `section-toggle` | `{ key: string; collapsed: boolean }` |
+| `update:range` | <code>HkDataRange &#124; null</code> |
+| `visible-range` | `{ r1: number; r2: number }` |
 
 ### Rust
 

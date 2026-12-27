@@ -151,6 +151,10 @@ rsx! {
 
 完全**受控**：双击单元格（或聚焦后按 Enter / F2），Enter 或失焦提交，Escape 取消。编辑器一打开就获得焦点。Enter 与 Escape 被编辑器消费——表格外的宿主表单不会提交，外层对话框也不会关闭。组件发出 `update:records`（新数组）与 `cell-change`，从不改动宿主的数组——忽略 `update:records` 的宿主保持旧值。复制是浅的：被改的记录及其 `cells` 是新对象，其余记录保持引用，嵌套数组共享。
 
+## 区域选择
+
+`rangeSelect` 把网格变成区域拾取器，供宿主把选区映射回自己的坐标（例如 `Sheet1!B2:D5` 上的表格备注）。传 `{ mode }`，`mode` 为 `cells` / `rows` / `cols` / `any`；选区经 `v-model:range` 以 `HkDataRange` 上报——`{ r1, c1, r2, c2, kind }`，0 基、两端含、已归一，位于**显示索引空间**：行是排序、过滤后跨所有页的顺序，列按 `fields` 顺序；宿主据此映射到 sheet 范围或记录 id 列表，不必关心表格如何分页或开窗。按下单元格锚定一个矩形，拖拽延伸；Shift+点表头选整列（普通点击表头仍是排序）；按下行头条（允许选行时出现）选整行；Shift+点单元格从既有锚点延伸。方向键走锚点，Shift+方向键扩选，Esc 清除。可编辑单元格的双击保持原义：拖拽不会打开编辑器，只按不拖只选中不编辑。虚拟窗口移动时发 `visible-range`（`{ r1, r2 }`，全局显示行），按需拉取大表的宿主据此预取。
+
 ## 插槽与载荷
 
 消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）：`sortKey`/`sortDirection` 说的是该列自己的状态，`sorts` 是整个优先级栈，`sortIndex` 是它的 0 起位置（该列未激活时为 -1）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。`colIndex` 是它在 `fields` 中的下标。 消费方的 `footer-<key>` 插槽可覆盖单个汇总单元格（载荷 `{ col, colIndex }`）；与 HkTable 一样，只要有**任一** footer 插槽，页脚行就会渲染——有没有 `summaries` 都一样。
@@ -194,6 +198,8 @@ rsx! {
 | `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `scrollDock` | `Boolean` | `false` | — |
+| `rangeSelect` | <code>Object as PropType&lt;{ mode: "cells" &#124; "rows" &#124; "cols" &#124; "any" }&gt;</code> | `undefined` | — |
+| `range` | <code>Object as PropType&lt;HkDataRange &#124; null&gt;</code> | `undefined` | — |
 
 **事件**
 
@@ -207,6 +213,8 @@ rsx! {
 | `update:page` | `number` |
 | `update:collapsedSections` | `string[]` |
 | `section-toggle` | `{ key: string; collapsed: boolean }` |
+| `update:range` | <code>HkDataRange &#124; null</code> |
+| `visible-range` | `{ r1: number; r2: number }` |
 
 ### Rust
 

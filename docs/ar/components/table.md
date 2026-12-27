@@ -446,6 +446,7 @@ rsx! {
 | `selectable` | `Boolean` | `false` | — |
 | `draggable` | `Boolean` | `false` | — |
 | `copyCells` | `Boolean` | `true` | — |
+| `cellState` | <code>Function as PropType&lt;(rowIndex: number, colIndex: number) =&gt; { class?: string[]; data?: Record&lt;string, string&gt;; col?: number } &#124; null&gt;</code> | `undefined` | — |
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |

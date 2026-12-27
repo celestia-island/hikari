@@ -254,6 +254,16 @@ export default defineComponent({
      *  opt-out rides `Column.copyable`. Turn off only for exotic embeds
      *  that genuinely need selectable text. */
     copyCells: { type: Boolean, default: true },
+    /** A per-cell decoration hook for a composing consumer (HkDataTable's
+     *  range selection): given the row's flat display index and the
+     *  column's index, it returns the classes and data attributes the <td>
+     *  carries. `null` leaves the cell untouched. The pointer handling
+     *  stays with the consumer — it listens on the table element and reads
+     *  the `data-row-index` / `data-col-index` the cell now carries. */
+    cellState: {
+      type: Function as PropType<(rowIndex: number, colIndex: number) => { class?: string[]; data?: Record<string, string>; col?: number } | null>,
+      default: undefined,
+    },
     /** Render the trailing row-actions column (HkRowActions trigger).
      *  This is the 2026-10-12 row-manage ruling's ⋯ button, promoted
      *  into the table so call sites stop hand-rolling it: enable the
@@ -1418,6 +1428,9 @@ export default defineComponent({
             const singleLine = Boolean(col.singleLine);
             const singleLineTitle =
               singleLine && !isSlotCell && text !== "" ? text : undefined;
+            // The consumer's decoration (range selection): classes and
+            // data attributes for THIS cell, by flat row index and column.
+            const cellState = props.cellState?.(flatIndex, colIndex) ?? null;
             return (
               <td
                 key={col.key}
@@ -1426,7 +1439,11 @@ export default defineComponent({
                   col.align ? `hk-text-${col.align}` : "",
                   singleLine ? "hk-table-cell-singleline" : "",
                   stickyEdge ? "hk-table-cell-pinned" : "",
+                  ...(cellState?.class ?? []),
                 ]}
+                data-row-index={flatIndex}
+                data-col-index={colIndex}
+                {...(cellState?.data ?? {})}
                 data-sticky={stickyEdge}
                 style={{
                   ...(singleLine ? { maxWidth: col.width } : {}),

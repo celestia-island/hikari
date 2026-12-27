@@ -47,3 +47,11 @@ jobs:
         # and prop (`+ <slug>.<prop>`) and fails; a closed gap only prints
         # `ratchet:` and waits for a human `--tighten`.
         run: python3 scripts/component_parity.py check
+
+      - name: Check the prose between the fences
+        # The other gates read fences and API blocks; the sentences around
+        # them had no reader, and a locale rewrite once glued a page into an
+        # 18 KB single line while every gate above stayed green. This reads
+        # every line of every page: too long, spliced, or carrying a control
+        # character fails here.
+        run: python3 scripts/docs_fences.py check-prose

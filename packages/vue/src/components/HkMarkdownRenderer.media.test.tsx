@@ -21,9 +21,10 @@ import HkMarkdownRenderer from "./HkMarkdownRenderer";
  *  - every image click cancels the browser default, listener or not, so a
  *    linked image never navigates the app window —
  *    MUT:media-no-prevent (drop the preventDefault) reddens it;
- *  - only a media extension is media: a .txt link and a src-less image are
- *    left alone — MUT:media-wide-table (add txt) and
- *    MUT:media-any-img (closest("img") without [src]) redden them;
+ *  - only a media extension is media: a .txt link stays a link — the
+ *    src-LESS half of the same case is carried by the empty-src guard now
+ *    (MUT:media-any-img is therefore redundant with MUT:media-empty-src) —
+ *    MUT:media-wide-table (add txt) reddens it;
  *  - the .once modifier counts as a listener (it compiles to
  *    onMediaActivateOnce) — MUT:media-once-blind (only check the bare prop)
  *    reddens it;
@@ -86,15 +87,18 @@ describe("HkMarkdownRenderer media activation", () => {
     expect(coordinator.opened).toEqual([]);
   });
 
+  // MUT:media-no-strip (keep the query and hash) reddens the first entry —
+  // Clip.MOV?t=3#x reads as no extension at all.
   it("fires the media kind for a link and strips query and hash first", async () => {
     const seen: Media[] = [];
-    const { container } = mount("[v](https://x.test/Clip.MOV?t=3#x) [d](/files/report.pdf) [a](/x/track.ogg)", (m) => seen.push(m));
+    const { container } = mount("[v](https://x.test/Clip.MOV?t=3#x) [d](/files/report.pdf) [a](/x/track.ogg) [j](/x/pic.jpeg)", (m) => seen.push(m));
     await settleFor(container, "a");
     for (const a of container.querySelectorAll("a")) click(a);
     expect(seen).toEqual([
       { kind: "video", src: "https://x.test/Clip.MOV?t=3#x" },
       { kind: "document", src: "/files/report.pdf" },
       { kind: "audio", src: "/x/track.ogg" },
+      { kind: "image", src: "/x/pic.jpeg" },
     ]);
     expect(coordinator.opened).toEqual([]);
   });
@@ -127,6 +131,15 @@ describe("HkMarkdownRenderer media activation", () => {
     const bare = mount("[![pic](https://x.test/a.png)](https://x.test/about)");
     await settleFor(bare.container, "img");
     expect(click(bare.container.querySelector("img")!).defaultPrevented).toBe(true);
+    // The combination the image branch alone protects: a linked image WITH a
+    // listener returns right after the emit, so the anchor branch never runs
+    // and cannot cancel for it — MUT:media-prevent-linked-listener (skip the
+    // cancel only here) reddens this.
+    const linked = mount("[![pic](https://x.test/a.png)](https://x.test/about)", () => {});
+    await settleFor(linked.container, "img");
+    const before = coordinator.opened.length;
+    expect(click(linked.container.querySelector("img")!).defaultPrevented).toBe(true);
+    expect(coordinator.opened.length).toBe(before);
   });
 
   it("treats the once modifier as a listener", async () => {
@@ -171,6 +184,9 @@ describe("HkMarkdownRenderer media activation", () => {
     await settleFor(container, "img");
     click(container.querySelector("img")!);
     expect(seen).toEqual([]);
+    // The first click had no listener, so the image branch stopped at the
+    // cancel; nothing reached the coordinator either (no link around it).
+    expect(coordinator.opened).toEqual([]);
     listener.value = (m) => seen.push(m);
     await nextTick();
     click(container.querySelector("img")!);

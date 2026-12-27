@@ -110,7 +110,8 @@ export default defineComponent({
     inlineChips: { type: Boolean, default: false },
     /**
      * Opaque per-surface tag carried on every link activation this body
-     * fires — the host coordinator scopes its resolution with it (the
+     * hands to the coordinator (a media link taken by mediaActivate never
+     * reaches it) — the host coordinator scopes its resolution with it (the
      * chest tags vendored protocol docs so their relative links map to
      * the docs site). Never interpreted by hikari itself.
      */

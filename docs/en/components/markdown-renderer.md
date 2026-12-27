@@ -66,6 +66,30 @@ rsx! {
 }
 ```
 
+`linkContext` is an opaque per-surface tag carried on every link activation — the host's coordinator scopes its resolution with it. hikari never interprets it.
+
+### Images and media links
+
+An image in the prose, or a link whose target reads as a media file by extension (png/jpg/gif/webp/avif/svg/bmp, mp4/webm/mov/m4v/mkv, mp3/wav/ogg/m4a/aac/flac, pdf/docx/doc/pptx/ppt/xlsx/xls), fires `mediaActivate` with `{ kind, src }` when the host listens — the report media entry opens it in a viewer, an attachment window, or whatever the host decides. Without a listener nothing changes: a bare image has no default, an image inside a link and a media link fall back to the ordinary link path, and a plain link always goes through the coordinator. The kind is judged by extension only; the renderer never fetches the target.
+
+```hikari tsx
+import { HkMarkdownRenderer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+type Media = { kind: "image" | "video" | "audio" | "document"; src: string };
+
+export default () => {
+  const opened = ref<Media | null>(null);
+  const content = "![chart](https://picsum.photos/320/180) and [clip](https://example.test/clip.mp4)";
+  return (
+    <div>
+      <HkMarkdownRenderer content={content} onMediaActivate={(m) => (opened.value = m)} />
+      <p>{opened.value ? `${opened.value.kind}: ${opened.value.src}` : "Click an image or a media link"}</p>
+    </div>
+  );
+};
+```
+
 ## The Rust subset, and what it leaves out
 
 The mirror's supported blocks are ATX headings `#`…`######`, fenced code with an info string (` ``` ` or `~~~`), GFM tables with a header and delimiter row, `-` / `*` / `+` and `1.` lists, `>` blockquotes, the three rule forms and paragraphs. Supported inline is `**strong**`, `*em*`, `~~strike~~`, `` `code` ``, `[text](href)`, `![alt](src)` and a bare newline as `<br>`.
@@ -131,6 +155,12 @@ rsx! {
 | `plain` | `Boolean` | `false` | — |
 | `inlineChips` | `Boolean` | `false` | — |
 | `linkContext` | `String` | `undefined` | — |
+
+**Emits**
+
+| Event | Payload |
+| --- | --- |
+| `mediaActivate` | <code>{ kind: "image" &#124; "video" &#124; "audio" &#124; "document"; src: string }</code> |
 
 ### Rust
 

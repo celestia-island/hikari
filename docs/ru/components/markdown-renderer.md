@@ -64,6 +64,30 @@ rsx! {
     }
 }
 ```
+`linkContext` — непрозрачная метка поверхности, которую несёт каждая активация ссылки; координатор хоста очерчивает ею разрешение. hikari её никогда не интерпретирует.
+
+### Изображения и медиа-ссылки
+
+Изображение в тексте или ссылка, цель которой по расширению читается как медиафайл (png/jpg/gif/webp/avif/svg/bmp, mp4/webm/mov/m4v/mkv, mp3/wav/ogg/m4a/aac/flac, pdf/docx/doc/pptx/ppt/xlsx/xls), при наличии слушателя у хоста вызывает `mediaActivate` с `{ kind, src }` — медиавход отчёта открывает её в просмотрщике, окне вложения или там, где решит хост. Без слушателя ничего не меняется: одиночное изображение не имеет поведения по умолчанию, изображение внутри ссылки и медиа-ссылка переходят к обычному пути ссылки, а обычная ссылка всегда идёт через координатор. Тип определяется только по расширению; рендерер никогда не запрашивает цель.
+
+```hikari tsx
+import { HkMarkdownRenderer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+type Media = { kind: "image" | "video" | "audio" | "document"; src: string };
+
+export default () => {
+  const opened = ref<Media | null>(null);
+  const content = "![chart](https://picsum.photos/320/180) and [clip](https://example.test/clip.mp4)";
+  return (
+    <div>
+      <HkMarkdownRenderer content={content} onMediaActivate={(m) => (opened.value = m)} />
+      <p>{opened.value ? `${opened.value.kind}: ${opened.value.src}` : "Click an image or a media link"}</p>
+    </div>
+  );
+};
+```
+
 ## Подмножество Rust и что оно оставляет за бортом
 
 Поддерживаемые блоки зеркала — ATX-заголовки `#`…`######`, ограждённый код со строкой информации (` ``` ` или `~~~`), таблицы GFM со строкой заголовка и разделителя, списки `-` / `*` / `+` и `1.`, цитаты `>`, три формы линий и абзацы. Поддерживаемый встроенный набор — `**strong**`, `*em*`, `~~strike~~`, `` `code` ``, `[text](href)`, `![alt](src)` and a bare newline as `<br>`.
@@ -128,6 +152,12 @@ rsx! {
 | `plain` | `Boolean` | `false` | — |
 | `inlineChips` | `Boolean` | `false` | — |
 | `linkContext` | `String` | `undefined` | — |
+
+**События**
+
+| Событие | Полезная нагрузка |
+| --- | --- |
+| `mediaActivate` | <code>{ kind: "image" &#124; "video" &#124; "audio" &#124; "document"; src: string }</code> |
 
 ### Rust
 

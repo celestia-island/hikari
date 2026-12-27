@@ -1,4 +1,4 @@
-import { createApp, defineComponent, nextTick, onBeforeUnmount, ref, watch, type App } from "vue";
+import { createApp, defineComponent, getCurrentInstance, nextTick, onBeforeUnmount, ref, type App, watch } from "vue";
 import { preload as preloadIslandMarkdown, render as renderIslandMarkdown } from "../islands/markdown";
 import HSpinner from "./HkSpinner";
 import HkMermaidDiagram from "./HkMermaidDiagram";
@@ -116,7 +116,22 @@ export default defineComponent({
      */
     linkContext: { type: String, default: undefined },
   },
-  setup(props) {
+  emits: {
+    /**
+     * An image, or a link whose target reads as a media file, was clicked
+     * inside the body. `kind` is `image` | `video` | `audio` | `document`;
+     * `src` is the resolved URL. The host decides what opens — a viewer,
+     * an attachment window, nothing. Without a listener the click does
+     * nothing at all (an image in prose has no default navigation).
+     */
+    mediaActivate: (_media: { kind: "image" | "video" | "audio" | "document"; src: string }) => true,
+  },
+  setup(props, { emit }) {
+    // Whether the host listens for media clicks is read from the vnode
+    // props (the HkMasterDetail convention): a component emit returns
+    // void, so whether it was taken has to be asked here, not of the return.
+    const instance = getCurrentInstance();
+    const hasMediaListener = () => Boolean(instance?.vnode.props?.onMediaActivate);
     // The scroll scope captured ONCE at setup (null without a scope):
     // attaches re-fire from watcher callbacks, where inject has no
     // component instance to read — the captured value carries the scope
@@ -391,6 +406,22 @@ export default defineComponent({
       mermaidApps.length = 0;
     });
 
+    /**
+     * The media kind a URL reads as, or null for a plain link. By
+     * extension only — the renderer never fetches a target to learn
+     * its type; the host can re-judge with its own knowledge.
+     */
+    function mediaKind(url: string): "image" | "video" | "audio" | "document" | null {
+      const path = url.split("?", 1)[0]!.split("#", 1)[0]!;
+      const ext = path.slice(path.lastIndexOf(".") + 1).toLowerCase();
+      if (!ext || ext === path) return null;
+      if (["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp"].includes(ext)) return "image";
+      if (["mp4", "webm", "mov", "m4v", "mkv"].includes(ext)) return "video";
+      if (["mp3", "wav", "ogg", "m4a", "aac", "flac"].includes(ext)) return "audio";
+      if (["pdf", "docx", "doc", "pptx", "ppt", "xlsx", "xls"].includes(ext)) return "document";
+      return null;
+    }
+
     // THE link path (runtime/hyperlink.ts): every anchor this body
     // renders activates through the coordinator — a plain browser opens a
     // new tab, the native shell hands the URL to the system browser, and
@@ -400,10 +431,30 @@ export default defineComponent({
     // would otherwise navigate the app window the same way.
     function onBodyClick(event: MouseEvent): void {
       const target = event.target as HTMLElement | null;
+      // An image, inside a link or not, is media first: the host may open
+      // it in a viewer. The click only reaches the link path when no
+      // listener takes it.
+      const image = target?.closest?.("img[src]") as HTMLImageElement | null;
+      if (image) {
+        event.preventDefault();
+        if (hasMediaListener()) {
+          emit("mediaActivate", { kind: "image", src: image.getAttribute("src") ?? "" });
+          return;
+        }
+        // No listener: an image inside a link still activates the link (the
+        // link path below); a bare image has no default to fall back to.
+        if (!image.closest("a[href]")) return;
+      }
       const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!anchor) return;
       event.preventDefault();
-      void openHyperlink(anchor.getAttribute("href") ?? "", {
+      const href = anchor.getAttribute("href") ?? "";
+      const kind = mediaKind(href);
+      if (kind && hasMediaListener()) {
+        emit("mediaActivate", { kind, src: href });
+        return;
+      }
+      void openHyperlink(href, {
         source: "markdown",
         ...(props.linkContext !== undefined ? { linkContext: props.linkContext } : {}),
       });

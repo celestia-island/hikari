@@ -66,6 +66,30 @@ rsx! {
 }
 ```
 
+`linkContext` وسمُ سطحٍ معتمٌّ يُحمل مع كل تفعيل رابط — منسّق الروابط في المضيف يحدّ به نطاق حلّه، وhikari لا يفسّره أبدًا.
+
+### الصور وروابط الوسائط
+
+صورةٌ في المتن، أو رابطٌ يُقرأ هدفه كملف وسائط من امتداده (png/jpg/gif/webp/avif/svg/bmp، mp4/webm/mov/m4v/mkv، mp3/wav/ogg/m4a/aac/flac، pdf/docx/doc/pptx/ppt/xlsx/xls)، تُطلق `mediaActivate` مع `{ kind, src }` حين يستمع المضيف — مدخل الوسائط في التقرير يفتحها في عارضٍ أو نافذة مرفقاتٍ أو حيثما يقرّر المضيف. بلا مستمعٍ لا يتغيّر شيء: الصورة المجردة لا سلوك افتراضي لها، والصورة داخل رابطٍ ورابط الوسائط يعودان إلى مسار الرابط العادي، والرابط العادي يمرّ دائمًا عبر المنسّق. يُحكم على النوع بالامتداد فقط؛ ولا يجلب المُصيّر الهدف أبدًا.
+
+```hikari tsx
+import { HkMarkdownRenderer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+type Media = { kind: "image" | "video" | "audio" | "document"; src: string };
+
+export default () => {
+  const opened = ref<Media | null>(null);
+  const content = "![chart](https://picsum.photos/320/180) and [clip](https://example.test/clip.mp4)";
+  return (
+    <div>
+      <HkMarkdownRenderer content={content} onMediaActivate={(m) => (opened.value = m)} />
+      <p>{opened.value ? `${opened.value.kind}: ${opened.value.src}` : "Click an image or a media link"}</p>
+    </div>
+  );
+};
+```
+
 ## المجموعة الفرعية في Rust وما تتركه
 
 الكتل المدعومة في النظير هي عناوين ATX من `#` إلى `######`، والشفرة المسيّجة بسلسلة معلومات (` ``` ` أو `~~~`)، وجداول GFM بصفّ ترويسة وصفّ فاصل، وقوائم `-` / `*` / `+` و`1.`، واقتباسات `>`، وأشكال الفواصل الثلاثة، والفقرات. والمضمّن المدعوم هو `**strong**` و`*em*` و`~~strike~~` و`` `code` `` و`[text](href)` و`![alt](src)` والسطر الجديد المجرّد كـ `<br>`.
@@ -130,6 +154,12 @@ rsx! {
 | `plain` | `Boolean` | `false` | — |
 | `inlineChips` | `Boolean` | `false` | — |
 | `linkContext` | `String` | `undefined` | — |
+
+**الأحداث**
+
+| الحدث | الحمولة |
+| --- | --- |
+| `mediaActivate` | <code>{ kind: "image" &#124; "video" &#124; "audio" &#124; "document"; src: string }</code> |
 
 ### Rust
 

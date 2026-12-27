@@ -66,6 +66,30 @@ rsx! {
 }
 ```
 
+`linkContext` はリンクのアクティベーションごとに運ばれる不透明なサーフェスタグです。ホストのリンクコーディネーターが解決の範囲を定めるために使い、hikari はそれを解釈しません。
+
+### 画像とメディアリンク
+
+本文中の画像、または拡張子でメディアファイルと読めるリンク（png/jpg/gif/webp/avif/svg/bmp、mp4/webm/mov/m4v/mkv、mp3/wav/ogg/m4a/aac/flac、pdf/docx/doc/pptx/ppt/xlsx/xls）は、ホストが監視しているときに `mediaActivate` を `{ kind, src }` とともに発火します。レポートのメディア入口はこれを受けてビューアや添付ウィンドウなど、ホストが決める場所で開きます。リスナーがなければ何も変わりません。単独の画像に既定の動作はなく、リンク内の画像とメディアリンクは通常のリンク経路にフォールバックし、通常のリンクは常にコーディネーターを通ります。種別は拡張子のみで判定し、レンダラーは対象を取得しません。
+
+```hikari tsx
+import { HkMarkdownRenderer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+type Media = { kind: "image" | "video" | "audio" | "document"; src: string };
+
+export default () => {
+  const opened = ref<Media | null>(null);
+  const content = "![chart](https://picsum.photos/320/180) and [clip](https://example.test/clip.mp4)";
+  return (
+    <div>
+      <HkMarkdownRenderer content={content} onMediaActivate={(m) => (opened.value = m)} />
+      <p>{opened.value ? `${opened.value.kind}: ${opened.value.src}` : "Click an image or a media link"}</p>
+    </div>
+  );
+};
+```
+
 ## Rust のサブセットと、省かれるもの
 
 ミラーが対応するブロックは、ATX 見出し `#`〜`######`、情報文字列付きのフェンス付きコード（` ` か `~~~`）、ヘッダー行と区切り行を持つ GFM の表、`-` / `*` / `+` と `1.` のリスト、`>` の引用、3 つの区切り線の形式、そして段落です。対応するインラインは `**strong**`、`*em*`、`~~strike~~`、コードスパン ` `、`[text](href)`、`![alt](src)` で、裸の改行は `<br>` になります。なお、言語タグと閉じの間の ` ` はそのまま、`,` の後は `, ` の空白を含めて原文のまま扱われ、行末は ` and a bare newline as ` として扱われ、裸の改行は `<br>` に変換されます。
@@ -131,6 +155,12 @@ rsx! {
 | `plain` | `Boolean` | `false` | — |
 | `inlineChips` | `Boolean` | `false` | — |
 | `linkContext` | `String` | `undefined` | — |
+
+**イベント**
+
+| イベント | ペイロード |
+| --- | --- |
+| `mediaActivate` | <code>{ kind: "image" &#124; "video" &#124; "audio" &#124; "document"; src: string }</code> |
 
 ### Rust
 

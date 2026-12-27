@@ -66,6 +66,30 @@ rsx! {
 }
 ```
 
+`linkContext` es una etiqueta opaca por superficie que viaja en cada activación de enlace — el coordinador del anfitrión acota con ella su resolución. hikari nunca la interpreta.
+
+### Imágenes y enlaces multimedia
+
+Una imagen del texto, o un enlace cuyo destino se lee como archivo multimedia por su extensión (png/jpg/gif/webp/avif/svg/bmp, mp4/webm/mov/m4v/mkv, mp3/wav/ogg/m4a/aac/flac, pdf/docx/doc/pptx/ppt/xlsx/xls), dispara `mediaActivate` con `{ kind, src }` cuando el anfitrión escucha — la entrada multimedia del informe lo abre en un visor, una ventana de adjuntos, o donde el anfitrión decida. Sin receptor no cambia nada: una imagen suelta no tiene comportamiento por defecto, una imagen dentro de un enlace y un enlace multimedia vuelven a la ruta de enlace ordinaria, y un enlace simple pasa siempre por el coordinador. El tipo se juzga solo por la extensión; el renderizador nunca solicita el destino.
+
+```hikari tsx
+import { HkMarkdownRenderer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+type Media = { kind: "image" | "video" | "audio" | "document"; src: string };
+
+export default () => {
+  const opened = ref<Media | null>(null);
+  const content = "![chart](https://picsum.photos/320/180) and [clip](https://example.test/clip.mp4)";
+  return (
+    <div>
+      <HkMarkdownRenderer content={content} onMediaActivate={(m) => (opened.value = m)} />
+      <p>{opened.value ? `${opened.value.kind}: ${opened.value.src}` : "Click an image or a media link"}</p>
+    </div>
+  );
+};
+```
+
 ## El subconjunto de Rust, y qué deja fuera
 
 Los bloques que soporta el espejo son encabezados ATX `#`…`######`, código en fences con cadena de información (` ``` ` o `~~~`), tablas GFM con fila de cabecera y de delimitadores, listas `-` / `*` / `+` y `1.`, citas `>`, las tres formas de regla horizontal y párrafos. En línea soporta `**strong**`, `*em*`, `~~strike~~`, `` `code` ``, `[text](href)`, `![alt](src)` y un salto de línea desnudo como `<br>`.
@@ -131,6 +155,12 @@ rsx! {
 | `plain` | `Boolean` | `false` | — |
 | `inlineChips` | `Boolean` | `false` | — |
 | `linkContext` | `String` | `undefined` | — |
+
+**Eventos**
+
+| Evento | Argumento |
+| --- | --- |
+| `mediaActivate` | <code>{ kind: "image" &#124; "video" &#124; "audio" &#124; "document"; src: string }</code> |
 
 ### Rust
 

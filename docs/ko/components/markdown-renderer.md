@@ -66,6 +66,30 @@ rsx! {
 }
 ```
 
+`linkContext`는 링크 활성화마다 실리는 불투명한 표면 태그입니다. 호스트의 링크 코디네이터가 해석 범위를 정하는 데 쓰며 hikari는 이를 해석하지 않습니다.
+
+### 이미지와 미디어 링크
+
+본문의 이미지, 또는 대상이 확장자로 미디어 파일로 읽히는 링크(png/jpg/gif/webp/avif/svg/bmp, mp4/webm/mov/m4v/mkv, mp3/wav/ogg/m4a/aac/flac, pdf/docx/doc/pptx/ppt/xlsx/xls)은 호스트가 듣고 있을 때 `mediaActivate`를 `{ kind, src }`와 함께 발화합니다. 보고서 미디어 입구는 이를 받아 뷰어나 첨부 창 등 호스트가 정하는 곳에서 엽니다. 리스너가 없으면 아무것도 달라지지 않습니다. 단독 이미지에는 기본 동작이 없고, 링크 안의 이미지와 미디어 링크는 일반 링크 경로로 돌아가며, 일반 링크는 항상 코디네이터를 거칩니다. 종류는 확장자로만 판단하며 렌더러는 대상을 가져오지 않습니다.
+
+```hikari tsx
+import { HkMarkdownRenderer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+type Media = { kind: "image" | "video" | "audio" | "document"; src: string };
+
+export default () => {
+  const opened = ref<Media | null>(null);
+  const content = "![chart](https://picsum.photos/320/180) and [clip](https://example.test/clip.mp4)";
+  return (
+    <div>
+      <HkMarkdownRenderer content={content} onMediaActivate={(m) => (opened.value = m)} />
+      <p>{opened.value ? `${opened.value.kind}: ${opened.value.src}` : "Click an image or a media link"}</p>
+    </div>
+  );
+};
+```
+
 ## Rust 하위 집합과 빼진 것
 
 미러가 지원하는 블록은 ATX 제목 `#`…`######`, 정보 문자열이 있는 펜스 코드(` ``` ` 또는 `~~~`), 헤더와 구분 행이 있는 GFM 표, `-` / `*` / `+`와 `1.` 목록, `>` 인용문, 세 가지 구분선 형태, 문단입니다. 인라인은 `**strong**`, `*em*`, `~~strike~~`, `` `code` ``, `[text](href)`, `![alt](src)`와 맨 줄바꿈을 `<br>`로 처리하는 것까지 지원합니다.
@@ -131,6 +155,12 @@ rsx! {
 | `plain` | `Boolean` | `false` | — |
 | `inlineChips` | `Boolean` | `false` | — |
 | `linkContext` | `String` | `undefined` | — |
+
+**이벤트**
+
+| 이벤트 | 페이로드 |
+| --- | --- |
+| `mediaActivate` | <code>{ kind: "image" &#124; "video" &#124; "audio" &#124; "document"; src: string }</code> |
 
 ### Rust
 

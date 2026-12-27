@@ -66,6 +66,30 @@ rsx! {
 }
 ```
 
+`linkContext` 是随每次链接激活携带的不透明表面标签——宿主的链接协调器用它界定解析范围；hikari 从不解释它。
+
+### 图片与媒体链接
+
+正文里的图片，或目标按扩展名读作媒体文件的链接（png/jpg/gif/webp/avif/svg/bmp、mp4/webm/mov/m4v/mkv、mp3/wav/ogg/m4a/aac/flac、pdf/docx/doc/pptx/ppt/xlsx/xls），在宿主监听时触发 `mediaActivate`，载荷 `{ kind, src }`——报告媒体入口据此在查看器 / 附件窗口或宿主决定的任何地方打开它。无监听器时什么都不变：裸图片没有默认行为，链接内的图片与媒体链接回落到普通链接路径，普通链接始终经协调器。类型只按扩展名判断；渲染器从不请求目标。
+
+```hikari tsx
+import { HkMarkdownRenderer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+type Media = { kind: "image" | "video" | "audio" | "document"; src: string };
+
+export default () => {
+  const opened = ref<Media | null>(null);
+  const content = "![chart](https://picsum.photos/320/180) and [clip](https://example.test/clip.mp4)";
+  return (
+    <div>
+      <HkMarkdownRenderer content={content} onMediaActivate={(m) => (opened.value = m)} />
+      <p>{opened.value ? `${opened.value.kind}: ${opened.value.src}` : "Click an image or a media link"}</p>
+    </div>
+  );
+};
+```
+
 ## Rust 子集，以及它略过什么
 
 镜像支持的块是 ATX 标题 `#`…`######`、带信息串的围栏代码（` ``` ` 或 `~~~`）、带表头与分隔行的 GFM 表格、`-` / `*` / `+` 与 `1.` 列表、`>` 引用、三种分隔线形式与段落。支持的行内是 `**strong**`、`*em*`、`~~strike~~`、`` `code` ``、`[text](href)`、`![alt](src)` 以及把裸换行当 `<br>`。
@@ -131,6 +155,12 @@ rsx! {
 | `plain` | `Boolean` | `false` | — |
 | `inlineChips` | `Boolean` | `false` | — |
 | `linkContext` | `String` | `undefined` | — |
+
+**事件**
+
+| 事件 | 载荷 |
+| --- | --- |
+| `mediaActivate` | <code>{ kind: "image" &#124; "video" &#124; "audio" &#124; "document"; src: string }</code> |
 
 ### Rust
 

@@ -27,7 +27,7 @@ use hikari_components::*;          // MediaSlider, MediaSliderSize
 use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
 ```
 
-Vue exige `ratio` ; `buffered`, `disabled`, `ariaLabel` et `size` sont facultatifs. La forme Rust est une fonction ordinaire, `MediaSlider(MediaSliderProps { … })`, où `size` est `MediaSliderSize::{Md, Sm}` (md par défaut) et `ratio` vaut `0.0` par défaut parce que chaque prop Rust doit être constructible sans argument.
+Vue exige `ratio` ; `ratioEnd`, `buffered`, `disabled`, `ariaLabel` et `size` sont facultatifs. La forme Rust est une fonction ordinaire, `MediaSlider(MediaSliderProps { … })`, où `size` est `MediaSliderSize::{Md, Sm}` (md par défaut) et `ratio` vaut `0.0` par défaut parce que chaque prop Rust doit être constructible sans argument.
 
 ## Le rail et les deux remplissages
 
@@ -101,7 +101,7 @@ rsx! {
 
 Vue capture le pointeur à la pression et suit `pointermove` / `pointerup` / `pointercancel` sur `window`, si bien qu'un glisser qui sort de la piste continue d'émettre jusqu'au relâchement. Le miroir lie la famille **souris** sur la racine (`mousedown` / `mousemove` / `mouseup`), parce qu'un composant là-bas ne peut pas posséder d'écouteurs de fenêtre ; les conséquences sont énoncées plutôt que cachées : un glisser qui quitte la piste cesse d'émettre jusqu'au retour du pointeur, un relâchement hors de la piste est récupéré depuis l'état du bouton (`buttons == 0` termine le glisser), et un écran tactile ne produit aucune séquence `mousemove`, donc **le glisser tactile n'est pas disponible** — un appui navigue encore.
 
-Le ratio résultant se calcule depuis le rail mesuré, et non depuis le rapport à la largeur de l'élément : `ratioFrom(clientX)` en Vue, `media_slider_ratio_from_pointer` en Rust, les deux bornant dans `0..1` et les deux répondant la valeur courante (Vue) ou rien (Rust) pour un rail dégénéré au lieu d'inventer une position.
+Le ratio résultant se calcule depuis le rail mesuré, et non depuis le rapport à la largeur de l'élément : `ratioFrom(clientX)` en Vue, `media_slider_pointer_ratio` en Rust, les deux bornant dans `0..1` et les deux ne répondant rien pour un rail trop fin pour être mesuré au lieu d'inventer une position.
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";
@@ -143,6 +143,33 @@ rsx! {
 
 **Limite de capture.** Une barrière Rust dessine l'image fixe du ratio qu'on lui a remis et n'exécute rien ; la fermeture `on_update_ratio` du couple ci-dessus n'est jamais invoquée, et une capture ne peut pas montrer un glisser en cours.
 
+## Forme intervalle : deux poignées sur une plage
+
+Passez `ratioEnd` et la piste devient un intervalle : une bande de sélection plus claire remplit le rôle du remplissage, et deux poignées focalisables — « début » et « fin » — apparaissent à `ratio` et `ratioEnd`. Glisser une poignée ne franchit jamais l'autre : le début s'arrête à la fin, la fin au début. Un appui sur la piste saisit l'extrémité la plus proche. Les flèches déplacent l'extrémité focalisée de 5 % (1 % avec Maj). Sans `ratioEnd`, le contrat à poignée unique ci-dessus reste intact.
+
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
+```
+
+C'est la forme sur laquelle repose un segment média (une plage `from–to` avec une note) ; le lecteur expose l'horloge contre laquelle les deux extrémités se lisent — voir [MediaPlayer](./media-player.md).
+
 <!-- api:start -->
 ## API
 
@@ -153,6 +180,7 @@ rsx! {
 | Nom | Type | Défaut | Obligatoire |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -163,6 +191,7 @@ rsx! {
 | Événement | Argument |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 
@@ -173,21 +202,23 @@ rsx! {
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 
 ## Accessibilité
 
-- La racine est `role="slider"` avec `aria-valuemin="0"`, `aria-valuemax="100"` et un `aria-valuenow` dérivé du ratio, nommée par `ariaLabel` quand il est passé et sans nom sinon — passez toujours un libellé.
-- `tabindex` vaut `-1` dans les deux formes : la piste est une surface de pointeur, **pas** une étape de tabulation, et elle n'a aucun pas aux flèches. Un utilisateur au clavier atteint la même intention par les boutons de la barre qui la possède, ou par les contrôles propres à l'hôte.
+- La racine de la piste simple est `role="slider"` avec `aria-valuemin="0"`, `aria-valuemax="100"` et un `aria-valuenow` dérivé du ratio, nommée par `ariaLabel` quand il est passé et sans nom sinon — passez toujours un libellé. Sous la forme intervalle la racine est `role="group"` et les valeurs vivent sur les deux poignées.
+- `tabindex` vaut `-1` sur la piste simple : la piste est une surface de pointeur, **pas** une étape de tabulation, et elle n'a aucun pas aux flèches. Sous la forme intervalle, les deux poignées SONT des étapes de tabulation (`tabindex="0"`, `role="slider"`) et prennent les flèches — sauf en `disabled`, qui les retire toutes deux. Un utilisateur au clavier atteint sinon la même intention par les boutons de la barre propriétaire, ou par les contrôles de l'hôte.
 - `disabled` s'exprime par la classe `is-disabled` plus des gestionnaires inertes ; un `div` n'a pas d'état désactivé natif et le composant ne pose aucun `aria-disabled`, donc un lecteur d'écran entend la piste comme active — un hôte qui désactive une piste devrait aussi en expliquer la raison à côté.
 - La voie tampon est décorative : elle ne porte ni texte, ni rôle, ni nom accessible, donc un lecteur d'écran n'entend que la position jouée — qui est la position que l'utilisateur contrôle.
-- Le curseur est une décoration `aria-hidden` dessinée par la feuille ; la valeur que l'utilisateur entend est le pourcentage `aria-valuenow`, pas la géométrie en pixels.
+- Sur la piste simple le curseur est une décoration dessinée par la feuille — sans rôle, sans nom, sans valeur (la piste les porte) ; la valeur que l'utilisateur entend est le pourcentage `aria-valuenow`, pas la géométrie en pixels. Sous la forme intervalle les deux poignées sont de vrais contrôles `role="slider"` avec leurs propres noms et valeurs.
 
 ## Composants associés
 

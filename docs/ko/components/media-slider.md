@@ -27,7 +27,7 @@ use hikari_components::*;          // MediaSlider, MediaSliderSize
 use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
 ```
 
-Vue에서는 `ratio`가 필수이며, `buffered`, `disabled`, `ariaLabel`, `size`는 선택 사항입니다. Rust 형태는 평범한 함수 `MediaSlider(MediaSliderProps { … })`이고, 여기서 `size`는 `MediaSliderSize::{Md, Sm}`(md가 기본값)이며 `ratio`는 모든 Rust prop이 인자 없이도 생성 가능해야 하므로 기본값이 `0.0`입니다.
+Vue에서는 `ratio`가 필수이며, `ratioEnd`, `buffered`, `disabled`, `ariaLabel`, `size`는 선택 사항입니다. Rust 형태는 평범한 함수 `MediaSlider(MediaSliderProps { … })`이고, 여기서 `size`는 `MediaSliderSize::{Md, Sm}`(md가 기본값)이며 `ratio`는 모든 Rust prop이 인자 없이도 생성 가능해야 하므로 기본값이 `0.0`입니다.
 
 ## 레일과 두 개의 채움
 
@@ -101,7 +101,7 @@ rsx! {
 
 Vue는 누를 때 포인터를 캡처하고 `window`에서 `pointermove` / `pointerup` / `pointercancel`을 추적하므로, 트랙을 벗어난 드래그도 놓을 때까지 계속 값을 발생시킵니다. 미러는 해당 환경의 컴포넌트가 window 리스너를 소유할 수 없기 때문에 루트에 **마우스** 계열(`mousedown` / `mousemove` / `mouseup`)을 바인딩하며, 그 결과는 숨기지 않고 명시합니다: 트랙을 벗어난 드래그는 포인터가 돌아올 때까지 값을 발생시키지 않고, 트랙 밖에서의 놓기는 버튼 상태로 복구하며(`buttons == 0`이면 드래그 종료), 터치스크린은 `mousemove` 시퀀스를 만들지 않으므로 **터치 드래그는 불가능**합니다 — 탭은 여전히 탐색을 수행합니다.
 
-결과 ratio는 엘리먼트 폭의 비율이 아니라 측정된 레일로부터 계산합니다: Vue의 `ratioFrom(clientX)`, Rust의 `media_slider_ratio_from_pointer`가 그렇고, 둘 다 `0..1`로 클램프하며, 퇴화한 레일에 대해서는 위치를 지어내지 않고 현재 값(Vue) 또는 아무것도(Rust) 돌려줍니다.
+결과 ratio는 엘리먼트 폭의 비율이 아니라 측정된 레일로부터 계산합니다: Vue의 `ratioFrom(clientX)`, Rust의 `media_slider_pointer_ratio`가 그렇고, 둘 다 `0..1`로 클램프하며, 측정할 수 없을 만큼 얇은 레일에서는 위치를 지어내지 않고 아무것도 돌려주지 않습니다.
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";
@@ -143,6 +143,33 @@ rsx! {
 
 **스냅샷 한계.** Rust 펜스는 넘겨받은 ratio의 정지 화면을 그리고 아무것도 실행하지 않습니다. 위 페어의 `on_update_ratio` 클로저는 절대 호출되지 않으며, 스냅샷은 진행 중인 드래그를 보여 줄 수 없습니다.
 
+## 범위 형태: 구간을 감싸는 두 손잡이
+
+`ratioEnd` 를 넘기면 트랙이 범위가 됩니다. 연한 선택 띠가 채움을 대신하고 `ratio` 와 `ratioEnd` 위치에 포커스 가능한 손잡이(“시작” / “끝”) 두 개가 나타납니다. 손잡이를 드래그해도 반대쪽을 넘지 않습니다. 시작은 끝에서, 끝은 시작에서 멈춥니다. 트랙을 누르면 가까운 쪽 끝을 잡습니다. 방향키는 포커스된 끝을 5%(Shift 는 1%) 움직입니다. `ratioEnd` 를 넘기지 않으면 위의 단일 손잡이 계약은 그대로입니다.
+
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
+```
+
+미디어 구간(주석이 붙은 `from–to`)이 이 형태에 올라탑니다. 두 끝이 읽는 시계는 [MediaPlayer](./media-player.md) 가 노출합니다.
+
 <!-- api:start -->
 ## API
 
@@ -153,6 +180,7 @@ rsx! {
 | 이름 | 타입 | 기본값 | 필수 |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -163,6 +191,7 @@ rsx! {
 | 이벤트 | 페이로드 |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 
@@ -173,21 +202,23 @@ rsx! {
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 
 ## 접근성
 
-- 루트는 `role="slider"`에 `aria-valuemin="0"`, `aria-valuemax="100"`을 가지고, `aria-valuenow`는 ratio에서 도출하며, `ariaLabel`이 넘어오면 그 값으로 이름 붙고 그렇지 않으면 이름이 없습니다 — 항상 레이블을 넘기십시오.
-- `tabindex`는 두 형태 모두 `-1`입니다: 트랙은 포인터 표면이며 Tab 정지점이 **아니고**, 화살표 키 스텝도 없습니다. 키보드 사용자는 소유 바의 버튼이나 호스트 자체 컨트롤을 통해 같은 의도를 실현합니다.
+- 단일 트랙의 루트는 `role="slider"`에 `aria-valuemin="0"`, `aria-valuemax="100"`을 가지고, `aria-valuenow`는 ratio에서 도출하며, `ariaLabel`이 넘어오면 그 값으로 이름 붙고 그렇지 않으면 이름이 없습니다 — 항상 레이블을 넘기십시오. 범위 형태의 루트는 `role="group"`이고 값은 두 손잡이에 있습니다.
+- 단일 트랙의 `tabindex`는 `-1`입니다: 트랙은 포인터 표면이며 Tab 정지점이 **아니고**, 화살표 키 스텝도 없습니다. 범위 형태에서는 두 손잡이가 Tab 정지점(`tabindex="0"`, `role="slider"`)이 되어 화살표 키를 받습니다. 단 `disabled`이면 둘 다 정지점이 아닙니다. 키보드 사용자는 그 외에는 소유 바의 버튼이나 호스트 자체 컨트롤로 같은 의도에 다다릅니다.
 - `disabled`는 `is-disabled` 클래스와 무력화된 핸들러로 표현됩니다. `div`에는 네이티브 비활성 상태가 없고 컴포넌트가 `aria-disabled`도 설정하지 않으므로, 스크린 리더는 트랙을 활성 상태로 읽습니다 — 트랙을 비활성화하는 호스트는 그 옆에서 이유를 함께 설명해야 합니다.
 - 버퍼링 레인은 장식입니다: 텍스트도, role도, 접근 가능한 이름도 없으므로 스크린 리더는 재생 위치만 듣습니다 — 그것이 바로 사용자가 제어하는 위치입니다.
-- 썸은 시트가 그리는 `aria-hidden` 장식입니다. 사용자가 듣는 값은 `aria-valuenow` 백분율이지 픽셀 기하가 아닙니다.
+- 단일 트랙의 썸은 시트가 그리는 장식입니다 — role도 이름도 값도 없으며 그것들은 트랙에 있습니다. 사용자가 듣는 값은 `aria-valuenow` 백분율이지 픽셀 기하가 아닙니다. 범위 형태에서는 두 손잡이가 각자의 이름과 값을 가진 실제 `role="slider"` 컨트롤입니다.
 
 ## 관련 컴포넌트
 

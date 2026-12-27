@@ -161,6 +161,44 @@ rsx! {
     }
 }
 ```
+## الساعة والسعك والالتقاط المكشوفة
+
+يكشف المثيل السطح الذي تُبنى عليه ملاحظة المقطع / الإطار:
+
+- `currentTime` و`duration` — الساعة الحيّة بالثواني؛
+- `seekTo(time)` — سعك مطلق، محصور في المدة؛
+- `captureFrame()` — للفيديو فقط: يرسم الإطار الحالي على canvas بالحجم الذاتي للعنصر ويعيد blob بصيغة PNG («الأصل» الذي تُرسم عليه ملاحظة الإطار)؛ الصوت لا شيء ليرسمه ويعيد `null`؛ وفيديو من أصل آخر دون CORS يلوّث canvas فتُرفض الوعد بـ SecurityError من المتصفح —التقطها.
+- `media` و`playing` — عنصر الوسائط الخام (لما لا تغلّفه العائلة) وحالة التشغيل الحيّة.
+
+```hikari tsx
+import { HkMediaPlayer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+/** What a frame annotation needs from the player. */
+type SegmentSurface = {
+  seekTo(t: number): void;
+  captureFrame(): Promise<Blob | null>;
+};
+
+export default () => {
+  const player = ref<SegmentSurface | null>(null);
+  const frame = ref<Blob | null>(null);
+  const annotateThisFrame = async () => {
+    frame.value = await player.value?.captureFrame() ?? null;
+  };
+  return (
+    <div>
+      <HkMediaPlayer ref={player} src="/clip.mp4" type="video" />
+      <button type="button" onClick={annotateThisFrame}>
+        {frame.value ? "Frame grabbed" : "Grab this frame"}
+      </button>
+    </div>
+  );
+};
+```
+
+ملاحظة الإطار لا تحتاج إذن إلى `<video>` الخام: المشغّل يسلّم الصورة، ويمتد المقطع على صيغة النطاق في [MediaSlider](./media-slider.md).
+
 <!-- api:start -->
 ## API
 

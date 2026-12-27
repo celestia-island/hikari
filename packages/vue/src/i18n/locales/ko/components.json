@@ -165,6 +165,8 @@
     "hikari::mediaPlayer.pause": "일시정지",
     "hikari::mediaPlayer.play": "재생",
     "hikari::mediaPlayer.seek": "탐색",
+    "hikari::mediaSlider.start": "시작",
+    "hikari::mediaSlider.end": "끝",
     "hikari::mediaPlayer.speed": "재생 속도",
     "hikari::mediaPlayer.unmute": "음소거 해제",
     "hikari::mediaPlayer.volume": "음량",

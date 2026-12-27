@@ -27,7 +27,7 @@ use hikari_components::*;          // MediaSlider, MediaSliderSize
 use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
 ```
 
-Vue では `ratio` が必須で、`buffered`、`disabled`、`ariaLabel`、`size` は任意です。Rust の形式はプレーンな関数 `MediaSlider(MediaSliderProps { … })` で、`size` は `MediaSliderSize::{Md, Sm}`（md がデフォルト）、`ratio` のデフォルトは `0.0` です。Rust のプロップはすべて引数なしで構築できなければならないからです。
+Vue では `ratio` が必須で、`ratioEnd`、`buffered`、`disabled`、`ariaLabel`、`size` は任意です。Rust の形式はプレーンな関数 `MediaSlider(MediaSliderProps { … })` で、`size` は `MediaSliderSize::{Md, Sm}`（md がデフォルト）、`ratio` のデフォルトは `0.0` です。Rust のプロップはすべて引数なしで構築できなければならないからです。
 
 ## レールと 2 つの塗り
 
@@ -101,7 +101,7 @@ rsx! {
 
 Vue は押下時にポインタをキャプチャし、`window` 上で `pointermove` / `pointerup` / `pointercancel` を追跡するので、トラックを離れるドラッグもリリースまで emit し続けます。ミラーはルートに**マウス**ファミリー（`mousedown` / `mousemove` / `mouseup`）をバインドします。そちらのコンポーネントは window のリスナーを所有できないからです。その結果は隠さずに明記します。トラックを離れるドラッグはポインタが戻るまで emit を止め、トラック外でのリリースはボタンの状態から復帰し（`buttons == 0` でドラッグが終わります）、タッチスクリーンでは `mousemove` のシーケンスが発生しないため**タッチでのドラッグは使えません**。タップは引き続きシークできます。
 
-得られる比率は、要素の幅の比率ではなく、計測されたレールから計算されます。Vue では `ratioFrom(clientX)`、Rust では `media_slider_ratio_from_pointer` で、どちらも `0..1` にクランプし、退化したレールに対しては位置を捏造せず現在値（Vue）または何も返さない（Rust）のどちらかになります。
+得られる比率は、要素の幅の比率ではなく、計測されたレールから計算されます。Vue では `ratioFrom(clientX)`、Rust では `media_slider_pointer_ratio` で、どちらも `0..1` にクランプし、計測できないほど細いレールでは位置を捏造せず何も返しません。
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";
@@ -143,6 +143,33 @@ rsx! {
 
 **スナップショットの制約。** Rust のフェンスは渡された比率の静止フレームを描画して何も実行しません。上の組の `on_update_ratio` クロージャーは決して呼ばれず、スナップショットは進行中のドラッグを表示できません。
 
+## レンジ形態：区間を挟む二つのつまみ
+
+`ratioEnd` を渡すとトラックがレンジになります。薄い選択帯がフィルに代わり、`ratio` と `ratioEnd` の位置にフォーカス可能なつまみ（「開始」「終了」）が二つ現れます。つまみをドラッグしても他方を越えることはなく、開始は終了に、終了は開始で止まります。トラックを押すと近い方の端を掴みます。矢印キーはフォーカス中の端を 5%（Shift で 1%）動かします。`ratioEnd` を渡さなければ、上の単一つまみの契約はそのままです。
+
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
+```
+
+メディア区間（注釈付きの `from–to`）はこの形に乗ります。両端の読み込み先となる時計は [MediaPlayer](./media-player.md) が公開しています。
+
 <!-- api:start -->
 ## API
 
@@ -153,6 +180,7 @@ rsx! {
 | 名前 | 型 | デフォルト | 必須 |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -163,6 +191,7 @@ rsx! {
 | イベント | ペイロード |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 
@@ -173,21 +202,23 @@ rsx! {
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 
 ## アクセシビリティ
 
-- ルートは `role="slider"` で、`aria-valuemin="0"`、`aria-valuemax="100"`、比率から導かれた `aria-valuenow` を持ち、`ariaLabel` が渡されればそれで名付けられ、そうでなければ名前を持ちません。ラベルは必ず渡してください。
-- `tabindex` はどちらの形式でも `-1` です。トラックはポインタ用のサーフェスであり、Tab の停止点では**なく**、矢印キーによるステップもありません。キーボードユーザーは、それを所有するバーのボタンか、ホスト自身のコントロールを通じて同じ意図に到達します。
+- 単一トラックのルートは `role="slider"` で、`aria-valuemin="0"`、`aria-valuemax="100"`、比率から導かれた `aria-valuenow` を持ち、`ariaLabel` が渡されればそれで名付けられ、そうでなければ名前を持ちません。ラベルは必ず渡してください。レンジ形態のルートは `role="group"` で、値は二つのつまみに乗ります。
+- 単一トラックの `tabindex` は `-1` です。トラックはポインタ用のサーフェスであり、Tab の停止点では**なく**、矢印キーによるステップもありません。レンジ形態では二つのつまみが Tab の停止点（`tabindex="0"`、`role="slider"`）となり、矢印キーを受け付けます。ただし `disabled` のときは両方とも停止点になりません。キーボードユーザーはそれ以外、所有するバーのボタンやホスト自身のコントロールから同じ意図に達します。
 - `disabled` は `is-disabled` クラスと不活性なハンドラーで表現されます。`div` にはネイティブの無効状態がなく、コンポーネントは `aria-disabled` も設定しないため、スクリーンリーダーはトラックを有効として聞きます。トラックを無効にするホストは、その隣で理由も説明してください。
 - バッファのレーンは装飾です。テキストもロールもアクセシブル名も持たないので、スクリーンリーダーが聞くのは再生位置だけです。それはユーザーが操作する位置そのものです。
-- つまみはスタイルシートが描画する `aria-hidden` の装飾です。ユーザーが聞く値は、ピクセルのジオメトリではなく `aria-valuenow` のパーセントです。
+- 単一トラックのつまみはスタイルシートが描画する装飾です（role も名前も値も持たず、それらはトラック側にあります）。ユーザーが聞く値は、ピクセルのジオメトリではなく `aria-valuenow` のパーセントです。レンジ形態では二つのつまみがそれぞれ名前と値を持つ本物の `role="slider"` コントロールになります。
 
 ## 関連コンポーネント
 

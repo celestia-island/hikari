@@ -27,7 +27,7 @@ use hikari_components::*;          // MediaSlider, MediaSliderSize
 use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
 ```
 
-Vue 侧 `ratio` 必填；`buffered`、`disabled`、`ariaLabel` 与 `size` 可选。Rust 形态是一个普通函数 `MediaSlider(MediaSliderProps { … })`，其中 `size` 是 `MediaSliderSize::{Md, Sm}`（md 是默认值），而 `ratio` 默认 `0.0`，因为每个 Rust prop 都必须能不带参数构造。
+Vue 侧 `ratio` 必填；`ratioEnd`、`buffered`、`disabled`、`ariaLabel` 与 `size` 可选。Rust 形态是一个普通函数 `MediaSlider(MediaSliderProps { … })`，其中 `size` 是 `MediaSliderSize::{Md, Sm}`（md 是默认值），而 `ratio` 默认 `0.0`，因为每个 Rust prop 都必须能不带参数构造。
 
 ## 轨道与两层填充
 
@@ -101,7 +101,7 @@ rsx! {
 
 Vue 在按下时捕获指针，并在 `window` 上跟踪 `pointermove` / `pointerup` / `pointercancel`，所以离开轨道的拖动会一直发到松开为止。镜像在根上绑定**鼠标**族事件（`mousedown` / `mousemove` / `mouseup`），因为那里的组件无法拥有 window 监听器；这些后果是说明出来的而不是藏起来的：离开轨道的拖动在指针回来之前停止发出，轨道之外的松开从按钮状态恢复（`buttons == 0` 结束拖动），而触摸屏不会产生 `mousemove` 序列，所以**触摸拖动不可用**——点一下仍然能跳转。
 
-得到的比例从量得的轨道算出，而不是元素的宽度比：Vue 里是 `ratioFrom(clientX)`，Rust 里是 `media_slider_ratio_from_pointer`，两者都夹到 `0..1`，对退化的轨道两者都回答当前值（Vue）或什么都不回答（Rust），而不是编造一个位置。
+得到的比例从量得的轨道算出，而不是元素的宽度比：Vue 里是 `ratioFrom(clientX)`，Rust 里是 `media_slider_pointer_ratio`，两者都夹到 `0..1`，对过窄而无法量测的轨道两者都不回答，而不是编造一个位置。
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";
@@ -143,6 +143,33 @@ rsx! {
 
 **快照限制。** Rust 围栏画出交给它的那个比例的静止帧，什么都不运行；上面那一对里的 `on_update_ratio` 闭包从不被调用，而快照也无法展示进行中的拖动。
 
+## 区间形态：跨一段的两个拇指
+
+传入 `ratioEnd` 后轨道变为区间：浅色选区带取代填充，`ratio` 与 `ratioEnd` 处各出现一个可聚焦的拇指（「起点」「终点」）。拖动任一拇指不会越过另一个：起点钉在终点，终点钉在起点。按在轨道上会抓住较近的一端。方向键以 5% 步进聚焦端（按 Shift 为 1%）。不传 `ratioEnd`，上面的单拇指契约原样不变。
+
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
+```
+
+这是媒体段落（带备注的 `from–to` 区间）所依托的形态；播放器暴露了两个端点读取所对的时钟——见 [MediaPlayer](./media-player.md)。
+
 <!-- api:start -->
 ## API
 
@@ -153,6 +180,7 @@ rsx! {
 | 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -163,6 +191,7 @@ rsx! {
 | 事件 | 载荷 |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 
@@ -173,21 +202,23 @@ rsx! {
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 
 ## 无障碍
 
-- 根是 `role="slider"`，带 `aria-valuemin="0"`、`aria-valuemax="100"` 与由比例推出的 `aria-valuenow`，传了 `ariaLabel` 时由它命名，否则无名——务必传一个标签。
-- 两种形态下 `tabindex` 都是 `-1`：轨道是指针表面，**不是** Tab 停靠点，也没有方向键步进。键盘用户通过拥有它的栏的按钮、或宿主自己的控件抵达同样的意图。
+- 单拇指轨道的根是 `role="slider"`，带 `aria-valuemin="0"`、`aria-valuemax="100"` 与由比例推出的 `aria-valuenow`，传了 `ariaLabel` 时由它命名，否则无名——务必传一个标签。区间形态下根是 `role="group"`，取值在两个拇指上。
+- 单拇指轨道的 `tabindex` 是 `-1`：它是指针表面，**不是** Tab 停靠点，也没有方向键步进。区间形态下两个拇指**是** Tab 停靠点（`tabindex="0"`、`role="slider"`）并响应方向键——`disabled` 时两者都不再是。键盘用户其余时候通过拥有它的栏的按钮、或宿主自己的控件抵达同样的意图。
 - `disabled` 通过 `is-disabled` 类加惰性处理函数表达；`div` 没有原生禁用态，组件也不设 `aria-disabled`，所以读屏听到的是启用的轨道——禁用某条轨道的宿主还应在旁边解释原因。
 - 已缓冲轨道是装饰性的：它不带文本、没有 role、没有无障碍名称，所以读屏只听到已播放位置——而那正是用户控制的位置。
-- 滑块柄是样式表画的 `aria-hidden` 装饰；用户听到的取值是 `aria-valuenow` 百分比，而不是像素几何。
+- 单拇指轨道上滑块柄是样式表画的装饰——无 role、无名、无值（这些都在轨道上）；用户听到的取值是 `aria-valuenow` 百分比，而不是像素几何。区间形态下两个拇指都是有名字有取值的真实 `role="slider"` 控件。
 
 ## 相关组件
 

@@ -166,6 +166,44 @@ El par de Rust muestra el contrato controlado: toda intención que Vue realiza e
 
 **Límite de instantánea.** Un fence de Rust renderiza un fotograma fijo: el transporte muestra los números que llevan las props (`0:42 / 3:00`), la barra de búsqueda está deshabilitada cuando `duration` es cero, y no existe ningún elemento multimedia detrás. Ese es el contrato previsto —el espejo es una función pura de sus props—, no una vista previa rota.
 
+## El reloj, el seek y la captura expuestos
+
+La instancia expone la superficie sobre la que se construye una anotación de segmento / de fotograma:
+
+- `currentTime` y `duration` — el reloj en vivo, en segundos;
+- `seekTo(time)` — un seek absoluto, acotado a la duración;
+- `captureFrame()` — solo vídeo: pinta el fotograma actual sobre un canvas al tamaño intrínseco del elemento y resuelve un blob PNG (el «original» sobre el que se dibuja la anotación); el audio no tiene nada que pintar y resuelve `null`; un vídeo de otro origen sin CORS contamina el canvas y la promesa se RECHAZA con el SecurityError del navegador — captúrelo.
+- `media` y `playing` — el elemento multimedia crudo (para lo que la familia no envuelve) y el estado de reproducción en vivo.
+
+```hikari tsx
+import { HkMediaPlayer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+/** What a frame annotation needs from the player. */
+type SegmentSurface = {
+  seekTo(t: number): void;
+  captureFrame(): Promise<Blob | null>;
+};
+
+export default () => {
+  const player = ref<SegmentSurface | null>(null);
+  const frame = ref<Blob | null>(null);
+  const annotateThisFrame = async () => {
+    frame.value = await player.value?.captureFrame() ?? null;
+  };
+  return (
+    <div>
+      <HkMediaPlayer ref={player} src="/clip.mp4" type="video" />
+      <button type="button" onClick={annotateThisFrame}>
+        {frame.value ? "Frame grabbed" : "Grab this frame"}
+      </button>
+    </div>
+  );
+};
+```
+
+Una anotación de fotograma no necesita nunca la `<video>` bruta: el reproductor entrega la imagen, y el tramo del segmento va sobre la forma de intervalo de [MediaSlider](./media-slider.md).
+
 <!-- api:start -->
 ## API
 

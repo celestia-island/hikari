@@ -166,6 +166,44 @@ rsx! {
 
 **Ограничение снимка.** Фрагмент Rust рендерит один неподвижный кадр: транспорт показывает числа, которые несут свойства (`0:42 / 3:00`), полоса перемотки отключена, когда `duration` равно нулю, и никакого медиаэлемента за ней нет. Это задуманный контракт — зеркало есть чистая функция своих свойств — а не сломанный предпросмотр.
 
+## Отданные наружу часы, seek и захват кадра
+
+Экземпляр отдаёт поверхность, на которой строится аннотация сегмента / кадра:
+
+- `currentTime` и `duration` — живые часы, в секундах;
+- `seekTo(time)` — абсолютный seek, ограниченный длительностью;
+- `captureFrame()` — только видео: рисует текущий кадр на canvas в собственном размере элемента и возвращает blob PNG («оригинал», по которому рисуют аннотацию кадра); аудио рисовать нечего, вернётся `null`; межисточниковое видео без CORS загрязняет canvas, и промис ОТКЛОНЯЕТС с браузерным SecurityError — перехватите его.
+- `media` и `playing` — исходный медиаэлемент (для того, что семейство не оборачивает) и живое состояние воспроизведения.
+
+```hikari tsx
+import { HkMediaPlayer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+/** What a frame annotation needs from the player. */
+type SegmentSurface = {
+  seekTo(t: number): void;
+  captureFrame(): Promise<Blob | null>;
+};
+
+export default () => {
+  const player = ref<SegmentSurface | null>(null);
+  const frame = ref<Blob | null>(null);
+  const annotateThisFrame = async () => {
+    frame.value = await player.value?.captureFrame() ?? null;
+  };
+  return (
+    <div>
+      <HkMediaPlayer ref={player} src="/clip.mp4" type="video" />
+      <button type="button" onClick={annotateThisFrame}>
+        {frame.value ? "Frame grabbed" : "Grab this frame"}
+      </button>
+    </div>
+  );
+};
+```
+
+Аннотации кадра не нужна исходная `<video>`: плеер отдаёт картинку, а отрезок сегмента едет на диапазонной форме [MediaSlider](./media-slider.md).
+
 <!-- api:start -->
 ## API
 

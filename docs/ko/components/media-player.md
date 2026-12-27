@@ -166,6 +166,44 @@ Rust 쌍은 제어된 계약을 보여 줍니다: Vue가 로컬에서 수행하�
 
 **스냅샷 한계.** Rust 펜스는 정지된 한 프레임을 렌더링합니다: 전송 컨트롤은 prop이 지닌 숫자를 보여 주고(`0:42 / 3:00`), `duration`이 0이면 탐색 바가 비활성화되며, 그 뒤에 미디어 요소는 존재하지 않습니다. 그것이 의도된 계약입니다 — 미러는 prop의 순수 함수입니다 — 망가진 미리보기가 아닙니다.
 
+## 노출되는 시계·시크·프레임 캡처
+
+인스턴스는 구간 / 프레임 주석의 기반이 되는 면을 노출합니다.
+
+- `currentTime` 과 `duration`——라이브 시계(초)；
+- `seekTo(time)`——절대 시크. 길이로 클램프됩니다；
+- `captureFrame()`——동영상만: 현재 프레임을 요소의 고유 크기로 canvas 에 그려 PNG blob 을 반환합니다(프레임 주석이 그려지는 “원본”). 오디오는 그릴 것이 없어 `null` 을 반환합니다. CORS 없는 교차 출처 동영상은 canvas 를 오염시켜 promise 가 브라우저의 SecurityError 로 **거부**됩니다——잡아 주세요.
+- `media` 와 `playing` —— 원본 미디어 요소(패밀리가 감싸지 않는 부분용)와 실시간 재생 상태.
+
+```hikari tsx
+import { HkMediaPlayer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+/** What a frame annotation needs from the player. */
+type SegmentSurface = {
+  seekTo(t: number): void;
+  captureFrame(): Promise<Blob | null>;
+};
+
+export default () => {
+  const player = ref<SegmentSurface | null>(null);
+  const frame = ref<Blob | null>(null);
+  const annotateThisFrame = async () => {
+    frame.value = await player.value?.captureFrame() ?? null;
+  };
+  return (
+    <div>
+      <HkMediaPlayer ref={player} src="/clip.mp4" type="video" />
+      <button type="button" onClick={annotateThisFrame}>
+        {frame.value ? "Frame grabbed" : "Grab this frame"}
+      </button>
+    </div>
+  );
+};
+```
+
+프레임 주석에 원본 `<video>` 는 필요 없습니다. 플레이어가 이미지를 건네고 구간은 [MediaSlider](./media-slider.md) 의 범위 형태에 올라탑니다.
+
 <!-- api:start -->
 ## API
 

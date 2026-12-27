@@ -26,7 +26,7 @@ import { HkMediaSlider } from "@celestia-island/hikari";
 use hikari_components::*;          // MediaSlider, MediaSliderSize
 use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
 ```
-Vue требует `ratio`; `buffered`, `disabled`, `ariaLabel` и `size` необязательны. Rust-форма — обычная функция, `MediaSlider(MediaSliderProps { … })`, где `size` — это `MediaSliderSize::{Md, Sm}` (md по умолчанию), а `ratio` по умолчанию равна `0.0`, потому что каждое свойство Rust должно конструироваться без аргументов.
+Vue требует `ratio`; `ratioEnd`, `buffered`, `disabled`, `ariaLabel` и `size` необязательны. Rust-форма — обычная функция, `MediaSlider(MediaSliderProps { … })`, где `size` — это `MediaSliderSize::{Md, Sm}` (md по умолчанию), а `ratio` по умолчанию равна `0.0`, потому что каждое свойство Rust должно конструироваться без аргументов.
 
 ## Рельс и две заливки
 
@@ -98,7 +98,7 @@ rsx! {
 
 Vue захватывает указатель при нажатии и отслеживает `pointermove` / `pointerup` / `pointercancel` на `window`, поэтому перетаскивание, покинувшее дорожку, продолжает порождать события до отпускания. Зеркало привязывает **мышиное** семейство на корне (`mousedown` / `mousemove` / `mouseup`), потому что компонент там не может владеть слушателями окна; следствия излагаются, а не скрываются: перетаскивание, покинувшее дорожку, перестаёт порождать события, пока указатель не вернётся, отпускание вне дорожки восстанавливается из состояния кнопки (`buttons == 0` завершает перетаскивание), а сенсорный экран не порождает последовательности `mousemove`, поэтому **сенсорное перетаскивание недоступно** — касание всё равно перемещает.
 
-Итоговая доля вычисляется из измеренного рельса, а не из доли ширины элемента: `ratioFrom(clientX)` во Vue, `media_slider_ratio_from_pointer` в Rust, оба зажимают в `0..1` и оба отвечают текущим значением (Vue) или ничем (Rust) для вырожденного рельса вместо того, чтобы выдумывать позицию.
+Итоговая доля вычисляется из измеренного рельса, а не из доли ширины элемента: `ratioFrom(clientX)` во Vue, `media_slider_pointer_ratio` в Rust, оба зажимают в `0..1` и оба ничего не отвечают на слишком тонком для измерения рельсе вместо того, чтобы выдумывать позицию.
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";
@@ -139,6 +139,33 @@ rsx! {
 
 **Ограничение снимка.** Блок Rust рисует застывший кадр переданной ему доли и ничего не запускает; замыкание `on_update_ratio` в паре выше никогда не вызывается, и снимок не может показать перетаскивание в процессе.
 
+## Форма диапазона: два ползунка на отрезке
+
+Передайте `ratioEnd`, и дорожка станет диапазоном: более светлая полоса выделения заменит заливку, а в `ratio` и `ratioEnd` появятся два фокусируемых ползунка — «начало» и «конец». Перетаскивание ползунка никогда не пересекает другой: начало упирается в конец, конец — в начало. Нажатие на дорожку берёт более близкий край. Стрелки сдвигают сфокусированный край на 5 % (1 % с Shift). Без `ratioEnd` контракт с одним ползунком выше остаётся нетронутым.
+
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
+```
+
+На этой форме едет сегмент медиа (отрезок `from–to` с заметкой); плеер отдаёт часы, по которым читаются оба края — см. [MediaPlayer](./media-player.md).
+
 <!-- api:start -->
 ## API
 
@@ -149,6 +176,7 @@ rsx! {
 | Имя | Тип | По умолчанию | Обязательный |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -159,6 +187,7 @@ rsx! {
 | Событие | Полезная нагрузка |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 
@@ -169,20 +198,22 @@ rsx! {
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 ## Доступность
 
-- Корень — `role="slider"` с `aria-valuemin="0"`, `aria-valuemax="100"` и `aria-valuenow`, выведенным из доли, названный `ariaLabel`, когда он передан, и безымянный иначе — всегда передавайте подпись.
-- `tabindex` равен `-1` в обеих формах: дорожка — поверхность указателя, **не** остановка Tab, и у неё нет шага стрелками. Пользователь клавиатуры достигает того же намерения кнопками владеющей панели или собственными элементами управления хоста.
+- Корень одиночной дорожки — `role="slider"` с `aria-valuemin="0"`, `aria-valuemax="100"` и `aria-valuenow`, выведенным из доли, названный `ariaLabel`, когда он передан, и безымянный иначе — всегда передавайте подпись. В форме диапазона корень — `role="group"`, а значения живут на двух ползунках.
+- `tabindex` равен `-1` на одиночной дорожке: дорожка — поверхность указателя, **не** остановка Tab, и у неё нет шага стрелками. В форме диапазона два ползунка — остановки Tab (`tabindex="0"`, `role="slider"`) и принимают стрелки; при `disabled` обе перестают ими быть. В остальном пользователь клавиатуры достигает того же через кнопки владеющей панели или собственные элементы управления хоста.
 - `disabled` выражается классом `is-disabled` плюс инертными обработчиками; у `div` нет нативного отключённого состояния, и компонент не ставит `aria-disabled`, поэтому скринридер слышит дорожку как включённую — хост, отключающий дорожку, должен ещё и объяснить почему рядом с ней.
 - Буферизованная дорожка декоративна: она не несёт ни текста, ни роли, ни доступного имени, поэтому скринридер слышит только проигранную позицию — ту, которой управляет пользователь.
-- Бегунок — декорация `aria-hidden`, рисуемая таблицей стилей; значение, которое слышит пользователь, — это процент `aria-valuenow`, а не пиксельная геометрия.
+- На одиночной дорожке бегунок — декорация, рисуемая таблицей стилей: без роли, имени и значения (их несёт дорожка); значение, которое слышит пользователь, — это процент `aria-valuenow`, а не пиксельная геометрия. В форме диапазона два ползунка — настоящие элементы `role="slider"` со своими именами и значениями.
 
 ## Связанные компоненты
 

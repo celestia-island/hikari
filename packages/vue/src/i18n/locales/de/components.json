@@ -165,6 +165,8 @@
     "hikari::mediaPlayer.pause": "Pause",
     "hikari::mediaPlayer.play": "Wiedergabe",
     "hikari::mediaPlayer.seek": "Suchen",
+    "hikari::mediaSlider.start": "Anfang",
+    "hikari::mediaSlider.end": "Ende",
     "hikari::mediaPlayer.speed": "Wiedergabegeschwindigkeit",
     "hikari::mediaPlayer.unmute": "Stumm aufheben",
     "hikari::mediaPlayer.volume": "Lautstärke",

@@ -27,7 +27,7 @@ use hikari_components::*;          // MediaSlider, MediaSliderSize
 use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
 ```
 
-Vue 要求 `ratio`；`buffered`、`disabled`、`ariaLabel` 與 `size` 是選填的。Rust 形態是普通函式 `MediaSlider(MediaSliderProps { … })`，那裡 `size` 是 `MediaSliderSize::{Md, Sm}`（md 是預設），而 `ratio` 預設 `0.0`，因為每個 Rust prop 都必須能在無參數下建構。
+Vue 要求 `ratio`；`ratioEnd`、`buffered`、`disabled`、`ariaLabel` 與 `size` 是選填的。Rust 形態是普通函式 `MediaSlider(MediaSliderProps { … })`，那裡 `size` 是 `MediaSliderSize::{Md, Sm}`（md 是預設），而 `ratio` 預設 `0.0`，因為每個 Rust prop 都必須能在無參數下建構。
 
 ## 軌道與兩種填充
 
@@ -101,7 +101,7 @@ rsx! {
 
 Vue 在按壓時捕獲指標，並在 `window` 上追蹤 `pointermove` / `pointerup` / `pointercancel`，所以離開軌道的拖曳在放開之前持續發出。鏡像在根上綁**滑鼠**家族（`mousedown` / `mousemove` / `mouseup`），因為那裡的元件無法擁有視窗監聽器；後果是陳述出來的而不是藏起來：離開軌道的拖曳在指標回來之前停止發出、軌道外的釋放從按鈕狀態復原（`buttons == 0` 結束拖曳），而觸控螢幕不產生 `mousemove` 序列，所以**觸控拖曳不可用**——輕觸仍可拖曳。
 
-得到的比例從量測到的軌道計算，不是從元素寬度的比例：Vue 是 `ratioFrom(clientX)`，Rust 是 `media_slider_ratio_from_pointer`，兩者都夾限進 `0..1`，而對退化軌道兩者都回答當前值（Vue）或什麼都不回答（Rust），而不是發明一個位置。
+得到的比例從量測到的軌道計算，不是從元素寬度的比例：Vue 是 `ratioFrom(clientX)`，Rust 是 `media_slider_pointer_ratio`，兩者都夾限進 `0..1`，而對過窄無法量測的軌道兩者都不回答，而不是發明一個位置。
 
 ```hikari tsx
 import { HkMediaSlider } from "@celestia-island/hikari";
@@ -143,6 +143,33 @@ rsx! {
 
 **快照限制。** Rust 圍欄畫出交給它的比例的靜止幀，什麼都不執行；上面那一對的 `on_update_ratio` 閉包永不被呼叫，而快照無法展示進行中的拖曳。
 
+## 區間形態：跨一段的兩個把手
+
+傳入 `ratioEnd` 後軌道變為區間：淺色選取帶取代填充，`ratio` 與 `ratioEnd` 處各出現一個可聚焦的把手（「起點」「終點」）。拖動任一把手不會越過另一個：起點釘在終點，終點釘在起點。按在軌道上會抓住較近的一端。方向鍵以 5% 步進聚焦端（按 Shift 為 1%）。不傳 `ratioEnd`，上面的單把手契約原樣不變。
+
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+export default () => {
+  const from = ref(0.2);
+  const to = ref(0.8);
+  return (
+    <div style={{ width: 320 }}>
+      <HkMediaSlider
+        ratio={from.value}
+        ratioEnd={to.value}
+        ariaLabel="Segment"
+        onUpdate:ratio={(v) => (from.value = v)}
+        onUpdate:ratioEnd={(v) => (to.value = v)}
+      />
+    </div>
+  );
+};
+```
+
+這是媒體段落（帶備註的 `from–to` 區間）所依託的形態；播放器暴露了兩個端點讀取所對的時鐘——見 [MediaPlayer](./media-player.md)。
+
 <!-- api:start -->
 ## API
 
@@ -153,6 +180,7 @@ rsx! {
 | 名稱 | 類型 | 預設值 | 必填 |
 | --- | --- | --- | --- |
 | `ratio` | `Number` | — | ✓ |
+| `ratioEnd` | `Number` | `undefined` | — |
 | `buffered` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `ariaLabel` | `String` | `undefined` | — |
@@ -163,6 +191,7 @@ rsx! {
 | 事件 | 負載 |
 | --- | --- |
 | `update:ratio` | `number` |
+| `update:ratioEnd` | `number` |
 
 ### Rust
 
@@ -173,21 +202,23 @@ rsx! {
 | `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
 | `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
 | `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `ratio_end` | `Option<f64>` | `None` | The end of a selected range; `Some` turns the track into the range form (two thumbs and a selection band instead of the fill), exactly like Vue's `ratioEnd`. |
 | `disabled` | `bool` | `false` | — |
 | `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
 | `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
 | `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
 | `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+| `on_update_ratio_end` | `Option<EventHandler<f64>>` | `None` | Emitted while the END thumb of a range moves (Vue: `update:ratioEnd`). |
 
 <!-- api:end -->
 
 ## 無障礙
 
-- 根是 `role="slider"`，帶 `aria-valuemin="0"`、`aria-valuemax="100"` 與由比例推導的 `aria-valuenow`，有傳 `ariaLabel` 時由它命名，否則無名——務必傳標籤。
-- 兩種形態的 `tabindex` 都是 `-1`：軌道是指標表面，**不是** Tab 停靠點，也沒有方向鍵步進。鍵盤使用者經由擁有它的列的按鈕，或經由宿主自己的控制項達到同樣的意圖。
+- 單把手軌道的根是 `role="slider"`，帶 `aria-valuemin="0"`、`aria-valuemax="100"` 與由比例推導的 `aria-valuenow`，有傳 `ariaLabel` 時由它命名，否則無名——務必傳標籤。區間形態下根是 `role="group"`，取值在兩個把手上。
+- 單把手軌道的 `tabindex` 是 `-1`：它是指標表面，**不是** Tab 停靠點，也沒有方向鍵步進。區間形態下兩個把手**是** Tab 停靠點（`tabindex="0"`、`role="slider"`）並回應方向鍵——`disabled` 時兩者都不再是。鍵盤使用者其餘時候經由擁有它的列的按鈕，或經由宿主自己的控制項達到同樣的意圖。
 - `disabled` 以 `is-disabled` 類別加上無作用處理器表達；`div` 沒有原生停用狀態，而元件不設 `aria-disabled`，所以螢幕閱讀器聽到軌道是啟用的——停用軌道的宿主也該在旁邊說明原因。
 - 緩衝車道是裝飾：它不帶文字、不帶角色、不帶無障礙名稱，所以螢幕閱讀器只聽到已播位置——那是使用者控制的位置。
-- 滑塊是樣式表畫出的 `aria-hidden` 裝飾；使用者聽到的值是 `aria-valuenow` 百分比，不是像素幾何。
+- 單把手軌道上滑塊是樣式表畫出的裝飾——無 role、無名、無值（這些都在軌道上）；使用者聽到的值是 `aria-valuenow` 百分比，不是像素幾何。區間形態下兩個把手都是有名字有取值的真實 `role="slider"` 控制項。
 
 ## 相關元件
 

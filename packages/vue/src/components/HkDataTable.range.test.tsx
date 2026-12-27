@@ -31,7 +31,8 @@ import { globalWindow, normalizeRange, rangeCovers, type HkDataField, type HkDat
  * `range-header-wrapper-off` (no wrapper while range selection is off),
  * `range-keyboard-turns-page` (a move past the page turns it),
  * `range-keyboard-scrolls-window` (a move past the window scrolls to it),
- * `range-pick-clears-at-pointerup` (the pick disarms when the gesture ends).
+ * `range-pick-clears-at-pointerup` (the pick disarms when the gesture ends),
+ * `range-pick-leave-returns` (a held pick survives a leave-and-return).
  */
 
 vi.mock("../composables/useFormula", () => ({
@@ -507,6 +508,26 @@ describe("HkDataTable range selection", () => {
     expect(ranges.at(-1)).toEqual({ r1: 15, c1: 1, r2: 15, c2: 1, kind: "cells" });
     expect(viewport.scrollTop).toBeGreaterThan(0);
     expect(document.activeElement?.classList.contains("hk-data-table__cell-anchor")).toBe(true);
+  });
+
+  it("keeps a pick armed when the pointer leaves the table and comes back to release", async () => {
+    const t = mountTable();
+    const header = t.container.querySelector<HTMLElement>('[data-range-col="1"]')!;
+    const table = t.container.querySelector<HTMLElement>(".hk-table-host")!;
+    header.dispatchEvent(pointer("pointerdown", { shiftKey: true }));
+    await nextTick();
+    // The pointer slips off the table by a pixel and returns — the button is
+    // still held, so the release on the header is still the pick's own click.
+    table.dispatchEvent(pointer("pointerleave", { buttons: 1 }));
+    // Back on the header the operator releases: pointerup, then the click. A
+    // browser delivers these as separate tasks, so a leave that had armed the
+    // disarm (one task) has already fired by the time the click lands.
+    await flush();
+    header.dispatchEvent(pointer("pointerup"));
+    header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    await flush();
+    // MUT:range-pick-leave-returns (end the pick on pointerleave) reddens this.
+    expect(header.classList.contains("hk-data-table__sort-active")).toBe(false);
   });
 
   it("disarms the column pick when the gesture ends", async () => {

@@ -623,12 +623,18 @@ export default defineComponent({
       const cell = cellFromEvent(event.target);
       if (cell && cell.col >= 0) extendTo(cell.row, cell.col);
     }
-    function onTablePointerup() {
+    /** The gesture ended (the button was released): a drag ends here, and a
+     *  pick disarms one task later — its own click lands in that window, and
+     *  a click that never comes must not eat a later plain header click. */
+    function onTablePointerup(event: PointerEvent) {
+      // Leaving the table with the button still held ends the drag (the
+      // range stops extending) but not the gesture: the pick stays armed
+      // for the release that follows, wherever it lands.
+      if (event.type === "pointerleave" && event.buttons !== 0) {
+        dragAnchor.value = null;
+        return;
+      }
       dragAnchor.value = null;
-      // The pick's click lands right after this pointerup, in the same task
-      // sequence, and disarms the flag itself. One macrotask after the
-      // release that click has either arrived or never will: disarm, so a
-      // stale pick never eats a later plain header click (pointer or keyboard).
       if (headerPick.value) {
         const pick = headerPick;
         setTimeout(() => { pick.value = false; }, 0);
@@ -647,7 +653,11 @@ export default defineComponent({
       }
       const el = viewportRef.value;
       const virtual = props.virtual;
-      if (!el || !virtual || virtual.rowHeight <= 0) return;
+      // A grouped table keeps every row rendered inside its viewport (the
+      // anchor is always in the DOM); its bands have no fixed height, so the
+      // row arithmetic below does not apply — leave it to the browser's own
+      // focus scroll.
+      if (!el || !virtual || virtual.rowHeight <= 0 || props.groupBy) return;
       const top = row * virtual.rowHeight;
       if (top < el.scrollTop || top + virtual.rowHeight > el.scrollTop + el.clientHeight) {
         el.scrollTop = Math.max(0, top - virtual.rowHeight);

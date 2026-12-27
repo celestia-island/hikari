@@ -110,8 +110,9 @@ describe("HkMarkdownRenderer media activation", () => {
   });
 
   it("cancels the browser default on every image click, listener or not", async () => {
-    // A linked image must never navigate the app window (the 2026-11-12
-    // protocol-modal 404 was an anchor left to its default).
+    // A linked image navigating the app window is the 2026-11-12
+    // protocol-modal 404 shape; the cancel here catches it —
+    // MUT:media-no-prevent reddens this.
     const withListener = mount("![pic](https://x.test/a.png)", () => {});
     await settleFor(withListener.container, "img");
     expect(click(withListener.container.querySelector("img")!).defaultPrevented).toBe(true);

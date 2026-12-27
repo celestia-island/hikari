@@ -327,7 +327,8 @@ describe("HkDataTable range selection", () => {
     header.dispatchEvent(pointer("pointerdown", { shiftKey: true }));
     // The gesture ends with pointerup and then the click on the same button:
     // the sort must not run — MUT:range-header-pick-no-sort (toggle the sort on
-    // that click) reddens this.
+    // that click) and MUT:range-pick-detail-gate (drop the detail > 0 gate)
+    // redden this; the keyboard-activation half below pins the gate alone.
     header.dispatchEvent(pointer("pointerup"));
     header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
     await flush();
@@ -337,6 +338,15 @@ describe("HkDataTable range selection", () => {
     header.dispatchEvent(pointer("pointerdown"));
     header.dispatchEvent(pointer("pointerup"));
     header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    await flush();
+    expect(header.classList.contains("hk-data-table__sort-active")).toBe(true);
+    // A keyboard activation (Enter: detail 0) always sorts, even with a pick
+    // armed by an earlier Shift+press — MUT:range-pick-detail-gate (drop the
+    // detail > 0 gate) reddens this half.
+    header.dispatchEvent(pointer("pointerdown", { shiftKey: true }));
+    header.dispatchEvent(pointer("pointerup"));
+    await flush();
+    header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 }));
     await flush();
     expect(header.classList.contains("hk-data-table__sort-active")).toBe(true);
   });
@@ -439,7 +449,8 @@ describe("HkDataTable range selection", () => {
     t.container.querySelector<HTMLElement>(".hk-table-host")!.dispatchEvent(pointer("pointerleave"));
     header.dispatchEvent(pointer("pointerup"));
     await nextTick();
-    // The next plain gesture: pointerdown, then click — must sort.
+    // The next plain gesture: pointerdown, then click — must sort —
+    // MUT:range-pick-not-sticky (never disarm the pick) reddens this.
     header.dispatchEvent(pointer("pointerdown"));
     await nextTick();
     header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
@@ -506,8 +517,9 @@ describe("HkDataTable range selection", () => {
     header.dispatchEvent(pointer("pointerup"));
     // The pick's click never came (the pointer was moved off before releasing):
     // one task later the pick is disarmed. The next plain click must sort —
-    // MUT:range-pick-clears-at-pointerup (keep the pick armed past pointerup)
-    // reddens this.
+    // MUT:range-pick-clears-at-pointerup (disarm synchronously at pointerup,
+    // before the pick's own click can land) reddens this; the earlier
+    // "never came" test pins MUT:range-pick-not-sticky (no disarm at all).
     await flush();
     header.dispatchEvent(pointer("pointerdown"));
     header.dispatchEvent(pointer("pointerup"));

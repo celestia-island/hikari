@@ -634,10 +634,11 @@ export default defineComponent({
         setTimeout(() => { pick.value = false; }, 0);
       }
     }
-    /** Bring a display row into the rendered subset: on a paginated table
-     *  the page that holds it (v-model:page, the host applies it), on a
-     *  windowed one scroll the viewport to it. A row already rendered is
-     *  left alone. */
+    /** Bring a display row into the VISIBLE viewport: on a paginated table
+     *  the page that holds it (v-model:page — the host owns the page and
+     *  must apply it for the anchor to render), on a windowed one scroll the
+     *  viewport until the row is on screen. A row already on screen is left
+     *  alone (a row merely rendered in the overscan is still scrolled to). */
     function revealRow(row: number) {
       if (props.pageSize > 0) {
         const page = Math.floor(row / props.pageSize) + 1;

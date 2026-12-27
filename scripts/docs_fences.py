@@ -45,8 +45,9 @@ output), so the bytes checked here are the bytes the site compiles.
   characters repeating `PROSE_MAX_REPEAT` times or more inside one line (the
   signature of a spliced-together rewrite, scanned at every offset because a
   repeated sentence has a period of its own length); and no control character
-  (C0 except tab, DEL, C1, U+2028/2029; a leading BOM, NBSP, soft hyphen and
-  the zero-width joiners are typography, not control). Table rows, headings,
+  (C0 except tab, DEL, C1, U+2028/2029, a BOM anywhere but the line start;
+  NBSP, soft hyphen and the zero-width joiners are typography, not control).
+  Table rows, headings,
   block quotes and fence MARKERS are exempt from the length rule only; the
   lines inside a fence are read like any other line.
 
@@ -579,7 +580,7 @@ def check_parity(pages: PageSet) -> int:
 PROSE_MAX_LINE = 4000
 # The smallest fragment a splice duplicates, and how many copies make it a splice.
 # A scan runs only on lines of at least WINDOW x REPEAT characters, so the
-# step-1 walk below stays cheap (the whole tree reads in about a second).
+# step-1 walk below stays cheap (the whole tree reads in about seven seconds).
 PROSE_REPEAT_WINDOW = 40
 PROSE_MAX_REPEAT = 8
 
@@ -587,14 +588,16 @@ PROSE_MAX_REPEAT = 8
 def is_control_char(char: str) -> bool:
     """A character that never belongs in prose: C0 (but not tab), DEL, the C1
     range (NEL included) and the two Unicode line separators a markdown
-    renderer silently breaks on. BOM is left to the line start; NBSP, soft
-    hyphen, ZWSP and the joiners are legitimate typography and stay allowed."""
+    renderer silently breaks on. BOM is a control character wherever it
+    sits except the very start of a line (docs_common tolerates it there);
+    NBSP, soft hyphen, ZWSP and the joiners are legitimate typography and
+    stay allowed."""
     code = ord(char)
     return (
         (code < 32 and code != 9)
         or code == 0x7F
         or 0x80 <= code <= 0x9F
-        or code in (0x2028, 0x2029)
+        or code in (0x2028, 0x2029, 0xFEFF)
     )
 
 
@@ -604,7 +607,9 @@ def prose_line_errors(line: str) -> list[str]:
     stripped = line.lstrip()
     if stripped.startswith(("|", "#", ">")) or stripped.startswith(("```", "~~~")):
         # Table rows, headings, block quotes and fence markers carry structure,
-        # not prose; only the control-character rule still applies to them.
+        # not prose, so the LENGTH rule skips them; the repetition and
+        # control-character rules still read them (a spliced table cell is a
+        # splice).
         length_exempt = True
     else:
         length_exempt = False
@@ -666,6 +671,7 @@ def prose_selftest() -> int:
         ("a C1 " + chr(0x85) + "NEL", ["control character U+0085"]),
         ("a line " + chr(0x2028) + "separator", ["control character U+2028"]),
         (chr(0xFEFF) + "leading BOM is allowed", []),
+        ("mid" + chr(0xFEFF) + "dle BOM is not", ["control character U+FEFF"]),
         ("a" + chr(0xA0) + "nbsp and a" + chr(0x200B) + "zwsp are typography", []),
         # The incident shape: a sentence repeated 25 times stays under the
         # length cap; only a step-1 scan catches it — MUT:prose-stride-20

@@ -340,13 +340,23 @@ class ProseGate(unittest.TestCase):
         self.assertIn("repeats", out)
 
     def test_selftest_runs_before_the_tree_is_read(self) -> None:
-        code, out = Tree().run("check-prose", "--selftest", "--root", "/nonexistent/docs-root")
-        self.assertEqual(code, 0, out)
-        self.assertIn("selftest OK", out)
+        # Straight into main with a root that cannot be read: Tree.run would
+        # append its own --root after this one and argparse keeps the LAST,
+        # so the first cut of this test never exercised the broken tree at
+        # all. A selftest placed after page_set() reddens this.
+        out = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = df.main(["check-prose", "--selftest", "--root", "/nonexistent/docs-root"])
+        self.assertEqual(code, 0, out.getvalue() + err.getvalue())
+        self.assertIn("selftest OK", out.getvalue())
 
     def test_selftest_is_refused_for_other_commands(self) -> None:
-        with self.assertRaises(SystemExit):
-            Tree().run("check-parity", "--selftest")
+        out = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err), self.assertRaises(SystemExit):
+            df.main(["check-parity", "--selftest", "--root", "/nonexistent/docs-root"])
+        self.assertIn("check-prose only", err.getvalue())
 
 
 class Scope(unittest.TestCase):

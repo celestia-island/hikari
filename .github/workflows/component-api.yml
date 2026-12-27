@@ -60,4 +60,7 @@ jobs:
         # 18 KB single line while every gate above stayed green. This reads
         # every line of every page: too long, spliced, or carrying a control
         # character fails here.
-        run: python3 scripts/docs_fences.py check-prose
+        run: |
+          python3 scripts/docs_fences.py check-prose --selftest
+          HIKARI_DOCS_SKIP_HEAVY=1 python3 -m unittest discover -s scripts/tests -p 'docs_fences_test.py'
+          python3 scripts/docs_fences.py check-prose

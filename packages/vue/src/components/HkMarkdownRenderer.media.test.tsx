@@ -17,7 +17,13 @@ import HkMarkdownRenderer from "./HkMarkdownRenderer";
  *    MUT:media-swallow-links (take every link) reddens it;
  *  - without a listener a bare image does nothing and a media link falls
  *    back to the coordinator — MUT:media-always-take (ignore the listener)
- *    reddens it.
+ *    reddens it;
+ *  - every image click cancels the browser default, listener or not, so a
+ *    linked image never navigates the app window —
+ *    MUT:media-no-prevent (drop the preventDefault) reddens it;
+ *  - only a media extension is media: a .txt link and a src-less image are
+ *    left alone — MUT:media-wide-table (add txt) and
+ *    MUT:media-any-img (closest("img") without [src]) redden them.
  */
 const coordinator = vi.hoisted(() => ({ opened: [] as string[] }));
 vi.mock("../runtime/hyperlink", () => ({
@@ -48,8 +54,10 @@ async function settleFor(root: HTMLElement, selector: string, tries = 120): Prom
   }
 }
 
-function click(el: Element) {
-  el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+function click(el: Element): MouseEvent {
+  const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+  el.dispatchEvent(event);
+  return event;
 }
 
 afterEach(() => {
@@ -99,6 +107,28 @@ describe("HkMarkdownRenderer media activation", () => {
     expect(coordinator.opened).toEqual([]);
     click(container.querySelector("a")!);
     expect(coordinator.opened).toEqual(["https://x.test/c.mp4"]);
+  });
+
+  it("cancels the browser default on every image click, listener or not", async () => {
+    // A linked image must never navigate the app window (the 2026-11-12
+    // protocol-modal 404 was an anchor left to its default).
+    const withListener = mount("![pic](https://x.test/a.png)", () => {});
+    await settleFor(withListener.container, "img");
+    expect(click(withListener.container.querySelector("img")!).defaultPrevented).toBe(true);
+    const bare = mount("[![pic](https://x.test/a.png)](https://x.test/about)");
+    await settleFor(bare.container, "img");
+    expect(click(bare.container.querySelector("img")!).defaultPrevented).toBe(true);
+  });
+
+  it("leaves a .txt link and a src-less image alone", async () => {
+    const seen: Media[] = [];
+    const { container } = mount("[t](https://x.test/notes.txt) <img alt=\"bare\">", (m) => seen.push(m));
+    await settleFor(container, "a");
+    click(container.querySelector("a")!);
+    expect(seen).toEqual([]);
+    expect(coordinator.opened).toEqual(["https://x.test/notes.txt"]);
+    const img = container.querySelector("img");
+    if (img) expect(click(img).defaultPrevented).toBe(false);
   });
 
   it("takes an image inside a link as media, not as the link", async () => {

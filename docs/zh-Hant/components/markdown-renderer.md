@@ -41,7 +41,7 @@ Vue 渲染完整 GFM：標題、段落、巢狀清單、表格、引用、圍欄
 
 `marked` 之上還坐著兩個覆寫。目標是危險 scheme 的連結渲染成完全不帶 `href` 的無作用 `<span>`，所以沒有東西可攔截、也沒有東西可開；而消毒之後，第二道掃描走過最終 HTML 裡每個錨點 `href` 與圖片 `src`，因為直接寫進 markdown 的原始 HTML 永不經過連結 token 覆寫。內容裡渲染的一切都經由同一個連結協調器啟動，而 webview 本身永不導覽。
 
-`linkContext` 是每個表面攜帶的不透明標籤，附在每次連結啟動上——宿主的協調器用它界定解析。hikari 從不詮釋它。
+`linkContext` 是每個表面攜帶的不透明標籤，附在每次經協調器的連結啟動上——宿主的協調器用它界定解析。hikari 從不詮釋它。
 
 ```hikari tsx
 import { HkMarkdownRenderer } from "@celestia-island/hikari";
@@ -66,11 +66,9 @@ rsx! {
 }
 ```
 
-`linkContext` 是隨每次連結啟用攜帶的不透明表面標籤——宿主的連結協調器用它界定解析範圍；hikari 從不解釋它。
-
 ### 圖片與媒體連結
 
-正文裡的圖片，或目標依副檔名讀作媒體檔的連結（png/jpg/gif/webp/avif/svg/bmp、mp4/webm/mov/m4v/mkv、mp3/wav/ogg/m4a/aac/flac、pdf/docx/doc/pptx/ppt/xlsx/xls），在宿主監聽時觸發 `mediaActivate`，載荷 `{ kind, src }`——報告媒體入口據此在檢視器 / 附件視窗或宿主決定的任何地方開啟它。無監聽器時什麼都不變：裸圖片沒有預設行為，連結內的圖片與媒體連結回落到普通連結路徑，普通連結始終經協調器。類型只依副檔名判斷；渲染器從不請求目標。
+正文裡的圖片，或目標依副檔名讀作媒體檔的連結（png/jpg/jpeg/gif/webp/avif/svg/bmp、mp4/webm/mov/m4v/mkv、mp3/wav/ogg/m4a/aac/flac、pdf/docx/doc/pptx/ppt/xlsx/xls），在宿主監聽時觸發 `mediaActivate`，載荷 `{ kind, src }`——報告媒體入口據此在檢視器 / 附件視窗或宿主決定的任何地方開啟它。無監聽器時什麼都不變：裸圖片沒有預設行為，連結內的圖片與媒體連結回落到普通連結路徑，普通連結始終經協調器。類型只依副檔名判斷；渲染器從不請求目標。
 
 ```hikari tsx
 import { HkMarkdownRenderer } from "@celestia-island/hikari";

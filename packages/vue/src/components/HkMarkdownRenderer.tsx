@@ -119,10 +119,13 @@ export default defineComponent({
   emits: {
     /**
      * An image, or a link whose target reads as a media file, was clicked
-     * inside the body. `kind` is `image` | `video` | `audio` | `document`;
-     * `src` is the resolved URL. The host decides what opens — a viewer,
-     * an attachment window, nothing. Without a listener the click does
-     * nothing at all (an image in prose has no default navigation).
+     * inside the body. `kind` is `image` | `video` | `audio` | `document`,
+     * read from the target EXTENSION alone (the renderer never fetches it).
+     * `src` is the attribute value as written — a relative path stays
+     * relative, so the host resolves it against the page it trusts. The host
+     * decides what opens. Without a listener nothing is emitted: a bare
+     * image has no default action, while an image inside a link and a media
+     * link fall back to the ordinary link path.
      */
     mediaActivate: (_media: { kind: "image" | "video" | "audio" | "document"; src: string }) => true,
   },
@@ -131,7 +134,12 @@ export default defineComponent({
     // props (the HkMasterDetail convention): a component emit returns
     // void, so whether it was taken has to be asked here, not of the return.
     const instance = getCurrentInstance();
-    const hasMediaListener = () => Boolean(instance?.vnode.props?.onMediaActivate);
+    // @mediaActivate.once compiles to onMediaActivateOnce and Vue
+    // strips it from attrs the same way; a host using the modifier still
+    // gets its click.
+    const hasMediaListener = () =>
+      Boolean(instance?.vnode.props?.onMediaActivate) ||
+      Boolean(instance?.vnode.props?.onMediaActivateOnce);
     // The scroll scope captured ONCE at setup (null without a scope):
     // attaches re-fire from watcher callbacks, where inject has no
     // component instance to read — the captured value carries the scope
@@ -435,10 +443,12 @@ export default defineComponent({
       // it in a viewer. The click only reaches the link path when no
       // listener takes it.
       const image = target?.closest?.("img[src]") as HTMLImageElement | null;
-      if (image) {
+      // An empty src (a bare ![]() renders one) names no picture.
+      const imageSrc = image?.getAttribute("src") ?? "";
+      if (image && imageSrc) {
         event.preventDefault();
         if (hasMediaListener()) {
-          emit("mediaActivate", { kind: "image", src: image.getAttribute("src") ?? "" });
+          emit("mediaActivate", { kind: "image", src: imageSrc });
           return;
         }
         // No listener: an image inside a link still activates the link (the

@@ -23,7 +23,15 @@ import HkMarkdownRenderer from "./HkMarkdownRenderer";
  *    MUT:media-no-prevent (drop the preventDefault) reddens it;
  *  - only a media extension is media: a .txt link and a src-less image are
  *    left alone — MUT:media-wide-table (add txt) and
- *    MUT:media-any-img (closest("img") without [src]) redden them.
+ *    MUT:media-any-img (closest("img") without [src]) redden them;
+ *  - the .once modifier counts as a listener (it compiles to
+ *    onMediaActivateOnce) — MUT:media-once-blind (only check the bare prop)
+ *    reddens it;
+ *  - with no listener a linked image still reaches the coordinator —
+ *    MUT:media-no-fallback (stop after the image branch) reddens it;
+ *  - a listener bound after mount is honoured (the check reads the vnode per
+ *    click) — MUT:media-cache-listener (cache at setup) reddens it;
+ *  - an empty src is not a media click — MUT:media-empty-src reddens it.
  */
 const coordinator = vi.hoisted(() => ({ opened: [] as string[] }));
 vi.mock("../runtime/hyperlink", () => ({
@@ -119,6 +127,63 @@ describe("HkMarkdownRenderer media activation", () => {
     const bare = mount("[![pic](https://x.test/a.png)](https://x.test/about)");
     await settleFor(bare.container, "img");
     expect(click(bare.container.querySelector("img")!).defaultPrevented).toBe(true);
+  });
+
+  it("treats the once modifier as a listener", async () => {
+    const seen: Media[] = [];
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () =>
+        h(HkMarkdownRenderer, {
+          content: "![pic](https://x.test/a.png)",
+          onMediaActivateOnce: (m: Media) => seen.push(m),
+        }),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    await settleFor(container, "img");
+    click(container.querySelector("img")!);
+    expect(seen).toEqual([{ kind: "image", src: "https://x.test/a.png" }]);
+  });
+
+  it("still reaches the coordinator from a linked image with no listener", async () => {
+    const { container } = mount("[![pic](https://x.test/a.png)](https://x.test/about)");
+    await settleFor(container, "img");
+    click(container.querySelector("img")!);
+    expect(coordinator.opened).toEqual(["https://x.test/about"]);
+  });
+
+  it("honours a listener bound after mount", async () => {
+    const seen: Media[] = [];
+    const listener = ref<((m: Media) => void) | undefined>(undefined);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () =>
+        h(HkMarkdownRenderer, {
+          content: "![pic](https://x.test/a.png)",
+          onMediaActivate: listener.value,
+        }),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    await settleFor(container, "img");
+    click(container.querySelector("img")!);
+    expect(seen).toEqual([]);
+    listener.value = (m) => seen.push(m);
+    await nextTick();
+    click(container.querySelector("img")!);
+    expect(seen).toEqual([{ kind: "image", src: "https://x.test/a.png" }]);
+  });
+
+  it("ignores an image with an empty src", async () => {
+    const seen: Media[] = [];
+    const { container } = mount("![]( )", (m) => seen.push(m));
+    await settleFor(container, "img");
+    const img = container.querySelector("img");
+    if (img) click(img);
+    expect(seen).toEqual([]);
   });
 
   it("leaves a .txt link and a src-less image alone", async () => {

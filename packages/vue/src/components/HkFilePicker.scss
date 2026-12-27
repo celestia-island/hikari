@@ -233,9 +233,17 @@
   min-width: 9rem;
 }
 
-/* The segmented list/grid switch rides the HkTabs chrome; nothing to
-   restyle here — the wrapper only hosts it. */
+/* The segmented list/grid switch rides the HkTabs chrome. The wrapper also
+   hosts the grid-size ⋯ as a SIBLING button at the group's right (the
+   2026-12-27 ruling): the group itself never grows a lane on hover. */
 .hk-file-picker-layout {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* The popover's anchor wrapper: inline, no box of its own. */
+.hk-file-picker-grid-size-anchor {
   display: inline-flex;
 }
 

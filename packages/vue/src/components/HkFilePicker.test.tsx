@@ -160,9 +160,11 @@ function layoutTrigger(label: string): HTMLButtonElement {
   return btn!;
 }
 
-/** The GRID option’s ⋯ more action (the HkTabs attached-action button). */
+// The grid-size ⋯ — a persistent sibling button at the right of the
+// layout group (2026-12-27 ruling; it used to be the GRID tab's hover
+// action).
 function gridMoreAction(): HTMLButtonElement {
-  return q<HTMLButtonElement>('[data-test="hk-tabs-action-grid-more"]');
+  return q<HTMLButtonElement>('[data-test="hk-file-picker-grid-size"]');
 }
 describe("HkFilePicker view mode (the segmented grammar)", () => {
   it("defaults to list and flips to grid through the segmented control", async () => {
@@ -194,42 +196,32 @@ describe("HkFilePicker view mode (the segmented grammar)", () => {
   });
 });
 
-describe("HkFilePicker grid more action (⋯)", () => {
-  it("attaches the ⋯ action ONLY while grid is active (HkTabs grammar)", async () => {
+describe("HkFilePicker grid-size ⋯ (a persistent sibling of the layout group)", () => {
+  it("renders the ⋯ as a persistent sibling of the layout group, only while grid is active", async () => {
     mountPicker(makeAdapter());
     await flush();
-    // List mode: no cells, no actions.
-    expect(document.body.querySelector(".hk-tabs-cell")).toBeNull();
+    // List mode: nothing to tune, no ⋯ at all.
+    expect(document.body.querySelector('[data-test="hk-file-picker-grid-size"]')).toBeNull();
 
     layoutTrigger("Grid").click();
     await flush();
-    // The action lives in a cell whose button is the trigger SIBLING.
-    const cell = q<HTMLElement>(".hk-tabs-cell");
-    const trigger = cell.querySelector<HTMLElement>(".hk-tabs-trigger")!;
-    expect(trigger.textContent).toContain("Grid");
-    const action = cell.querySelector<HTMLElement>(".hk-tabs-trigger-action")!;
-    expect(action).toBeTruthy();
-    expect(trigger.contains(action)).toBe(false);
-    expect(action.getAttribute("data-test")).toBe("hk-tabs-action-grid-more");
+    // The ⋯ sits in the layout wrapper BESIDE the segmented group, never
+    // inside a tab cell: the group cannot grow a lane on hover (the user
+    // report 2026-12-27).
+    const wrap = q<HTMLElement>(".hk-file-picker-layout");
+    const action = q<HTMLElement>('[data-test="hk-file-picker-grid-size"]');
+    expect(wrap.contains(action)).toBe(true);
+    expect(action.closest(".hk-tabs-cell")).toBeNull();
+    expect(action.closest(".hk-tabs-trigger")).toBeNull();
+    expect(document.body.querySelector(".hk-tabs-trigger-action")).toBeNull();
 
-    // Back to list: the action disappears with the option’s cell.
+    // Back to list: the ⋯ leaves with the grid layout.
     layoutTrigger("List").click();
     await flush();
-    // The ⋯ action leaves the DOM with its cell. A swap ghost may still
-    // ride out its leave transition (jsdom never fires transitionend),
-    // so the LIVE cells are queried excluding the leaving class.
-    const liveCells = qa(
-      ".hk-tabs-cell:not(.hk-tabs-swap-leave-active)",
-    );
-    expect(
-      liveCells.some((c) =>
-        c.querySelector('[data-test="hk-tabs-action-grid-more"]'),
-      ),
-      "no live grid action remains",
-    ).toBe(false);
+    expect(document.body.querySelector('[data-test="hk-file-picker-grid-size"]')).toBeNull();
   });
 
-  it("opens the popover from the ACTUAL action button (anchor element handoff)", async () => {
+  it("opens the popover from the ACTUAL ⋯ button (anchor element handoff)", async () => {
     mountPicker(makeAdapter());
     await flush();
     layoutTrigger("Grid").click();
@@ -562,11 +554,15 @@ describe("HkFilePicker style contracts (source pins)", () => {
     expect(scss).toMatch(/\.hk-file-picker-row\s*{[^}]*width:\s*100%/);
   });
 
-  it("opts the list/grid switch into the reserved action lane", () => {
-    // MUT:picker-reserve-opt-in — dropping `actionLane="reserve"` from the
-    // layout switch would bring back the hover reflow the user reported.
+  it("keeps the layout group free of hover actions (the ⋯ is a sibling button)", () => {
+    // MUT:picker-no-hover-reflow — re-attaching the ⋯ to the GRID tab (an
+    // `actions` entry / `actionLane`) would bring back the hover reflow the
+    // user reported on 2026-12-27; the group must stay a plain two-tab
+    // segmented switch with the ⋯ rendered beside it.
     const tsx = readFileSync(join(here, "HkFilePicker.tsx"), "utf-8");
-    expect(tsx).toMatch(/<HTabs\s+variant="segmented"[\s\S]{0,400}?actionLane="reserve"/);
+    expect(tsx).not.toMatch(/actionLane=/);
+    expect(tsx).not.toMatch(/options\[1\]\.actions/);
+    expect(tsx).toMatch(/\{renderGridSizeButton\(\)\}/);
   });
 
   it("ships the ≤767px relaxation block after the desktop rules", () => {

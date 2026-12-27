@@ -43,7 +43,8 @@ import HInput from "./HkInput";
 import HPopover from "./HkPopover";
 import HSelect, { type HkSelectOption } from "./HkSelect";
 import HSliderField from "./HkSliderField";
-import HTabs, { type TabItem, type TabsTriggerAction } from "./HkTabs";
+import HIconButton from "./HkIconButton";
+import HTabs, { type TabItem } from "./HkTabs";
 import HSpinner from "./HkSpinner";
 // The list head rides the scroll-pin contract; its stylesheet ships the
 // pin rules.
@@ -704,28 +705,38 @@ export default defineComponent({
     }
 
     /**
-     * The GRID option's ⋯ more action — present ONLY while grid is the
-     * active layout, mirroring the theme panel's AUTO option. The
-     * callback receives the pressed button as its anchor (the additive
-     * HkTabs API) and opens the real HkPopover from THAT element.
+     * The grid-size ⋯, as a button of its OWN at the right of the layout
+     * group (2026-12-27 user ruling). It used to ride the GRID tab as a
+     * hover-revealed action: the tab grew a lane on hover and the whole
+     * segmented group reflowed under the pointer. A persistent sibling
+     * button keeps the group still; it is present only while grid is the
+     * active layout (list has no size to tune), so nothing dead is shown.
      */
-    function gridMoreAction(): TabsTriggerAction[] {
-      return [
-        {
-          key: "more",
-          icon: <Ellipsis size={14} />,
-          label: t("hikari::filePicker.gridSizeMore", "Grid size options"),
-          onSelect: (anchor) => {
-            if (anchor) gridMoreAnchor.value = anchor;
-            gridMoreOpen.value = true;
-          },
-        },
-      ];
+    function renderGridSizeButton() {
+      if (viewMode.value !== "grid") return null;
+      // The anchor is a plain wrapper element (the house pattern: a
+      // component ref is a Vue instance, not the HTMLElement HkPopover
+      // anchors on).
+      return (
+        <span ref={gridMoreAnchor} class="hk-file-picker-grid-size-anchor">
+          <HIconButton
+            size={24}
+            variant="ghost"
+            aria-label={t("hikari::filePicker.gridSizeMore", "Grid size options")}
+            data-test="hk-file-picker-grid-size"
+            onClick={() => {
+              gridMoreOpen.value = true;
+            }}
+          >
+            {{ icon: () => <Ellipsis size={14} /> }}
+          </HIconButton>
+        </span>
+      );
     }
 
     /** Segmented list/grid switch — the standard grammar (HkTabs). */
     function layoutOptions(): TabItem[] {
-      const options: TabItem[] = [
+      return [
         {
           key: "list",
           label: t("hikari::filePicker.listLayout", "List"),
@@ -737,10 +748,6 @@ export default defineComponent({
           icon: <LayoutGrid size={16} />,
         },
       ];
-      if (viewMode.value === "grid") {
-        options[1].actions = gridMoreAction();
-      }
-      return options;
     }
 
     function renderToolbar() {
@@ -772,14 +779,12 @@ export default defineComponent({
             <div class="hk-file-picker-layout">
               <HTabs
                 variant="segmented"
-                // The grid option's ⋯ action must not reflow the toolbar on
-                // hover (user report 2026-12-24): reserve its lane.
-                actionLane="reserve"
                 ariaLabel={t("hikari::filePicker.layoutSwitch", "Layout")}
                 tabs={layoutOptions()}
                 modelValue={viewMode.value}
                 onUpdate:modelValue={(v: string) => setViewMode(v as FilePickerViewMode)}
               />
+              {renderGridSizeButton()}
             </div>
           </div>
         </div>
@@ -812,7 +817,9 @@ export default defineComponent({
               viewMode.value === "grid" &&
               anchor?.isConnected
             ) {
-              anchor.focus();
+              // The anchor is the wrapper; focus returns to the BUTTON inside
+              // it (the wrapper itself is not focusable).
+              (anchor.querySelector<HTMLElement>("button") ?? anchor).focus();
             }
           }}
           anchorRef={gridMoreAnchor.value}

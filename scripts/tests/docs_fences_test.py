@@ -343,7 +343,8 @@ class ProseGate(unittest.TestCase):
         # Straight into main with a root that cannot be read: Tree.run would
         # append its own --root after this one and argparse keeps the LAST,
         # so the first cut of this test never exercised the broken tree at
-        # all. A selftest placed after page_set() reddens this.
+        # all. MUT:prose-selftest-after-pageset (a selftest placed after
+        # page_set()) reddens this.
         out = io.StringIO()
         err = io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):

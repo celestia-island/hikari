@@ -41,10 +41,14 @@ output), so the bytes checked here are the bytes the site compiles.
   the `HkAuthHandoff` `screen` section, PR #1754.
 * `check-prose` — the prose between fences is TEXT: no line longer than
   `PROSE_MAX_LINE` characters (a locale edit once glued a sentence into an
-  18 KB single line and every other gate stayed green), no run of 40
+  18 KB single line and every other gate stayed green); no run of 40
   characters repeating `PROSE_MAX_REPEAT` times or more inside one line (the
-  signature of a spliced-together rewrite), and no ASCII control character
-  other than tab. Tables and fenced code are exempt from the length rule only.
+  signature of a spliced-together rewrite, scanned at every offset because a
+  repeated sentence has a period of its own length); and no control character
+  (C0 except tab, DEL, C1, U+2028/2029; a leading BOM, NBSP, soft hyphen and
+  the zero-width joiners are typography, not control). Table rows, headings,
+  block quotes and fence MARKERS are exempt from the length rule only; the
+  lines inside a fence are read like any other line.
 
 Scope
 -----
@@ -53,8 +57,10 @@ By default the gates read the component pages (`docs/<locale>/components/
 own files. `--all` reads every markdown file under `docs/`, the legacy
 aggregate pages included.
 
-Exit codes: 0 clean, 1 an example failed (or parity broke), 2 the gate could
-not run (no node / cargo, a dependency that does not build, unreadable files).
+Exit codes: 0 clean, 1 an example failed (or parity broke, or `check-prose`
+found a line too long, a splice or a control character — an unreadable page
+counts as a problem there, since the gate is about what the page reads as),
+2 the gate could not run (no node / cargo, a dependency that does not build).
 """
 
 from __future__ import annotations
@@ -572,8 +578,24 @@ def check_parity(pages: PageSet) -> int:
 # longest honest line in the tree was 1,677 characters when the gate landed).
 PROSE_MAX_LINE = 4000
 # The smallest fragment a splice duplicates, and how many copies make it a splice.
+# A scan runs only on lines of at least WINDOW x REPEAT characters, so the
+# step-1 walk below stays cheap (the whole tree reads in about a second).
 PROSE_REPEAT_WINDOW = 40
 PROSE_MAX_REPEAT = 8
+
+
+def is_control_char(char: str) -> bool:
+    """A character that never belongs in prose: C0 (but not tab), DEL, the C1
+    range (NEL included) and the two Unicode line separators a markdown
+    renderer silently breaks on. BOM is left to the line start; NBSP, soft
+    hyphen, ZWSP and the joiners are legitimate typography and stay allowed."""
+    code = ord(char)
+    return (
+        (code < 32 and code != 9)
+        or code == 0x7F
+        or 0x80 <= code <= 0x9F
+        or code in (0x2028, 0x2029)
+    )
 
 
 def prose_line_errors(line: str) -> list[str]:
@@ -590,7 +612,9 @@ def prose_line_errors(line: str) -> list[str]:
         errors.append(f"line is {len(line)} characters (max {PROSE_MAX_LINE})")
     if len(line) >= PROSE_REPEAT_WINDOW * PROSE_MAX_REPEAT:
         seen: dict[str, int] = {}
-        for start in range(0, len(line) - PROSE_REPEAT_WINDOW + 1, PROSE_REPEAT_WINDOW // 2):
+        # Step 1: a spliced sentence has a period of its own length (156 in the
+        # incident), which a strided scan can walk straight past.
+        for start in range(0, len(line) - PROSE_REPEAT_WINDOW + 1):
             window = line[start : start + PROSE_REPEAT_WINDOW]
             seen[window] = seen.get(window, 0) + 1
         worst = max(seen.values(), default=0)
@@ -598,7 +622,7 @@ def prose_line_errors(line: str) -> list[str]:
             errors.append(f"a {PROSE_REPEAT_WINDOW}-character fragment repeats {worst} times (max {PROSE_MAX_REPEAT})")
     for offset, char in enumerate(line):
         code = ord(char)
-        if code < 32 and char != chr(9):
+        if is_control_char(char) and not (offset == 0 and code == 0xFEFF):
             errors.append(f"control character U+{code:04X} at column {offset + 1}")
             break
     return errors
@@ -633,6 +657,19 @@ def prose_selftest() -> int:
         ("a sentence with a" + chr(7) + "bell", ["control character U+0007"]),
         ("a sentence with a	tab", []),
         ("  indented " + chr(27) + "[0m escape", ["control character U+001B"]),
+        # splitlines() would have eaten these as line breaks.
+        ("a vertical" + chr(11) + "tab", ["control character U+000B"]),
+        ("a form" + chr(12) + "feed", ["control character U+000C"]),
+        ("a group" + chr(29) + "separator", ["control character U+001D"]),
+        ("delete " + chr(127), ["control character U+007F"]),
+        ("a C1 " + chr(0x85) + "NEL", ["control character U+0085"]),
+        ("a line " + chr(0x2028) + "separator", ["control character U+2028"]),
+        (chr(0xFEFF) + "leading BOM is allowed", []),
+        ("a" + chr(0xA0) + "nbsp and a" + chr(0x200B) + "zwsp are typography", []),
+        # The incident shape: a sentence repeated 25 times stays under the
+        # length cap and must still read as a splice.
+        ("The same sentence over and over again. " * 25, ["repeats"]),
+        ("a" * 41 * 96, ["repeats"]),
     ]
     failures = 0
     for line, expected in cases:
@@ -657,7 +694,9 @@ def check_prose(pages: PageSet) -> int:
         except (OSError, UnicodeDecodeError) as exc:
             errors.append(f"{rel(path, root)}: cannot read as UTF-8 ({exc.__class__.__name__})")
             continue
-        for number, line in enumerate(text.splitlines(), 1):
+        # split on newline only: str.splitlines() also breaks on VT, FF, FS, GS
+        # and RS, which would hide exactly the characters this gate hunts.
+        for number, line in enumerate(text.split(chr(10)), 1):
             for problem in prose_line_errors(line):
                 errors.append(f"{rel(path, root)}:{number}: {problem}")
     for line in errors:
@@ -689,9 +728,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--keep", action="store_true", help="check-rust: keep a throwaway workspace (one no CARGO_TARGET_DIR or --cache-dir names)")
     parser.add_argument("--cache-dir", type=Path, default=None, help="check-rust: keep the example workspace and its build cache here")
     parser.add_argument("--root", type=Path, default=dc.repo_root(), help=argparse.SUPPRESS)
-    parser.add_argument("--selftest", action="store_true", help="check-prose: pin the rules against fixed cases instead of the tree")
+    parser.add_argument("--selftest", action="store_true", help="check-prose: pin the rules against fixed cases, before the tree is read")
     args = parser.parse_args(argv)
+    if args.selftest and args.command != "check-prose":
+        parser.error("--selftest belongs to check-prose only")
     try:
+        if args.command == "check-prose" and args.selftest:
+            # Before page_set: the selftest must run on a tree that is
+            # itself unreadable, which is when it is most wanted.
+            return prose_selftest()
         pages = page_set(args.root, args.files, args.all)
         if args.command == "check-tsx":
             return check_tsx(pages)
@@ -700,7 +745,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "check-parity":
             return check_parity(pages)
         if args.command == "check-prose":
-            return prose_selftest() if args.selftest else check_prose(pages)
+            return check_prose(pages)
         return list_fences(pages)
     except DocError as exc:
         print(f"error: {exc}", file=sys.stderr)

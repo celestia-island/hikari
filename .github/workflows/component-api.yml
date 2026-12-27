@@ -1,4 +1,5 @@
-# Component pages' generated API tables must match the component sources.
+# The component pages' generated API tables, their Vue/Rust prop contract, and
+# the prose around them.
 #
 # scripts/component_api.py generate reads every `#[component]` props struct
 # and every Vue `defineComponent({ ... })` call, and rewrites each component
@@ -13,6 +14,11 @@
 # baseline (`scripts/component_parity_baseline.json`) is a ratchet — a gap may
 # close and never open — so this gate can only tighten while the parity work
 # lands behind it.
+#
+# The third step reads what the other two never did: the sentences between the
+# fences. `scripts/docs_fences.py check-prose` fails a page line that is too
+# long, a spliced-together rewrite, or a control character — none of which any
+# fence- or API-block-reading gate can see.
 #
 # Sub-minute, no compile: this is the trunk "basic check" class (CI trigger
 # policy: non-heavy stem, filtered push, hosted runner).

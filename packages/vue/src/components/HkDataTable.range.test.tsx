@@ -25,7 +25,10 @@ import { globalWindow, normalizeRange, rangeCovers, type HkDataField, type HkDat
  * `range-pointerleave-ends` (leaving the table ends the drag),
  * `range-controlled-null` (a controlled empty range never lights up),
  * `range-anchor-at-r1c1` (the focus anchor is the range's first cell),
- * `range-col-index-bare` (a cell's data column is its field index).
+ * `range-col-index-bare` (a cell's data column is its field index),
+ * `range-pick-not-sticky` (a pick whose click never came does not eat the next sort),
+ * `range-keyboard-handoff` (a moved anchor takes focus back),
+ * `range-header-wrapper-off` (no wrapper while range selection is off).
  */
 
 vi.mock("../composables/useFormula", () => ({
@@ -113,6 +116,8 @@ describe("HkDataTable range selection", () => {
   it("extends the rectangle through the drag, normalised when it went up or left", async () => {
     const t = mountTable();
     await drag(t.container, { r: 2, c: 2 }, { r: 0, c: 1 });
+    // MUT:range-drag-move-dead (ignore pointermove) reddens this: without the
+    // move the range stays the single pressed cell.
     expect(t.last()).toEqual({ r1: 0, c1: 1, r2: 2, c2: 2, kind: "cells" });
     expect(selected(t.container)).toBe(6);
   });
@@ -177,6 +182,13 @@ describe("HkDataTable range selection", () => {
     cell(t.container, 1, 0).dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", shiftKey: true, bubbles: true, cancelable: true }));
     await flush();
     expect(t.last()).toEqual({ r1: 1, c1: 0, r2: 1, c2: 1, kind: "cells" });
+    // The anchor moved to (1,0) above: focus followed it, so a second key
+    // from the NEW anchor cell reaches the table — MUT:range-keyboard-handoff
+    // (no refocus after a keyboard move) reddens this.
+    expect(document.activeElement).toBe(cell(t.container, 1, 0));
+    cell(t.container, 1, 0).dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    await flush();
+    expect(t.last()).toEqual({ r1: 2, c1: 0, r2: 2, c2: 0, kind: "cells" });
   });
 
   it("narrows what may be picked by mode", async () => {
@@ -234,78 +246,6 @@ describe("HkDataTable range selection", () => {
     expect(ranges.at(-1)).toEqual({ r1: 4, c1: 0, r2: 4, c2: 0, kind: "cells" });
   });
 
-  it("names a row-head row by its flat display index under groupBy", async () => {
-    // Two groups of three: the strip sits in a <td> whose data-row-index is
-    // the FLAT index; HkTable's cell slot index is section-local and would
-    // name the wrong row — MUT:range-grouped-rowhead (read the slot index)
-    // reddens this.
-    const grouped: HkDataRecord[] = [0, 1, 2, 3, 4, 5].map((i) => ({ id: `g${i}`, cells: { name: `row ${i}`, size: i, ok: true, grp: i < 3 ? "A" : "B" } }));
-    const fields: HkDataField[] = [{ key: "grp", label: "Group", type: "text" }, ...FIELDS];
-    const ranges: Array<HkDataRange | null> = [];
-    const container = mount(() =>
-      h(HkDataTable as never, { fields, records: grouped, groupBy: "grp", rangeSelect: { mode: "any" }, "onUpdate:range": (r: HkDataRange | null) => ranges.push(r) }),
-    );
-    await flush();
-    // The LAST data row (global 5) is the second group's last strip.
-    const strips = container.querySelectorAll("[data-range-row]");
-    strips[strips.length - 1].dispatchEvent(pointer("pointerdown"));
-    await nextTick();
-    strips[strips.length - 1].dispatchEvent(pointer("pointerup"));
-    await flush();
-    expect(ranges.at(-1)).toEqual({ r1: 5, c1: 0, r2: 5, c2: 3, kind: "rows" });
-  });
-
-  it("leaves the editable cell's editor its own arrow keys", async () => {
-    const ranges: Array<HkDataRange | null> = [];
-    const container = mount(() =>
-      h(HkDataTable as never, { fields: FIELDS, records: RECORDS, rangeSelect: { mode: "cells" }, editable: true, "onUpdate:range": (r: HkDataRange | null) => ranges.push(r) }),
-    );
-    await flush();
-    // A selection exists, so the table's handler has a range to move; the
-    // editor then opens on another cell (double-click) and must keep its keys.
-    await drag(container, { r: 2, c: 2 }, { r: 2, c: 2 });
-    expect(selected(container)).toBe(1);
-    cell(container, 1, 1).querySelector(".hk-data-table__cell")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-    await flush();
-    const editor = container.querySelector<HTMLInputElement>(".hk-data-table__editor")!;
-    expect(editor).not.toBeNull();
-    const before = ranges.length;
-    const event = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
-    editor.dispatchEvent(event);
-    await flush();
-    // MUT:range-editor-keys (let the table handle keys from the editor)
-    // reddens both halves.
-    expect(event.defaultPrevented).toBe(false);
-    expect(ranges.length).toBe(before);
-  });
-
-  it("reports a window band once until it changes", async () => {
-    const visible: Array<{ r1: number; r2: number }> = [];
-    const many: HkDataRecord[] = Array.from({ length: 40 }, (_, i) => ({ id: `v${i}`, cells: { name: `row ${i}`, size: i, ok: true } }));
-    const container = mount(() =>
-      h(HkDataTable as never, { fields: FIELDS, records: many, virtual: { height: 60, rowHeight: 20 }, onVisibleRange: (w: { r1: number; r2: number }) => visible.push(w) }),
-    );
-    await flush();
-    const viewport = container.querySelector<HTMLElement>(".hk-data-table__viewport")!;
-    viewport.scrollTop = 200;
-    viewport.dispatchEvent(new Event("scroll"));
-    await flush();
-    const band = visible.at(-1);
-    const count = visible.length;
-    viewport.scrollTop = 205;
-    viewport.dispatchEvent(new Event("scroll"));
-    await flush();
-    // MUT:visible-range-deduped (emit on every scroll) reddens this.
-    expect(visible.length).toBe(count);
-    expect(visible.at(-1)).toEqual(band);
-  });
-
-  it("applies the cell decoration through HkTable's cellState hook", async () => {
-    const t = mountTable();
-    await drag(t.container, { r: 0, c: 0 }, { r: 0, c: 0 });
-    // MUT:cellstate-unwired (HkTable drops the hook's class) reddens this.
-    expect(cell(t.container, 0, 0).classList.contains("hk-data-table__cell-selected")).toBe(true);
-  });
   it("names a row-head row by its flat display index under groupBy", async () => {
     // Two groups of three: the strip sits in a <td> whose data-row-index is
     // the FLAT index; HkTable's cell slot index is section-local and would
@@ -481,6 +421,34 @@ describe("HkDataTable range selection", () => {
     // only thing that sees a bare shift.
     expect(cell(t.container, 0, 0).dataset.colIndex).toBe("1");
     expect(t.container.querySelector<HTMLElement>("[data-range-row]")!.closest("td")!.dataset.colIndex).toBe("0");
+  });
+
+  it("does not let a column pick whose click never came eat the next sort", async () => {
+    const t = mountTable();
+    const header = t.container.querySelector<HTMLElement>('[data-range-col="1"]')!;
+    // Shift+press, then the pointer leaves the header before releasing: no
+    // click lands on the button.
+    header.dispatchEvent(pointer("pointerdown", { shiftKey: true }));
+    await nextTick();
+    t.container.querySelector<HTMLElement>(".hk-table-host")!.dispatchEvent(pointer("pointerleave"));
+    await nextTick();
+    // The next plain gesture: pointerdown, then click — must sort.
+    header.dispatchEvent(pointer("pointerdown"));
+    await nextTick();
+    header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    await flush();
+    // MUT:range-pick-not-sticky (never disarm on a new gesture) reddens this.
+    expect(header.classList.contains("hk-data-table__sort-active")).toBe(true);
+  });
+
+  it("renders a consumer header bare while range selection is off", async () => {
+    const container = mount(() =>
+      h(HkDataTable as never, { fields: FIELDS, records: RECORDS }, { "header-size": () => h("span", { class: "custom-head" }, "Size!") }),
+    );
+    await flush();
+    // MUT:range-header-wrapper-off (wrap the slot unconditionally) reddens this.
+    expect(container.querySelector(".hk-data-table__header-pick")).toBeNull();
+    expect(container.querySelector(".custom-head")).not.toBeNull();
   });
 
   it("is inert while off and keeps a controlled range", async () => {

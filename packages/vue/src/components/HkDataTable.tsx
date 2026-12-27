@@ -562,6 +562,7 @@ export default defineComponent({
     function onTablePointerdown(event: PointerEvent) {
       if (!rangeOn.value || event.button !== 0) return;
       const mode = props.rangeSelect!.mode;
+      onTablePointerdownFresh();
       const header = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-range-col]");
       if (header) {
         if (mode === "cells" || mode === "rows") return;
@@ -602,9 +603,7 @@ export default defineComponent({
       extendTo(cell.row, cell.col);
       // preventDefault keeps the browser from moving focus, so the anchor
       // gets it by hand — the keyboard path hangs off it.
-      void nextTick(() => {
-        tableRef.value?.root()?.querySelector<HTMLElement>(".hk-data-table__cell-anchor")?.focus({ preventScroll: true });
-      });
+      focusAnchor();
     }
     function onTablePointermove(event: PointerEvent) {
       const anchor = dragAnchor.value;
@@ -627,8 +626,24 @@ export default defineComponent({
     }
     function onTablePointerup() {
       dragAnchor.value = null;
-      // The pick's click has not landed yet; it is cleared by the header
-      // button's own click (or the next gesture, should the click never come).
+      // The pick's click lands right after this pointerup; it disarms the
+      // flag itself. Should it never come (the pointer left the header
+      // before releasing), the next pointerdown disarms it instead, so a
+      // stale pick never eats a later plain header click.
+    }
+    /** Any new gesture disarms a stale pick (the column pick's click, when
+     *  it comes, has already landed between the two gestures). */
+    function onTablePointerdownFresh() {
+      headerPick.value = false;
+    }
+    /** Focus the anchor cell once the DOM reflects the new selection: a
+     *  press (preventDefault keeps the browser from moving focus) and a
+     *  keyboard move (the old cell loses its tabindex, and a browser then
+     *  drops focus to the body) both hand focus to the anchor here. */
+    function focusAnchor() {
+      void nextTick(() => {
+        tableRef.value?.root()?.querySelector<HTMLElement>(".hk-data-table__cell-anchor")?.focus({ preventScroll: true });
+      });
     }
     function onTableKeydown(event: KeyboardEvent) {
       if (!rangeOn.value) return;
@@ -648,17 +663,21 @@ export default defineComponent({
       if (!step) return;
       event.preventDefault();
       if (event.shiftKey) {
-        // Extend the focus edge of the rectangle.
+        // Extend the focus edge of the rectangle. The anchor stays, so the
+        // focused cell keeps its tabindex.
         const [dr, dc] = step;
         setRange(
           normalizeRange(current.r1, current.c1, clampRow(current.r2 + dr), clampCol(current.c2 + dc), "cells"),
         );
       } else {
-        // Move the anchor: a single cell at the new place.
+        // Move the anchor: a single cell at the new place. The old cell loses
+        // its tabindex, and a browser then drops focus to the body — the new
+        // anchor takes it back after the render, or the next key goes nowhere.
         const [dr, dc] = step;
         const r = clampRow(current.r1 + dr);
         const c = clampCol(current.c1 + dc);
         setRange(normalizeRange(r, c, r, c, "cells"));
+        focusAnchor();
       }
     }
     /** The cell decoration HkTable applies: the selected class, and the
@@ -990,14 +1009,19 @@ export default defineComponent({
         if (consumerSection) out[`section-${field.key}`] = consumerSection as unknown as Slot;
         const consumerHeader = slots[`header-${field.key}`];
         out[`header-${field.key}`] = (consumerHeader
-          ? // A consumer header keeps its own label; the column pick
-            // marker rides on a wrapper so the Shift+press path survives
-            // every customisation.
-            () => (
-              <span data-range-col={rangeOn.value ? colIndex : undefined} class="hk-data-table__header-pick">
-                {consumerHeader(headerPayload(field, colIndex))}
-              </span>
-            )
+          ? // A consumer header keeps its own label; while range selection is
+            // on, the column-pick marker rides on a layout-neutral wrapper so
+            // the Shift+press path survives every customisation. Off, the
+            // slot renders bare — nothing changes for a table that never
+            // selected.
+            () =>
+              rangeOn.value ? (
+                <span data-range-col={colIndex} class="hk-data-table__header-pick">
+                  {consumerHeader(headerPayload(field, colIndex))}
+                </span>
+              ) : (
+                consumerHeader(headerPayload(field, colIndex))
+              )
           : (payload: { col: { key: string; title?: string } }) => {
              void payload;
               const index = sortIndexFor(field.key);

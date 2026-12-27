@@ -575,7 +575,7 @@ def check_parity(pages: PageSet) -> int:
 # ── check-prose ──────────────────────────────────────────────────────────────
 
 # A prose line longer than this is a rewrite gone wrong, not a sentence (the
-# longest honest line in the tree was 1,677 characters when the gate landed).
+# longest honest line in the tree was 1,676 characters when the gate landed).
 PROSE_MAX_LINE = 4000
 # The smallest fragment a splice duplicates, and how many copies make it a splice.
 # A scan runs only on lines of at least WINDOW x REPEAT characters, so the
@@ -670,6 +670,15 @@ def prose_selftest() -> int:
         # length cap and must still read as a splice.
         ("The same sentence over and over again. " * 25, ["repeats"]),
         ("a" * 41 * 96, ["repeats"]),
+        # The exact lower bound of the repetition rule, and its off-phase twin
+        # (a stride-20 scan used to miss this one).
+        ("a" * 39 + "b" + ("a" * 39 + "b") * 7, ["repeats"]),
+        ("prefix of twenty char" + ("a" * 39 + "b") * 8, ["repeats"]),
+        # 320 characters is the first length the scan runs on; 319 is not read.
+        (prose_distinct(319), []),
+        # The block quote and the fence MARKER are exempt from the length rule.
+        ("> " + prose_distinct(PROSE_MAX_LINE + 1), []),
+        ("```tsx " + prose_distinct(PROSE_MAX_LINE), []),
     ]
     failures = 0
     for line, expected in cases:

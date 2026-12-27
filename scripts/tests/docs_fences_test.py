@@ -319,7 +319,9 @@ class ProseGate(unittest.TestCase):
         self.assertEqual(code, 0, out)
 
     def test_a_vertical_tab_is_seen_as_a_control_character(self) -> None:
-        # splitlines() would have treated this as a line break and hidden it.
+        # The gate MUST split the page on the newline alone: str.splitlines()
+        # would treat this vertical tab as a line break and hide it, and the
+        # first cut of this rule did exactly that.
         tree = Tree()
         self.addCleanup(tree._tmp.cleanup)
         tree.write("en", "vt", page() + chr(10) + "a vertical" + chr(11) + "tab" + chr(10))

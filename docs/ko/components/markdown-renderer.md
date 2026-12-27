@@ -41,7 +41,7 @@ Vue는 전체 GFM을 렌더링됩니다: 제목, 문단, 중첩 목록, 표, 인
 
 `marked` 위에 두 가지 덮어쓰기가 올라갑니다. 대상이 위험한 스킴인 링크는 `href` 없는 무효한 `<span>`으로 렌더링하므로 가로채 될 것도, 열 것도 없습니다. 그리고 정제 후 두 번째 스윅이 최종 HTML의 모든 앵커 `href`와 이미지 `src`를 흘려보냅니다. 마크다운에 직접 쓴 raw HTML은 링크 토큰 덮어쓰기를 거치지 않기 때문입니다. 본문에서 렌더링됩니다 모든 것은 하나의 링크 코디네이터를 통해 활성화되고, webview 자체는 절대 탐색하지 않습니다.
 
-`linkContext`는 모든 링크 활성화에 실리는 불투명한 표면별 태그로, 호스트 코디네이터가 결정 범위를 그것으로 지정합니다. hikari는 것을 절대 해석하지 않습니다.
+`linkContext`는 코디네이터에 닿는 모든 링크 활성화에 실리는 불투명한 표면별 태그로, 호스트 코디네이터가 결정 범위를 그것으로 지정합니다. hikari는 것을 절대 해석하지 않습니다.
 
 ```hikari tsx
 import { HkMarkdownRenderer } from "@celestia-island/hikari";
@@ -64,6 +64,28 @@ rsx! {
         MarkdownRenderer { content: body.to_string() }
     }
 }
+```
+
+### 이미지와 미디어 링크
+
+본문의 이미지, 또는 대상이 확장자로 미디어 파일로 읽히는 링크(png/jpg/jpeg/gif/webp/avif/svg/bmp, mp4/webm/mov/m4v/mkv, mp3/wav/ogg/m4a/aac/flac, pdf/docx/doc/pptx/ppt/xlsx/xls)은 호스트가 듣고 있을 때 `mediaActivate`를 `{ kind, src }`와 함께 발화합니다. 보고서 미디어 입구는 이를 받아 뷰어나 첨부 창 등 호스트가 정하는 곳에서 엽니다. 리스너가 없으면 아무것도 달라지지 않습니다. 단독 이미지에는 기본 동작이 없고, 링크 안의 이미지와 미디어 링크는 일반 링크 경로로 돌아가며, 일반 링크는 항상 코디네이터를 거칩니다. 종류는 확장자로만 판단하며 렌더러는 대상을 가져오지 않습니다.
+
+```hikari tsx
+import { HkMarkdownRenderer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+type Media = { kind: "image" | "video" | "audio" | "document"; src: string };
+
+export default () => {
+  const opened = ref<Media | null>(null);
+  const content = "![chart](https://picsum.photos/320/180) and [clip](https://example.test/clip.mp4)";
+  return (
+    <div>
+      <HkMarkdownRenderer content={content} onMediaActivate={(m) => (opened.value = m)} />
+      <p>{opened.value ? `${opened.value.kind}: ${opened.value.src}` : "Click an image or a media link"}</p>
+    </div>
+  );
+};
 ```
 
 ## Rust 하위 집합과 빼진 것
@@ -131,6 +153,12 @@ rsx! {
 | `plain` | `Boolean` | `false` | — |
 | `inlineChips` | `Boolean` | `false` | — |
 | `linkContext` | `String` | `undefined` | — |
+
+**이벤트**
+
+| 이벤트 | 페이로드 |
+| --- | --- |
+| `mediaActivate` | <code>{ kind: "image" &#124; "video" &#124; "audio" &#124; "document"; src: string }</code> |
 
 ### Rust
 

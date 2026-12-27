@@ -41,7 +41,7 @@ Vue renderiza GFM completo: encabezados, párrafos, listas anidadas, tablas, cit
 
 Dos anulaciones se sientan encima de `marked`. Los enlaces cuyo destino es un esquema peligroso se renderizan como un `<span>` inerte sin `href` alguno, así que no hay nada que interceptar ni nada que abrir; y tras el saneado, un segundo barrido recorre cada `href` de ancla y cada `src` de imagen en el HTML final, porque el HTML en crudo escrito directamente en el markdown nunca pasa por la anulación del token de enlace. Todo lo renderizado en un cuerpo se activa mediante un único coordinador de enlaces, y el webview mismo nunca navega.
 
-`linkContext` es una etiqueta opaca por superficie que viaja en cada activación de enlace: el coordinador del host delimita su resolución con ella. hikari nunca la interpreta.
+`linkContext` es una etiqueta opaca por superficie que viaja en cada activación de enlace que llega al coordinador: el coordinador del host delimita su resolución con ella. hikari nunca la interpreta.
 
 ```hikari tsx
 import { HkMarkdownRenderer } from "@celestia-island/hikari";
@@ -64,6 +64,28 @@ rsx! {
         MarkdownRenderer { content: body.to_string() }
     }
 }
+```
+
+### Imágenes y enlaces multimedia
+
+Una imagen del texto, o un enlace cuyo destino se lee como archivo multimedia por su extensión (png/jpg/jpeg/gif/webp/avif/svg/bmp, mp4/webm/mov/m4v/mkv, mp3/wav/ogg/m4a/aac/flac, pdf/docx/doc/pptx/ppt/xlsx/xls), dispara `mediaActivate` con `{ kind, src }` cuando el anfitrión escucha — la entrada multimedia del informe lo abre en un visor, una ventana de adjuntos, o donde el anfitrión decida. Sin receptor no cambia nada: una imagen suelta no tiene comportamiento por defecto, una imagen dentro de un enlace y un enlace multimedia vuelven a la ruta de enlace ordinaria, y un enlace simple pasa siempre por el coordinador. El tipo se juzga solo por la extensión; el renderizador nunca solicita el destino.
+
+```hikari tsx
+import { HkMarkdownRenderer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+type Media = { kind: "image" | "video" | "audio" | "document"; src: string };
+
+export default () => {
+  const opened = ref<Media | null>(null);
+  const content = "![chart](https://picsum.photos/320/180) and [clip](https://example.test/clip.mp4)";
+  return (
+    <div>
+      <HkMarkdownRenderer content={content} onMediaActivate={(m) => (opened.value = m)} />
+      <p>{opened.value ? `${opened.value.kind}: ${opened.value.src}` : "Click an image or a media link"}</p>
+    </div>
+  );
+};
 ```
 
 ## El subconjunto de Rust, y qué deja fuera
@@ -131,6 +153,12 @@ rsx! {
 | `plain` | `Boolean` | `false` | — |
 | `inlineChips` | `Boolean` | `false` | — |
 | `linkContext` | `String` | `undefined` | — |
+
+**Eventos**
+
+| Evento | Argumento |
+| --- | --- |
+| `mediaActivate` | <code>{ kind: "image" &#124; "video" &#124; "audio" &#124; "document"; src: string }</code> |
 
 ### Rust
 

@@ -41,7 +41,7 @@ Vue rend du GFM complet : titres, paragraphes, listes imbriquées, tableaux, cit
 
 Deux supplantations reposent par-dessus `marked`. Les liens dont la cible est un schéma dangereux se rendent comme un `<span>` inerte sans aucun `href`, pour qu'il n'y ait rien à intercepter et rien à ouvrir ; et après l'assainissement, une seconde passe parcourt chaque `href` d'ancre et chaque `src` d'image du HTML final, parce que le HTML brut écrit directement dans le markdown ne passe jamais par la supplantation des jetons de lien. Tout ce qui est rendu dans un corps s'active par un seul coordinateur de liens, et la webview elle-même ne navigue jamais.
 
-`linkContext` est une étiquette opaque par surface portée sur chaque activation de lien — le coordinateur de l'hôte limite sa résolution avec elle. hikari ne l'interprète jamais.
+`linkContext` est une étiquette opaque par surface portée sur chaque activation de lien qui atteint le coordinateur — le coordinateur de l'hôte limite sa résolution avec elle. hikari ne l'interprète jamais.
 
 ```hikari tsx
 import { HkMarkdownRenderer } from "@celestia-island/hikari";
@@ -64,6 +64,28 @@ rsx! {
         MarkdownRenderer { content: body.to_string() }
     }
 }
+```
+
+### Images et liens média
+
+Une image du prose, ou un lien dont la cible se lit comme un fichier média par son extension (png/jpg/jpeg/gif/webp/avif/svg/bmp, mp4/webm/mov/m4v/mkv, mp3/wav/ogg/m4a/aac/flac, pdf/docx/doc/pptx/ppt/xlsx/xls), déclenche `mediaActivate` avec `{ kind, src }` quand l'hôte écoute — l'entrée média du rapport l'ouvre dans une visionneuse, une fenêtre de pièce jointe, ou où l'hôte le décide. Sans auditeur rien ne change : une image seule n'a pas de comportement par défaut, une image dans un lien et un lien média retombent sur le chemin de lien ordinaire, et un lien simple passe toujours par le coordinateur. Le type n'est jugé que par l'extension ; le rendu ne récupère jamais la cible.
+
+```hikari tsx
+import { HkMarkdownRenderer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+type Media = { kind: "image" | "video" | "audio" | "document"; src: string };
+
+export default () => {
+  const opened = ref<Media | null>(null);
+  const content = "![chart](https://picsum.photos/320/180) and [clip](https://example.test/clip.mp4)";
+  return (
+    <div>
+      <HkMarkdownRenderer content={content} onMediaActivate={(m) => (opened.value = m)} />
+      <p>{opened.value ? `${opened.value.kind}: ${opened.value.src}` : "Click an image or a media link"}</p>
+    </div>
+  );
+};
 ```
 
 ## Le sous-ensemble Rust, et ce qu'il laisse de côté
@@ -131,6 +153,12 @@ rsx! {
 | `plain` | `Boolean` | `false` | — |
 | `inlineChips` | `Boolean` | `false` | — |
 | `linkContext` | `String` | `undefined` | — |
+
+**Événements**
+
+| Événement | Argument |
+| --- | --- |
+| `mediaActivate` | <code>{ kind: "image" &#124; "video" &#124; "audio" &#124; "document"; src: string }</code> |
 
 ### Rust
 

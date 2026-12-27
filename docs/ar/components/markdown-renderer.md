@@ -41,7 +41,7 @@ use hikari_components::prelude::*; // MarkdownRendererProps, rsx!, VNode
 
 وثمة تجاوزان فوق `marked`. فالروابط التي هدفها مخطط خطر تُصيَّر `<span>` خاملاً بلا `href` إطلاقاً، فلا شيء يُعترَض ولا شيء يُفتح؛ وبعد التطهير تمسح مسحة ثانية كل `href` في المراسي وكل `src` في الصور في HTML النهائي، لأن HTML الخام المكتوب مباشرةً في Markdown لا يمرّ قط عبر تجاوز رمز الرابط. وكل ما يُصيَّر في متن يُنشَّط عبر منسّق روابط واحد، والمشهد الشبكي نفسه لا ينتقل أبداً.
 
-و`linkContext` وسم معتم لكل سطح يُحمل مع كل تنشيط رابط — فمنسّق المضيف يضبط نطاق حسمه به. وhikari لا تفسّره أبداً.
+و`linkContext` وسم معتم لكل سطح يُحمل مع كل تنشيط رابط يبلغ المنسّق — فمنسّق المضيف يضبط نطاق حسمه به. وhikari لا تفسّره أبداً.
 
 ```hikari tsx
 import { HkMarkdownRenderer } from "@celestia-island/hikari";
@@ -64,6 +64,28 @@ rsx! {
         MarkdownRenderer { content: body.to_string() }
     }
 }
+```
+
+### الصور وروابط الوسائط
+
+صورةٌ في المتن، أو رابطٌ يُقرأ هدفه كملف وسائط من امتداده (png/jpg/jpeg/gif/webp/avif/svg/bmp، mp4/webm/mov/m4v/mkv، mp3/wav/ogg/m4a/aac/flac، pdf/docx/doc/pptx/ppt/xlsx/xls)، تُطلق `mediaActivate` مع `{ kind, src }` حين يستمع المضيف — مدخل الوسائط في التقرير يفتحها في عارضٍ أو نافذة مرفقاتٍ أو حيثما يقرّر المضيف. بلا مستمعٍ لا يتغيّر شيء: الصورة المجردة لا سلوك افتراضي لها، والصورة داخل رابطٍ ورابط الوسائط يعودان إلى مسار الرابط العادي، والرابط العادي يمرّ دائمًا عبر المنسّق. يُحكم على النوع بالامتداد فقط؛ ولا يجلب المُصيّر الهدف أبدًا.
+
+```hikari tsx
+import { HkMarkdownRenderer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+type Media = { kind: "image" | "video" | "audio" | "document"; src: string };
+
+export default () => {
+  const opened = ref<Media | null>(null);
+  const content = "![chart](https://picsum.photos/320/180) and [clip](https://example.test/clip.mp4)";
+  return (
+    <div>
+      <HkMarkdownRenderer content={content} onMediaActivate={(m) => (opened.value = m)} />
+      <p>{opened.value ? `${opened.value.kind}: ${opened.value.src}` : "Click an image or a media link"}</p>
+    </div>
+  );
+};
 ```
 
 ## المجموعة الفرعية في Rust وما تتركه
@@ -130,6 +152,12 @@ rsx! {
 | `plain` | `Boolean` | `false` | — |
 | `inlineChips` | `Boolean` | `false` | — |
 | `linkContext` | `String` | `undefined` | — |
+
+**الأحداث**
+
+| الحدث | الحمولة |
+| --- | --- |
+| `mediaActivate` | <code>{ kind: "image" &#124; "video" &#124; "audio" &#124; "document"; src: string }</code> |
 
 ### Rust
 

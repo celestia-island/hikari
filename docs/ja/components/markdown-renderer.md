@@ -41,7 +41,7 @@ Vue は完全な GFM を描画します。見出し、段落、入れ子のリ�
 
 `marked` の上に 2 つの上書きがあります。ターゲットが危険なスキームのリンクは、`href` をまったく持たない不活性な `<span>` として描画されます。傍受するものも開くものもないからです。そしてサニタイズの後、最終 HTML のすべてのアンカーの `href` と画像の `src` を 2 度目の掃引が辿ります。マークダウンに直接書かれた生の HTML はリンクトークンの上書きを通らないからです。本文に描画されるものはすべて 1 つのリンクコーディネーターを通じて起動し、webview 自体は決してナビゲートしません。
 
-`linkContext` はサーフェスごとの不透明なタグで、すべてのリンク起動に載ります。ホストのコーディネーターがそれで解決の範囲を定めます。hikari は決してそれを解釈しません。
+`linkContext` はサーフェスごとの不透明なタグで、コーディネーターに届くすべてのリンク起動に載ります。ホストのコーディネーターがそれで解決の範囲を定めます。hikari は決してそれを解釈しません。
 
 ```hikari tsx
 import { HkMarkdownRenderer } from "@celestia-island/hikari";
@@ -64,6 +64,28 @@ rsx! {
         MarkdownRenderer { content: body.to_string() }
     }
 }
+```
+
+### 画像とメディアリンク
+
+本文中の画像、または拡張子でメディアファイルと読めるリンク（png/jpg/jpeg/gif/webp/avif/svg/bmp、mp4/webm/mov/m4v/mkv、mp3/wav/ogg/m4a/aac/flac、pdf/docx/doc/pptx/ppt/xlsx/xls）は、ホストが監視しているときに `mediaActivate` を `{ kind, src }` とともに発火します。レポートのメディア入口はこれを受けてビューアや添付ウィンドウなど、ホストが決める場所で開きます。リスナーがなければ何も変わりません。単独の画像に既定の動作はなく、リンク内の画像とメディアリンクは通常のリンク経路にフォールバックし、通常のリンクは常にコーディネーターを通ります。種別は拡張子のみで判定し、レンダラーは対象を取得しません。
+
+```hikari tsx
+import { HkMarkdownRenderer } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+type Media = { kind: "image" | "video" | "audio" | "document"; src: string };
+
+export default () => {
+  const opened = ref<Media | null>(null);
+  const content = "![chart](https://picsum.photos/320/180) and [clip](https://example.test/clip.mp4)";
+  return (
+    <div>
+      <HkMarkdownRenderer content={content} onMediaActivate={(m) => (opened.value = m)} />
+      <p>{opened.value ? `${opened.value.kind}: ${opened.value.src}` : "Click an image or a media link"}</p>
+    </div>
+  );
+};
 ```
 
 ## Rust のサブセットと、省かれるもの
@@ -131,6 +153,12 @@ rsx! {
 | `plain` | `Boolean` | `false` | — |
 | `inlineChips` | `Boolean` | `false` | — |
 | `linkContext` | `String` | `undefined` | — |
+
+**イベント**
+
+| イベント | ペイロード |
+| --- | --- |
+| `mediaActivate` | <code>{ kind: "image" &#124; "video" &#124; "audio" &#124; "document"; src: string }</code> |
 
 ### Rust
 

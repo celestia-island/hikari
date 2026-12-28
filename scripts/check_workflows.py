@@ -2,6 +2,7 @@
 """Validate the pull-request lanes' YAML and shape.
 
     python3 scripts/check_workflows.py
+    python3 scripts/check_workflows.py --selftest
 
 The repository's two pull-request lanes must keep the shape the CI trigger
 policy allows: a `pull_request` trigger with an explicit `types:` filter, a
@@ -9,32 +10,43 @@ policy allows: a `pull_request` trigger with an explicit `types:` filter, a
 fork guard on anything that compiles, and `timeout-minutes` on every job. This
 checker pins all of it, so editing a lane cannot quietly widen what it does.
 
+The trunk API lane carries three gate steps (`component_parity.py check`,
+`docs_fences.py check-prose` and `docs_fences.py check-prose-parity`); each is
+pinned shut — a missing step, a step that runs something else, or one that
+lets itself be neutralised (`continue-on-error` or a `|| true` tail) fails.
+
 Add a lane here when you add a pull-request workflow. Exit codes: 0 clean,
-1 a lane is missing or off-shape, 2 the YAML cannot be read at all.
+1 a lane or a pinned step is missing or off-shape, 2 the YAML cannot be read at
+all or the command line is invalid.
 """
 
 from __future__ import annotations
 
+import argparse
+import copy
 import sys
+import tempfile
 from pathlib import Path
 
 import yaml
-
-# The pull-request lanes and what each is allowed to execute. `hosted` means
-# it runs on GitHub's runner (no shared infrastructure); `self-hosted` means
-# it compiles on the farm and therefore needs a fork guard.
-PARITY_NEEDLE = "component_parity.py check"
 
 # The pull-request lanes, and how each must run.
 LANES = {
     "rust-check.yml": "self-hosted",
 }
 
-# The trunk API lane carries the parity gate as one step. It is a `push:
-# branches: [master]` lane (not a pull-request lane), so it gets a step-shaped
+# The trunk API lane carries its gates as steps. It is a `push: branches:
+# [master]` lane (not a pull-request lane), so each gate gets a step-shaped
 # pin instead of the trigger-shaped checks below: a step anyone can neutralise
-# is a gate anyone can neutralise.
-PINNED_STEPS = {"component-api.yml": PARITY_NEEDLE}
+# is a gate anyone can neutralise. The prose needles include `--selftest` so
+# the prose and prose-parity steps stay distinct (a bare `check-prose` is a
+# prefix of `check-prose-parity`).
+PARITY_NEEDLE = "component_parity.py check"
+PROSE_NEEDLE = "docs_fences.py check-prose --selftest"
+PROSE_PARITY_NEEDLE = "docs_fences.py check-prose-parity --selftest"
+PINNED_STEPS = {
+    "component-api.yml": (PARITY_NEEDLE, PROSE_NEEDLE, PROSE_PARITY_NEEDLE),
+}
 
 ALLOWED_PERMISSIONS = {"contents"}
 
@@ -88,11 +100,8 @@ def problems_of(path: Path, doc: dict, runner_class: str) -> list[str]:
     return out
 
 
-PARITY_NEEDLE = "component_parity.py check"
-
-
 def parity_pin(path: Path, needle: str) -> list[str]:
-    """The parity gate step in the trunk API lane, pinned shut.
+    """One pinned gate step in the trunk API lane, pinned shut.
 
     Three separate ways to disarm a gate, all refused here: a missing step, a
     step that runs something else, and a step that runs the command but lets
@@ -122,16 +131,114 @@ def parity_pin(path: Path, needle: str) -> list[str]:
     return out
 
 
+def pinned_problems(path: Path, needles: tuple[str, ...]) -> list[str]:
+    """Every pin failure of one workflow's pinned needles."""
+    out: list[str] = []
+    for needle in needles:
+        out.extend(parity_pin(path, needle))
+    return out
+
+
+def selftest() -> int:
+    """Offline fixtures for the pin: the three trunk gates pass clean, and
+    each gate hidden, neutralised with `continue-on-error`, or given a `|| true`
+    tail goes red."""
+    base = {
+        "on": {"push": {"branches": ["master"]}},
+        "jobs": {
+            "gate": {
+                "runs-on": "ubuntu-latest",
+                "timeout-minutes": 5,
+                "steps": [
+                    {"name": "parity", "run": "python3 scripts/component_parity.py check"},
+                    {
+                        "name": "prose",
+                        "run": "python3 scripts/docs_fences.py check-prose --selftest\npython3 scripts/docs_fences.py check-prose",
+                    },
+                    {
+                        "name": "prose-parity",
+                        "run": "python3 scripts/docs_fences.py check-prose-parity --selftest\npython3 scripts/docs_fences.py check-prose-parity",
+                    },
+                ],
+            }
+        },
+    }
+    needles = PINNED_STEPS["component-api.yml"]
+    failures: list[str] = []
+    cases = 0
+
+    def check(name: str, problems: list[str], want_fragment: str | None) -> None:
+        nonlocal cases, failures
+        cases += 1
+        if want_fragment is None:
+            if problems:
+                failures.append(f"{name}: wanted no problem, got {problems}")
+        elif not any(want_fragment in problem for problem in problems):
+            failures.append(f"{name}: wanted {want_fragment!r}, got {problems}")
+
+    def worktree_for(doc: dict):
+        tmp = tempfile.TemporaryDirectory()
+        path = Path(tmp.name) / ".github" / "workflows" / "component-api.yml"
+        path.parent.mkdir(parents=True)
+        path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+        return tmp, path
+
+    def case(name: str, mutate, needle: str, want_fragment: str | None) -> None:
+        doc = copy.deepcopy(base)
+        mutate(doc["jobs"]["gate"]["steps"])
+        tmp, path = worktree_for(doc)
+        try:
+            check(name, parity_pin(path, needle), want_fragment)
+        finally:
+            tmp.cleanup()
+
+    # The clean fixture passes every pinned gate (each needle resolves to one step).
+    tmp, path = worktree_for(base)
+    try:
+        check("clean fixture passes all pins", pinned_problems(path, needles), None)
+        for needle in needles:
+            check(f"clean fixture pins {needle}", parity_pin(path, needle), None)
+    finally:
+        tmp.cleanup()
+
+    for index, needle in enumerate(needles):
+        case(f"missing pinned step ({needle})", lambda steps, i=index: steps.pop(i), needle, "no step runs")
+        case(
+            f"continue-on-error on pinned step ({needle})",
+            lambda steps, i=index: steps[i].__setitem__("continue-on-error", True),
+            needle,
+            "continue-on-error",
+        )
+        case(
+            f"|| true on pinned step ({needle})",
+            lambda steps, i=index: steps[i].__setitem__("run", str(steps[i]["run"]) + " || true"),
+            needle,
+            "|| true",
+        )
+    if failures:
+        for failure in failures:
+            print(f"error: workflows selftest: {failure}")
+        print(f"workflows: selftest FAILED — {len(failures)} case(s) of {cases}")
+        return 1
+    print(f"workflows: selftest OK — {cases} case(s)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Validate the CI lanes and pin the gates")
+    parser.add_argument("--selftest", action="store_true", help="offline self-test on inline fixtures")
+    args = parser.parse_args(argv)
+    if args.selftest:
+        return selftest()
     root = Path(__file__).resolve().parent.parent
     folder = root / ".github" / "workflows"
     failures: list[str] = []
-    for name in PINNED_STEPS:
+    for name, needles in PINNED_STEPS.items():
         path = folder / name
         if not path.is_file():
             failures.append(f"{name}: missing")
             continue
-        failures.extend(parity_pin(path, PINNED_STEPS[name]))
+        failures.extend(pinned_problems(path, needles))
     for name, runner_class in LANES.items():
         path = folder / name
         if not path.is_file():

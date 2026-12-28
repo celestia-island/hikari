@@ -20,6 +20,14 @@
 # long, a spliced-together rewrite, or a control character — none of which any
 # fence- or API-block-reading gate can see.
 #
+# The fourth step compares the prose across the nine languages: `check-parity`
+# compares only fences and `check-prose` reads one language at a time, so a
+# paragraph deleted, duplicated or truncated in one language stayed green in
+# both. `check-prose-parity` holds every paired page to the same heading shape,
+# section block counts and language closing punctuation, against the ratchet
+# baseline `scripts/prose_parity_baseline.json` (a new entry fails; a closed one
+# waits for a human `--tighten`).
+#
 # Sub-minute, no compile: this is the trunk "basic check" class (CI trigger
 # policy: non-heavy stem, filtered push, hosted runner).
 name: Component API docs gate
@@ -64,3 +72,12 @@ jobs:
           python3 scripts/docs_fences.py check-prose --selftest
           HIKARI_DOCS_SKIP_HEAVY=1 python3 -m unittest discover -s scripts/tests -p 'docs_fences_test.py'
           python3 scripts/docs_fences.py check-prose
+
+      - name: Check the prose agrees across the nine languages
+        # Same lane, same trigger: a language variant that lost a paragraph or
+        # a section heading, or whose sentence stops mid-way, fails here. The
+        # baseline is a ratchet like the prop parity baseline above; new pages
+        # and new languages must pass without an entry.
+        run: |
+          python3 scripts/docs_fences.py check-prose-parity --selftest
+          python3 scripts/docs_fences.py check-prose-parity

@@ -4,7 +4,8 @@
     python3 scripts/docs_fences.py check-tsx   [--files PAGE.md ...] [--all]
     python3 scripts/docs_fences.py check-rust  [--files PAGE.md ...] [--all] [--offline] [--keep]
     python3 scripts/docs_fences.py check-parity[--files PAGE.md ...] [--all]
-    python3 scripts/docs_fences.py check-prose [--files PAGE.md ...] [--all]
+    python3 scripts/docs_fences.py check-prose [--files PAGE.md ...] [--all] [--selftest]
+    python3 scripts/docs_fences.py check-prose-parity [--files PAGE.md ...] [--all] [--tighten] [--allow-widen] [--selftest]
     python3 scripts/docs_fences.py list        [--files PAGE.md ...] [--all]
 
 What is checked
@@ -51,6 +52,16 @@ output), so the bytes checked here are the bytes the site compiles.
   Table rows, headings,
   block quotes and fence MARKERS are exempt from the length rule only; the
   lines inside a fence are read like any other line.
+* `check-prose-parity` — the prose around the fences agrees across the nine
+  languages: the same heading levels in the same order, the same block count
+  and block-kind sequence in every section (with the same list-item and
+  table-row counts), and every prose paragraph is non-empty and closes with
+  its language's sentence punctuation. A missing paragraph, a duplicated
+  paragraph, a paragraph replaced by an HTML comment, a deleted list item or
+  table row, a truncated sentence or a section that lost its heading in one
+  language fails, even though `check-parity` (which compares fences byte for
+  byte) and `check-prose` (which reads each language in isolation) both stay
+  green. See "Prose parity" below for the exact block and punctuation rules.
 
 Scope
 -----
@@ -59,10 +70,96 @@ By default the gates read the component pages (`docs/<locale>/components/
 own files. `--all` reads every markdown file under `docs/`, the legacy
 aggregate pages included.
 
+`check-prose-parity` is the exception to the component-page default: it has no
+single-language reading to compare, so its default scope is every paired page
+of the multilingual docs tree — every `docs/<locale>/<path>` that exists in
+two or more languages (components plus design/, guides/, system/, README.md
+and SUMMARY.md). `--all` names that same full scope explicitly; `--files`
+narrows it to the relative paths of the given files and expands each given
+copy to all of its language siblings (a page in one language has nothing to
+compare against). Paths that exist in only one language are skipped and
+reported as skipped in the run's scope line. Language directories are the
+non-hidden subdirectories of `docs/` (today exactly the nine entries of
+`docs/lagrange.toml`'s `order`); the `lagrange.toml` default only picks the
+reference language when that copy exists.
+
+Prose parity
+------------
+The document body is read after its frontmatter with the engine's own fence
+scanner (`docs_common.scan_fences`), so a `#` inside a fenced block is never a
+heading and a blank line inside a fence never splits a block.
+
+* **Sections** — every ATX heading (`#`-`######` with at most three leading
+  spaces, followed by space, tab or end of line) outside fences starts a new
+  section; everything before the first heading is section 0 (the preamble).
+  The heading's translated text is not compared; its *level* is, and the
+  ordered list of levels must be identical in every language.
+* **Blocks** — inside a section a blank line ends the current block (fence
+  lines never count as blank). A line that starts a list item (`-`, `*`, `+`
+  or `1.`/`1)` plus a space), a table row (`|`), a blockquote (`>`), an HTML
+  tag/comment (`<`) or a thematic break (`---`, `***` or `___`, three or more
+  with no intervening spaces; the block scanner's spaced `- - -` is not
+  recognized here) starts a new block of that kind when it is not already
+  continuing one; consecutive list lines, table rows and blockquote lines
+  stay in one block; a fence is one block from its opening to its closing
+  line. A block is classified `para`, `list`, `table`,
+  `quote`, `fence`, `html` or `hr` by its first line. Every block is counted:
+  against the reference language (the `default` language of
+  `docs/lagrange.toml` when the page has that copy, otherwise the
+  alphabetically first `docs/<locale>/` directory present) each language must
+  have the same block count (`blocks[i]:got=…,want=…`), the same block-kind
+  sequence (`kinds[i]:got=…,want=…`, comma-separated, `none` for an empty
+  section), the same total count of list items across the section's `list`
+  blocks (`list-items[i]`: lines starting a list marker after leading
+  whitespace), and the same total count of table rows across the section's
+  `table` blocks (`table-rows[i]`: lines whose stripped form starts with `|`
+  and is not the `|---|` delimiter row). Only the counts of list items and
+  table rows are compared — their text is not. When the heading lists differ,
+  the per-section counts cannot be aligned, so only the heading entries and
+  the page's total block count are compared.
+* **Terminal punctuation** — a `para` or `quote` block is prose and must be
+  non-empty and end with its language's sentence punctuation. Non-empty means
+  at least one letter or digit survives stripping HTML comments, inline code
+  markers, link targets, emphasis markers and zero-width characters; an
+  otherwise empty block (`**`, a lone `—`, a zero-width space) is an `empty`
+  entry. The endings are `.!?…` for en, es, fr, ru and ko; `。！？…` for
+  zh-Hans, zh-Hant and ja; `.؟!…` for ar; an unknown language accepts the
+  union. Before the final character is tested, trailing closing brackets and
+  quotes and trailing emphasis/code markers are stripped (`… done.)` passes,
+  `… done` fails). Three deliberate exemptions keep the rule about prose: a
+  block whose last line is a single bold label line (`**Props**`,
+  `**Props** — Name`, `**Definition**: …`, `**Hikari** - …`) is a label; a
+  block whose last line ends in `:` or `：` is a lead-in to the block after
+  it; and a `para` or `quote` block immediately before a fence is a sentence
+  the fence interrupts. List, table, fence, html and hr blocks are still
+  counted in the section's blocks and kind sequence but are not tested for
+  terminal punctuation (they close in structure, not in a period).
+* **Baseline** — `scripts/prose_parity_baseline.json` is a ratchet just like
+  `scripts/component_parity_baseline.json`: relative path → language → sorted
+  entry list. An entry names the exact deviation (`headings[i]:got=…,`
+  `want=…`, `blocks[i]:got=…,want=…`, `kinds[i]:got=…,want=…`,
+  `blocks-total:got=…,want=…`, `list-items[i]:got=…,want=…`,
+  `table-rows[i]:got=…,want=…`, `punct[i.j]:…`, `empty[i.j]:kind`). A current
+  entry absent from the baseline
+  fails (`+ …`); a baseline entry the tree no longer reports is printed as
+  `ratchet: … 可收紧`; a duplicate baseline entry fails; a non-empty baseline
+  over a tree reporting zero gaps is BLIND (the reader, not the tree, broke).
+  `--tighten` rewrites the baseline from the tree: a first write is always
+  allowed, a later rewrite may only shrink unless `--allow-widen` is passed,
+  unreadable pages refuse the write, and `--files` is refused because it would
+  drop the other pages from the baseline. `--selftest` pins the rules offline
+  before any tree is read.
+
 Exit codes: 0 clean, 1 an example failed (or parity broke, or `check-prose`
 found a line too long, a splice or a control character — an unreadable page
-counts as a problem there, since the gate is about what the page reads as),
-2 the gate could not run (no node / cargo, a dependency that does not build).
+counts as a problem there, since the gate is about what the page reads as; or
+`check-prose-parity` found a new entry, a duplicate baseline entry or an
+unreadable page, reported a BLIND baseline — a non-empty baseline over a tree
+reporting zero gaps — or refused a `--tighten` for an unreadable page or a
+widening without `--allow-widen`), 2 the gate could not run (no node / cargo, a
+dependency that does not build, a missing or malformed prose-parity baseline,
+an invalid `--files` path or `--tighten --files`, or an invalid flag
+combination).
 """
 
 from __future__ import annotations
@@ -727,6 +824,810 @@ def check_prose(pages: PageSet) -> int:
     return 0
 
 
+# ── check-prose-parity ──────────────────────────────────────────────────────
+
+PROSE_PARITY_BASELINE = Path(__file__).resolve().parent / "prose_parity_baseline.json"
+
+# The sentence-ending punctuation of each language, as the docs use it: the
+# CJK locales close with the fullwidth circle, Korean is written with the ASCII
+# period, Arabic also takes its question mark. An unknown language accepts the
+# union so a new locale is never silently exempt.
+SENTENCE_END = {
+    "en": frozenset(".!?…"),
+    "es": frozenset(".!?…"),
+    "fr": frozenset(".!?…"),
+    "ru": frozenset(".!?…"),
+    "ko": frozenset(".!?…"),
+    "zh-Hans": frozenset("。！？…"),
+    "zh-Hant": frozenset("。！？…"),
+    "ja": frozenset("。！？…"),
+    "ar": frozenset(".؟!…"),
+}
+DEFAULT_SENTENCE_END = frozenset(".。!?！？؟…")
+
+# The first-line shape of the block kinds that start their own block inside a
+# section. `docs_common._atx_level` is the ATX heading test.
+_BLOCK_LIST = re.compile(r"^(?:[-*+]|\d+[.)])\s")
+_BLOCK_HR = re.compile(r"^(?:-{3,}|\*{3,}|_{3,})\s*$")
+_PROSE_LABEL = re.compile(r"^\*\*[^*]+\*\*(?:\s*(?:[—–-]|:|：)\s*.*)?\s*$")
+_CLOSING_PUNCT = ")]}）】」』”’»\"'"
+_HTML_COMMENT = re.compile(r"<!--.*?-->", flags=re.S)
+_LINK_TARGET = re.compile(r"\]\([^)]*\)")
+_QUOTE_PREFIX = re.compile(r"^\s*>\s?")
+_TABLE_SEPARATOR = re.compile(r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$")
+
+
+@dataclass
+class ProseBlock:
+    """One block of one section: lines verbatim, kind by its first line."""
+
+    kind: str  # para | list | table | quote | fence | html | hr
+    lines: list[str]
+    start: int  # 1-based line of the first line
+
+
+@dataclass
+class ProseSection:
+    """One section: level 0 is the preamble before the first heading."""
+
+    level: int
+    heading_line: int | None
+    blocks: list[ProseBlock]
+
+
+def _block_kind(line: str) -> str:
+    """The kind a line starts: fence/table/quote/html/hr/list, else para."""
+    stripped = line.lstrip()
+    if stripped.startswith(("```", "~~~")):
+        return "fence"
+    if stripped.startswith("|"):
+        return "table"
+    if stripped.startswith(">"):
+        return "quote"
+    if stripped.startswith("<!--") or stripped.startswith("<"):
+        return "html"
+    if _BLOCK_HR.match(stripped):
+        return "hr"
+    if _BLOCK_LIST.match(stripped):
+        return "list"
+    return "para"
+
+
+def _split_prose_sections(text: str) -> list[ProseSection]:
+    """Split the document body after its frontmatter into heading sections and
+    partition each section into blocks (see the module docstring for the exact
+    boundary rules). Fence lines come from `docs_common.scan_fences`, so the
+    headings and blank lines inside a fence are never seen here."""
+    raw_lines = [line.removesuffix("\r") for line in text.split("\n")]
+    body_line = dc.frontmatter_body_line(text)
+    fence_close: dict[int, int] = {}
+    fence_lines: set[int] = set()
+    for fence in dc.scan_fences(text):
+        close = fence.line + fence.code.count("\n") + 1
+        fence_close[fence.line] = close
+        for line_no in range(fence.line, min(close, len(raw_lines)) + 1):
+            fence_lines.add(line_no)
+    headings: list[tuple[int, int]] = []
+    for index in range(body_line, len(raw_lines)):
+        line_no = index + 1
+        if line_no in fence_lines:
+            continue
+        raw = raw_lines[index]
+        stripped = raw.lstrip(" ")
+        if len(raw) - len(stripped) <= 3:
+            # `docs_common._atx_level` is the engine's `atx_level` port; reusing
+            # it keeps the heading rule identical to the block scanner's.
+            level = dc._atx_level(stripped)
+            if level:
+                headings.append((line_no, level))
+
+    def split_blocks(first: int, last: int) -> list[ProseBlock]:
+        out: list[ProseBlock] = []
+        current: list[str] = []
+        current_kind = ""
+        current_start = 0
+
+        def flush() -> None:
+            nonlocal current, current_kind, current_start
+            if current:
+                out.append(ProseBlock(current_kind, current, current_start))
+                current = []
+                current_kind = ""
+                current_start = 0
+
+        line_no = first
+        while line_no <= last:
+            raw = raw_lines[line_no - 1]
+            if line_no in fence_close:
+                flush()
+                close = min(fence_close[line_no], last)
+                out.append(ProseBlock("fence", raw_lines[line_no - 1 : close], line_no))
+                line_no = close + 1
+                continue
+            if raw.strip() == "":
+                flush()
+                line_no += 1
+                continue
+            kind = _block_kind(raw)
+            starts_new = not current
+            if current and kind in ("list", "table", "quote", "html", "hr"):
+                starts_new = kind != current_kind or kind == "hr"
+            elif current and current_kind == "table":
+                starts_new = True
+            if starts_new:
+                flush()
+                current = [raw]
+                current_kind = kind
+                current_start = line_no
+            else:
+                current.append(raw)
+            line_no += 1
+        flush()
+        return out
+
+    sections: list[ProseSection] = []
+    first_heading = headings[0][0] if headings else len(raw_lines) + 1
+    preamble = split_blocks(body_line + 1, first_heading - 1) if body_line + 1 <= first_heading - 1 else []
+    sections.append(ProseSection(0, None, preamble))
+    for index, (line_no, level) in enumerate(headings):
+        end = headings[index + 1][0] - 1 if index + 1 < len(headings) else len(raw_lines)
+        blocks = split_blocks(line_no + 1, end) if line_no + 1 <= end else []
+        sections.append(ProseSection(level, line_no, blocks))
+    return sections
+
+
+def _strip_prose_markup(text: str) -> str:
+    """What a block says once comments, code markers, link targets and emphasis
+    markers are removed: used only for the emptiness test."""
+    stripped = _HTML_COMMENT.sub("", text)
+    stripped = stripped.replace("`", "")
+    stripped = _LINK_TARGET.sub("]", stripped)
+    return stripped.replace("*", "").replace("_", "")
+
+
+def _prose_block_is_empty(block: ProseBlock) -> bool:
+    """A prose block with no letter or digit at all is an empty paragraph (a
+    zero-width line, `****`, a lone dash): nothing for a reader to read."""
+    lines = block.lines
+    if block.kind == "quote":
+        lines = [_QUOTE_PREFIX.sub("", line) for line in lines]
+    text = _strip_prose_markup("\n".join(lines))
+    for char in "\u200b\ufeff\u200c\u200d":
+        text = text.replace(char, "")
+    return not any(char.isalnum() for char in text)
+
+
+def _prose_block_ends_sentence(block: ProseBlock, lang: str) -> tuple[bool, str]:
+    """`(passes, why)` for one prose block's last line: the label and lead-in
+    exemptions, then the language's terminal punctuation after closing
+    brackets/quotes and emphasis/code markers are stripped."""
+    last = block.lines[-1].rstrip()
+    if block.kind == "quote":
+        last = _QUOTE_PREFIX.sub("", last).rstrip()
+    stripped = last.strip()
+    if not stripped:
+        return False, "empty-line"
+    if _PROSE_LABEL.match(stripped):
+        return True, "label"
+    if stripped.endswith((":", "：")):
+        return True, "lead-in"
+    candidate = stripped
+    changed = True
+    while changed and candidate:
+        changed = False
+        while candidate and candidate[-1] in _CLOSING_PUNCT:
+            candidate = candidate[:-1]
+            changed = True
+        while candidate and candidate[-1] in "*_`":
+            candidate = candidate[:-1]
+            changed = True
+    if not candidate:
+        return False, "markup-only"
+    endings = SENTENCE_END.get(lang, DEFAULT_SENTENCE_END)
+    return candidate[-1] in endings, candidate[-1]
+
+
+def _list_item_count(block: ProseBlock) -> int:
+    """How many list items a `list` block holds: lines that start a list marker
+    after leading whitespace (nested items included; continuation lines do not
+    count)."""
+    return sum(1 for line in block.lines if _BLOCK_LIST.match(line.lstrip()))
+
+
+def _table_row_count(block: ProseBlock) -> int:
+    """How many rows a `table` block holds: lines whose stripped form starts
+    with `|`, excluding the `|---|` delimiter row (so the header row counts and
+    the separator does not)."""
+    count = 0
+    for line in block.lines:
+        stripped = line.strip()
+        if stripped.startswith("|") and not _TABLE_SEPARATOR.match(stripped):
+            count += 1
+    return count
+
+
+def prose_parity_entries(
+    lang: str,
+    text: str,
+    *,
+    ref_sections: list[ProseSection] | None = None,
+    ref_text: str | None = None,
+) -> list[str]:
+    """Every prose-parity entry one language's page carries: its heading level
+    list against the reference, its per-section block counts, block-kind
+    sequences, list-item and table-row counts (or total block count when the
+    heading lists differ), and its own punctuation/emptiness entries. The
+    reference language calls it with its own sections too, so its own
+    punctuation is held to the same rule."""
+    sections = _split_prose_sections(text)
+    if ref_sections is None:
+        ref_sections = _split_prose_sections(text if ref_text is None else ref_text)
+    entries: list[str] = []
+    levels = [section.level for section in sections]
+    ref_levels = [section.level for section in ref_sections]
+    if levels == ref_levels:
+        for index, (section, ref_section) in enumerate(zip(sections, ref_sections)):
+            if len(section.blocks) != len(ref_section.blocks):
+                entries.append(f"blocks[{index}]:got={len(section.blocks)},want={len(ref_section.blocks)}")
+            kinds = [block.kind for block in section.blocks]
+            ref_kinds = [block.kind for block in ref_section.blocks]
+            if kinds != ref_kinds:
+                got = ",".join(kinds) or "none"
+                want = ",".join(ref_kinds) or "none"
+                entries.append(f"kinds[{index}]:got={got},want={want}")
+            got_items = sum(_list_item_count(block) for block in section.blocks if block.kind == "list")
+            want_items = sum(_list_item_count(block) for block in ref_section.blocks if block.kind == "list")
+            if got_items != want_items:
+                entries.append(f"list-items[{index}]:got={got_items},want={want_items}")
+            got_rows = sum(_table_row_count(block) for block in section.blocks if block.kind == "table")
+            want_rows = sum(_table_row_count(block) for block in ref_section.blocks if block.kind == "table")
+            if got_rows != want_rows:
+                entries.append(f"table-rows[{index}]:got={got_rows},want={want_rows}")
+    else:
+        for index in range(min(len(levels), len(ref_levels))):
+            if levels[index] != ref_levels[index]:
+                entries.append(f"headings[{index}]:got={levels[index]},want={ref_levels[index]}")
+        for index in range(len(ref_levels), len(levels)):
+            entries.append(f"headings[{index}]:got={levels[index]},want=none")
+        for index in range(len(levels), len(ref_levels)):
+            entries.append(f"headings[{index}]:got=none,want={ref_levels[index]}")
+        got_total = sum(len(section.blocks) for section in sections)
+        want_total = sum(len(section.blocks) for section in ref_sections)
+        if got_total != want_total:
+            entries.append(f"blocks-total:got={got_total},want={want_total}")
+    for index, section in enumerate(sections):
+        for block_index, block in enumerate(section.blocks):
+            if block.kind not in ("para", "quote"):
+                continue
+            if _prose_block_is_empty(block):
+                entries.append(f"empty[{index}.{block_index}]:{block.kind}")
+                continue
+            # A paragraph right before a fence is a sentence the fence
+            # interrupts; its continuation after the fence closes it.
+            if block_index + 1 < len(section.blocks) and section.blocks[block_index + 1].kind == "fence":
+                continue
+            ok, why = _prose_block_ends_sentence(block, lang)
+            if not ok:
+                entries.append(f"punct[{index}.{block_index}]:{why!r}")
+    return entries
+
+
+def prose_parity_pairs(root: Path, files: list[Path] | None) -> tuple[dict[str, dict[str, Path]], int]:
+    """`(relative path → language → file, skipped single-language paths)` for
+    every `docs/<locale>/<path>` that exists in two or more languages. With
+    `--files` the relative paths are exactly the given files' paths, expanded
+    to every language copy on disk."""
+    docs = root / DOCS_DIRNAME
+    docs_root = root.resolve()
+    groups: dict[str, dict[str, Path]] = {}
+    if files:
+        selected: set[str] = set()
+        for given in files:
+            path = given if given.is_absolute() else Path.cwd() / given
+            resolved = path.resolve()
+            try:
+                parts = resolved.relative_to(docs_root).parts
+            except ValueError as exc:
+                raise DocError("not a markdown file under docs/<locale>/", resolved) from exc
+            if not resolved.is_file() or resolved.suffix != ".md" or len(parts) < 3 or parts[0] != DOCS_DIRNAME:
+                raise DocError("not a markdown file under docs/<locale>/", resolved)
+            selected.add("/".join(parts[2:]))
+        candidate_paths = sorted(selected)
+        for rel in candidate_paths:
+            variants: dict[str, Path] = {}
+            if docs.is_dir():
+                for entry in sorted(docs.iterdir(), key=lambda entry: entry.name):
+                    if not entry.is_dir() or entry.name.startswith("."):
+                        continue
+                    candidate = entry / rel
+                    if candidate.is_file():
+                        variants[entry.name] = candidate
+            if variants:
+                groups[rel] = variants
+    else:
+        for path in dc.iter_markdown(docs):
+            try:
+                parts = path.resolve().relative_to(docs_root).parts
+            except ValueError:
+                continue
+            if len(parts) >= 3 and parts[0] == DOCS_DIRNAME:
+                groups.setdefault("/".join(parts[2:]), {})[parts[1]] = path
+        candidate_paths = sorted(groups)
+    paired = {rel: variants for rel, variants in groups.items() if len(variants) >= 2}
+    return paired, len(candidate_paths) - len(paired)
+
+
+def collect_prose_parity(groups: dict[str, dict[str, Path]], site: Site) -> tuple[dict[str, dict[str, list[str]]], list[str], int, int]:
+    """`(gaps, broken, compared paths, compared files)` over the paired pages.
+    `gaps[relative path][language]` is that language's entry list; the
+    reference language (`site.default` when present, else the first language)
+    is also tested for its own punctuation and emptiness."""
+    gaps: dict[str, dict[str, list[str]]] = {}
+    broken: list[str] = []
+    compared_paths = 0
+    compared_files = 0
+    for rel in sorted(groups):
+        variants = groups[rel]
+        compared_paths += 1
+        compared_files += len(variants)
+        ref_lang = site.default if site.default in variants else sorted(variants)[0]
+        try:
+            ref_text = variants[ref_lang].read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            broken.append(f"docs/{ref_lang}/{rel}: cannot read as UTF-8 ({exc.__class__.__name__})")
+            continue
+        ref_sections = _split_prose_sections(ref_text)
+        for lang in sorted(variants):
+            path = variants[lang]
+            if lang == ref_lang:
+                text = ref_text
+            else:
+                try:
+                    text = path.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError) as exc:
+                    broken.append(f"docs/{lang}/{rel}: cannot read as UTF-8 ({exc.__class__.__name__})")
+                    continue
+            entries = prose_parity_entries(lang, text, ref_sections=ref_sections)
+            if entries:
+                gaps.setdefault(rel, {})[lang] = entries
+    return gaps, broken, compared_paths, compared_files
+
+
+def load_prose_parity_baseline(path: Path) -> dict[str, dict[str, list[str]]]:
+    """The baseline as `relative path → language → entry list`; a missing or
+    malformed baseline is a DocError (exit 2), never an empty allowance."""
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise DocError("no prose parity baseline — generate it once with `check-prose-parity --tighten`", path) from exc
+    except (OSError, UnicodeDecodeError) as exc:
+        raise DocError(f"cannot read: {exc}", path) from exc
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise DocError(f"invalid JSON: {exc}", path) from exc
+    if not isinstance(data, dict):
+        raise DocError("must be a JSON object of page path → language → entry list", path)
+    for rel, langs in data.items():
+        if not isinstance(rel, str) or not isinstance(langs, dict):
+            raise DocError("must be a JSON object of page path → language → entry list", path)
+        for lang, entries in langs.items():
+            if not isinstance(lang, str) or not isinstance(entries, list) or not all(isinstance(entry, str) for entry in entries):
+                raise DocError(f"`{rel}` must map each language to a list of entry strings", path)
+    return {rel: {lang: list(entries) for lang, entries in langs.items()} for rel, langs in data.items()}
+
+
+def write_prose_parity_baseline(path: Path, gaps: dict[str, dict[str, list[str]]]) -> None:
+    body = {
+        rel: {lang: sorted(entries) for lang, entries in sorted(langs.items()) if entries}
+        for rel, langs in sorted(gaps.items())
+        if any(langs.values())
+    }
+    path.write_text(json.dumps(body, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def compare_prose_baseline(
+    baseline: dict[str, dict[str, list[str]]], gaps: dict[str, dict[str, list[str]]]
+) -> tuple[list[str], list[str], list[str]]:
+    """`(added lines, ratchet lines, duplicate lines)` — the exact comparison
+    `check-prose-parity` prints. Added entries fail; closed entries only print
+    a ratchet line; duplicate baseline entries fail."""
+    added: list[str] = []
+    tightened: list[str] = []
+    duplicates: list[str] = []
+    for rel in sorted(gaps):
+        allowed_langs = baseline.get(rel, {})
+        for lang in sorted(gaps[rel]):
+            allowed = set(allowed_langs.get(lang, []))
+            for entry in gaps[rel][lang]:
+                if entry not in allowed:
+                    added.append(f"+ {rel} [{lang}]: {entry}")
+        for lang in sorted(allowed_langs):
+            current = set(gaps[rel].get(lang, []))
+            for entry in sorted(allowed_langs[lang]):
+                if entry not in current:
+                    tightened.append(f"ratchet: {rel} [{lang}]: {entry} 可收紧")
+    for rel in sorted(baseline):
+        if rel in gaps:
+            continue
+        for lang in sorted(baseline[rel]):
+            for entry in sorted(baseline[rel][lang]):
+                tightened.append(f"ratchet: {rel} [{lang}]: {entry} 可收紧")
+    for rel in sorted(baseline):
+        for lang in sorted(baseline[rel]):
+            seen: set[str] = set()
+            for entry in baseline[rel][lang]:
+                if entry in seen:
+                    duplicates.append(f"duplicate: {rel} [{lang}]: {entry}")
+                seen.add(entry)
+    return added, tightened, duplicates
+
+
+def prose_baseline_added(
+    old: dict[str, dict[str, list[str]]], new: dict[str, dict[str, list[str]]]
+) -> list[str]:
+    """The `+ path [lang]: entry` lines a baseline rewrite would ADD; a
+    baseline may only shrink unless `--allow-widen` is said out loud."""
+    out: list[str] = []
+    for rel in sorted(new):
+        for lang in sorted(new[rel]):
+            allowed = set(old.get(rel, {}).get(lang, []))
+            for entry in new[rel][lang]:
+                if entry not in allowed:
+                    out.append(f"+ {rel} [{lang}]: {entry}")
+    return out
+
+
+def _prose_parity_counts(gaps: dict[str, dict[str, list[str]]]) -> tuple[int, int]:
+    return len(gaps), sum(len(entries) for langs in gaps.values() for entries in langs.values())
+
+
+def check_prose_parity(
+    groups: dict[str, dict[str, Path]],
+    site: Site,
+    baseline_path: Path = PROSE_PARITY_BASELINE,
+    *,
+    scope_note: str = "every docs/<locale>/<path> present in 2+ languages",
+    scope_filter: set[str] | None = None,
+) -> int:
+    """0 clean, 1 a new/unreadable/duplicate entry, 2 a missing or unusable
+    baseline. With `--files` (`scope_filter` = the selected relative paths)
+    the baseline entries of the other pages belong to another run and are not
+    reported as ratchets or as a BLIND baseline."""
+    baseline = load_prose_parity_baseline(baseline_path)
+    if scope_filter is not None:
+        baseline = {rel: langs for rel, langs in baseline.items() if rel in scope_filter}
+    gaps, broken, compared_paths, compared_files = collect_prose_parity(groups, site)
+    for line in broken:
+        print(f"error: {line}")
+    added, tightened, duplicates = compare_prose_baseline(baseline, gaps)
+    for line in added:
+        print(line)
+    for line in tightened:
+        print(line)
+    for line in duplicates:
+        print(line)
+    gap_pages, gap_entries = _prose_parity_counts(gaps)
+    scope = (
+        f"{compared_paths} paired path(s) / {compared_files} file(s) compared "
+        f"(scope: {scope_note})"
+    )
+    if added or broken or duplicates:
+        print(
+            f"docs_fences: check-prose-parity FAILED — {len(added)} new entry(s), {len(broken)} unreadable page(s), "
+            f"{len(duplicates)} duplicate(s); {scope}; {gap_pages} page(s) with a known gap ({gap_entries} entry(s))"
+        )
+        return 1
+    baseline_pages = len([rel for rel, langs in baseline.items() if any(langs.values())])
+    if baseline_pages and not gaps:
+        print(f"docs_fences: check-prose-parity BLIND — baseline lists {baseline_pages} page(s) but the tree reports zero gaps")
+        return 1
+    print(f"docs_fences: check-prose-parity OK — {scope}; {gap_pages} page(s) with a known gap ({gap_entries} entry(s))")
+    return 0
+
+
+def tighten_prose_parity(
+    groups: dict[str, dict[str, Path]],
+    site: Site,
+    baseline_path: Path = PROSE_PARITY_BASELINE,
+    *,
+    allow_widen: bool = False,
+    scope_note: str = "every docs/<locale>/<path> present in 2+ languages",
+) -> int:
+    """Rewrite the baseline to the tree as it stands — a human decision, never
+    CI. An unreadable page refuses the write (a baseline written now would
+    freeze the blindness); a rewrite that would grant an entry the baseline
+    does not have needs `--allow-widen`. No baseline yet is a first write."""
+    gaps, broken, compared_paths, compared_files = collect_prose_parity(groups, site)
+    for line in broken:
+        print(f"error: {line}")
+    if broken:
+        print(
+            f"docs_fences: check-prose-parity tighten REFUSED — {len(broken)} unreadable page(s); "
+            "a baseline written now would freeze the blindness"
+        )
+        return 1
+    first_write = not baseline_path.exists()
+    old = {} if first_write else load_prose_parity_baseline(baseline_path)
+    added = [] if first_write else prose_baseline_added(old, gaps)
+    old_pages, old_entries = _prose_parity_counts(old)
+    new_pages, new_entries = _prose_parity_counts(gaps)
+    if added and not allow_widen:
+        for line in added:
+            print(line)
+        print(
+            f"docs_fences: check-prose-parity tighten REFUSED — the rewrite would ADD {len(added)} entry(s) "
+            f"({old_pages} page(s)/{old_entries} entry(s) → {new_pages}/{new_entries}); "
+            "fix the gaps instead, or pass --allow-widen to widen on purpose"
+        )
+        return 1
+    write_prose_parity_baseline(baseline_path, gaps)
+    print(
+        f"docs_fences: check-prose-parity baseline rewritten — {compared_paths} paired path(s)/{compared_files} file(s) "
+        f"compared (scope: {scope_note}); {old_pages}→{new_pages} page(s) with a gap, "
+        f"{old_entries}→{new_entries} entry(s) → {baseline_path}"
+        + (" (WIDENED: --allow-widen)" if added else "")
+    )
+    return 0
+
+
+def run_prose_parity(
+    root: Path,
+    files: list[Path] | None,
+    *,
+    tighten: bool,
+    allow_widen: bool,
+    baseline_path: Path,
+) -> int:
+    if tighten and files:
+        raise DocError("--tighten reads the whole tree; --files would drop the other pages from the baseline")
+    site = load_site(root)
+    groups, skipped = prose_parity_pairs(root, files)
+    if files:
+        scope_note = f"--files selection expanded to every language copy; {skipped} single-language path(s) skipped"
+    else:
+        scope_note = f"every docs/<locale>/<path> present in 2+ languages; {skipped} single-language path(s) skipped"
+    if tighten:
+        return tighten_prose_parity(
+            groups, site, baseline_path, allow_widen=allow_widen, scope_note=scope_note
+        )
+    return check_prose_parity(
+        groups,
+        site,
+        baseline_path,
+        scope_note=scope_note,
+        scope_filter=set(groups) if files else None,
+    )
+
+
+def prose_parity_selftest() -> int:
+    """The prose-parity gate's own pins, offline: each rule has a positive and
+    a negative fixture (missing/extra paragraph, empty paragraph, missing and
+    changed heading, wrong sentence ending per language, exemptions, baseline
+    hit/ratchet/widening)."""
+    failures = 0
+    cases = 0
+
+    def check(name: str, got: object, want: object) -> None:
+        nonlocal failures, cases
+        cases += 1
+        if got != want:
+            failures += 1
+            print(f"error: prose-parity selftest: {name}: got {got!r}, wanted {want!r}")
+
+    # One clean page shape in all nine languages: title, section, paragraph,
+    # list, fence containing a fake heading, table, closing paragraph.
+    normal = {
+        "en": "# Demo\n\n## Shape\n\nThe section explains the rule.\n\n- A list item\n\n```text\n# not a heading\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nA closing sentence.\n",
+        "es": "# Demo\n\n## Shape\n\nLa sección explica la regla.\n\n- Un elemento de lista\n\n```text\n# not a heading\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nUna frase final.\n",
+        "fr": "# Demo\n\n## Shape\n\nLa section explique la règle.\n\n- Un élément de liste\n\n```text\n# not a heading\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nUne phrase finale.\n",
+        "ru": "# Demo\n\n## Shape\n\nРаздел объясняет правило.\n\n- Элемент списка\n\n```text\n# not a heading\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nЗаключительное предложение.\n",
+        "ko": "# Demo\n\n## Shape\n\n섹션은 규칙을 설명합니다.\n\n- 목록 항목\n\n```text\n# not a heading\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n마지막 문장.\n",
+        "zh-Hans": "# Demo\n\n## Shape\n\n这一节说明规则。\n\n- 一个列表项\n\n```text\n# not a heading\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n一句结尾的话。\n",
+        "zh-Hant": "# Demo\n\n## Shape\n\n這一節說明規則。\n\n- 一個清單項目\n\n```text\n# not a heading\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n一句結尾的話。\n",
+        "ja": "# Demo\n\n## Shape\n\nこの節は規則を説明します。\n\n- リスト項目\n\n```text\n# not a heading\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n最後の文です。\n",
+        "ar": "# Demo\n\n## Shape\n\nهذا القسم يشرح القاعدة.\n\n- عنصر قائمة\n\n```text\n# not a heading\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nجملة أخيرة.\n",
+    }
+    ref_sections = _split_prose_sections(normal["en"])
+    for lang, text in normal.items():
+        check(f"normal nine-language page ({lang})", prose_parity_entries(lang, text, ref_sections=ref_sections), [])
+
+    zh = normal["zh-Hans"]
+    check(
+        "a deleted paragraph changes the block count",
+        prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。\n\n", ""), ref_sections=ref_sections),
+        ["blocks[2]:got=4,want=5", "kinds[2]:got=list,fence,table,para,want=para,list,fence,table,para"],
+    )
+    check(
+        "an added paragraph changes the block count",
+        prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。\n\n", "这一节说明规则。\n\n额外一段。\n\n"), ref_sections=ref_sections),
+        ["blocks[2]:got=6,want=5", "kinds[2]:got=para,para,list,fence,table,para,want=para,list,fence,table,para"],
+    )
+    check(
+        "an empty paragraph is caught",
+        prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。", "\u200b"), ref_sections=ref_sections),
+        ["empty[2.0]:para"],
+    )
+    check(
+        "a markup-only paragraph is empty",
+        prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。", "**"), ref_sections=ref_sections),
+        ["empty[2.0]:para"],
+    )
+    check(
+        "a paragraph without sentence punctuation is caught",
+        prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。", "这一节说明规则"), ref_sections=ref_sections),
+        ["punct[2.0]:'则'"],
+    )
+    check(
+        "a paragraph ending in another language's punctuation is caught",
+        prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。", "这一节说明规则."), ref_sections=ref_sections),
+        ["punct[2.0]:'.'"],
+    )
+    check(
+        "a fake heading inside a fence is ignored",
+        prose_parity_entries(
+            "zh-Hans",
+            zh.replace("```text\n# not a heading\n```", "```text\n# 假标题\n## 假标题\n```"),
+            ref_sections=ref_sections,
+        ),
+        [],
+    )
+
+    # Block kinds, list items and table rows are compared per section too, not
+    # only the block count.
+    kind_ref = "# T\n\n## S\n\nA sentence.\n\n- item\n"
+    check(
+        "a same-count para/list swap changes the kind sequence",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n- 项。\n\n一句话。\n",
+            ref_sections=_split_prose_sections(kind_ref),
+        ),
+        ["kinds[2]:got=list,para,want=para,list"],
+    )
+    para_ref = "# T\n\n## S\n\nA sentence.\n"
+    check(
+        "an HTML comment placeholder is not a paragraph",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n<!-- 隐藏的句子。 -->\n",
+            ref_sections=_split_prose_sections(para_ref),
+        ),
+        ["kinds[2]:got=html,want=para"],
+    )
+    list_ref = "# T\n\n## S\n\n- one\n- two\n- three\n"
+    check(
+        "a deleted list item changes the list-item count",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n- 一。\n- 二。\n",
+            ref_sections=_split_prose_sections(list_ref),
+        ),
+        ["list-items[2]:got=2,want=3"],
+    )
+    table_ref = "# T\n\n## S\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n"
+    check(
+        "a deleted table row changes the table-row count",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n| a | b |\n|---|---|\n| 1 | 2 |\n",
+            ref_sections=_split_prose_sections(table_ref),
+        ),
+        ["table-rows[2]:got=2,want=3"],
+    )
+    nested_ref = "# T\n\n## S\n\n- one\n  - sub one\n  - sub two\n- two\n"
+    check(
+        "a deleted nested list item changes the list-item count",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n- 一\n  - 子一\n- 二\n",
+            ref_sections=_split_prose_sections(nested_ref),
+        ),
+        ["list-items[2]:got=3,want=4"],
+    )
+
+    # The heading list: missing, level-changed and extra headings.
+    head_ref = "# T\n\n## A\n\nOne sentence.\n\n## B\n\nAnother one.\n"
+    head_sections = _split_prose_sections(head_ref)
+    check(
+        "a missing heading is caught",
+        prose_parity_entries("en", head_ref.replace("## B\n\n", ""), ref_sections=head_sections),
+        ["headings[3]:got=none,want=2"],
+    )
+    check(
+        "a changed heading level is caught",
+        prose_parity_entries("en", head_ref.replace("## B", "### B"), ref_sections=head_sections),
+        ["headings[3]:got=3,want=2"],
+    )
+    check(
+        "an extra heading is caught",
+        prose_parity_entries("en", head_ref + "\n## C\n", ref_sections=head_sections),
+        ["headings[4]:got=2,want=none"],
+    )
+
+    # Each language's own terminal punctuation, positive and negative.
+    punctuation_cases = [
+        ("en", "Sentence."),
+        ("es", "Frase."),
+        ("fr", "Phrase."),
+        ("ru", "Фраза."),
+        ("ko", "문장."),
+        ("zh-Hans", "句子。"),
+        ("zh-Hant", "句子。"),
+        ("ja", "文です。"),
+        ("ar", "جملة."),
+        ("ar", "سؤال؟"),
+    ]
+    for lang, sentence in punctuation_cases:
+        doc = f"# T\n\n## S\n\n{sentence}\n"
+        check(
+            f"terminal punctuation accepted ({lang}: {sentence[-1]})",
+            prose_parity_entries(lang, doc, ref_sections=_split_prose_sections(doc)),
+            [],
+        )
+    wrong_cases = [
+        ("en", "句子。"),
+        ("zh-Hans", "句子."),
+        ("zh-Hant", "句子."),
+        ("ja", "文です."),
+        ("ko", "문장。"),
+        ("ar", "جملة。"),
+    ]
+    for lang, sentence in wrong_cases:
+        doc = f"# T\n\n## S\n\n{sentence}\n"
+        check(
+            f"terminal punctuation rejected ({lang}: {sentence[-1]})",
+            prose_parity_entries(lang, doc, ref_sections=_split_prose_sections(doc)),
+            [f"punct[2.0]:{sentence[-1]!r}"],
+        )
+
+    # Exemptions: bold labels, lead-ins, a paragraph before a fence, structural
+    # blocks, and a closing quote/bracket after the period.
+    exemptions = (
+        "# T\n\n## S\n\n**Props**\n\n**Props** — `Demo`\n\n**Definition**: a value\n\n"
+        "Lead in:\n\n- an item (with a note)\n\n- item two\n\nBefore a fence\n\n"
+        "```text\ncode\n```\n\nAfter the fence (done.)\n\n> A quoted sentence.\n\n"
+        "| a | b |\n|---|---|\n| 1 | 2 |\n"
+    )
+    check(
+        "labels, lead-ins, fences, lists, tables and closing brackets pass",
+        prose_parity_entries("en", exemptions, ref_sections=_split_prose_sections(exemptions)),
+        [],
+    )
+    quote_bad = "# T\n\n## S\n\n> A quoted sentence without an end\n"
+    check(
+        "a blockquote without sentence punctuation is caught",
+        prose_parity_entries("en", quote_bad, ref_sections=_split_prose_sections(quote_bad)),
+        ["punct[2.0]:'d'"],
+    )
+
+    # The baseline ratchet: hit, new entry, closed entry, duplicate, widening.
+    old = {"a.md": {"zh-Hans": ["blocks[2]:got=4,want=5"]}}
+    check("baseline hit adds nothing", compare_prose_baseline(old, old), ([], [], []))
+    changed = {"a.md": {"zh-Hans": ["blocks[2]:got=3,want=5"]}}
+    added, tightened, duplicates = compare_prose_baseline(old, changed)
+    check("a new entry is flagged", added, ["+ a.md [zh-Hans]: blocks[2]:got=3,want=5"])
+    check("a closed entry is reported", tightened, ["ratchet: a.md [zh-Hans]: blocks[2]:got=4,want=5 可收紧"])
+    check("no duplicates on a clean baseline", duplicates, [])
+    dup = {"a.md": {"zh-Hans": ["blocks[2]:got=4,want=5", "blocks[2]:got=4,want=5"]}}
+    check("a duplicate baseline entry is flagged", compare_prose_baseline(dup, old)[2], ["duplicate: a.md [zh-Hans]: blocks[2]:got=4,want=5"])
+    check("a new page and a new language are flagged", compare_prose_baseline(old, {"a.md": {"zh-Hans": old["a.md"]["zh-Hans"], "ja": ["blocks[2]:got=4,want=5"]}, "b.md": {"en": ["empty[1.0]:para"]}})[0], [
+        "+ a.md [ja]: blocks[2]:got=4,want=5",
+        "+ b.md [en]: empty[1.0]:para",
+    ])
+    check(
+        "a baseline rewrite reports what it would add",
+        prose_baseline_added(old, {"a.md": {"zh-Hans": ["blocks[2]:got=4,want=5", "punct[2.0]:'。'"]}}),
+        ["+ a.md [zh-Hans]: punct[2.0]:'。'"],
+    )
+
+    if failures:
+        print(f"docs_fences: check-prose-parity selftest FAILED — {failures} case(s) of {cases}")
+        return 1
+    print(f"docs_fences: check-prose-parity selftest OK — {cases} case(s)")
+    return 0
+
+
 # ── list ────────────────────────────────────────────────────────────────────
 
 
@@ -740,22 +1641,39 @@ def list_fences(pages: PageSet) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="The live-example gates of the component pages")
-    parser.add_argument("command", choices=("check-tsx", "check-rust", "check-parity", "check-prose", "list"))
+    parser.add_argument("command", choices=("check-tsx", "check-rust", "check-parity", "check-prose", "check-prose-parity", "list"))
     parser.add_argument("--files", nargs="*", type=Path, default=None, help="only these pages (any language's copy)")
     parser.add_argument("--all", action="store_true", help="read every markdown file under docs/, legacy pages included")
     parser.add_argument("--offline", action="store_true", help="check-rust: pass --offline to cargo")
     parser.add_argument("--keep", action="store_true", help="check-rust: keep a throwaway workspace (one no CARGO_TARGET_DIR or --cache-dir names)")
     parser.add_argument("--cache-dir", type=Path, default=None, help="check-rust: keep the example workspace and its build cache here")
     parser.add_argument("--root", type=Path, default=dc.repo_root(), help=argparse.SUPPRESS)
-    parser.add_argument("--selftest", action="store_true", help="check-prose: pin the rules against fixed cases, before the tree is read")
+    parser.add_argument("--selftest", action="store_true", help="check-prose / check-prose-parity: pin the rules against fixed cases, before the tree is read")
+    parser.add_argument("--tighten", action="store_true", help="check-prose-parity: rewrite the baseline to the current gaps (may only shrink)")
+    parser.add_argument("--allow-widen", action="store_true", help="check-prose-parity: let --tighten add entries the baseline does not have")
+    parser.add_argument("--baseline", type=Path, default=PROSE_PARITY_BASELINE, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    if args.selftest and args.command != "check-prose":
-        parser.error("--selftest belongs to check-prose only")
+    if args.selftest and args.command not in ("check-prose", "check-prose-parity"):
+        parser.error("--selftest belongs to check-prose / check-prose-parity only")
+    if args.tighten and args.command != "check-prose-parity":
+        parser.error("--tighten belongs to check-prose-parity only")
+    if args.allow_widen and not args.tighten:
+        parser.error("--allow-widen only applies with --tighten")
     try:
-        if args.command == "check-prose" and args.selftest:
+        if args.selftest and args.command == "check-prose":
             # Before page_set: the selftest must run on a tree that is
             # itself unreadable, which is when it is most wanted.
             return prose_selftest()
+        if args.selftest and args.command == "check-prose-parity":
+            return prose_parity_selftest()
+        if args.command == "check-prose-parity":
+            return run_prose_parity(
+                args.root,
+                args.files,
+                tighten=args.tighten,
+                allow_widen=args.allow_widen,
+                baseline_path=args.baseline,
+            )
         pages = page_set(args.root, args.files, args.all)
         if args.command == "check-tsx":
             return check_tsx(pages)

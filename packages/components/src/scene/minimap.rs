@@ -160,7 +160,11 @@ pub const MINIMAP_OVERPAN_CONTENT_RATIO: f64 = 0.5;
 /// [`minimap_overpan_with`]).
 pub const MINIMAP_DEFAULT_OVERPAN: f64 = MINIMAP_OVERPAN_CONTENT_RATIO;
 
-/// Vue's overpan floor for the viewport's extent.
+/// The viewport floor of the overpan at the DEFAULT fraction — Vue's
+/// historical `Math.max(content * 0.5, viewport * 0.3)`. Under the
+/// `overpan` prop the floor scales with the fraction (`viewport * 0.6 *
+/// overpan`, see [`minimap_overpan_with`]); this constant is that line's
+/// point at 0.5 and is kept as the documented shape of the default map.
 pub const MINIMAP_OVERPAN_VIEWPORT_RATIO: f64 = 0.3;
 
 /// Vue's float slack on both step guards (`max - 1e-9` / `min + 1e-9`) and on
@@ -1019,8 +1023,9 @@ pub struct MinimapProps {
 
     /// Overpan around the content on every side, as a fraction of the
     /// content's extent (Vue: `overpan`, default 0.5 — half the content
-    /// again on each side, floored at 30% of the viewport). An image
-    /// navigator passes 0 so the picture fills the card.
+    /// again on each side, floored at 60% of the viewport's extent times
+    /// the same fraction, i.e. 30% at the default). An image navigator
+    /// passes 0 so the picture fills the card.
     #[default(MINIMAP_DEFAULT_OVERPAN)]
     pub overpan: f64,
 

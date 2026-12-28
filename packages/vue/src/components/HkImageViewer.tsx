@@ -26,8 +26,12 @@ import "./HkImageViewer.scss";
  * the armed glide. Pointer contract: the wrapper is pointer-transparent;
  * slot content opts in with `pointer-events: auto`, and a pointer landing
  * on opted-in content never pans the viewer nor is captured by it — the
- * consumer owns that gesture — while wheel / double-click zoom and the
  * two-finger pinch keep working from anywhere.
+ * consumer owns that gesture — unless the content hands the region back
+ * with `data-hk-viewer-pan` (see `handsPanBack`), in which case it pans
+ * and is captured like the picture while the press still bubbles to the
+ * consumer; wheel / double-click zoom and the two-finger pinch keep
+ * working from anywhere.
  *
  * Opted-in pointers are tracked in the CAPTURE phase on the wrapper, so a
  * consumer may stop propagation on its own content without tearing the

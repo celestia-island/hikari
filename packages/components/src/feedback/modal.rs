@@ -990,10 +990,13 @@ mod tests {
     /// `data-body-fill` while `bodyFill` is set. None of the three exists
     /// otherwise.
     ///
-    /// MUT: delete the meta wrapper → the first arm loses `hk-modal-header-meta`.
-    /// MUT: render the meta before the title → the order assertion fails.
-    /// MUT: delete `--meta` from the header classes → the modifier line fails.
-    /// MUT: delete `data-body-fill` from the frame → the marker line fails.
+    /// MUT:rust-meta-wrapper — delete the meta wrapper → the first arm loses
+    /// MUT: `hk-modal-header-meta`; render the meta before the title → the order
+    /// MUT: assertion fails.
+    /// MUT:rust-meta-class — delete `--meta` from the header classes → the
+    /// MUT: modifier line fails.
+    /// MUT:rust-body-fill-mark — delete `data-body-fill` from the frame → the
+    /// MUT: marker line fails.
     #[test]
     fn modal_header_meta_and_body_fill_mark_the_frame() {
         let html = titled(ModalProps {

@@ -112,7 +112,7 @@ rsx! {
 
 ## 标题栏：会收缩的标题、它的元数据与动作
 
-标题从不把任何东西挤出标题栏：它是一个带 `min-width: 0` 的 flex 项，所以长名字会收缩并以省略号收尾，而动作与 ✕ 仍钉在行尾。`headerMeta` 把限定标题的芯片——文件的类型与大小——停在标题紧后方，作为标题簇的行尾边缘，于是整簇读起来是一个整体（`title [image/png] [4.7 MiB] …… [actions] [✕]`）。`headerActions`（图标按钮、状态药丸）留在行尾、紧挨关闭按钮之前，`headerLead` 则坐在标题之前。标题栏只在有东西填充时才渲染：`title`、`closable`，或四个标题栏插槽中的任何一个。
+标题从不把任何东西挤出标题栏：它是一个带 `min-width: 0` 的 flex 项，所以长名字会收缩并以省略号收尾，而动作与 ✕ 仍钉在行尾。`headerMeta` 把限定标题的芯片——文件的类型与大小——停在标题紧后方，作为标题簇的行尾边缘，于是整簇读起来是一个整体（`title [image/png] [4.7 MiB] …… [actions] [✕]`）。`headerActions`（图标按钮、状态药丸）留在行尾、紧挨关闭按钮之前，`headerLead` 则坐在标题之前。标题栏只在有东西填充时才渲染：`title`、`closable`，或除 `headerActions` 之外的任何标题栏插槽（`headerActions` 只装饰一个已经显示的标题栏）。
 
 ```hikari tsx
 import { HkModal, HkTag } from "@celestia-island/hikari";

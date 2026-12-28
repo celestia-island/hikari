@@ -115,7 +115,7 @@ rsx! {
 
 ## 頁首：會收縮的標題、它的中繼資料與動作
 
-標題從不把任何東西擠出頁首：它是一個帶 `min-width: 0` 的 flex 項，所以長名稱會收縮並以省略號收尾，而動作與 ✕ 仍釘在尾端側。`headerMeta` 把限定標題的晶片——檔案的類型與大小——停在標題緊後方，作為標題簇的尾端側邊緣，於是整簇讀起來是一個整體（`title [image/png] [4.7 MiB] …… [actions] [✕]`）。`headerActions`（圖示按鈕、狀態藥丸）留在尾端側、緊鄰關閉按鈕之前，`headerLead` 則坐在標題之前。頁首只在有東西填充時才渲染：`title`、`closable`，或四個頁首插槽中的任何一個。
+標題從不把任何東西擠出頁首：它是一個帶 `min-width: 0` 的 flex 項，所以長名稱會收縮並以省略號收尾，而動作與 ✕ 仍釘在尾端側。`headerMeta` 把限定標題的晶片——檔案的類型與大小——停在標題緊後方，作為標題簇的尾端側邊緣，於是整簇讀起來是一個整體（`title [image/png] [4.7 MiB] …… [actions] [✕]`）。`headerActions`（圖示按鈕、狀態藥丸）留在尾端側、緊鄰關閉按鈕之前，`headerLead` 則坐在標題之前。頁首只在有東西填充時才渲染：`title`、`closable`，或除 `headerActions` 之外的任何頁首插槽（`headerActions` 只裝飾一個已經顯示的頁首）。
 
 ```hikari tsx
 import { HkModal, HkTag } from "@celestia-island/hikari";

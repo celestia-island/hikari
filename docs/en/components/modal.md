@@ -115,7 +115,7 @@ rsx! {
 
 ## The header: a shrinking title, its metadata and the actions
 
-The title never pushes anything off the header: it is a flex item with `min-width: 0`, so a long name shrinks and ends in an ellipsis while the actions and the ✕ stay pinned at the inline end. `headerMeta` parks the chips that qualify the title — a file's type and size — right after it, as the title cluster's inline-end edge, so the cluster reads as one unit (`title [image/png] [4.7 MiB] …… [actions] [✕]`). `headerActions` (icon buttons, status pills) stays at the inline end just before the close button, and `headerLead` sits before the title. The header only renders when something fills it: a `title`, `closable`, or any of the four header slots.
+The title never pushes anything off the header: it is a flex item with `min-width: 0`, so a long name shrinks and ends in an ellipsis while the actions and the ✕ stay pinned at the inline end. `headerMeta` parks the chips that qualify the title — a file's type and size — right after it, as the title cluster's inline-end edge, so the cluster reads as one unit (`title [image/png] [4.7 MiB] …… [actions] [✕]`). `headerActions` (icon buttons, status pills) stays at the inline end just before the close button, and `headerLead` sits before the title. The header only renders when something fills it: a `title`, `closable`, or any of the header slots except `headerActions` (which decorates a header that is already shown).
 
 ```hikari tsx
 import { HkModal, HkTag } from "@celestia-island/hikari";

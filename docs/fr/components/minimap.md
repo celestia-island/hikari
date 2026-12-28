@@ -31,7 +31,7 @@ La forme Rust est une fonction ordinaire, `Minimap(MinimapProps { … })`. En Vu
 
 ## La carte, les boîtes et le rectangle de fenêtre
 
-La carte dessinée est un viewBox fixe de 200×110. Le rectangle de monde qu'elle montre est le contenu gonflé d'un débordement de `max(content * 0.5, viewport * 0.3)` sur chaque axe, ajusté avec `min(sx, sy)` et centré sur l'axe le plus court — c'est ce débordement qui permet au rectangle de fenêtre de voyager au-delà du bord du contenu sans quitter la carte. `overpan` est ce gonflement en fraction de l'étendue du contenu : `0.5` par défaut, et `0` montre le contenu seul, ce que veut un navigateur d'image (son rectangle de fenêtre ne peut pas quitter l'image, donc l'image remplit la carte au lieu d'un quart d'elle). Chaque boîte est un rectangle arrondi dans sa propre couleur à 28 % d'opacité ; le hub est un petit cercle plein avec une ombre portée ; la fenêtre est un rectangle en tirets, non rempli, à 85 % d'opacité, dérivé de la caméra (`left = -panX / zoom`, puis projeté).
+La carte dessinée est un viewBox fixe de 200×110. Le rectangle de monde qu'elle montre est le contenu gonflé d'un débordement de `max(content * 0.5, viewport * 0.3)` sur chaque axe, ajusté avec `min(sx, sy)` et centré sur l'axe le plus court — c'est ce débordement qui permet au rectangle de fenêtre de voyager au-delà du bord du contenu sans quitter la carte. `overpan` est ce gonflement en fraction de l'étendue du contenu : `0.5` par défaut, et `0` montre le contenu seul, ce que veut un navigateur d'image (son rectangle de fenêtre ne peut pas quitter l'image, donc l'image remplit la carte au lieu d'un quart d'elle) ; le plancher lié à la fenêtre suit la fraction — 60 % de la fenêtre fois `overpan`, 30 % par défaut. Chaque boîte est un rectangle arrondi dans sa propre couleur à 28 % d'opacité ; le hub est un petit cercle plein avec une ombre portée ; la fenêtre est un rectangle en tirets, non rempli, à 85 % d'opacité, dérivé de la caméra (`left = -panX / zoom`, puis projeté).
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";
@@ -274,7 +274,7 @@ La seconde carte ci-dessus est l'affordance repliée : un petit bouton d'icône 
 | `viewport_width` | `f64` | `800.0` | The viewport's width in px (Vue measures it; the host passes it). |
 | `viewport_height` | `f64` | `600.0` | The viewport's height in px. |
 | `content_bounds` | `MinimapRect` | `MINIMAP_DEFAULT_CONTENT_BOUNDS (MinimapRect { x: 0.0, y: 0.0, w: 1200.0, h: 800.0, })` | The pannable content's world rect (Vue: `contentBounds`). |
-| `overpan` | `f64` | `MINIMAP_DEFAULT_OVERPAN (MINIMAP_OVERPAN_CONTENT_RATIO)` | Overpan around the content on every side, as a fraction of the content's extent (Vue: `overpan`, default 0.5 — half the content again on each side, floored at 30% of the viewport). |
+| `overpan` | `f64` | `MINIMAP_DEFAULT_OVERPAN (MINIMAP_OVERPAN_CONTENT_RATIO)` | Overpan around the content on every side, as a fraction of the content's extent (Vue: `overpan`, default 0.5 — half the content again on each side, floored at 60% of the viewport's extent times the same fraction, i.e. 30% at the default). |
 | `zoom_percent` | `f64` | `MINIMAP_DEFAULT_ZOOM_PERCENT (100.0)` | The zoom bar's current percent (Vue: `zoomPercent`). |
 | `can_zoom_in` | `bool` | `true` | Extra zoom-in allowance (Vue: `canZoomIn`). |
 | `can_zoom_out` | `bool` | `true` | Extra zoom-out allowance (Vue: `canZoomOut`). |

@@ -496,6 +496,8 @@ mod tests {
 
     #[test]
     fn bytes_match_the_vue_formatter() {
+        // MUT:rust-iec — the IEC names (and the space before them) are the
+        // contract; a revert to "512B" / "1.5KB" reddens every line here.
         assert_eq!(attachment_strip_format_bytes(0.0), "0 B");
         assert_eq!(attachment_strip_format_bytes(-4.0), "0 B");
         assert_eq!(attachment_strip_format_bytes(f64::NAN), "0 B");

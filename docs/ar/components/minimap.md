@@ -31,7 +31,7 @@ use hikari_components::prelude::*; // MinimapProps, MinimapZoomRequest, rsx!, VN
 
 ## الخريطة والصناديق ومستطيل منفذ العرض
 
-الخريطة المرسومة `viewBox` ثابت بمقاس 200×110. ومستطيل العالم الذي تعرضه هو المحتوى ممدّداً بفيض تحريك قدره `max(content * 0.5, viewport * 0.3)` على كل محور، ملائَماً بـ `min(sx, sy)` ومتمركزاً على المحور الأقصر — وهذا الفيض هو ما يتيح لمستطيل منفذ العرض أن يتجاوز حافة المحتوى دون أن يخرج من الخريطة. `overpan` هو هذا التمدّد كنسبة من امتداد المحتوى: `0.5` افتراضيًا، و`0` يعرض المحتوى وحده، وهو ما تريده ملاحة الصورة (مستطيل منفذ العرض لديها لا يستطيع مغادرة الصورة، فتملأ الصورة البطاقة بدل ربعها). وكل صندوق مستطيل مستدير الحواف بلونه الخاص وبتعتيم 28%؛ والمركز دائرة صغيرة معتمة بظل مسقَط؛ ومنفذ العرض مستطيل متقطّع الحواف بلا تعبئة وبتعتيم 85%، مشتق من الكاميرا (`left = -panX / zoom`، ثم الإسقاط).
+الخريطة المرسومة `viewBox` ثابت بمقاس 200×110. ومستطيل العالم الذي تعرضه هو المحتوى ممدّداً بفيض تحريك قدره `max(content * 0.5, viewport * 0.3)` على كل محور، ملائَماً بـ `min(sx, sy)` ومتمركزاً على المحور الأقصر — وهذا الفيض هو ما يتيح لمستطيل منفذ العرض أن يتجاوز حافة المحتوى دون أن يخرج من الخريطة. `overpan` هو هذا التمدّد كنسبة من امتداد المحتوى: `0.5` افتراضيًا، و`0` يعرض المحتوى وحده، وهو ما تريده ملاحة الصورة (مستطيل منفذ العرض لديها لا يستطيع مغادرة الصورة، فتملأ الصورة البطاقة بدل ربعها)؛ أما الحدّ الأدنى المرتبط بمنفذ العرض فيتغيّر مع النسبة — 60% من منفذ العرض مضروبة في `overpan`، و30% عند الافتراضي. وكل صندوق مستطيل مستدير الحواف بلونه الخاص وبتعتيم 28%؛ والمركز دائرة صغيرة معتمة بظل مسقَط؛ ومنفذ العرض مستطيل متقطّع الحواف بلا تعبئة وبتعتيم 85%، مشتق من الكاميرا (`left = -panX / zoom`، ثم الإسقاط).
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";
@@ -269,7 +269,7 @@ rsx! {
 | `viewport_width` | `f64` | `800.0` | The viewport's width in px (Vue measures it; the host passes it). |
 | `viewport_height` | `f64` | `600.0` | The viewport's height in px. |
 | `content_bounds` | `MinimapRect` | `MINIMAP_DEFAULT_CONTENT_BOUNDS (MinimapRect { x: 0.0, y: 0.0, w: 1200.0, h: 800.0, })` | The pannable content's world rect (Vue: `contentBounds`). |
-| `overpan` | `f64` | `MINIMAP_DEFAULT_OVERPAN (MINIMAP_OVERPAN_CONTENT_RATIO)` | Overpan around the content on every side, as a fraction of the content's extent (Vue: `overpan`, default 0.5 — half the content again on each side, floored at 30% of the viewport). |
+| `overpan` | `f64` | `MINIMAP_DEFAULT_OVERPAN (MINIMAP_OVERPAN_CONTENT_RATIO)` | Overpan around the content on every side, as a fraction of the content's extent (Vue: `overpan`, default 0.5 — half the content again on each side, floored at 60% of the viewport's extent times the same fraction, i.e. 30% at the default). |
 | `zoom_percent` | `f64` | `MINIMAP_DEFAULT_ZOOM_PERCENT (100.0)` | The zoom bar's current percent (Vue: `zoomPercent`). |
 | `can_zoom_in` | `bool` | `true` | Extra zoom-in allowance (Vue: `canZoomIn`). |
 | `can_zoom_out` | `bool` | `true` | Extra zoom-out allowance (Vue: `canZoomOut`). |

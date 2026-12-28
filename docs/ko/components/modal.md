@@ -115,7 +115,7 @@ rsx! {
 
 ## 헤더: 줄어드는 제목, 그 메타데이터, 액션
 
-제목은 결코 무엇인가를 헤더 밖으로 밀어내지 않습니다. 제목은 `min-width: 0`인 flex 항목이므로, 긴 이름은 줄어들어 말줄임표로 끝나고 액션과 ✕는 인라인 끝에 고정된 채로 있습니다. `headerMeta`는 제목을 한정하는 칩——파일의 종류와 크기——을 제목 바로 뒤에, 제목 무리의 인라인 끝 가장자리로 놓아 무리가 하나의 단위로 읽히게 합니다(`title [image/png] [4.7 MiB] …… [actions] [✕]`). `headerActions`(아이콘 버튼, 상태 필)는 닫기 버튼 바로 앞의 인라인 끝에 머물고, `headerLead`는 제목 앞에 앉습니다. 헤더는 `title`, `closable` 또는 네 헤더 슬롯 중 하나가 채울 때만 렌더링됩니다.
+제목은 결코 무엇인가를 헤더 밖으로 밀어내지 않습니다. 제목은 `min-width: 0`인 flex 항목이므로, 긴 이름은 줄어들어 말줄임표로 끝나고 액션과 ✕는 인라인 끝에 고정된 채로 있습니다. `headerMeta`는 제목을 한정하는 칩——파일의 종류와 크기——을 제목 바로 뒤에, 제목 무리의 인라인 끝 가장자리로 놓아 무리가 하나의 단위로 읽히게 합니다(`title [image/png] [4.7 MiB] …… [actions] [✕]`). `headerActions`(아이콘 버튼, 상태 필)는 닫기 버튼 바로 앞의 인라인 끝에 머물고, `headerLead`는 제목 앞에 앉습니다. 헤더는 `title`, `closable` 또는 `headerActions`을 제외한 헤더 슬롯 중 하나가 채울 때만 렌더링됩니다(`headerActions`는 이미 표시된 헤더를 꾸미는 것입니다).
 
 ```hikari tsx
 import { HkModal, HkTag } from "@celestia-island/hikari";

@@ -115,7 +115,7 @@ rsx! {
 
 ## L'en-tête : un titre qui rétrécit, ses métadonnées et les actions
 
-Le titre ne pousse jamais rien hors de l'en-tête : c'est un élément flex avec `min-width: 0`, donc un nom long rétrécit et finit en points de suspension tandis que les actions et le ✕ restent épinglés à la fin en ligne. `headerMeta` gare juste après le titre les puces qui le qualifient — le type et la taille d'un fichier — comme bord de fin en ligne du groupe de titre, si bien que le groupe se lit comme une seule unité (`title [image/png] [4.7 MiB] …… [actions] [✕]`). `headerActions` (boutons à icône, pastilles de statut) reste à la fin en ligne juste avant le bouton de fermeture, et `headerLead` se place avant le titre. L'en-tête ne se rend que lorsque quelque chose le remplit : un `title`, `closable`, ou l'un des quatre slots d'en-tête.
+Le titre ne pousse jamais rien hors de l'en-tête : c'est un élément flex avec `min-width: 0`, donc un nom long rétrécit et finit en points de suspension tandis que les actions et le ✕ restent épinglés à la fin en ligne. `headerMeta` gare juste après le titre les puces qui le qualifient — le type et la taille d'un fichier — comme bord de fin en ligne du groupe de titre, si bien que le groupe se lit comme une seule unité (`title [image/png] [4.7 MiB] …… [actions] [✕]`). `headerActions` (boutons à icône, pastilles de statut) reste à la fin en ligne juste avant le bouton de fermeture, et `headerLead` se place avant le titre. L'en-tête ne se rend que lorsque quelque chose le remplit : un `title`, `closable`, ou l'un des slots d'en-tête sauf `headerActions` (qui décore un en-tête déjà affiché).
 
 ```hikari tsx
 import { HkModal, HkTag } from "@celestia-island/hikari";

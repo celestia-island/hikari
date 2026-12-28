@@ -115,7 +115,7 @@ rsx! {
 
 ## La cabecera: un título que se encoge, sus metadatos y las acciones
 
-El título nunca empuja nada fuera de la cabecera: es un elemento flex con `min-width: 0`, así que un nombre largo se encoge y termina en puntos suspensivos mientras las acciones y la ✕ siguen fijadas al borde final. `headerMeta` aparca justo después del título los chips que lo cualifican —el tipo y el tamaño de un archivo—, como borde final del grupo del título, de modo que el grupo se lee como una sola unidad (`title [image/png] [4.7 MiB] …… [actions] [✕]`). `headerActions` (botones de icono, píldoras de estado) se queda en el borde final justo antes del botón de cerrar, y `headerLead` se sitúa antes del título. La cabecera solo se renderiza cuando algo la llena: un `title`, `closable` o cualquiera de los cuatro slots de cabecera.
+El título nunca empuja nada fuera de la cabecera: es un elemento flex con `min-width: 0`, así que un nombre largo se encoge y termina en puntos suspensivos mientras las acciones y la ✕ siguen fijadas al borde final. `headerMeta` aparca justo después del título los chips que lo cualifican —el tipo y el tamaño de un archivo—, como borde final del grupo del título, de modo que el grupo se lee como una sola unidad (`title [image/png] [4.7 MiB] …… [actions] [✕]`). `headerActions` (botones de icono, píldoras de estado) se queda en el borde final justo antes del botón de cerrar, y `headerLead` se sitúa antes del título. La cabecera solo se renderiza cuando algo la llena: un `title`, `closable` o cualquiera de los slots de cabecera salvo `headerActions` (que decora una cabecera que ya se muestra).
 
 ```hikari tsx
 import { HkModal, HkTag } from "@celestia-island/hikari";

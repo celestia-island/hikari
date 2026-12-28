@@ -24,7 +24,8 @@
   // surface (the hit rect carries `data-hk-viewer-pan`): the cursor is
   // whatever HkImageViewer paints on the picture — grab when zoomed,
   // grabbing while panning, zoom-in at fit — so one hand reads across the
-  // whole surface. Handles and shapes keep their own cursors below.
+  // whole surface; shapes inherit it too (they move under this tool). Only
+  // the handles below carry their own cursors.
   &.is-select {
     cursor: inherit;
   }

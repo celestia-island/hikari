@@ -1,8 +1,36 @@
 {
+  "SUMMARY.md": {
+    "ar": [
+      "list-items[1]:got=9,want=11"
+    ],
+    "es": [
+      "list-items[1]:got=9,want=11"
+    ],
+    "fr": [
+      "list-items[1]:got=9,want=11"
+    ],
+    "ja": [
+      "list-items[1]:got=9,want=11"
+    ],
+    "ko": [
+      "list-items[1]:got=9,want=11"
+    ],
+    "ru": [
+      "list-items[1]:got=9,want=11"
+    ],
+    "zh-Hans": [
+      "list-items[1]:got=10,want=11"
+    ],
+    "zh-Hant": [
+      "list-items[1]:got=9,want=11"
+    ]
+  },
   "components/action-bar.md": {
     "ar": [
       "blocks[4]:got=5,want=6",
-      "blocks[7]:got=4,want=3"
+      "blocks[7]:got=4,want=3",
+      "kinds[4]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[7]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/adaptive-tabs.md": {
@@ -21,64 +49,109 @@
   },
   "components/admin-header.md": {
     "ar": [
-      "blocks[4]:got=5,want=6"
+      "blocks[4]:got=5,want=6",
+      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "es": [
-      "blocks[4]:got=5,want=6"
+      "blocks[4]:got=5,want=6",
+      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "fr": [
-      "blocks[4]:got=5,want=6"
+      "blocks[4]:got=5,want=6",
+      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ja": [
-      "blocks[4]:got=5,want=6"
+      "blocks[4]:got=5,want=6",
+      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ko": [
-      "blocks[4]:got=5,want=6"
+      "blocks[4]:got=5,want=6",
+      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ru": [
-      "blocks[4]:got=5,want=6"
+      "blocks[4]:got=5,want=6",
+      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "zh-Hant": [
-      "blocks[4]:got=5,want=6"
+      "blocks[4]:got=5,want=6",
+      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ]
   },
   "components/alert.md": {
     "zh-Hans": [
-      "blocks[5]:got=3,want=4"
+      "blocks[5]:got=3,want=4",
+      "kinds[5]:got=para,fence,fence,want=para,para,fence,fence"
     ]
   },
   "components/audio-player.md": {
     "ar": [
       "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3"
+      "blocks[2]:got=4,want=3",
+      "kinds[11]:got=list,list,want=list",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "list-items[10]:got=1,want=4",
+      "list-items[6]:got=1,want=3"
     ],
     "es": [
       "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3"
+      "blocks[2]:got=4,want=3",
+      "kinds[11]:got=list,list,want=list",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "list-items[10]:got=1,want=4",
+      "list-items[6]:got=1,want=3"
     ],
     "fr": [
       "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3"
+      "blocks[2]:got=4,want=3",
+      "kinds[11]:got=list,list,want=list",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "list-items[10]:got=1,want=4",
+      "list-items[6]:got=1,want=3"
     ],
     "ja": [
       "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3"
+      "blocks[2]:got=4,want=3",
+      "kinds[11]:got=list,list,want=list",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "list-items[10]:got=1,want=4",
+      "list-items[6]:got=1,want=3"
     ],
     "ko": [
       "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3"
+      "blocks[2]:got=4,want=3",
+      "kinds[11]:got=list,list,want=list",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "list-items[10]:got=1,want=4",
+      "list-items[6]:got=1,want=3"
     ],
     "ru": [
       "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3"
+      "blocks[2]:got=4,want=3",
+      "kinds[11]:got=list,list,want=list",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "list-items[10]:got=1,want=4",
+      "list-items[6]:got=1,want=3"
     ],
     "zh-Hans": [
       "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3"
+      "blocks[2]:got=4,want=3",
+      "kinds[11]:got=list,list,want=list",
+      "kinds[2]:got=para,para,fence,fence,want=fence,fence,para",
+      "list-items[10]:got=1,want=4",
+      "list-items[6]:got=1,want=3"
     ],
     "zh-Hant": [
       "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3"
+      "blocks[2]:got=4,want=3",
+      "kinds[11]:got=list,list,want=list",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "list-items[10]:got=1,want=4",
+      "list-items[6]:got=1,want=3"
+    ]
+  },
+  "components/auth-card.md": {
+    "zh-Hans": [
+      "kinds[2]:got=para,fence,fence,want=fence,fence,para"
     ]
   },
   "components/auth-channel-list.md": {
@@ -86,47 +159,92 @@
       "blocks-total:got=21,want=20",
       "headings[7]:got=2,want=3",
       "headings[9]:got=3,want=2"
+    ],
+    "ja": [
+      "kinds[1]:got=para,want=list",
+      "kinds[8]:got=para,want=list",
+      "list-items[1]:got=0,want=3",
+      "list-items[8]:got=0,want=5"
     ]
   },
   "components/auth-handoff.md": {
+    "ar": [
+      "list-items[10]:got=7,want=8"
+    ],
+    "es": [
+      "list-items[10]:got=7,want=8"
+    ],
+    "fr": [
+      "list-items[10]:got=7,want=8"
+    ],
     "ja": [
+      "list-items[10]:got=7,want=8",
       "punct[7.0]:'.'"
+    ],
+    "ko": [
+      "list-items[10]:got=7,want=8"
+    ],
+    "ru": [
+      "list-items[10]:got=7,want=8"
     ],
     "zh-Hans": [
       "blocks[3]:got=5,want=3",
       "blocks[4]:got=3,want=5",
       "blocks[5]:got=5,want=6",
+      "kinds[2]:got=para,fence,want=fence,para",
+      "kinds[3]:got=para,list,fence,para,para,want=para,list,para",
+      "kinds[4]:got=para,fence,para,want=para,fence,para,fence,para",
+      "kinds[5]:got=para,list,fence,para,para,want=para,list,para,para,fence,para",
+      "list-items[10]:got=7,want=8",
       "punct[7.0]:'.'"
     ],
     "zh-Hant": [
+      "list-items[10]:got=7,want=8",
       "punct[7.0]:'.'"
     ]
   },
   "components/auth-screen.md": {
     "zh-Hans": [
-      "blocks[3]:got=4,want=5"
+      "blocks[3]:got=4,want=5",
+      "kinds[2]:got=para,fence,want=fence,para",
+      "kinds[3]:got=para,list,fence,para,want=para,list,para,fence,para"
     ]
   },
   "components/bar-chart.md": {
     "ar": [
       "blocks[5]:got=7,want=8",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,para,list,fence,fence,html,want=para,para,para,list,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
+    ],
+    "zh-Hans": [
+      "kinds[2]:got=para,fence,fence,want=fence,fence,para"
     ]
   },
   "components/blank-canvas.md": {
     "ar": [
       "blocks[5]:got=6,want=7",
-      "blocks[9]:got=2,want=1"
+      "blocks[9]:got=2,want=1",
+      "kinds[5]:got=para,para,list,para,fence,html,want=para,para,list,para,para,fence,html",
+      "kinds[9]:got=list,list,want=list"
     ],
     "zh-Hans": [
-      "blocks[4]:got=11,want=6"
+      "blocks[4]:got=11,want=6",
+      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[3]:got=para,para,para,fence,fence,fence,want=para,fence,para,fence,fence,para",
+      "kinds[4]:got=para,table,table,table,table,table,table,para,para,para,fence,want=para,table,para,para,fence,para",
+      "kinds[5]:got=para,para,list,fence,para,para,html,want=para,para,list,para,para,fence,html"
     ]
   },
   "components/blocking-toast.md": {
     "ar": [
       "blocks[2]:got=4,want=3",
       "blocks[4]:got=5,want=6",
-      "blocks[7]:got=6,want=5"
+      "blocks[7]:got=6,want=5",
+      "kinds[2]:got=fence,para,fence,para,want=fence,fence,para",
+      "kinds[3]:got=para,para,fence,para,fence,want=para,para,fence,fence,para",
+      "kinds[4]:got=para,quote,quote,fence,html,want=para,quote,quote,fence,para,html",
+      "kinds[7]:got=para,table,para,table,html,para,want=para,table,para,table,html"
     ]
   },
   "components/board.md": {
@@ -182,45 +300,64 @@
   "components/breadcrumb.md": {
     "ar": [
       "blocks[5]:got=4,want=5",
-      "blocks[7]:got=4,want=3"
+      "blocks[7]:got=4,want=3",
+      "kinds[5]:got=para,para,fence,html,want=para,para,fence,para,html",
+      "kinds[7]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/calendar-heatmap.md": {
     "zh-Hans": [
       "blocks[3]:got=3,want=2",
-      "blocks[4]:got=4,want=5"
+      "blocks[4]:got=4,want=5",
+      "kinds[3]:got=para,list,para,want=para,list",
+      "kinds[4]:got=para,fence,fence,para,want=para,para,fence,fence,para"
     ]
   },
   "components/captcha-modal.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ],
     "zh-Hans": [
       "blocks[3]:got=5,want=6",
-      "blocks[5]:got=5,want=6"
+      "blocks[5]:got=5,want=6",
+      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[3]:got=para,para,para,fence,fence,want=para,para,para,fence,fence,para",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html"
     ]
   },
   "components/captcha-widget.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,para,fence,html,want=para,para,para,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ],
     "zh-Hans": [
       "blocks[3]:got=7,want=8",
-      "blocks[5]:got=5,want=6"
+      "blocks[5]:got=5,want=6",
+      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[3]:got=para,para,list,para,para,fence,fence,want=para,para,list,para,para,fence,fence,para",
+      "kinds[4]:got=para,list,fence,list,para,want=para,list,para,fence,para",
+      "kinds[5]:got=para,para,para,fence,html,want=para,para,para,fence,para,html"
     ]
   },
   "components/card-list.md": {
     "ar": [
       "blocks[5]:got=6,want=8",
-      "blocks[8]:got=5,want=3"
+      "blocks[8]:got=5,want=3",
+      "kinds[5]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,para,html",
+      "kinds[8]:got=para,table,html,para,para,want=para,table,html"
     ]
   },
   "components/confirm-dialog.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,list,fence,fence,html,want=para,list,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ],
     "ja": [
       "blocks-total:got=36,want=33",
@@ -242,39 +379,58 @@
       "headings[8]:got=2,want=3"
     ],
     "es": [
-      "blocks[4]:got=9,want=8"
+      "blocks[4]:got=9,want=8",
+      "kinds[4]:got=para,para,para,fence,para,para,fence,fence,para,want=para,para,para,fence,para,fence,fence,para"
+    ],
+    "ja": [
+      "kinds[1]:got=para,para,para,want=para,para,list",
+      "list-items[1]:got=0,want=3"
     ],
     "ru": [
-      "blocks[4]:got=9,want=8"
+      "blocks[4]:got=9,want=8",
+      "kinds[4]:got=para,para,para,fence,para,para,fence,fence,para,want=para,para,para,fence,para,fence,fence,para"
     ]
   },
   "components/context-menu-provider.md": {
     "ar": [
       "blocks[4]:got=5,want=11",
-      "blocks[7]:got=9,want=3"
+      "blocks[7]:got=9,want=3",
+      "kinds[4]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,quote,para,para,quote,quote,html",
+      "kinds[7]:got=para,table,html,para,quote,para,para,quote,quote,want=para,table,html"
     ]
   },
   "components/cookie-consent.md": {
     "ar": [
       "blocks[5]:got=6,want=7",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,list,para,para,fence,html,want=para,list,para,para,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ],
     "zh-Hans": [
       "blocks[3]:got=6,want=7",
       "blocks[4]:got=10,want=6",
-      "blocks[5]:got=6,want=7"
+      "blocks[5]:got=6,want=7",
+      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[3]:got=para,list,para,para,fence,fence,want=para,list,para,para,fence,fence,para",
+      "kinds[4]:got=para,table,table,table,table,table,para,para,fence,fence,want=para,table,para,para,fence,fence",
+      "kinds[5]:got=para,list,fence,para,para,html,want=para,list,para,para,fence,para,html"
     ]
   },
   "components/corner-text.md": {
     "zh-Hans": [
       "blocks[3]:got=3,want=4",
-      "blocks[4]:got=4,want=5"
+      "blocks[4]:got=4,want=5",
+      "kinds[2]:got=para,fence,want=fence,para",
+      "kinds[3]:got=para,para,fence,want=para,para,fence,para",
+      "kinds[4]:got=para,para,para,fence,want=para,para,para,fence,para"
     ]
   },
   "components/crossfade.md": {
     "ar": [
       "blocks[5]:got=7,want=8",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,para,list,fence,fence,html,want=para,para,para,list,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ],
     "ja": [
       "blocks-total:got=35,want=32",
@@ -292,25 +448,47 @@
   "components/debug-float.md": {
     "ar": [
       "blocks[5]:got=4,want=5",
-      "blocks[7]:got=6,want=5"
+      "blocks[7]:got=6,want=5",
+      "kinds[5]:got=para,para,fence,html,want=para,para,fence,para,html",
+      "kinds[7]:got=para,table,para,table,html,para,want=para,table,para,table,html"
+    ],
+    "ja": [
+      "kinds[1]:got=para,para,para,want=para,para,list",
+      "list-items[1]:got=0,want=4"
     ]
   },
   "components/delete-fact.md": {
     "ar": [
       "blocks[5]:got=3,want=4",
-      "blocks[7]:got=4,want=3"
+      "blocks[7]:got=4,want=3",
+      "kinds[5]:got=para,fence,html,want=para,fence,para,html",
+      "kinds[7]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/delete-gate-window.md": {
     "ar": [
       "blocks[5]:got=3,want=5",
-      "blocks[7]:got=7,want=5"
+      "blocks[7]:got=7,want=5",
+      "kinds[5]:got=para,fence,html,want=para,fence,para,para,html",
+      "kinds[7]:got=para,table,para,table,html,para,para,want=para,table,para,table,html"
+    ],
+    "ja": [
+      "kinds[1]:got=para,para,want=list,list",
+      "kinds[8]:got=para,want=list",
+      "list-items[1]:got=0,want=6",
+      "list-items[8]:got=0,want=5"
     ]
   },
   "components/diff-viewer.md": {
     "ar": [
       "blocks[4]:got=5,want=10",
-      "blocks[7]:got=8,want=3"
+      "blocks[7]:got=8,want=3",
+      "kinds[4]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,para,para,html",
+      "kinds[7]:got=para,table,html,para,para,para,para,para,want=para,table,html"
+    ],
+    "ja": [
+      "kinds[1]:got=para,para,para,want=para,para,list",
+      "list-items[1]:got=0,want=3"
     ]
   },
   "components/directional-swap.md": {
@@ -332,19 +510,28 @@
   "components/donut-chart.md": {
     "ar": [
       "blocks[5]:got=8,want=9",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,para,para,list,fence,fence,html,want=para,para,para,para,list,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
+    ],
+    "zh-Hans": [
+      "kinds[2]:got=para,fence,fence,want=fence,fence,para"
     ]
   },
   "components/draggable-grid.md": {
     "ar": [
       "blocks[5]:got=4,want=5",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,fence,fence,html,want=para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/draggable-list.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/drawer.md": {
@@ -365,19 +552,28 @@
   "components/editable-table.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[7]:got=6,want=5"
+      "blocks[7]:got=6,want=5",
+      "kinds[5]:got=para,para,para,fence,html,want=para,para,para,fence,para,html",
+      "kinds[7]:got=para,table,para,table,html,para,want=para,table,para,table,html"
     ]
   },
   "components/emergency-alert.md": {
     "zh-Hans": [
       "blocks[3]:got=4,want=6",
-      "blocks[4]:got=5,want=6"
+      "blocks[4]:got=5,want=6",
+      "kinds[2]:got=para,fence,want=fence,para",
+      "kinds[3]:got=para,para,para,fence,want=para,para,para,fence,para,para",
+      "kinds[4]:got=para,para,para,para,fence,want=para,para,para,para,fence,para",
+      "kinds[6]:got=para,para,list,fence,para,html,want=para,para,list,para,fence,html"
     ]
   },
   "components/emergency-snooze-tray.md": {
     "zh-Hans": [
       "blocks[3]:got=4,want=5",
-      "blocks[4]:got=4,want=5"
+      "blocks[4]:got=4,want=5",
+      "kinds[2]:got=para,list,fence,para,want=fence,para,list,para",
+      "kinds[3]:got=para,para,para,fence,want=para,para,para,fence,para",
+      "kinds[4]:got=para,para,para,fence,want=para,para,para,fence,para"
     ]
   },
   "components/empty-state.md": {
@@ -389,16 +585,32 @@
   "components/error-boundary.md": {
     "ar": [
       "blocks[5]:got=6,want=7",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ],
     "zh-Hans": [
-      "blocks[3]:got=5,want=6"
+      "blocks[3]:got=5,want=6",
+      "kinds[2]:got=para,list,fence,para,para,fence,want=fence,fence,para,list,para,para",
+      "kinds[3]:got=para,para,para,fence,fence,want=para,para,para,fence,fence,para",
+      "kinds[4]:got=para,list,fence,para,para,para,fence,want=para,list,para,para,fence,fence,para",
+      "kinds[5]:got=para,para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,html"
+    ]
+  },
+  "components/error-landing.md": {
+    "zh-Hans": [
+      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[3]:got=para,para,para,para,fence,fence,want=para,para,para,fence,fence,para"
     ]
   },
   "components/error-reporting-overlay.md": {
     "zh-Hans": [
       "blocks[3]:got=5,want=6",
-      "blocks[4]:got=5,want=6"
+      "blocks[4]:got=5,want=6",
+      "kinds[2]:got=para,fence,want=fence,para",
+      "kinds[3]:got=para,list,fence,para,para,want=para,list,para,para,fence,para",
+      "kinds[4]:got=para,list,fence,para,para,want=para,list,para,para,fence,para",
+      "kinds[5]:got=para,list,fence,para,para,para,html,want=para,list,para,para,para,fence,html"
     ]
   },
   "components/expansion-panel.md": {
@@ -418,7 +630,9 @@
   "components/face-shell.md": {
     "ar": [
       "blocks[10]:got=4,want=3",
-      "blocks[6]:got=3,want=4"
+      "blocks[6]:got=3,want=4",
+      "kinds[10]:got=para,table,html,para,want=para,table,html",
+      "kinds[6]:got=para,para,fence,want=para,para,fence,para"
     ]
   },
   "components/file-browser-dialog.md": {
@@ -430,10 +644,12 @@
       "headings[9]:got=2,want=3"
     ],
     "es": [
-      "blocks[1]:got=2,want=3"
+      "blocks[1]:got=2,want=3",
+      "kinds[1]:got=para,list,want=para,para,list"
     ],
     "fr": [
-      "blocks[1]:got=2,want=3"
+      "blocks[1]:got=2,want=3",
+      "kinds[1]:got=para,list,want=para,para,list"
     ],
     "ja": [
       "blocks-total:got=31,want=29",
@@ -447,16 +663,20 @@
       "punct[2.9]:'動'"
     ],
     "ko": [
-      "blocks[1]:got=2,want=3"
+      "blocks[1]:got=2,want=3",
+      "kinds[1]:got=para,list,want=para,para,list"
     ],
     "ru": [
-      "blocks[1]:got=2,want=3"
+      "blocks[1]:got=2,want=3",
+      "kinds[1]:got=para,list,want=para,para,list"
     ],
     "zh-Hans": [
-      "blocks[1]:got=2,want=3"
+      "blocks[1]:got=2,want=3",
+      "kinds[1]:got=para,list,want=para,para,list"
     ],
     "zh-Hant": [
-      "blocks[1]:got=2,want=3"
+      "blocks[1]:got=2,want=3",
+      "kinds[1]:got=para,list,want=para,para,list"
     ]
   },
   "components/file-field.md": {
@@ -513,49 +733,71 @@
   "components/filter-bar.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
+    ],
+    "ru": [
+      "kinds[5]:got=para,para,para,fence,fence,html,want=para,para,fence,fence,para,html"
     ]
   },
   "components/filter-chip.md": {
     "ar": [
       "blocks[5]:got=6,want=7",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,quote,para,fence,fence,html,want=para,quote,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
+    ],
+    "ru": [
+      "kinds[5]:got=para,quote,para,para,fence,fence,html,want=para,quote,para,fence,fence,para,html"
     ]
   },
   "components/filter-panel.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/filter-trigger.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/floating-layer.md": {
     "ar": [
       "blocks[4]:got=6,want=9",
-      "blocks[7]:got=6,want=3"
+      "blocks[7]:got=6,want=3",
+      "kinds[4]:got=para,para,list,fence,fence,html,want=para,para,list,fence,fence,para,para,quote,html",
+      "kinds[7]:got=para,table,html,para,para,quote,want=para,table,html"
     ]
   },
   "components/gauge-ring.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,para,fence,html,want=para,para,para,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/hover-reveal-action.md": {
     "ar": [
       "blocks[3]:got=1,want=2",
-      "blocks[4]:got=4,want=3"
+      "blocks[4]:got=4,want=3",
+      "kinds[3]:got=para,want=para,fence",
+      "kinds[4]:got=para,fence,fence,fence,want=para,fence,fence"
     ]
   },
   "components/icon.md": {
     "ar": [
       "blocks[5]:got=4,want=5",
-      "blocks[7]:got=4,want=3"
+      "blocks[7]:got=4,want=3",
+      "kinds[5]:got=para,list,fence,html,want=para,list,fence,para,html",
+      "kinds[7]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/image-lightbox.md": {
@@ -595,7 +837,9 @@
   "components/image-viewer.md": {
     "ar": [
       "blocks[5]:got=4,want=6",
-      "blocks[9]:got=5,want=3"
+      "blocks[9]:got=5,want=3",
+      "kinds[5]:got=para,para,fence,fence,want=para,para,fence,fence,para,para",
+      "kinds[9]:got=para,table,html,para,para,want=para,table,html"
     ]
   },
   "components/infinite-tail.md": {
@@ -607,13 +851,23 @@
   "components/input.md": {
     "ar": [
       "blocks[4]:got=1,want=3",
-      "blocks[6]:got=6,want=4"
+      "blocks[6]:got=6,want=4",
+      "kinds[3]:got=fence,fence,para,want=para,fence,fence",
+      "kinds[4]:got=para,want=para,fence,fence",
+      "kinds[6]:got=para,fence,fence,fence,fence,html,want=para,fence,fence,html"
     ]
   },
   "components/kanban.md": {
     "ar": [
       "blocks[5]:got=7,want=8",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,para,list,fence,fence,html,want=para,para,para,list,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
+    ],
+    "zh-Hans": [
+      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[3]:got=para,para,fence,fence,fence,want=para,fence,para,fence,fence",
+      "kinds[4]:got=para,para,para,fence,fence,want=para,para,fence,fence,para"
     ]
   },
   "components/keyword-search-modal.md": {
@@ -634,7 +888,9 @@
   "components/label.md": {
     "ar": [
       "blocks[5]:got=4,want=5",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,fence,fence,html,want=para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/list-row.md": {
@@ -664,7 +920,9 @@
   "components/load-more.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/loading-veil.md": {
@@ -695,13 +953,29 @@
   "components/log-window.md": {
     "ar": [
       "blocks[5]:got=5,want=8",
-      "blocks[8]:got=6,want=3"
+      "blocks[8]:got=6,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,list,html",
+      "kinds[8]:got=para,table,html,para,para,list,want=para,table,html",
+      "list-items[5]:got=0,want=2",
+      "list-items[8]:got=2,want=0"
+    ],
+    "ja": [
+      "kinds[1]:got=para,para,para,want=para,para,list",
+      "list-items[1]:got=0,want=3"
     ]
   },
   "components/login-flow.md": {
     "ar": [
       "blocks[6]:got=3,want=5",
-      "blocks[8]:got=7,want=5"
+      "blocks[8]:got=7,want=5",
+      "kinds[6]:got=para,fence,html,want=para,fence,para,para,html",
+      "kinds[8]:got=para,table,para,table,html,para,para,want=para,table,para,table,html"
+    ],
+    "ja": [
+      "kinds[1]:got=para,para,want=list,list",
+      "kinds[9]:got=para,want=list",
+      "list-items[1]:got=0,want=6",
+      "list-items[9]:got=0,want=5"
     ]
   },
   "components/login-modes.md": {
@@ -751,49 +1025,65 @@
   "components/logo.md": {
     "ar": [
       "blocks[6]:got=3,want=4",
-      "blocks[9]:got=8,want=7"
+      "blocks[9]:got=8,want=7",
+      "kinds[6]:got=para,fence,html,want=para,fence,para,html",
+      "kinds[9]:got=para,table,html,para,para,para,table,para,want=para,table,html,para,para,table,para"
     ],
     "ru": [
-      "blocks[9]:got=6,want=7"
+      "blocks[9]:got=6,want=7",
+      "kinds[9]:got=para,table,html,para,table,para,want=para,table,html,para,para,table,para"
     ],
     "zh-Hans": [
-      "blocks[2]:got=7,want=9"
+      "blocks[2]:got=7,want=9",
+      "kinds[2]:got=fence,para,para,para,para,fence,para,want=fence,fence,para,para,fence,para,para,fence,para"
     ]
   },
   "components/master-detail.md": {
     "ar": [
       "blocks[6]:got=5,want=6",
-      "blocks[8]:got=6,want=5"
+      "blocks[8]:got=6,want=5",
+      "kinds[6]:got=para,para,para,fence,html,want=para,para,para,fence,para,html",
+      "kinds[8]:got=para,table,para,table,html,para,want=para,table,para,table,html"
     ]
   },
   "components/media-control-bar.md": {
     "ar": [
       "blocks[5]:got=4,want=6",
-      "blocks[8]:got=5,want=3"
+      "blocks[8]:got=5,want=3",
+      "kinds[5]:got=para,fence,fence,html,want=para,fence,fence,para,para,html",
+      "kinds[8]:got=para,table,html,para,para,want=para,table,html"
     ]
   },
   "components/media-player.md": {
     "ar": [
       "blocks[5]:got=3,want=5",
-      "blocks[9]:got=5,want=3"
+      "blocks[9]:got=5,want=3",
+      "kinds[5]:got=para,fence,fence,want=para,fence,fence,para,para",
+      "kinds[9]:got=para,table,html,para,para,want=para,table,html"
     ]
   },
   "components/media-slider.md": {
     "ar": [
       "blocks[5]:got=4,want=6",
-      "blocks[9]:got=5,want=3"
+      "blocks[9]:got=5,want=3",
+      "kinds[5]:got=para,para,fence,fence,want=para,para,fence,fence,para,para",
+      "kinds[9]:got=para,table,html,para,para,want=para,table,html"
     ]
   },
   "components/media-visualizer.md": {
     "ar": [
       "blocks[5]:got=4,want=5",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,fence,fence,html,want=para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/menu-action-item.md": {
     "ar": [
       "blocks[5]:got=4,want=5",
-      "blocks[7]:got=6,want=5"
+      "blocks[7]:got=6,want=5",
+      "kinds[5]:got=para,para,fence,html,want=para,para,fence,para,html",
+      "kinds[7]:got=para,table,para,table,html,para,want=para,table,para,table,html"
     ],
     "ja": [
       "blocks-total:got=27,want=24",
@@ -823,7 +1113,9 @@
   "components/menu-panel.md": {
     "ar": [
       "blocks[4]:got=5,want=6",
-      "blocks[7]:got=4,want=3"
+      "blocks[7]:got=4,want=3",
+      "kinds[4]:got=para,list,fence,fence,html,want=para,list,fence,fence,para,html",
+      "kinds[7]:got=para,table,html,para,want=para,table,html"
     ],
     "ja": [
       "blocks-total:got=26,want=24",
@@ -840,7 +1132,9 @@
   "components/menu-rust.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[7]:got=8,want=7"
+      "blocks[7]:got=8,want=7",
+      "kinds[5]:got=para,list,para,fence,html,want=para,list,para,fence,para,html",
+      "kinds[7]:got=para,table,para,table,para,table,html,para,want=para,table,para,table,para,table,html"
     ],
     "ja": [
       "blocks-total:got=33,want=30",
@@ -876,6 +1170,14 @@
       "headings[7]:got=3,want=2",
       "headings[8]:got=2,want=3"
     ],
+    "es": [
+      "list-items[5]:got=3,want=4",
+      "list-items[9]:got=6,want=7"
+    ],
+    "fr": [
+      "list-items[5]:got=3,want=4",
+      "list-items[9]:got=6,want=7"
+    ],
     "ja": [
       "blocks-total:got=35,want=31",
       "headings[10]:got=none,want=2",
@@ -887,11 +1189,24 @@
       "punct[2.21]:'動'",
       "punct[2.2]:'行'",
       "punct[2.9]:'限'"
+    ],
+    "ko": [
+      "list-items[5]:got=3,want=4",
+      "list-items[9]:got=6,want=7"
+    ],
+    "ru": [
+      "list-items[5]:got=3,want=4",
+      "list-items[9]:got=6,want=7"
+    ],
+    "zh-Hant": [
+      "list-items[5]:got=3,want=4",
+      "list-items[9]:got=6,want=7"
     ]
   },
   "components/message-box.md": {
     "ar": [
-      "blocks[3]:got=6,want=7"
+      "blocks[3]:got=6,want=7",
+      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
     ],
     "ja": [
       "blocks-total:got=37,want=33",
@@ -910,13 +1225,21 @@
   "components/mfa-verify-card.md": {
     "ar": [
       "blocks[5]:got=4,want=6",
-      "blocks[8]:got=5,want=3"
+      "blocks[8]:got=5,want=3",
+      "kinds[5]:got=para,fence,fence,html,want=para,fence,fence,para,para,html",
+      "kinds[8]:got=para,table,html,para,para,want=para,table,html"
+    ],
+    "ja": [
+      "kinds[1]:got=para,want=list",
+      "list-items[1]:got=0,want=3"
     ]
   },
   "components/minimap.md": {
     "ar": [
       "blocks[5]:got=8,want=10",
-      "blocks[8]:got=5,want=3"
+      "blocks[8]:got=5,want=3",
+      "kinds[5]:got=para,para,fence,fence,para,para,fence,html,want=para,para,fence,fence,para,para,fence,para,para,html",
+      "kinds[8]:got=para,table,html,para,para,want=para,table,html"
     ]
   },
   "components/modal-breadcrumb.md": {
@@ -928,50 +1251,91 @@
   "components/model-card.md": {
     "ar": [
       "blocks[5]:got=4,want=5",
-      "blocks[7]:got=6,want=5"
+      "blocks[7]:got=6,want=5",
+      "kinds[5]:got=para,para,fence,html,want=para,para,fence,para,html",
+      "kinds[7]:got=para,table,para,table,html,para,want=para,table,para,table,html"
     ]
   },
   "components/money-input.md": {
     "zh-Hans": [
-      "blocks[3]:got=2,want=3"
+      "blocks[3]:got=2,want=3",
+      "kinds[3]:got=para,fence,want=para,fence,para"
     ]
   },
   "components/node-canvas.md": {
     "ar": [
       "blocks[10]:got=4,want=3",
-      "blocks[7]:got=5,want=6"
+      "blocks[7]:got=5,want=6",
+      "kinds[10]:got=para,table,html,para,want=para,table,html",
+      "kinds[7]:got=para,para,list,fence,html,want=para,para,list,fence,para,html"
+    ],
+    "zh-Hans": [
+      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[3]:got=para,para,para,fence,fence,fence,want=para,fence,para,fence,fence,para",
+      "kinds[4]:got=para,list,fence,para,para,para,want=para,list,para,para,fence,para",
+      "kinds[5]:got=para,para,para,para,fence,fence,want=para,para,para,fence,fence,para"
     ]
   },
   "components/notification-bell.md": {
     "zh-Hans": [
       "blocks[3]:got=4,want=5",
-      "blocks[4]:got=5,want=6"
+      "blocks[4]:got=5,want=6",
+      "kinds[2]:got=para,fence,want=fence,para",
+      "kinds[3]:got=para,para,para,fence,want=para,para,para,fence,para",
+      "kinds[4]:got=para,para,para,para,fence,want=para,para,para,para,fence,para",
+      "kinds[5]:got=para,list,fence,para,para,html,want=para,list,para,para,fence,html"
+    ]
+  },
+  "components/number-input.md": {
+    "ar": [
+      "kinds[3]:got=fence,fence,para,want=para,fence,fence"
+    ]
+  },
+  "components/number-steppers.md": {
+    "zh-Hans": [
+      "list-items[8]:got=6,want=5"
     ]
   },
   "components/pagination.md": {
     "ar": [
-      "blocks[10]:got=0,want=1"
+      "blocks[10]:got=0,want=1",
+      "kinds[10]:got=none,want=list",
+      "list-items[10]:got=0,want=3"
     ],
     "es": [
-      "blocks[10]:got=0,want=1"
+      "blocks[10]:got=0,want=1",
+      "kinds[10]:got=none,want=list",
+      "list-items[10]:got=0,want=3"
     ],
     "fr": [
-      "blocks[10]:got=0,want=1"
+      "blocks[10]:got=0,want=1",
+      "kinds[10]:got=none,want=list",
+      "list-items[10]:got=0,want=3"
     ],
     "ja": [
-      "blocks[10]:got=0,want=1"
+      "blocks[10]:got=0,want=1",
+      "kinds[10]:got=none,want=list",
+      "list-items[10]:got=0,want=3"
     ],
     "ko": [
-      "blocks[10]:got=0,want=1"
+      "blocks[10]:got=0,want=1",
+      "kinds[10]:got=none,want=list",
+      "list-items[10]:got=0,want=3"
     ],
     "ru": [
-      "blocks[10]:got=0,want=1"
+      "blocks[10]:got=0,want=1",
+      "kinds[10]:got=none,want=list",
+      "list-items[10]:got=0,want=3"
     ],
     "zh-Hans": [
-      "blocks[10]:got=0,want=1"
+      "blocks[10]:got=0,want=1",
+      "kinds[10]:got=none,want=list",
+      "list-items[10]:got=0,want=3"
     ],
     "zh-Hant": [
-      "blocks[10]:got=0,want=1"
+      "blocks[10]:got=0,want=1",
+      "kinds[10]:got=none,want=list",
+      "list-items[10]:got=0,want=3"
     ]
   },
   "components/pane-holder.md": {
@@ -995,13 +1359,17 @@
   "components/persistent-toast-group.md": {
     "ar": [
       "blocks[4]:got=4,want=5",
-      "blocks[7]:got=4,want=3"
+      "blocks[7]:got=4,want=3",
+      "kinds[4]:got=quote,para,fence,html,want=quote,para,fence,para,html",
+      "kinds[7]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/persistent-toast.md": {
     "ar": [
       "blocks[4]:got=8,want=9",
-      "blocks[7]:got=4,want=3"
+      "blocks[7]:got=4,want=3",
+      "kinds[4]:got=para,fence,fence,para,quote,quote,fence,html,want=para,fence,fence,para,quote,quote,fence,para,html",
+      "kinds[7]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/phase-transition.md": {
@@ -1025,24 +1393,31 @@
   "components/popover.md": {
     "ar": [
       "blocks[4]:got=6,want=10",
-      "blocks[7]:got=7,want=3"
+      "blocks[7]:got=7,want=3",
+      "kinds[4]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,quote,quote,quote,html",
+      "kinds[7]:got=para,table,html,para,quote,quote,quote,want=para,table,html"
     ]
   },
   "components/popup-select.md": {
     "ar": [
       "blocks[5]:got=5,want=8",
-      "blocks[8]:got=6,want=3"
+      "blocks[8]:got=6,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,html",
+      "kinds[8]:got=para,table,html,para,para,para,want=para,table,html"
     ]
   },
   "components/portal-provider.md": {
     "ar": [
-      "blocks[3]:got=4,want=5"
+      "blocks[3]:got=4,want=5",
+      "kinds[3]:got=para,para,fence,para,want=para,para,quote,fence,para"
     ]
   },
   "components/price.md": {
     "ar": [
       "blocks[2]:got=3,want=2",
-      "blocks[3]:got=2,want=3"
+      "blocks[3]:got=2,want=3",
+      "kinds[2]:got=fence,para,fence,want=fence,para",
+      "kinds[3]:got=para,para,want=para,para,fence"
     ]
   },
   "components/progress-bar.md": {
@@ -1065,10 +1440,13 @@
       "punct[2.5]:'詞'"
     ],
     "ru": [
-      "blocks[8]:got=2,want=3"
+      "blocks[8]:got=2,want=3",
+      "kinds[8]:got=para,html,want=para,html,para"
     ],
     "zh-Hant": [
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[8]:got=para,html,para,list,want=para,html,para",
+      "list-items[8]:got=1,want=0"
     ]
   },
   "components/progress-ring.md": {
@@ -1079,7 +1457,9 @@
   },
   "components/protocol-modal.md": {
     "ar": [
-      "blocks[6]:got=2,want=3"
+      "blocks[6]:got=2,want=3",
+      "kinds[5]:got=para,para,para,fence,fence,fence,want=para,para,para,fence,fence,para",
+      "kinds[6]:got=para,html,want=para,fence,html"
     ],
     "ja": [
       "blocks-total:got=39,want=35",
@@ -1098,42 +1478,64 @@
   "components/remote-input-dock.md": {
     "ar": [
       "blocks[4]:got=7,want=6",
-      "blocks[6]:got=7,want=9"
+      "blocks[6]:got=7,want=9",
+      "kinds[4]:got=para,para,para,para,fence,fence,para,want=para,para,para,para,fence,para",
+      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html",
+      "list-items[10]:got=5,want=4",
+      "list-items[9]:got=7,want=8"
     ],
     "es": [
       "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9"
+      "blocks[6]:got=7,want=9",
+      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ],
     "fr": [
       "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9"
+      "blocks[6]:got=7,want=9",
+      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ],
     "ja": [
       "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9"
+      "blocks[6]:got=7,want=9",
+      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ],
     "ko": [
       "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9"
+      "blocks[6]:got=7,want=9",
+      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ],
     "ru": [
       "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9"
+      "blocks[6]:got=7,want=9",
+      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ],
     "zh-Hans": [
       "blocks[3]:got=4,want=5",
       "blocks[4]:got=5,want=6",
       "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9"
+      "blocks[6]:got=7,want=9",
+      "kinds[2]:got=para,list,fence,para,want=fence,para,list,para",
+      "kinds[3]:got=para,list,fence,para,want=para,list,para,fence,para",
+      "kinds[4]:got=para,para,para,para,fence,want=para,para,para,para,fence,para",
+      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ],
     "zh-Hant": [
       "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9"
+      "blocks[6]:got=7,want=9",
+      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ]
   },
   "components/rich-text-editor.md": {
     "ar": [
-      "blocks[4]:got=3,want=4"
+      "blocks[4]:got=3,want=4",
+      "kinds[4]:got=para,para,fence,want=para,para,para,fence"
     ]
   },
   "components/row-actions.md": {
@@ -1145,13 +1547,19 @@
   "components/screen-identify-card.md": {
     "ar": [
       "blocks[5]:got=4,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html",
+      "list-items[10]:got=2,want=1",
+      "list-items[9]:got=4,want=5"
     ]
   },
   "components/screen-identify.md": {
     "ar": [
       "blocks[5]:got=5,want=7",
-      "blocks[8]:got=5,want=3"
+      "blocks[8]:got=5,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,html",
+      "kinds[8]:got=para,table,html,para,para,want=para,table,html"
     ]
   },
   "components/scroll-container.md": {
@@ -1163,12 +1571,17 @@
   "components/search-trigger.md": {
     "ar": [
       "blocks[6]:got=4,want=5",
-      "blocks[9]:got=5,want=3"
+      "blocks[9]:got=5,want=3",
+      "kinds[6]:got=para,fence,fence,html,want=para,fence,fence,para,html",
+      "kinds[9]:got=para,table,html,para,list,want=para,table,html",
+      "list-items[10]:got=4,want=6",
+      "list-items[9]:got=2,want=0"
     ]
   },
   "components/secret-reveal-modal.md": {
     "ar": [
-      "blocks[3]:got=5,want=6"
+      "blocks[3]:got=5,want=6",
+      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ja": [
       "blocks-total:got=38,want=34",
@@ -1187,42 +1600,55 @@
   "components/select-panel.md": {
     "ar": [
       "blocks[5]:got=5,want=10",
-      "blocks[8]:got=8,want=3"
+      "blocks[8]:got=8,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,quote,quote,html",
+      "kinds[8]:got=para,table,html,para,para,para,quote,quote,want=para,table,html"
     ]
   },
   "components/serpentine-unlock.md": {
     "ar": [
       "blocks[1]:got=2,want=1",
-      "blocks[5]:got=3,want=5"
+      "blocks[5]:got=3,want=5",
+      "kinds[1]:got=para,list,want=list",
+      "kinds[5]:got=para,fence,html,want=para,fence,para,para,html"
     ]
   },
   "components/settings-body.md": {
     "ar": [
-      "blocks[5]:got=6,want=7"
+      "blocks[5]:got=6,want=7",
+      "kinds[5]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,html"
     ]
   },
   "components/settings-dialog.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/settings-group.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/settings-hint.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/settings-sub.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/sidebar-rail-swap.md": {
@@ -1234,23 +1660,43 @@
   "components/sidebar-rail-toggle.md": {
     "ar": [
       "blocks[3]:got=7,want=6",
-      "blocks[4]:got=5,want=6"
+      "blocks[4]:got=5,want=6",
+      "kinds[3]:got=para,para,fence,fence,para,para,fence,want=para,para,fence,fence,para,para",
+      "kinds[4]:got=para,para,para,fence,para,want=para,fence,para,para,fence,para",
+      "list-items[10]:got=5,want=4",
+      "list-items[9]:got=5,want=6"
     ],
     "zh-Hans": [
       "blocks[3]:got=5,want=6",
-      "blocks[5]:got=5,want=6"
+      "blocks[5]:got=5,want=6",
+      "kinds[3]:got=para,para,fence,fence,para,want=para,para,fence,fence,para,para",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,para,fence,fence,html"
+    ]
+  },
+  "components/sidebar.md": {
+    "ar": [
+      "list-items[8]:got=4,want=6",
+      "list-items[9]:got=7,want=5"
     ]
   },
   "components/sign-in-card.md": {
     "ar": [
       "blocks[5]:got=8,want=10",
-      "blocks[8]:got=5,want=3"
+      "blocks[8]:got=5,want=3",
+      "kinds[5]:got=para,fence,fence,para,para,fence,fence,html,want=para,fence,fence,para,para,fence,fence,para,para,html",
+      "kinds[8]:got=para,table,html,para,para,want=para,table,html"
+    ],
+    "ja": [
+      "kinds[1]:got=para,para,want=para,list",
+      "list-items[1]:got=0,want=3"
     ]
   },
   "components/skeleton.md": {
     "ar": [
       "blocks[5]:got=2,want=3",
-      "blocks[6]:got=3,want=2"
+      "blocks[6]:got=3,want=2",
+      "kinds[5]:got=para,fence,want=para,fence,fence",
+      "kinds[6]:got=list,fence,html,want=list,html"
     ]
   },
   "components/slider-field.md": {
@@ -1283,12 +1729,20 @@
     "ar": [
       "blocks[5]:got=5,want=8",
       "blocks[8]:got=6,want=3",
-      "blocks[9]:got=2,want=1"
+      "blocks[9]:got=2,want=1",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,list,html",
+      "kinds[8]:got=para,table,html,para,para,list,want=para,table,html",
+      "kinds[9]:got=list,list,want=list",
+      "list-items[1]:got=2,want=3",
+      "list-items[5]:got=0,want=2",
+      "list-items[8]:got=2,want=0",
+      "list-items[9]:got=7,want=6"
     ]
   },
   "components/status-bar.md": {
     "ar": [
-      "blocks[10]:got=2,want=1"
+      "blocks[10]:got=2,want=1",
+      "kinds[10]:got=list,list,want=list"
     ]
   },
   "components/step-flow.md": {
@@ -1303,7 +1757,12 @@
       "blocks[4]:got=5,want=4",
       "blocks[5]:got=5,want=6",
       "blocks[8]:got=4,want=3",
-      "blocks[9]:got=2,want=1"
+      "blocks[9]:got=2,want=1",
+      "kinds[3]:got=para,para,fence,para,want=para,para,fence,fence,para",
+      "kinds[4]:got=para,para,fence,fence,fence,want=para,para,fence,fence",
+      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html",
+      "kinds[9]:got=list,list,want=list"
     ]
   },
   "components/table.md": {
@@ -1311,33 +1770,50 @@
       "blocks[10]:got=2,want=5",
       "blocks[7]:got=6,want=5",
       "blocks[8]:got=2,want=4",
-      "blocks[9]:got=5,want=2"
+      "blocks[9]:got=5,want=2",
+      "kinds[10]:got=para,para,want=para,para,fence,fence,para",
+      "kinds[7]:got=para,para,para,para,para,fence,want=para,para,para,para,para",
+      "kinds[8]:got=para,fence,want=para,para,fence,fence",
+      "kinds[9]:got=para,para,fence,para,fence,want=para,para",
+      "list-items[17]:got=4,want=5"
     ],
     "fr": [
       "blocks[10]:got=2,want=5",
-      "blocks[9]:got=5,want=2"
+      "blocks[9]:got=5,want=2",
+      "kinds[10]:got=para,para,want=para,para,fence,fence,para",
+      "kinds[9]:got=para,para,fence,fence,para,want=para,para"
     ],
     "ja": [
       "blocks[10]:got=2,want=5",
-      "blocks[9]:got=5,want=2"
+      "blocks[9]:got=5,want=2",
+      "kinds[10]:got=para,para,want=para,para,fence,fence,para",
+      "kinds[9]:got=para,para,fence,fence,para,want=para,para"
     ],
     "ko": [
       "blocks[10]:got=2,want=5",
-      "blocks[9]:got=5,want=2"
+      "blocks[9]:got=5,want=2",
+      "kinds[10]:got=para,para,want=para,para,fence,fence,para",
+      "kinds[9]:got=para,para,fence,fence,para,want=para,para"
     ],
     "ru": [
-      "blocks[15]:got=4,want=5"
+      "blocks[15]:got=4,want=5",
+      "kinds[15]:got=para,table,html,list,want=para,table,html,para,list"
     ],
     "zh-Hant": [
       "blocks[10]:got=2,want=5",
-      "blocks[9]:got=5,want=2"
+      "blocks[9]:got=5,want=2",
+      "kinds[10]:got=para,para,want=para,para,fence,fence,para",
+      "kinds[9]:got=para,para,fence,fence,para,want=para,para"
     ]
   },
   "components/tabs.md": {
     "ar": [
       "blocks[10]:got=3,want=1",
       "blocks[5]:got=4,want=6",
-      "blocks[6]:got=7,want=6"
+      "blocks[6]:got=7,want=6",
+      "kinds[10]:got=list,list,list,want=list",
+      "kinds[5]:got=para,para,para,fence,want=para,para,para,fence,fence,para",
+      "kinds[6]:got=para,para,para,para,fence,fence,html,want=para,para,para,para,fence,html"
     ],
     "ja": [
       "blocks-total:got=45,want=41",
@@ -1358,28 +1834,43 @@
       "blocks-total:got=29,want=28",
       "headings[6]:got=3,want=2",
       "headings[8]:got=2,want=3"
+    ],
+    "ja": [
+      "kinds[1]:got=para,para,para,want=para,para,list",
+      "list-items[1]:got=0,want=3"
     ]
   },
   "components/textarea.md": {
     "ar": [
       "blocks[4]:got=4,want=3",
-      "blocks[5]:got=3,want=4"
+      "blocks[5]:got=3,want=4",
+      "kinds[4]:got=para,fence,fence,fence,want=para,fence,fence",
+      "kinds[5]:got=para,fence,html,want=para,fence,fence,html"
     ]
   },
   "components/theme-decor.md": {
     "ar": [
       "blocks[4]:got=6,want=7",
-      "blocks[7]:got=4,want=3"
+      "blocks[7]:got=4,want=3",
+      "kinds[4]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,html",
+      "kinds[7]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/theme-toggle.md": {
     "ar": [
       "blocks[10]:got=2,want=1",
       "blocks[5]:got=7,want=5",
-      "blocks[6]:got=3,want=5"
+      "blocks[6]:got=3,want=5",
+      "kinds[10]:got=list,list,want=list",
+      "kinds[5]:got=para,fence,fence,fence,fence,para,para,want=para,para,para,fence,fence",
+      "kinds[6]:got=para,para,html,want=para,para,fence,fence,html"
     ]
   },
   "components/timeline.md": {
+    "ar": [
+      "list-items[10]:got=5,want=4",
+      "list-items[9]:got=4,want=5"
+    ],
     "zh-Hans": [
       "punct[2.3]:'.'"
     ]
@@ -1388,31 +1879,42 @@
     "ar": [
       "blocks[4]:got=5,want=9",
       "blocks[7]:got=6,want=3",
-      "blocks[8]:got=2,want=1"
+      "blocks[8]:got=2,want=1",
+      "kinds[4]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,para,html",
+      "kinds[7]:got=para,table,html,para,para,para,want=para,table,html",
+      "kinds[8]:got=list,list,want=list"
     ],
     "es": [
-      "blocks[4]:got=8,want=9"
+      "blocks[4]:got=8,want=9",
+      "kinds[4]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
     ],
     "fr": [
-      "blocks[4]:got=8,want=9"
+      "blocks[4]:got=8,want=9",
+      "kinds[4]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
     ],
     "ja": [
-      "blocks[4]:got=8,want=9"
+      "blocks[4]:got=8,want=9",
+      "kinds[4]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
     ],
     "ko": [
-      "blocks[4]:got=8,want=9"
+      "blocks[4]:got=8,want=9",
+      "kinds[4]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
     ],
     "ru": [
-      "blocks[4]:got=8,want=9"
+      "blocks[4]:got=8,want=9",
+      "kinds[4]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
     ],
     "zh-Hant": [
-      "blocks[4]:got=8,want=9"
+      "blocks[4]:got=8,want=9",
+      "kinds[4]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
     ]
   },
   "components/toast.md": {
     "ar": [
       "blocks[5]:got=7,want=8",
-      "blocks[8]:got=6,want=5"
+      "blocks[8]:got=6,want=5",
+      "kinds[5]:got=para,quote,quote,quote,fence,fence,html,want=para,quote,quote,quote,fence,fence,para,html",
+      "kinds[8]:got=para,table,para,table,html,para,want=para,table,para,table,html"
     ]
   },
   "components/token-input.md": {
@@ -1424,12 +1926,15 @@
   "components/tooltip.md": {
     "ar": [
       "blocks[4]:got=6,want=11",
-      "blocks[7]:got=8,want=3"
+      "blocks[7]:got=8,want=3",
+      "kinds[4]:got=para,list,para,fence,fence,html,want=para,list,para,fence,fence,para,para,quote,quote,quote,html",
+      "kinds[7]:got=para,table,html,para,para,quote,quote,quote,want=para,table,html"
     ]
   },
   "components/touch-hint-bar.md": {
     "ar": [
-      "blocks[4]:got=3,want=4"
+      "blocks[4]:got=3,want=4",
+      "kinds[4]:got=para,list,fence,want=para,list,fence,para"
     ]
   },
   "components/transition-container.md": {
@@ -1454,25 +1959,44 @@
     "ar": [
       "blocks[4]:got=4,want=6",
       "blocks[5]:got=4,want=5",
-      "blocks[9]:got=4,want=1"
+      "blocks[9]:got=4,want=1",
+      "kinds[4]:got=para,para,fence,fence,want=para,para,fence,fence,para,para",
+      "kinds[5]:got=list,para,para,html,want=para,list,para,para,html",
+      "kinds[9]:got=para,list,para,list,want=list",
+      "list-items[5]:got=6,want=3",
+      "list-items[9]:got=4,want=7"
+    ],
+    "ja": [
+      "kinds[1]:got=para,para,para,want=para,para,list",
+      "list-items[1]:got=0,want=3"
     ]
   },
   "components/treemap.md": {
     "ar": [
       "blocks[4]:got=5,want=6",
-      "blocks[9]:got=2,want=1"
+      "blocks[9]:got=2,want=1",
+      "kinds[4]:got=para,para,para,fence,fence,want=para,para,para,fence,fence,para",
+      "kinds[9]:got=list,list,want=list"
+    ],
+    "ja": [
+      "kinds[1]:got=para,para,para,want=para,para,list",
+      "list-items[1]:got=0,want=3"
     ]
   },
   "components/trend-chart.md": {
     "ar": [
       "blocks[5]:got=8,want=9",
-      "blocks[8]:got=4,want=3"
+      "blocks[8]:got=4,want=3",
+      "kinds[5]:got=para,para,para,para,para,para,fence,html,want=para,para,para,para,para,para,fence,para,html",
+      "kinds[8]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/usage-flow.md": {
     "ar": [
       "blocks[5]:got=4,want=5",
-      "blocks[7]:got=4,want=3"
+      "blocks[7]:got=4,want=3",
+      "kinds[5]:got=para,para,fence,html,want=para,para,fence,para,html",
+      "kinds[7]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/user-guide.md": {
@@ -1516,42 +2040,66 @@
     ],
     "es": [
       "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4"
+      "blocks[6]:got=3,want=4",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[6]:got=list,para,html,want=para,list,para,html"
     ],
     "fr": [
       "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4"
+      "blocks[6]:got=3,want=4",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[6]:got=list,para,html,want=para,list,para,html"
     ],
     "ja": [
       "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4"
+      "blocks[6]:got=3,want=4",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[6]:got=list,para,html,want=para,list,para,html"
     ],
     "ko": [
       "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4"
+      "blocks[6]:got=3,want=4",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[6]:got=list,para,html,want=para,list,para,html"
     ],
     "ru": [
       "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4"
+      "blocks[6]:got=3,want=4",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[6]:got=list,para,html,want=para,list,para,html"
     ],
     "zh-Hans": [
       "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4"
+      "blocks[6]:got=3,want=4",
+      "kinds[2]:got=para,para,fence,fence,want=fence,fence,para",
+      "kinds[6]:got=list,para,html,want=para,list,para,html"
     ],
     "zh-Hant": [
       "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4"
+      "blocks[6]:got=3,want=4",
+      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[6]:got=list,para,html,want=para,list,para,html"
     ]
   },
   "components/virtual-cursor.md": {
     "ar": [
       "blocks[5]:got=5,want=6",
-      "blocks[7]:got=6,want=5"
+      "blocks[7]:got=6,want=5",
+      "kinds[5]:got=para,list,para,fence,html,want=para,list,para,fence,para,html",
+      "kinds[7]:got=para,table,para,table,html,para,want=para,table,para,table,html"
+    ],
+    "ja": [
+      "kinds[5]:got=para,list,list,fence,para,html,want=para,list,para,fence,para,html",
+      "list-items[5]:got=3,want=2"
     ],
     "zh-Hans": [
       "blocks[3]:got=6,want=5",
       "blocks[4]:got=6,want=5",
       "blocks[5]:got=5,want=6",
+      "kinds[2]:got=para,fence,want=fence,para",
+      "kinds[3]:got=para,para,para,para,fence,fence,want=para,fence,para,fence,para",
+      "kinds[4]:got=para,para,para,para,fence,fence,want=para,fence,para,fence,para",
+      "kinds[5]:got=para,list,para,fence,html,want=para,list,para,fence,para,html",
       "punct[3.1]:'0'",
       "punct[3.2]:'0'",
       "punct[4.1]:'0'",
@@ -1560,54 +2108,86 @@
   },
   "components/virtual-keyboard.md": {
     "ar": [
-      "blocks[3]:got=4,want=6"
+      "blocks[3]:got=4,want=6",
+      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[2]:got=5,want=4",
+      "list-items[3]:got=0,want=4"
     ],
     "es": [
-      "blocks[3]:got=4,want=6"
+      "blocks[3]:got=4,want=6",
+      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[2]:got=5,want=4",
+      "list-items[3]:got=0,want=4"
     ],
     "fr": [
-      "blocks[3]:got=4,want=6"
+      "blocks[3]:got=4,want=6",
+      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[2]:got=5,want=4",
+      "list-items[3]:got=0,want=4"
     ],
     "ja": [
-      "blocks[3]:got=4,want=6"
+      "blocks[3]:got=4,want=6",
+      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[2]:got=5,want=4",
+      "list-items[3]:got=0,want=4"
     ],
     "ko": [
-      "blocks[3]:got=4,want=6"
+      "blocks[3]:got=4,want=6",
+      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[2]:got=5,want=4",
+      "list-items[3]:got=0,want=4"
     ],
     "ru": [
-      "blocks[3]:got=4,want=6"
+      "blocks[3]:got=4,want=6",
+      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[2]:got=5,want=4",
+      "list-items[3]:got=0,want=4"
     ],
     "zh-Hans": [
-      "blocks[3]:got=4,want=6"
+      "blocks[3]:got=4,want=6",
+      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[2]:got=5,want=4",
+      "list-items[3]:got=0,want=4"
     ],
     "zh-Hant": [
-      "blocks[3]:got=4,want=6"
+      "blocks[3]:got=4,want=6",
+      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[2]:got=5,want=4",
+      "list-items[3]:got=0,want=4"
     ]
   },
   "components/virtual-mouse-pad.md": {
     "ar": [
-      "blocks[3]:got=5,want=6"
+      "blocks[3]:got=5,want=6",
+      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "es": [
-      "blocks[3]:got=5,want=6"
+      "blocks[3]:got=5,want=6",
+      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "fr": [
-      "blocks[3]:got=5,want=6"
+      "blocks[3]:got=5,want=6",
+      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ja": [
-      "blocks[3]:got=5,want=6"
+      "blocks[3]:got=5,want=6",
+      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ko": [
-      "blocks[3]:got=5,want=6"
+      "blocks[3]:got=5,want=6",
+      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ru": [
-      "blocks[3]:got=5,want=6"
+      "blocks[3]:got=5,want=6",
+      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "zh-Hans": [
-      "blocks[3]:got=5,want=6"
+      "blocks[3]:got=5,want=6",
+      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "zh-Hant": [
-      "blocks[3]:got=5,want=6"
+      "blocks[3]:got=5,want=6",
+      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ]
   },
   "components/window-controls.md": {
@@ -1617,22 +2197,30 @@
       "headings[8]:got=2,want=3"
     ],
     "es": [
-      "blocks[3]:got=6,want=7"
+      "blocks[3]:got=6,want=7",
+      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
     ],
     "fr": [
-      "blocks[3]:got=6,want=7"
+      "blocks[3]:got=6,want=7",
+      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
     ],
     "ja": [
-      "blocks[3]:got=6,want=7"
+      "blocks[3]:got=6,want=7",
+      "kinds[1]:got=para,para,para,want=para,para,list",
+      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para",
+      "list-items[1]:got=0,want=3"
     ],
     "ko": [
-      "blocks[3]:got=6,want=7"
+      "blocks[3]:got=6,want=7",
+      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
     ],
     "ru": [
-      "blocks[3]:got=6,want=7"
+      "blocks[3]:got=6,want=7",
+      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
     ],
     "zh-Hant": [
-      "blocks[3]:got=6,want=7"
+      "blocks[3]:got=6,want=7",
+      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
     ]
   },
   "components/windowed-item.md": {
@@ -1649,30 +2237,41 @@
     "zh-Hans": [
       "blocks[4]:got=10,want=6",
       "blocks[6]:got=3,want=5",
+      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[3]:got=para,para,para,fence,fence,fence,want=para,fence,para,fence,fence,para",
+      "kinds[4]:got=para,table,table,table,table,table,table,para,fence,fence,want=para,table,para,fence,fence,para",
+      "kinds[6]:got=para,para,fence,want=para,para,fence,para,para",
       "punct[3.1]:';'"
     ]
   },
   "design/notification-center.md": {
     "ar": [
-      "blocks[5]:got=2,want=3"
+      "blocks[5]:got=2,want=3",
+      "kinds[5]:got=para,para,want=para,para,para"
     ],
     "es": [
-      "blocks[5]:got=2,want=3"
+      "blocks[5]:got=2,want=3",
+      "kinds[5]:got=para,para,want=para,para,para"
     ],
     "fr": [
-      "blocks[5]:got=2,want=3"
+      "blocks[5]:got=2,want=3",
+      "kinds[5]:got=para,para,want=para,para,para"
     ],
     "ja": [
-      "blocks[5]:got=2,want=3"
+      "blocks[5]:got=2,want=3",
+      "kinds[5]:got=para,para,want=para,para,para"
     ],
     "ko": [
-      "blocks[5]:got=2,want=3"
+      "blocks[5]:got=2,want=3",
+      "kinds[5]:got=para,para,want=para,para,para"
     ],
     "ru": [
-      "blocks[5]:got=2,want=3"
+      "blocks[5]:got=2,want=3",
+      "kinds[5]:got=para,para,want=para,para,para"
     ],
     "zh-Hant": [
-      "blocks[5]:got=2,want=3"
+      "blocks[5]:got=2,want=3",
+      "kinds[5]:got=para,para,want=para,para,para"
     ]
   },
   "design/page-chrome.md": {
@@ -1723,6 +2322,11 @@
       "headings[14]:got=none,want=2",
       "headings[15]:got=none,want=2",
       "headings[16]:got=none,want=2"
+    ]
+  },
+  "guides/07-migration-guide.md": {
+    "zh-Hans": [
+      "list-items[34]:got=4,want=3"
     ]
   },
   "guides/index.md": {
@@ -1975,19 +2579,24 @@
       "headings[52]:got=none,want=2"
     ],
     "es": [
-      "blocks[13]:got=1,want=2"
+      "blocks[13]:got=1,want=2",
+      "kinds[13]:got=para,want=para,para"
     ],
     "fr": [
-      "blocks[13]:got=1,want=2"
+      "blocks[13]:got=1,want=2",
+      "kinds[13]:got=para,want=para,para"
     ],
     "ja": [
-      "blocks[13]:got=1,want=2"
+      "blocks[13]:got=1,want=2",
+      "kinds[13]:got=para,want=para,para"
     ],
     "ko": [
-      "blocks[13]:got=1,want=2"
+      "blocks[13]:got=1,want=2",
+      "kinds[13]:got=para,want=para,para"
     ],
     "ru": [
-      "blocks[13]:got=1,want=2"
+      "blocks[13]:got=1,want=2",
+      "kinds[13]:got=para,want=para,para"
     ],
     "zh-Hans": [
       "blocks-total:got=65,want=56",
@@ -2025,7 +2634,8 @@
       "headings[9]:got=3,want=4"
     ],
     "zh-Hant": [
-      "blocks[13]:got=1,want=2"
+      "blocks[13]:got=1,want=2",
+      "kinds[13]:got=para,want=para,para"
     ]
   }
 }

@@ -4,8 +4,8 @@
     python3 scripts/docs_fences.py check-tsx   [--files PAGE.md ...] [--all]
     python3 scripts/docs_fences.py check-rust  [--files PAGE.md ...] [--all] [--offline] [--keep]
     python3 scripts/docs_fences.py check-parity[--files PAGE.md ...] [--all]
-    python3 scripts/docs_fences.py check-prose [--files PAGE.md ...] [--all]
-    python3 scripts/docs_fences.py check-prose-parity [--files PAGE.md ...] [--all] [--tighten] [--selftest]
+    python3 scripts/docs_fences.py check-prose [--files PAGE.md ...] [--all] [--selftest]
+    python3 scripts/docs_fences.py check-prose-parity [--files PAGE.md ...] [--all] [--tighten] [--allow-widen] [--selftest]
     python3 scripts/docs_fences.py list        [--files PAGE.md ...] [--all]
 
 What is checked
@@ -53,10 +53,12 @@ output), so the bytes checked here are the bytes the site compiles.
   block quotes and fence MARKERS are exempt from the length rule only; the
   lines inside a fence are read like any other line.
 * `check-prose-parity` — the prose around the fences agrees across the nine
-  languages: the same heading levels in the same order and the same number of
-  blocks in every section, and every prose paragraph is non-empty and closes
-  with its language's sentence punctuation. A missing paragraph, a duplicated
-  paragraph, a truncated sentence or a section that lost its heading in one
+  languages: the same heading levels in the same order, the same block count
+  and block-kind sequence in every section (with the same list-item and
+  table-row counts), and every prose paragraph is non-empty and closes with
+  its language's sentence punctuation. A missing paragraph, a duplicated
+  paragraph, a paragraph replaced by an HTML comment, a deleted list item or
+  table row, a truncated sentence or a section that lost its heading in one
   language fails, even though `check-parity` (which compares fences byte for
   byte) and `check-prose` (which reads each language in isolation) both stay
   green. See "Prose parity" below for the exact block and punctuation rules.
@@ -76,7 +78,10 @@ and SUMMARY.md). `--all` names that same full scope explicitly; `--files`
 narrows it to the relative paths of the given files and expands each given
 copy to all of its language siblings (a page in one language has nothing to
 compare against). Paths that exist in only one language are skipped and
-reported as skipped in the run's scope line.
+reported as skipped in the run's scope line. Language directories are the
+non-hidden subdirectories of `docs/` (today exactly the nine entries of
+`docs/lagrange.toml`'s `order`); the `lagrange.toml` default only picks the
+reference language when that copy exists.
 
 Prose parity
 ------------
@@ -92,16 +97,26 @@ heading and a blank line inside a fence never splits a block.
 * **Blocks** — inside a section a blank line ends the current block (fence
   lines never count as blank). A line that starts a list item (`-`, `*`, `+`
   or `1.`/`1)` plus a space), a table row (`|`), a blockquote (`>`), an HTML
-  tag/comment (`<`) or a thematic break starts a new block of that kind when
-  it is not already continuing one; consecutive list lines, table rows and
-  blockquote lines stay in one block; a fence is one block from its opening
-  to its closing line. A block is classified `para`, `list`, `table`,
+  tag/comment (`<`) or a thematic break (`---`, `***` or `___`, three or more
+  with no intervening spaces; the block scanner's spaced `- - -` is not
+  recognized here) starts a new block of that kind when it is not already
+  continuing one; consecutive list lines, table rows and blockquote lines
+  stay in one block; a fence is one block from its opening to its closing
+  line. A block is classified `para`, `list`, `table`,
   `quote`, `fence`, `html` or `hr` by its first line. Every block is counted:
-  each language must have the same number of blocks in the same section as
-  the reference language (`en` in `docs/lagrange.toml`, or the first language
-  present when a page has no `en` copy). When the heading lists differ, the
-  per-section counts cannot be aligned, so only the heading entries and the
-  page's total block count are compared.
+  against the reference language (the `default` language of
+  `docs/lagrange.toml` when the page has that copy, otherwise the
+  alphabetically first `docs/<locale>/` directory present) each language must
+  have the same block count (`blocks[i]:got=…,want=…`), the same block-kind
+  sequence (`kinds[i]:got=…,want=…`, comma-separated, `none` for an empty
+  section), the same total count of list items across the section's `list`
+  blocks (`list-items[i]`: lines starting a list marker after leading
+  whitespace), and the same total count of table rows across the section's
+  `table` blocks (`table-rows[i]`: lines whose stripped form starts with `|`
+  and is not the `|---|` delimiter row). Only the counts of list items and
+  table rows are compared — their text is not. When the heading lists differ,
+  the per-section counts cannot be aligned, so only the heading entries and
+  the page's total block count are compared.
 * **Terminal punctuation** — a `para` or `quote` block is prose and must be
   non-empty and end with its language's sentence punctuation. Non-empty means
   at least one letter or digit survives stripping HTML comments, inline code
@@ -112,18 +127,20 @@ heading and a blank line inside a fence never splits a block.
   union. Before the final character is tested, trailing closing brackets and
   quotes and trailing emphasis/code markers are stripped (`… done.)` passes,
   `… done` fails). Three deliberate exemptions keep the rule about prose: a
-  single bold label line (`**Props**`, `**Props** — Name,
-  `**Definition**: …`, `**Hikari** - …`) is a label, a block
-  whose last line ends in `:` or `：` is a lead-in to the block after it, and
-  a paragraph immediately before a fence is a sentence the fence interrupts.
-  List, table, fence, html and hr blocks are still counted in the section's
-  block count but are not tested for terminal punctuation (they close in
-  structure, not in a period).
+  block whose last line is a single bold label line (`**Props**`,
+  `**Props** — Name`, `**Definition**: …`, `**Hikari** - …`) is a label; a
+  block whose last line ends in `:` or `：` is a lead-in to the block after
+  it; and a `para` or `quote` block immediately before a fence is a sentence
+  the fence interrupts. List, table, fence, html and hr blocks are still
+  counted in the section's blocks and kind sequence but are not tested for
+  terminal punctuation (they close in structure, not in a period).
 * **Baseline** — `scripts/prose_parity_baseline.json` is a ratchet just like
   `scripts/component_parity_baseline.json`: relative path → language → sorted
   entry list. An entry names the exact deviation (`headings[i]:got=…,`
-  `want=…`, `blocks[i]:got=…,want=…`, `blocks-total:got=…,want=…`,
-  `punct[i.j]:…`, `empty[i.j]:kind`). A current entry absent from the baseline
+  `want=…`, `blocks[i]:got=…,want=…`, `kinds[i]:got=…,want=…`,
+  `blocks-total:got=…,want=…`, `list-items[i]:got=…,want=…`,
+  `table-rows[i]:got=…,want=…`, `punct[i.j]:…`, `empty[i.j]:kind`). A current
+  entry absent from the baseline
   fails (`+ …`); a baseline entry the tree no longer reports is printed as
   `ratchet: … 可收紧`; a duplicate baseline entry fails; a non-empty baseline
   over a tree reporting zero gaps is BLIND (the reader, not the tree, broke).
@@ -136,9 +153,13 @@ heading and a blank line inside a fence never splits a block.
 Exit codes: 0 clean, 1 an example failed (or parity broke, or `check-prose`
 found a line too long, a splice or a control character — an unreadable page
 counts as a problem there, since the gate is about what the page reads as; or
-`check-prose-parity` found a new/duplicate/unreadable entry), 2 the gate could
-not run (no node / cargo, a dependency that does not build, a missing or
-malformed prose-parity baseline, or an invalid `--files` path).
+`check-prose-parity` found a new entry, a duplicate baseline entry or an
+unreadable page, reported a BLIND baseline — a non-empty baseline over a tree
+reporting zero gaps — or refused a `--tighten` for an unreadable page or a
+widening without `--allow-widen`), 2 the gate could not run (no node / cargo, a
+dependency that does not build, a missing or malformed prose-parity baseline,
+an invalid `--files` path or `--tighten --files`, or an invalid flag
+combination).
 """
 
 from __future__ import annotations
@@ -833,6 +854,7 @@ _CLOSING_PUNCT = ")]}）】」』”’»\"'"
 _HTML_COMMENT = re.compile(r"<!--.*?-->", flags=re.S)
 _LINK_TARGET = re.compile(r"\]\([^)]*\)")
 _QUOTE_PREFIX = re.compile(r"^\s*>\s?")
+_TABLE_SEPARATOR = re.compile(r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$")
 
 
 @dataclass
@@ -1005,6 +1027,25 @@ def _prose_block_ends_sentence(block: ProseBlock, lang: str) -> tuple[bool, str]
     return candidate[-1] in endings, candidate[-1]
 
 
+def _list_item_count(block: ProseBlock) -> int:
+    """How many list items a `list` block holds: lines that start a list marker
+    after leading whitespace (nested items included; continuation lines do not
+    count)."""
+    return sum(1 for line in block.lines if _BLOCK_LIST.match(line.lstrip()))
+
+
+def _table_row_count(block: ProseBlock) -> int:
+    """How many rows a `table` block holds: lines whose stripped form starts
+    with `|`, excluding the `|---|` delimiter row (so the header row counts and
+    the separator does not)."""
+    count = 0
+    for line in block.lines:
+        stripped = line.strip()
+        if stripped.startswith("|") and not _TABLE_SEPARATOR.match(stripped):
+            count += 1
+    return count
+
+
 def prose_parity_entries(
     lang: str,
     text: str,
@@ -1013,10 +1054,11 @@ def prose_parity_entries(
     ref_text: str | None = None,
 ) -> list[str]:
     """Every prose-parity entry one language's page carries: its heading level
-    list against the reference, its per-section block counts (or total block
-    count when the heading lists differ), and its own punctuation/emptiness
-    entries. The reference language calls it with its own sections too, so its
-    own punctuation is held to the same rule."""
+    list against the reference, its per-section block counts, block-kind
+    sequences, list-item and table-row counts (or total block count when the
+    heading lists differ), and its own punctuation/emptiness entries. The
+    reference language calls it with its own sections too, so its own
+    punctuation is held to the same rule."""
     sections = _split_prose_sections(text)
     if ref_sections is None:
         ref_sections = _split_prose_sections(text if ref_text is None else ref_text)
@@ -1027,6 +1069,20 @@ def prose_parity_entries(
         for index, (section, ref_section) in enumerate(zip(sections, ref_sections)):
             if len(section.blocks) != len(ref_section.blocks):
                 entries.append(f"blocks[{index}]:got={len(section.blocks)},want={len(ref_section.blocks)}")
+            kinds = [block.kind for block in section.blocks]
+            ref_kinds = [block.kind for block in ref_section.blocks]
+            if kinds != ref_kinds:
+                got = ",".join(kinds) or "none"
+                want = ",".join(ref_kinds) or "none"
+                entries.append(f"kinds[{index}]:got={got},want={want}")
+            got_items = sum(_list_item_count(block) for block in section.blocks if block.kind == "list")
+            want_items = sum(_list_item_count(block) for block in ref_section.blocks if block.kind == "list")
+            if got_items != want_items:
+                entries.append(f"list-items[{index}]:got={got_items},want={want_items}")
+            got_rows = sum(_table_row_count(block) for block in section.blocks if block.kind == "table")
+            want_rows = sum(_table_row_count(block) for block in ref_section.blocks if block.kind == "table")
+            if got_rows != want_rows:
+                entries.append(f"table-rows[{index}]:got={got_rows},want={want_rows}")
     else:
         for index in range(min(len(levels), len(ref_levels))):
             if levels[index] != ref_levels[index]:
@@ -1143,21 +1199,21 @@ def load_prose_parity_baseline(path: Path) -> dict[str, dict[str, list[str]]]:
     try:
         raw = path.read_text(encoding="utf-8")
     except FileNotFoundError as exc:
-        raise DocError(f"{path}: no prose parity baseline — generate it once with `check-prose-parity --tighten`", path) from exc
+        raise DocError("no prose parity baseline — generate it once with `check-prose-parity --tighten`", path) from exc
     except (OSError, UnicodeDecodeError) as exc:
-        raise DocError(f"{path}: cannot read: {exc}", path) from exc
+        raise DocError(f"cannot read: {exc}", path) from exc
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise DocError(f"{path}: invalid JSON: {exc}", path) from exc
+        raise DocError(f"invalid JSON: {exc}", path) from exc
     if not isinstance(data, dict):
-        raise DocError(f"{path}: must be a JSON object of page path → language → entry list", path)
+        raise DocError("must be a JSON object of page path → language → entry list", path)
     for rel, langs in data.items():
         if not isinstance(rel, str) or not isinstance(langs, dict):
-            raise DocError(f"{path}: must be a JSON object of page path → language → entry list", path)
+            raise DocError("must be a JSON object of page path → language → entry list", path)
         for lang, entries in langs.items():
             if not isinstance(lang, str) or not isinstance(entries, list) or not all(isinstance(entry, str) for entry in entries):
-                raise DocError(f"{path}: `{rel}` must map each language to a list of entry strings", path)
+                raise DocError(f"`{rel}` must map each language to a list of entry strings", path)
     return {rel: {lang: list(entries) for lang, entries in langs.items()} for rel, langs in data.items()}
 
 
@@ -1380,12 +1436,12 @@ def prose_parity_selftest() -> int:
     check(
         "a deleted paragraph changes the block count",
         prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。\n\n", ""), ref_sections=ref_sections),
-        ["blocks[2]:got=4,want=5"],
+        ["blocks[2]:got=4,want=5", "kinds[2]:got=list,fence,table,para,want=para,list,fence,table,para"],
     )
     check(
         "an added paragraph changes the block count",
         prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。\n\n", "这一节说明规则。\n\n额外一段。\n\n"), ref_sections=ref_sections),
-        ["blocks[2]:got=6,want=5"],
+        ["blocks[2]:got=6,want=5", "kinds[2]:got=para,para,list,fence,table,para,want=para,list,fence,table,para"],
     )
     check(
         "an empty paragraph is caught",
@@ -1415,6 +1471,49 @@ def prose_parity_selftest() -> int:
             ref_sections=ref_sections,
         ),
         [],
+    )
+
+    # Block kinds, list items and table rows are compared per section too, not
+    # only the block count.
+    kind_ref = "# T\n\n## S\n\nA sentence.\n\n- item\n"
+    check(
+        "a same-count para/list swap changes the kind sequence",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n- 项。\n\n一句话。\n",
+            ref_sections=_split_prose_sections(kind_ref),
+        ),
+        ["kinds[2]:got=list,para,want=para,list"],
+    )
+    para_ref = "# T\n\n## S\n\nA sentence.\n"
+    check(
+        "an HTML comment placeholder is not a paragraph",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n<!-- 隐藏的句子。 -->\n",
+            ref_sections=_split_prose_sections(para_ref),
+        ),
+        ["kinds[2]:got=html,want=para"],
+    )
+    list_ref = "# T\n\n## S\n\n- one\n- two\n- three\n"
+    check(
+        "a deleted list item changes the list-item count",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n- 一。\n- 二。\n",
+            ref_sections=_split_prose_sections(list_ref),
+        ),
+        ["list-items[2]:got=2,want=3"],
+    )
+    table_ref = "# T\n\n## S\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n"
+    check(
+        "a deleted table row changes the table-row count",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n| a | b |\n|---|---|\n| 1 | 2 |\n",
+            ref_sections=_split_prose_sections(table_ref),
+        ),
+        ["table-rows[2]:got=2,want=3"],
     )
 
     # The heading list: missing, level-changed and extra headings.

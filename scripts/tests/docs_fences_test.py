@@ -15,7 +15,8 @@ Run:  python3 -m unittest discover -s scripts/tests -p 'docs_fences_test.py'
 *  - `check-prose` over a fixture tree (a vertical tab splitlines would
     swallow, a repeated sentence under the length cap, the exemptions);
   - `check-prose-parity` over a fixture tree (non-component pages in scope,
-    `--files` expanding to siblings, a deleted/truncated paragraph red, the
+    `--files` expanding to siblings, a deleted/truncated paragraph, a block-kind
+    swap, an HTML placeholder and deleted list items / table rows red, the
     baseline ratchet and `--tighten`).
 
 Set `HIKARI_DOCS_SKIP_HEAVY=1` to skip the two compiler-backed controls.
@@ -449,7 +450,7 @@ class ProseParityGate(unittest.TestCase):
             # The baselined gap is now green...
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 0, out)
-            self.assertIn("1 page(s) with a known gap (1 entry(s))", out)
+            self.assertIn("1 page(s) with a known gap (2 entry(s))", out)
             # ...but truncating another paragraph in the same dirty page is a new entry.
             tree.write_rel("zh-Hans", "design/guide.md", "# 演示\n\n## 形状\n\n一句话\n\n另一句话。\n")
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
@@ -514,7 +515,57 @@ class ProseParityGate(unittest.TestCase):
             self.assertNotIn("ratchet:", out)
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 0, out)
-            self.assertIn("1 page(s) with a known gap (1 entry(s))", out)
+            self.assertIn("1 page(s) with a known gap (2 entry(s))", out)
+        finally:
+            tree.close()
+
+    def test_block_kind_html_placeholder_and_list_table_entries_are_named_red(self) -> None:
+        kinds = {
+            "en": "# T\n\n## S\n\nA sentence.\n\n- one\n",
+            "zh-Hans": "# T\n\n## S\n\n一句话。\n\n- 一\n",
+            "ja": "# T\n\n## S\n\n一文です。\n\n- 一\n",
+        }
+        rows = {
+            "en": "# T\n\n## S\n\nA sentence.\n\n- one\n- two\n- three\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n",
+            "zh-Hans": "# T\n\n## S\n\n一句话。\n\n- 一\n- 二\n- 三\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n",
+            "ja": "# T\n\n## S\n\n一文です。\n\n- 一\n- 二\n- 三\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n",
+        }
+        tree = Tree()
+        try:
+            self._write_page(tree, "design/kinds.md", kinds)
+            self._write_page(tree, "design/rows.md", rows)
+            self._write_page(tree, "design/guide.md")
+            baseline = tree.root / "baseline.json"
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            # Same block count, swapped kinds (para/list): the kind sequence names it.
+            tree.write_rel("zh-Hans", "design/kinds.md", "# T\n\n## S\n\n- 一。\n\n一句话。\n")
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/kinds.md [zh-Hans]: kinds[2]:got=list,para,want=para,list", out)
+            tree.write_rel("zh-Hans", "design/kinds.md", kinds["zh-Hans"])
+            # A paragraph hidden behind an HTML comment is a different kind.
+            tree.write_rel(
+                "zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"].replace("一句话。\n\n", "<!-- 隐藏的句子。 -->\n\n")
+            )
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/guide.md [zh-Hans]: kinds[2]:got=html,para,want=para,para", out)
+            tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"])
+            # A deleted bullet changes the section's list-item count.
+            tree.write_rel("zh-Hans", "design/rows.md", rows["zh-Hans"].replace("- 二\n", ""))
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/rows.md [zh-Hans]: list-items[2]:got=2,want=3", out)
+            tree.write_rel("zh-Hans", "design/rows.md", rows["zh-Hans"])
+            # A deleted table row changes the section's table-row count.
+            tree.write_rel("zh-Hans", "design/rows.md", rows["zh-Hans"].replace("| 3 | 4 |\n", ""))
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/rows.md [zh-Hans]: table-rows[2]:got=2,want=3", out)
+            tree.write_rel("zh-Hans", "design/rows.md", rows["zh-Hans"])
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
         finally:
             tree.close()
 

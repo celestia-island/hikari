@@ -716,9 +716,12 @@ export default defineComponent({
         const cell = tableRef.value?.root()?.querySelector<HTMLElement>(`[data-row-index="${row - start}"]`);
         if (!cell || !el.contains(cell)) return;
         const box = el.getBoundingClientRect();
-        const head = el.querySelector("thead")?.getBoundingClientRect();
-        // The sticky header sits inside the scrollport: a row is on screen
-        // only below it.
+        // The sticky header is pinned on the header CELLS (HkTable.scss:
+        // `thead th { position: sticky }`), while `thead` itself stays in
+        // the flow and scrolls away — measure the cells: a row is on screen
+        // only below them. MUT:range-sticky-measures-thead reddens the
+        // grouped-viewport test (an in-flow thead is gone once scrolled).
+        const head = el.querySelector("thead tr:last-child th")?.getBoundingClientRect();
         const top = head && head.bottom > box.top ? head.bottom : box.top;
         const cellBox = cell.getBoundingClientRect();
         if (cellBox.top < top) el.scrollTop -= top - cellBox.top;

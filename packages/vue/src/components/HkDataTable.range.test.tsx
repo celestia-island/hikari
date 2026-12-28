@@ -37,8 +37,10 @@ import { globalWindow, normalizeRange, rangeCovers, type HkDataField, type HkDat
  * pick survives a leave-and-return), `range-pick-release-outside` (a
  * release off the table ends the pick), `range-drag-resume` (a drag taken
  * off the table resumes on return), `range-enter-released` (an unarmed
- * return ends a suspended drag), `range-keyboard-scrolls-grouped` (a
- * grouped viewport scrolls to the walked row), `range-pointercancel-ends`.
+ * return ends a suspended drag), `range-leave-unarmed-keeps` (an unarmed
+ * leave ends the gesture), `range-keyboard-scrolls-grouped` (a grouped
+ * viewport scrolls to the walked row, both edges, under header CELLS
+ * pinned while `thead` scrolls away), `range-pointercancel-ends`.
  */
 
 vi.mock("../composables/useFormula", () => ({
@@ -568,10 +570,10 @@ describe("HkDataTable range selection", () => {
     await nextTick();
     table.dispatchEvent(pointer("pointerleave", { buttons: 1 }));
     await nextTick();
-    // The release lands where the page cannot see it (another frame, the
-    // browser chrome); the pointer comes back with no button, then with one
-    // and drags — a suspended drag kept across that return would extend
-    // from the old anchor.
+    // A release the page never saw, then the pointer back with no button,
+    // then with one: the unarmed return ends whatever was suspended. (A real
+    // pointer would leave once more in between, and that leave ends it too —
+    // this pins the state invariant itself: no button, no drag in flight.)
     table.dispatchEvent(pointer("pointerenter", { buttons: 0 }));
     table.dispatchEvent(pointer("pointerenter", { buttons: 1 }));
     cell(t.container, 2, 2).dispatchEvent(pointer("pointermove", { buttons: 1 }));
@@ -579,6 +581,25 @@ describe("HkDataTable range selection", () => {
     // MUT:range-enter-released (keep a suspended drag across an unarmed
     // return) reddens this.
     expect(t.last()).toEqual({ r1: 0, c1: 0, r2: 0, c2: 0, kind: "cells" });
+  });
+
+  it("ends the gesture when the pointer leaves with no button held", async () => {
+    const t = mountTable();
+    const header = t.container.querySelector<HTMLElement>('[data-range-col="1"]')!;
+    const table = t.container.querySelector<HTMLElement>(".hk-table-host")!;
+    header.dispatchEvent(pointer("pointerdown", { shiftKey: true }));
+    await nextTick();
+    // The release landed where the table could not see it, and the pointer
+    // leaves with no button held: only a stale gesture can be in flight.
+    table.dispatchEvent(pointer("pointerleave"));
+    await flush();
+    header.dispatchEvent(pointer("pointerdown"));
+    header.dispatchEvent(pointer("pointerup"));
+    header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    await flush();
+    // MUT:range-leave-unarmed-keeps (treat an unarmed leave as a suspension)
+    // reddens this: the pick would still be armed and eat this click.
+    expect(header.classList.contains("hk-data-table__sort-active")).toBe(true);
   });
 
   it("ends the drag on pointercancel", async () => {
@@ -598,12 +619,15 @@ describe("HkDataTable range selection", () => {
     // A grouped table keeps every row in its viewport, in bands of no fixed
     // height: the row is brought into view by MEASURING the rendered cell.
     // happy-dom has no layout, so the boxes come from the flat row index and
-    // the viewport's scroll offset, under a sticky header 33px tall.
+    // the viewport's scroll offset, under a sticky header 33px tall — pinned
+    // on the header CELLS (`thead th`), while `thead` itself scrolls away
+    // with the content, as the component's own stylesheet lays it out.
     const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       const flat = { left: 0, right: 0, width: 0, x: 0, y: 0, toJSON: () => ({}) };
-      if (this.tagName === "THEAD") return { ...flat, top: 0, bottom: 33, height: 33 };
-      if (this.classList.contains("hk-data-table__viewport")) return { ...flat, top: 0, bottom: 60, height: 60 };
       const offset = this.closest<HTMLElement>(".hk-data-table__viewport")?.scrollTop ?? 0;
+      if (this.tagName === "THEAD") return { ...flat, top: -offset, bottom: 33 - offset, height: 33 };
+      if (this.tagName === "TH") return { ...flat, top: 0, bottom: 33, height: 33 };
+      if (this.classList.contains("hk-data-table__viewport")) return { ...flat, top: 0, bottom: 60, height: 60 };
       const idx = this.dataset.rowIndex;
       const top = idx === undefined ? 0 : Number(idx) * 20 - offset;
       return { ...flat, top, bottom: top + 20, height: 20 };
@@ -623,6 +647,12 @@ describe("HkDataTable range selection", () => {
       // 300 − 260 = 40. MUT:range-keyboard-scrolls-grouped (no measured
       // scroll: the row stays wherever the bands put it) reddens this.
       expect(viewport.scrollTop).toBe(260);
+      // Back up one row: the anchor at row 14 would sit under the sticky
+      // header (280 − 260 = 20 < 33), so the viewport scrolls up to 247 —
+      // this half pins the upper edge.
+      container.querySelector<HTMLElement>(".hk-data-table__cell-anchor")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+      await flush();
+      expect(viewport.scrollTop).toBe(247);
       expect(document.activeElement?.classList.contains("hk-data-table__cell-anchor")).toBe(true);
     } finally {
       box.mockRestore();

@@ -16,9 +16,18 @@
 - [هيكل الصفحة: قواعد شريط الإجراءات](./design/page-chrome.md)
 - [موضع الالتحام: ‏pin أو ride](./design/dock-placement.md)
 - [مركز الإشعارات: قواعد الإخفاء](./design/notification-center.md)
-- [الحافظة: سياقٌ واحدٌ للعائلة](./design/clipboard-context.md)
-- [التنقّل اللطيف: سياقٌ واحدٌ للراوتر في العائلة](./design/soft-navigation.md)
 - [منتقي الملفات: سطح واحد لكل العائلة](./design/file-picker.md)
+
+# السياقات
+- [نظرة عامة](./context/overview.md)
+- [التمرير: نطاقٌ واحدٌ وحَكَمٌ واحد](./context/scroll.md)
+- [الحافظة: سياقٌ واحدٌ للعائلة](./context/clipboard.md)
+- [التنقّل اللطيف: سياقٌ واحدٌ للراوتر في العائلة](./context/soft-navigation.md)
+- [i18n: سياق اللغة](./context/i18n.md)
+- [السمة: سياق المستند وخطوطه](./context/theme.md)
+- [التنبيه والتراكبات: سياقات التغذية الراجعة](./context/toast-and-overlays.md)
+- [ناقلات الإطارات والمؤقّتات: المُجدوِلات المشتركة](./context/frame-bus.md)
+- [الروابط التشعبية: منسّقٌ واحدٌ للعائلة](./context/hyperlink.md)
 
 # النظام
 - [نظرة عامة](./system/overview.md)

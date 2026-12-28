@@ -16,9 +16,18 @@
 - [Cromo de página: la gramática de la barra de acciones](./design/page-chrome.md)
 - [Ubicación del dock: pin o ride](./design/dock-placement.md)
 - [Centro de notificaciones: la gramática del descarte](./design/notification-center.md)
-- [El portapapeles: un solo contexto para la familia](./design/clipboard-context.md)
-- [Navegación suave: un único contexto de router para la familia](./design/soft-navigation.md)
 - [El selector de archivos: una sola superficie para la familia](./design/file-picker.md)
+
+# Contextos
+- [Descripción general](./context/overview.md)
+- [Desplazamiento: un ámbito, un árbitro](./context/scroll.md)
+- [El portapapeles: un solo contexto para la familia](./context/clipboard.md)
+- [Navegación suave: un único contexto de router para la familia](./context/soft-navigation.md)
+- [i18n: el contexto de locale](./context/i18n.md)
+- [Tema: el contexto del documento y sus fuentes](./context/theme.md)
+- [Toasts y superposiciones: los contextos de retroalimentación](./context/toast-and-overlays.md)
+- [Bus de fotogramas y bus de temporizadores: los planificadores compartidos](./context/frame-bus.md)
+- [Hiperenlaces: un coordinador para la familia](./context/hyperlink.md)
 
 # Sistema
 - [Descripción general](./system/overview.md)

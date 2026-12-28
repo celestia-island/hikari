@@ -4,7 +4,7 @@ La famille du sélecteur de fichiers n’a qu’UNE surface de navigation : `HkF
 L’hôte fournit un `RemoteFsAdapter` et tout le navigateur — à la façon d’un gestionnaire de
 fichiers du système — est rendu dans le langage UI de hikari lui-même : le fil d’Ariane, les
 puces de liens rapides, la barre d’outils presse-papiers/renommage sur la strip d’icônes
-standard, le commutateur liste/grille segmenté et les actions du pied. Aucun sélect, bouton,
+standard, le commutateur liste/grille en icônes seules et les actions du pied. Aucun sélect, bouton,
 curseur ou input natif de l’hôte n’apparaît dans la surface.
 
 ## La frontière de l’adaptateur
@@ -19,19 +19,29 @@ l’adaptateur est l’UNIQUE source de données.
 et slot de l’ancien dialogue fonctionne à l’identique, et le nouveau code importe
 `HkFilePicker`. `HkFilePickerField` monte le composant canonique pour son backend `remote`.
 
-## Liste et grille : la grammaire segmentée
+## Liste et grille : le commutateur en icônes seules
 
-Le commutateur de mise en page est le contrôle segmenté standard (HkTabs,
-`variant="segmented"`) — la même famille de composants que le groupe mode-couleur du panneau
-de thème. Le mode de vue est contrôlé ou non : l’hôte peut posséder `viewMode` ou simplement
-écouter `update:viewMode` pour persister la préférence.
+Le commutateur de mise en page est le sélecteur standard en icônes seules (HkIconButtonGroup,
+mode single) : deux glyphes dont le nom est porté par des infobulles au survol plutôt que par
+des libellés visibles (décision du 2026-12-28). Le mode de vue est contrôlé ou non : l’hôte
+peut posséder `viewMode` ou simplement écouter `update:viewMode` pour persister la
+préférence.
+
+L’en-tête de liste se fixe : dans un long répertoire, l’en-tête Nom/Taille/Modifié reste
+visible en défilant — il emprunte le contrat scroll-pin partagé, et la liste ne fait que
+couper ses coins sans devenir un conteneur de défilement (signalement du 2026-12-28 : une
+liste en `overflow: hidden` piégeait la fixation dans une boîte qui ne défile jamais, et
+l’en-tête partait avec le contenu).
 
 ## L’échelle discrète de taille de grille
 
-Quand la GRILLE est active, l’option grille porte une action ⋯ plus révélée au survol, exactement
-comme l’option AUTO du panneau de thème. L’action ouvre un vrai popover (une feuille inférieure
-sur mobile) hébergeant un curseur qui conduit la taille de grille sur une échelle DISCRÈTE —
-jamais une valeur en pixels arbitraire :
+Un bouton ⋯ permanent se tient à droite du commutateur — HORS du groupe, qui ne se reflow donc
+jamais sous le pointeur (décision du 2026-12-27 ; il a remplacé l’action ⋯ révélée au survol
+portée par l’option grille, qui déformait le groupe au survol). Le bouton est pressable dans
+les DEUX vues (décision du 2026-12-28) : en liste, il édite la taille que la grille utilisera
+au retour. Il ouvre un vrai popover (une feuille inférieure sur mobile) hébergeant un curseur
+qui conduit la taille de grille sur une échelle DISCRÈTE — jamais une valeur en pixels
+arbitraire :
 
 ```text
 small → medium → large → xlarge   (FILE_PICKER_GRID_SIZES)
@@ -45,8 +55,11 @@ personnalisées de tokens de design (largeur de tuile, hauteur de tuile, échell
 grammaire de colonnes reste un auto-fill responsive : aucun arrêt ne peut déborder le cadre
 mobile le plus étroit.
 
-Fermer le popover, repasser en liste ou fermer le dialogue démolit la surface via le gestionnaire
-de popups — aucun popover orphelin ne survit à son ancre.
+Fermer le popover ou fermer le dialogue démolit la surface via le gestionnaire de popups —
+aucun popover orphelin ne survit à son ancre. L’ancre du ⋯ vit à travers les deux vues : un
+changement de vue piloté par l’hôte conserve un popover ouvert, tandis qu’un clic sur le
+commutateur lui-même le referme par le contrat standard du clic extérieur — ⋯ le rouvre
+dans la nouvelle vue.
 
 ## Le contrat en une ligne
 

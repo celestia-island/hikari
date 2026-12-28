@@ -243,9 +243,17 @@
   min-width: 9rem;
 }
 
-/* The segmented list/grid switch rides the HkTabs chrome; nothing to
-   restyle here — the wrapper only hosts it. */
+/* The icon-only list/grid switch (HkIconButtonGroup) plus the ⋯
+   grid-size button as a SIBLING at its right (2026-12-27 ruling): the
+   group itself never grows a lane on hover. */
 .hk-file-picker-layout {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* The popover's anchor wrapper: inline, no box of its own. */
+.hk-file-picker-grid-size-anchor {
   display: inline-flex;
 }
 
@@ -279,7 +287,16 @@
 .hk-file-picker-list {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
+  /* Clip WITHOUT becoming a scroll container (2026-12-28 user report):
+     `overflow: hidden` made this box the sticky head's nearest
+     scrollport, so the head pinned against a box that never scrolls and
+     rode away with the modal body's content. `clip` keeps the corner
+     clipping but is NOT a scroll container, so the head's sticky
+     offsets resolve against the modal's own scroller again. Engines
+     without `clip` keep the hidden fallback (radius intact, pin still
+     trapped there — every supported engine ships clip). */
   overflow: hidden;
+  overflow: clip;
 }
 
 .hk-file-picker-list-head,

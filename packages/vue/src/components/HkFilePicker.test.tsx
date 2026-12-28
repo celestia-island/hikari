@@ -16,10 +16,11 @@ import {
 
 /**
  * HkFilePicker — the canonical file-picker surface (list/grid via the
- * segmented grammar, the DISCRETE grid-size ladder behind the ⋯ more
- * action, and the old HkFileBrowserDialog props/events riding along as
- * the compatibility export). All behavior is driven through a fake
- * RemoteFsAdapter (vi.fn()); assertions follow the HkModal/HkTabs test
+ * icon-only switch with hover tooltips, the DISCRETE grid-size ladder
+ * behind the persistent ⋯ button that stays clickable in BOTH layouts,
+ * and the old HkFileBrowserDialog props/events riding along as the
+ * compatibility export). All behavior is driven through a fake
+ * RemoteFsAdapter (vi.fn()); assertions follow the HkModal test
  * conventions: createApp + h() mounts, queries against document.body
  * (HModal and HkPopover teleport there), and a microtask flush between
  * interaction and assertion.
@@ -151,21 +152,17 @@ function qa<T extends Element = Element>(selector: string): T[] {
   return [...document.body.querySelectorAll<T>(selector)];
 }
 
-/** The segmented switch’s triggers, by their visible label. */
-function layoutTrigger(label: string): HTMLButtonElement {
-  const btn = qa<HTMLButtonElement>(".hk-tabs-trigger").find(
-    (b) => b.textContent?.includes(label),
-  );
-  expect(btn, `${label} trigger renders`).toBeTruthy();
-  return btn!;
+/** The icon-only switch's items, by their option key (data-key). */
+function layoutTrigger(key: "list" | "grid"): HTMLButtonElement {
+  return q<HTMLButtonElement>(`.hk-icon-group-item[data-key="${key}"]`);
 }
 
-/** The GRID option’s ⋯ more action (the HkTabs attached-action button). */
+/** The persistent grid-size ⋯ button (the standalone sibling). */
 function gridMoreAction(): HTMLButtonElement {
-  return q<HTMLButtonElement>('[data-test="hk-tabs-action-grid-more"]');
+  return q<HTMLButtonElement>('button[data-test="hk-file-picker-grid-size"]');
 }
-describe("HkFilePicker view mode (the segmented grammar)", () => {
-  it("defaults to list and flips to grid through the segmented control", async () => {
+describe("HkFilePicker view mode (the icon-only switch)", () => {
+  it("defaults to list and flips to grid through the icon switch", async () => {
     const adapter = makeAdapter();
     mountPicker(adapter);
     await flush();
@@ -173,71 +170,64 @@ describe("HkFilePicker view mode (the segmented grammar)", () => {
     const entries = q<HTMLElement>(".hk-file-picker-entries");
     expect(entries.dataset.layout).toBe("list");
 
-    layoutTrigger("Grid").click();
+    layoutTrigger("grid").click();
     await flush();
     expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("grid");
     expect(document.body.querySelector(".hk-file-picker-grid")).toBeTruthy();
 
-    layoutTrigger("List").click();
+    layoutTrigger("list").click();
     await flush();
     expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("list");
   });
 
-  it("renders a radiogroup with aria-checked state (the segmented contract)", async () => {
+  it("renders a labeled radiogroup whose items ride tooltips (the icon-only contract)", async () => {
+    // 2026-12-28 user ruling: no text labels — the NAME lives in the
+    // per-item HkTooltip (and the accessible name), not in visible text.
     mountPicker(makeAdapter());
     await flush();
-    const group = q<HTMLElement>(".hk-tabs-list");
+    const group = q<HTMLElement>(".hk-icon-group[role='radiogroup']");
     expect(group.getAttribute("role")).toBe("radiogroup");
-    const checked = qa<HTMLElement>(".hk-tabs-trigger[aria-checked=\"true\"]");
+    expect(group.getAttribute("aria-label")).toBe("Layout");
+    const checked = qa<HTMLElement>('.hk-icon-group-item[aria-checked="true"]');
     expect(checked.length).toBe(1);
-    expect(checked[0]!.textContent).toContain("List");
+    expect(checked[0]!.getAttribute("aria-label")).toBe("List view");
+    expect(checked[0]!.getAttribute("title")).toBeNull();
+    // The tooltip host wraps the item — the hover reveal is built in.
+    expect(checked[0]!.closest(".hk-tooltip-wrapper")).toBeTruthy();
   });
 });
 
-describe("HkFilePicker grid more action (⋯)", () => {
-  it("attaches the ⋯ action ONLY while grid is active (HkTabs grammar)", async () => {
+describe("HkFilePicker grid-size ⋯ (the persistent sibling)", () => {
+  it("sits OUTSIDE the switch and stays clickable in BOTH layouts", async () => {
     mountPicker(makeAdapter());
     await flush();
-    // List mode: no cells, no actions.
-    expect(document.body.querySelector(".hk-tabs-cell")).toBeNull();
-
-    layoutTrigger("Grid").click();
+    // List mode: the ⋯ is alive — the 2026-12-28 ruling (it edits the
+    // size the grid will use when switched back).
+    const group = q<HTMLElement>(".hk-icon-group[role='radiogroup']");
+    const button = gridMoreAction();
+    expect(group.contains(button)).toBe(false);
+    expect(button.closest(".hk-file-picker-layout")).toBeTruthy();
+    button.click();
     await flush();
-    // The action lives in a cell whose button is the trigger SIBLING.
-    const cell = q<HTMLElement>(".hk-tabs-cell");
-    const trigger = cell.querySelector<HTMLElement>(".hk-tabs-trigger")!;
-    expect(trigger.textContent).toContain("Grid");
-    const action = cell.querySelector<HTMLElement>(".hk-tabs-trigger-action")!;
-    expect(action).toBeTruthy();
-    expect(trigger.contains(action)).toBe(false);
-    expect(action.getAttribute("data-test")).toBe("hk-tabs-action-grid-more");
+    expect(document.body.querySelector(".hk-popover-panel")).toBeTruthy();
 
-    // Back to list: the action disappears with the option’s cell.
-    layoutTrigger("List").click();
+    // Grid mode: still exactly one button, still outside the group.
+    layoutTrigger("grid").click();
     await flush();
-    // The ⋯ action leaves the DOM with its cell. A swap ghost may still
-    // ride out its leave transition (jsdom never fires transitionend),
-    // so the LIVE cells are queried excluding the leaving class.
-    const liveCells = qa(
-      ".hk-tabs-cell:not(.hk-tabs-swap-leave-active)",
-    );
-    expect(
-      liveCells.some((c) =>
-        c.querySelector('[data-test="hk-tabs-action-grid-more"]'),
-      ),
-      "no live grid action remains",
-    ).toBe(false);
+    const buttons = qa('button[data-test="hk-file-picker-grid-size"]');
+    expect(buttons.length).toBe(1);
+    expect(q<HTMLElement>(".hk-icon-group[role='radiogroup']").contains(buttons[0]!)).toBe(false);
   });
 
-  it("opens the popover from the ACTUAL action button (anchor element handoff)", async () => {
+  it("opens the popover from the ACTUAL button anchor (element handoff)", async () => {
     mountPicker(makeAdapter());
     await flush();
-    layoutTrigger("Grid").click();
-    await flush();
     const action = gridMoreAction();
-    // Pin the anchor geometry, then read the popover’s computed
-    // position: it must sit at/below the button (anchored, not global).
-    Object.defineProperty(action, "getBoundingClientRect", {
+    // Pin the ANCHOR WRAPPER's geometry (the span HkPopover anchors on),
+    // then read the popover's computed position: it must sit at/below
+    // the button (anchored, not global).
+    const wrapper = action.closest<HTMLElement>(".hk-file-picker-grid-size-anchor")!;
+    Object.defineProperty(wrapper, "getBoundingClientRect", {
       configurable: true,
       value: () =>
         ({ left: 400, top: 200, right: 430, bottom: 228, width: 30, height: 28, x: 400, y: 200 }) as DOMRect,
@@ -258,13 +248,12 @@ describe("HkFilePicker grid more action (⋯)", () => {
     expect(host.style.top).not.toBe("");
   });
 });
-
 describe("HkFilePicker discrete grid-size ladder", () => {
   it("slider emits EXACTLY each stop and never an off-ladder value", async () => {
     const h = mountPicker(makeAdapter());
     await flush();
-    layoutTrigger("Grid").click();
-    await flush();
+    // The ladder is reachable from the LIST layout — the ⋯ persists
+    // there (2026-12-28 ruling).
     gridMoreAction().click();
     await flush();
 
@@ -297,8 +286,6 @@ describe("HkFilePicker discrete grid-size ladder", () => {
 
   it("localizes the slider value text through the ladder names", async () => {
     mountPicker(makeAdapter());
-    await flush();
-    layoutTrigger("Grid").click();
     await flush();
     gridMoreAction().click();
     await flush();
@@ -337,7 +324,7 @@ describe("HkFilePicker controlled / uncontrolled state", () => {
     await flush();
     expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("list");
     expect(q<HTMLElement>(".hk-file-picker").dataset.gridSize).toBe("medium");
-    layoutTrigger("Grid").click();
+    layoutTrigger("grid").click();
     await flush();
     expect(h.viewModes).toEqual(["grid"]);
   });
@@ -347,7 +334,7 @@ describe("HkFilePicker controlled / uncontrolled state", () => {
     await flush();
     expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("grid");
     // A host that refuses the change keeps the controlled value.
-    layoutTrigger("List").click();
+    layoutTrigger("list").click();
     await flush();
     expect(h.viewModes).toEqual(["list"]); // the event fired…
     expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("grid"); // …but the host’s value holds
@@ -367,8 +354,6 @@ describe("HkFilePicker popover lifecycle", () => {
   it("moves keyboard focus into the slider and returns it to the more action", async () => {
     mountPicker(makeAdapter());
     await flush();
-    layoutTrigger("Grid").click();
-    await flush();
     const action = gridMoreAction();
     action.focus();
     action.click();
@@ -382,22 +367,31 @@ describe("HkFilePicker popover lifecycle", () => {
     expect(document.activeElement).toBe(action);
   });
 
-  it("switching to list closes the grid-size popover (no orphan surface)", async () => {
+  it("re-opens the ladder from the ⋯ after a clicked layout switch", async () => {
     mountPicker(makeAdapter());
     await flush();
-    layoutTrigger("Grid").click();
+    layoutTrigger("grid").click();
     await flush();
     gridMoreAction().click();
     await flush();
     expect(document.body.querySelector(".hk-popover-panel")).toBeTruthy();
 
-    layoutTrigger("List").click();
+    layoutTrigger("list").click();
     await flush();
     await new Promise((r) => setTimeout(r, 30));
+    // A click on the layout switch is an outside click: the standard
+    // dismissal contract closes the popover…
     expect(document.body.querySelector(".hk-popover-panel")).toBeNull();
+
+    // …and the 2026-12-28 ask: the ⋯ is alive in LIST — one click
+    // re-opens the ladder there.
+    gridMoreAction().click();
+    await flush();
+    expect(document.body.querySelector(".hk-popover-panel")).toBeTruthy();
+    expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("list");
   });
 
-  it("a CONTROLLED switch to list closes the popover (the prop path, no click)", async () => {
+  it("a CONTROLLED switch to list keeps the popover too (the prop path)", async () => {
     const h = mountPicker(makeAdapter(), { viewMode: "grid" });
     await flush();
     gridMoreAction().click();
@@ -408,13 +402,11 @@ describe("HkFilePicker popover lifecycle", () => {
     h.setViewMode("list");
     await flush();
     await new Promise((r) => setTimeout(r, 30));
-    expect(document.body.querySelector(".hk-popover-panel")).toBeNull();
+    expect(document.body.querySelector(".hk-popover-panel")).toBeTruthy();
   });
 
   it("closing the dialog closes the popover (the sibling surface never strands)", async () => {
     const h = mountPicker(makeAdapter());
-    await flush();
-    layoutTrigger("Grid").click();
     await flush();
     gridMoreAction().click();
     await flush();
@@ -562,11 +554,22 @@ describe("HkFilePicker style contracts (source pins)", () => {
     expect(scss).toMatch(/\.hk-file-picker-row\s*{[^}]*width:\s*100%/);
   });
 
-  it("opts the list/grid switch into the reserved action lane", () => {
-    // MUT:picker-reserve-opt-in — dropping `actionLane="reserve"` from the
-    // layout switch would bring back the hover reflow the user reported.
+  it("switches layouts through the icon-only grammar with a persistent ⋯", () => {
+    // MUT:switch-text-labels-back — the 2026-12-28 ruling dropped the
+    // labels: the switch is the icon-group selector, never HkTabs again.
     const tsx = readFileSync(join(here, "HkFilePicker.tsx"), "utf-8");
-    expect(tsx).toMatch(/<HTabs\s+variant="segmented"[\s\S]{0,400}?actionLane="reserve"/);
+    expect(tsx).toContain('mode="single"');
+    expect(tsx).not.toMatch(/<HTabs/);
+    // MUT:grid-only-more-back — the ⋯ renders in BOTH layouts (2026-12-28).
+    expect(tsx).toMatch(/\{renderGridSizeButton\(\)\}/);
+  });
+
+  it("clips the list WITHOUT turning it into the sticky head's scrollport", () => {
+    // MUT:list-clip-dropped — `overflow: hidden` made the list a scroll
+    // container, so the head pinned against a box that never scrolled
+    // and rode away with the content (user report 2026-12-28).
+    const rule = scss.match(/\.hk-file-picker-list\s*{[^}]*}/)?.[0] ?? "";
+    expect(rule).toContain("overflow: clip");
   });
 
   it("ships the ≤767px relaxation block after the desktop rules", () => {

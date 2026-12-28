@@ -4,7 +4,7 @@ La familia del selector de archivos tiene UNA sola superficie de navegación: `H
 El host suministra un `RemoteFsAdapter` y todo el navegador — al estilo de un gestor de archivos
 del sistema — se renderiza en el lenguaje de UI del propio hikari: la barra de migas de pan, las
 chips de enlaces rápidos, la barra de herramientas de portapapeles/renombrar sobre la tira de
-botones de icono estándar, el conmutador lista/cuadrícula segmentado y las acciones del pie.
+botones de icono estándar, el conmutador lista/cuadrícula de solo iconos y las acciones del pie.
 Ningún select, botón, slider o input nativo del host aparece dentro de la superficie.
 
 ## La frontera del adaptador
@@ -19,19 +19,28 @@ fuente de datos.
 evento y slot del antiguo diálogo sigue funcionando sin cambios, y el código nuevo importa
 `HkFilePicker`. `HkFilePickerField` monta el componente canónico para su backend `remote`.
 
-## Lista y cuadrícula: la gramática segmentada
+## Lista y cuadrícula: el conmutador de solo iconos
 
-El conmutador de diseño es el control segmentado estándar (HkTabs, `variant="segmented"`) — la
-misma familia de componentes que el grupo de modo de color del panel de tema. El modo de vista
-es controlado o no controlado: el host puede poseer `viewMode` o simplemente escuchar
-`update:viewMode` y persistir la preferencia.
+El conmutador de diseño es el selector estándar de solo iconos (HkIconButtonGroup, modo
+single): dos glifos cuyo nombre llevan tooltips al hover en lugar de etiquetas de texto
+visibles (decisión 2026-12-28). El modo de vista es controlado o no controlado: el host puede
+poseer `viewMode` o simplemente escuchar `update:viewMode` y persistir la preferencia.
+
+El encabezado de la lista se fija: al desplazar un directorio largo, el encabezado
+Nombre/Tamaño/Modificado sigue visible — viaja con el contrato compartido de scroll-pin, y la
+lista solo recorta sus esquinas sin volverse un contenedor de scroll (informe 2026-12-28: una
+lista con `overflow: hidden` atrapaba el fijado en una caja que nunca se desplaza, y el
+encabezado se iba con el contenido).
 
 ## La escalera discreta de tamaño de cuadrícula
 
-Cuando la CUADRÍCULA está activa, la opción de cuadrícula lleva una acción ⋯ más revelada al
-hover, exactamente como la opción AUTO del panel de tema. La acción abre un popover real (una
-hoja inferior en móviles) que alberga un slider que conduce el tamaño de cuadrícula por una
-escalera DISCRETA — nunca un valor de píxeles arbitrario:
+A la derecha del conmutador de diseño hay un botón ⋯ persistente — FUERA del grupo, así el
+grupo nunca se redistribuye bajo el puntero (decisión 2026-12-27; sustituyó a la acción ⋯
+revelada al hover adjunta a la opción de cuadrícula, que deformaba el grupo al hover). El botón
+es pulsable en AMBAS vistas (decisión 2026-12-28): en lista edita el tamaño que la cuadrícula
+usará al volver. Abre un popover real (una hoja inferior en móviles) que alberga un slider que
+conduce el tamaño de cuadrícula por una escalera DISCRETA — nunca un valor de píxeles
+arbitrario:
 
 ```text
 small → medium → large → xlarge   (FILE_PICKER_GRID_SIZES)
@@ -45,8 +54,11 @@ personalizadas de tokens de diseño (ancho de mosaico, alto de mosaico, escala d
 gramática de columnas sigue siendo un auto-fill responsive: ninguna parada puede desbordar el
 marco móvil más estrecho.
 
-Cerrar el popover, volver a lista o cerrar el diálogo desmonta la superficie a través del gestor
-de popups — ningún popover huérfano sobrevive a su ancla.
+Cerrar el popover o cerrar el diálogo desmonta la superficie a través del gestor de popups —
+ningún popover huérfano sobrevive a su ancla. El ancla del ⋯ persiste en ambas vistas: un
+cambio de vista impulsado por el host conserva un popover abierto, mientras que pulsar el
+propio conmutador lo cierra por el contrato estándar de clic externo — ⋯ lo reabre en la
+nueva vista.
 
 ## El contrato en una línea
 

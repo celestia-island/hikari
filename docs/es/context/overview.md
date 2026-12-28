@@ -194,7 +194,7 @@ página, y esta es la lista de comprobación resumida:
 Esta sección indexa contextos; no repite los contratos de componentes, la gramática de la barra
 de acciones ni los tutoriales de los crates de Rust. El orden de slots de la barra de acciones
 vive en [Cromo de página: la gramática de la barra de acciones](../design/page-chrome.md), con
-su byte de runtime `SLOT_RANK` en `useActionBar.ts`; la gramática del diario de notificaciones
+su tabla de orden en runtime `SLOT_RANK` en `useActionBar.ts`; la gramática del diario de notificaciones
 vive en [Centro de notificaciones: la gramática del descarte](../design/notification-center.md);
 el proveedor de tema de Rust vive en [Sistema de Temas](../system/theme.md); las reglas de tokens
 de fuente viven en [Font Stacks](../guides/fonts.md); la guía de i18n de Rust vive en

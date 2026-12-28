@@ -197,7 +197,7 @@ page, et voici la liste de contrôle récapitulative :
 Cette section indexe des contextes ; elle ne répète pas les contrats des composants, la
 grammaire de la barre d'actions ni les tutoriels des crates Rust. L'ordre des slots de la
 barre d'actions vit dans [Chrome de page : la grammaire de la barre d'actions](../design/page-chrome.md),
-avec son octet d'exécution `SLOT_RANK` dans `useActionBar.ts` ; la grammaire du journal de
+avec sa table de classement à l'exécution `SLOT_RANK` dans `useActionBar.ts` ; la grammaire du journal de
 notifications vit dans [Centre de notifications : la grammaire du rejet](../design/notification-center.md) ;
 le provider de thème Rust vit dans [Système de Thèmes](../system/theme.md) ; les règles des
 jetons de police vivent dans [Font Stacks](../guides/fonts.md) ; le guide i18n Rust vit dans

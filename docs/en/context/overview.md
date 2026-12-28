@@ -192,8 +192,8 @@ and this is the summary checklist:
 
 This section indexes contexts; it does not restate component contracts, the
 action-bar grammar or the Rust crate tutorials. The action bar slot order lives in
-[Page Chrome: The Action-Bar Grammar](../design/page-chrome.md), with its runtime
-byte `SLOT_RANK` in `useActionBar.ts`; the notification journal grammar lives in
+[Page Chrome: The Action-Bar Grammar](../design/page-chrome.md), with its
+runtime ranking table `SLOT_RANK` in `useActionBar.ts`; the notification journal grammar lives in
 [Notification Center: The Dismissal Grammar](../design/notification-center.md); the
 Rust theme provider lives in [Theme System](../system/theme.md); the font token
 rules live in [Font Stacks](../guides/fonts.md); the Rust i18n guide lives in

@@ -183,7 +183,7 @@ export default defineComponent({
 
 이 섹션은 컨텍스트를 인덱싱할 뿐, 컴포넌트 계약이나 액션 바 문법, Rust crate 튜토리얼을
 되풀이하지 않는다. 액션 바 슬롯 순서는 [페이지 크롬: 액션 바 문법](../design/page-chrome.md)에
-있고, 그 런타임 바이트 `SLOT_RANK`는 `useActionBar.ts`에 있다; 알림 저널 문법은
+있고, 그 런타임 순위표 `SLOT_RANK`는 `useActionBar.ts`에 있다; 알림 저널 문법은
 [알림 센터: 닫힘 문법](../design/notification-center.md)에; Rust 테마 제공자는
 [테마 시스템](../system/theme.md)에; 폰트 토큰 규칙은 [Font Stacks](../guides/fonts.md)에;
 Rust i18n 가이드는 [I18n](../guides/i18n.md)에; 애니메이션 API와 프리셋은 애니메이션

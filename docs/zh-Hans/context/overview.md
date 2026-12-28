@@ -168,7 +168,7 @@ export default defineComponent({
 ## 什么不属于这里
 
 本节只索引上下文，不复述组件契约、动作区语法或 Rust crate 教程。动作区槽位次序的
-唯一家在[页面骨架：动作区语法](../design/page-chrome.md)（运行期字节是 `useActionBar.ts`
+唯一家在[页面骨架：动作区语法](../design/page-chrome.md)（运行期排位表是 `useActionBar.ts`
 里的 `SLOT_RANK`）；通知账本的语法唯一家在[通知中心：关闭语法](../design/notification-center.md)；
 Rust 主题 provider 在[主题系统](../system/theme.md)；字体 token 规则在
 [Font Stacks](../guides/fonts.md)；Rust i18n 指南在[I18n](../guides/i18n.md)；动画 API 与

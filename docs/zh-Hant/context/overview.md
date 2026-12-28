@@ -168,7 +168,7 @@ export default defineComponent({
 ## 什麼不屬於這裡
 
 本節只索引上下文，不複述元件契約、動作區語法或 Rust crate 教學。動作區槽位順序的唯一家
-在[頁面骨架：動作區語法](../design/page-chrome.md)，其執行期位元組 `SLOT_RANK` 在
+在[頁面骨架：動作區語法](../design/page-chrome.md)，其執行期排位表 `SLOT_RANK` 在
 `useActionBar.ts` 裡；通知帳本的語法唯一家在
 [通知中心：關閉語法](../design/notification-center.md)；Rust 主題 provider 在
 [主題系統](../system/theme.md)；字體 token 規則在 [Font Stacks](../guides/fonts.md)；

@@ -65,8 +65,12 @@
 //      panel scrolls natively and nobody can take the residual.
 //
 // Steps 5 and 6 are the 2026-12-28 inversion of #1791, which sent the panel
-// native until the primary was exhausted: both sides of the hand-off now
-// require more than ε of range toward the gesture, or the verdict is native.
+// native until the primary was exhausted: the pointer's panel takes the
+// gesture while it has range, the primary takes it WHOLE once the panel is
+// exhausted toward the gesture, and a residual relays only while the
+// primary still has more than ε of room. A gesture with no usable primary
+// is native — the panel keeps it, and its `overscroll-behavior: contain`
+// stops the chain at its edge.
 //
 // Known boundary (accepted for this slice, R1): step 2 lets only a
 // vertical-dominant (or tied) gesture arbitrate. A diagonal gesture whose
@@ -224,10 +228,13 @@ export function arbitrateWheel(
   // 5/6. Pointer surface first (2026-12-28 ruling, superseding #1791's
   //    primary-first table): the panel under the pointer takes the gesture
   //    while it has range toward the gesture, and the primary is the relay /
-  //    the taker once that range is gone. Both sides of the hand-off need
-  //    MORE THAN ε of range toward the gesture; when either is missing the
-  //    verdict is native, so a panel with range scrolls natively and its
-  //    `overscroll-behavior: contain` stops the chain at its edge.
+  //    the taker once that range is gone. ANY verdict needs a usable
+  //    primary — present with more than ε of range toward the gesture;
+  //    without one the event is native, so a panel with range scrolls
+  //    natively and its `overscroll-behavior: contain` stops the chain at
+  //    its edge. With one: an exhausted panel hands the primary the WHOLE
+  //    gesture (step 5), a panel with room takes it first and relays the
+  //    residual (step 6).
   const down = event.deltaY > 0;
   const primaryCanTravel = primary !== null && !exhaustedToward(primary, down);
   if (exhaustedToward(deepest, down)) {

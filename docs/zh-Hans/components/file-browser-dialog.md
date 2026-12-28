@@ -156,7 +156,7 @@ export default () => (
 - 对话框是镜像的 `Modal` 框架：`role="dialog"`、`aria-modal="true"`，而可访问名从 `title` 回退到本地化的 “Browse files” / “Browse folders”。Vue 还会额外困住 Tab、在打开时移入焦点并在关闭时恢复；`[D]` Rust 的框架不提供任何焦点管理，所以宿主必须自己放置并恢复焦点。
 - 路径栏是一个 `<nav aria-label="Current path">`，它的祖先段是按钮，当前段是 `<span data-current>`；复制路径按钮命名为 “Copy path”。
 - 每个文件行都是真正的按钮，带 `aria-pressed`，所以屏幕阅读器会播报选中状态；列头是 `aria-hidden="true"`，值随每一行各自携带。
-- 在 Vue 里，工具栏操作是带 `aria-label` 的按钮（`title` 为鼠标用户镜像同一个名字），而布局切换是 `role="group"` 里的两个按下状态按钮。`[D]` Rust 工具栏只有 Refresh，它的类型过滤器是一个标着 “All” 的原生 `<select>`——一个普通表单控件，而不是 `HkSelect`。
+- 在 Vue 里，工具栏操作与布局切换都走标准图标组条——每一项都带 `aria-label`，激活的布局项再加 `aria-checked`，悬停文案由 tooltip 承担而非 `title`。`[D]` Rust 工具栏只有 Refresh，它的类型过滤器是一个标着 “All” 的原生 `<select>`——一个普通表单控件，而不是 `HkSelect`。
 - 重命名提示会吞掉 Enter 与 Escape，好让它们永远到不了模态框的 Escape 关闭；只有 Vue 有这个提示，因为 Rust 对话框并不镜像文件管理操作。
 - 加载失败是一条 `role="alert"` 的横条，带一个 Retry 按钮——这是对话框唯一在不改变焦点的情况下自我播报的地方。
 

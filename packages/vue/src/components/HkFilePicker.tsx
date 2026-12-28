@@ -38,12 +38,12 @@ import {
 } from "./filePicker";
 import HButton from "./HkButton";
 import HModal from "./HkModal";
-import HIconButtonGroup from "./HkIconButtonGroup";
+import HIconButton from "./HkIconButton";
+import HIconButtonGroup, { type HkIconButtonGroupOption } from "./HkIconButtonGroup";
 import HInput from "./HkInput";
 import HPopover from "./HkPopover";
 import HSelect, { type HkSelectOption } from "./HkSelect";
 import HSliderField from "./HkSliderField";
-import HTabs, { type TabItem, type TabsTriggerAction } from "./HkTabs";
 import HSpinner from "./HkSpinner";
 // The list head rides the scroll-pin contract; its stylesheet ships the
 // pin rules.
@@ -101,8 +101,10 @@ function formatModified(value: string | number | undefined): string {
  * `RemoteFsAdapter` and this dialog renders the whole browsing surface
  * inside an HModal: breadcrumb path bar with copy-path, quick-link chips,
  * a clipboard/rename toolbar on the standard HkIconButtonGroup strip, an
- * HkTabs segmented list/grid switch (the GRID option carries the ⋯ more
- * action exactly like the theme panel's AUTO option), an extension type
+ * icon-only list/grid switch (the standard icon-group selector — hover
+ * tooltips carry the names; 2026-12-28 user ruling: no text labels) with
+ * a standalone ⋯ grid-size button at its right that stays clickable in
+ * BOTH layouts (2026-12-27 + 2026-12-28 rulings), an extension type
  * filter derived from `accept`, and a footer with Cancel/Confirm (plus
  * the `footerForm` slot so hosts can stack extra fields above the
  * actions). The adapter is the ONLY data source — nothing is faked here.
@@ -241,8 +243,8 @@ export default defineComponent({
       return internalGridSize.value;
     });
 
-    /** The ⋯ more-popover open state and its anchor (the pressed action
-     *  button element handed over by HkTabs). */
+    /** The grid-size popover's open state and its anchor (the wrapper
+     *  around the persistent ⋯ button — see renderGridSizeButton). */
     const gridMoreOpen = ref(false);
     const gridMoreAnchor = ref<HTMLElement | null>(null);
     const gridSizePanelRef = ref<HTMLElement>();
@@ -261,9 +263,9 @@ export default defineComponent({
     function setViewMode(mode: FilePickerViewMode) {
       internalViewMode.value = mode;
       emit("update:viewMode", mode);
-      // Leaving grid closes the options popover — a size editor hanging
-      // in space above a list layout is an orphan surface.
-      if (mode !== "grid") gridMoreOpen.value = false;
+      // The ⋯ anchor persists across layouts (the button renders in
+      // both), so an open grid-size popover survives the switch instead
+      // of being torn down mid-edit.
     }
 
     /** Move to a ladder stop BY INDEX (the slider's unit). Always emits
@@ -333,18 +335,6 @@ export default defineComponent({
        if (props.modelValue) void refresh();
      },
    );
-
-    // A CONTROLLED host moving the layout to list must close the popover
-    // too — setViewMode only runs on internal clicks; the prop path
-    // needs its own guard (same orphan-surface ruling).
-    watch(
-      () => props.viewMode,
-      (mode) => {
-        if (mode && mode !== "grid" && gridMoreOpen.value) {
-          gridMoreOpen.value = false;
-        }
-      },
-    );
 
     // The dialog going away must never strand the grid-size popover:
     // it is a sibling surface (teleported to the overlay root), so the
@@ -704,43 +694,54 @@ export default defineComponent({
     }
 
     /**
-     * The GRID option's ⋯ more action — present ONLY while grid is the
-     * active layout, mirroring the theme panel's AUTO option. The
-     * callback receives the pressed button as its anchor (the additive
-     * HkTabs API) and opens the real HkPopover from THAT element.
+     * The icon-only list/grid switch (2026-12-28 user ruling: the text
+     * labels go — the standard HkIconButtonGroup selector names its
+     * options through the built-in per-item HkTooltip instead).
      */
-    function gridMoreAction(): TabsTriggerAction[] {
+    function layoutSwitchOptions(): HkIconButtonGroupOption[] {
       return [
         {
-          key: "more",
-          icon: <Ellipsis size={14} />,
-          label: t("hikari::filePicker.gridSizeMore", "Grid size options"),
-          onSelect: (anchor) => {
-            if (anchor) gridMoreAnchor.value = anchor;
-            gridMoreOpen.value = true;
-          },
-        },
-      ];
-    }
-
-    /** Segmented list/grid switch — the standard grammar (HkTabs). */
-    function layoutOptions(): TabItem[] {
-      const options: TabItem[] = [
-        {
           key: "list",
-          label: t("hikari::filePicker.listLayout", "List"),
+          label: t("hikari::filePicker.listLayout", "List view"),
           icon: <List size={16} />,
         },
         {
           key: "grid",
-          label: t("hikari::filePicker.gridLayout", "Grid"),
+          label: t("hikari::filePicker.gridLayout", "Grid view"),
           icon: <LayoutGrid size={16} />,
         },
       ];
-      if (viewMode.value === "grid") {
-        options[1].actions = gridMoreAction();
-      }
-      return options;
+    }
+
+    /**
+     * The grid-size ⋯ — a standalone button at the right of the layout
+     * switch (2026-12-27 ruling: it used to ride the GRID tab as a
+     * hover-revealed action, which reflowed the whole group under the
+     * pointer). Clickable in BOTH layouts (2026-12-28 ruling): in list
+     * it edits the size the grid will use when switched back, so nothing
+     * dead is shown and the anchor never unmounts mid-session. The
+     * anchor is a plain wrapper element (a component ref is a Vue
+     * instance, not the HTMLElement HkPopover anchors on).
+     */
+    function renderGridSizeButton() {
+      return (
+        <span ref={gridMoreAnchor} class="hk-file-picker-grid-size-anchor">
+          <HIconButton
+            size={24}
+            variant="ghost"
+            aria-label={t("hikari::filePicker.gridSizeMore", "Grid size options")}
+            {...{
+              title: t("hikari::filePicker.gridSizeMore", "Grid size options"),
+              "data-test": "hk-file-picker-grid-size",
+            }}
+            onClick={() => {
+              gridMoreOpen.value = true;
+            }}
+          >
+            {{ icon: () => <Ellipsis size={14} /> }}
+          </HIconButton>
+        </span>
+      );
     }
 
     function renderToolbar() {
@@ -770,16 +771,16 @@ export default defineComponent({
               </div>
             ) : null}
             <div class="hk-file-picker-layout">
-              <HTabs
-                variant="segmented"
-                // The grid option's ⋯ action must not reflow the toolbar on
-                // hover (user report 2026-12-24): reserve its lane.
-                actionLane="reserve"
-                ariaLabel={t("hikari::filePicker.layoutSwitch", "Layout")}
-                tabs={layoutOptions()}
+              <HIconButtonGroup
+                mode="single"
+                size="sm"
+                options={layoutSwitchOptions()}
                 modelValue={viewMode.value}
-                onUpdate:modelValue={(v: string) => setViewMode(v as FilePickerViewMode)}
+                onUpdate:modelValue={(v: string | string[]) =>
+                  setViewMode(v as FilePickerViewMode)}
+                aria-label={t("hikari::filePicker.layoutSwitch", "Layout")}
               />
+              {renderGridSizeButton()}
             </div>
           </div>
         </div>
@@ -794,25 +795,36 @@ export default defineComponent({
      * the localized ladder name.
      */
     function renderGridSizePopover() {
-      if (!gridMoreOpen.value && !gridMoreAnchor.value) return null;
+      // Mounted for as long as the button exists — the anchor is the
+      // popover's whole lifecycle and HkPopover runs its own open/close
+      // machine while mounted (closed state paints nothing).
+      if (!gridMoreAnchor.value) return null;
       return (
         <HPopover
           modelValue={gridMoreOpen.value}
           onUpdate:modelValue={(v: boolean) => {
             gridMoreOpen.value = v;
           }}
-          // The anchor is released on the SETTLED close edge, not on the
-          // open-flag flip — dropping it early would unmount the popover
-          // mid-leave (no fade, no `closed` emit, no focus return).
+          // The anchor is persistent (it never releases), so the leave
+          // transition always runs against a live anchor.
           onClosed={() => {
-            const anchor = gridMoreAnchor.value;
-            gridMoreAnchor.value = null;
-            if (
-              props.modelValue &&
-              viewMode.value === "grid" &&
-              anchor?.isConnected
-            ) {
-              anchor.focus();
+            // Focus returns ONLY from an unowned state (an Escape-style
+            // close: the slider went away with the panel, so focus fell
+            // back to <body> — or to a detached remnant of it). An
+            // outside-click close already handed focus to whatever was
+            // clicked — the layout switch, a row, the filter — and
+            // yanking it back to the ⋯ would fight the operator's
+            // pointer (the house reclaim rule: HkTemplateField's
+            // editorFocusReclaimable).
+            const active = document.activeElement;
+            const unowned =
+              !active ||
+              active === document.body ||
+              (active instanceof HTMLElement && !active.isConnected);
+            const target =
+              gridMoreAnchor.value?.querySelector<HTMLElement>("button");
+            if (props.modelValue && unowned && target?.isConnected) {
+              target.focus();
             }
           }}
           anchorRef={gridMoreAnchor.value}
@@ -1072,9 +1084,10 @@ export default defineComponent({
           }}
         </HModal>
         {/* The grid-size popover mounts beside the modal (it teleports to
-            the overlay root itself), anchored on the ⋯ action button.
-            Closing it never leaves an orphan: switching to list or closing
-            the dialog both drop the open flag. */}
+            the overlay root itself), anchored on the persistent ⋯ button.
+            Closing it never leaves an orphan: an outside click retires the
+            open flag through the popover's own shield, and closing the
+            dialog retires it through the watcher above. */}
         {renderGridSizePopover()}
       </>
     );

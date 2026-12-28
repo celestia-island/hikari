@@ -404,24 +404,22 @@ describe("HkFileBrowserDialog layout toggle", () => {
     const entries = q<HTMLElement>(".hk-file-picker-entries");
     expect(entries.dataset.layout).toBe("list");
 
-    // The hand-rolled button pair retired for the standard segmented
-    // grammar (HkTabs variant="segmented"): drive the radio triggers.
-    const gridTrigger = qa<HTMLButtonElement>(".hk-tabs-trigger").find(
-      (b) => b.textContent?.includes("Grid"),
+    // The switch is the icon-only grammar (HkIconButtonGroup single):
+    // drive the radio items by their option key.
+    const gridTrigger = q<HTMLButtonElement>(
+      '.hk-icon-group-item[data-key="grid"]',
     );
-    expect(gridTrigger, "grid trigger renders").toBeTruthy();
-    gridTrigger!.click();
+    gridTrigger.click();
     await flush();
     expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("grid");
     expect(
       document.body.querySelector(".hk-file-picker-grid"),
     ).toBeTruthy();
 
-    const listTrigger = qa<HTMLButtonElement>(".hk-tabs-trigger").find(
-      (b) => b.textContent?.includes("List"),
+    const listTrigger = q<HTMLButtonElement>(
+      '.hk-icon-group-item[data-key="list"]',
     );
-    expect(listTrigger, "list trigger renders").toBeTruthy();
-    listTrigger!.click();
+    listTrigger.click();
     await flush();
     expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("list");
   });

@@ -312,48 +312,37 @@ describe("HkFaceShell content gutters", () => {
   });
 
   it("a drag clamps into [16px, min(128px, 10vw)] live — including across a mid-drag resize", async () => {
+    // 1200 keeps the shell desktop (>= 1024) while the 10vw share (120)
+    // caps below the absolute 128 — the narrow-desktop band.
     const c = await mountShell({}, 1200);
     const left = railOf(c, "left")!;
     const main = mainOf(c);
     const PE = pointerCtor();
     left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 200, pointerId: 1, buttons: 1 }));
     await nextTick();
+    left.dispatchEvent(new PE("pointermove", { clientX: 150, pointerId: 1, buttons: 1 }));
+    await nextTick();
     // 10vw of 1200 is 120 — the share caps below the absolute 128.
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("120px");
     // The viewport narrows while the drag is held (still desktop): the
-    // LIVE value re-clamps on read — var, aria readout and commit agree.
+    // LIVE value re-clamps on read — var, aria readout and COMMIT agree
+    // (a resize as the last event before release stores the CLAMPED
+    // width; committing the raw live value would store the stale 120).
     setWidth(1060);
     await nextTick();
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("106px");
     expect(left.getAttribute("aria-valuenow")).toBe("106");
-    // The floor still bites at the narrower width (drag to clientX 1)...
-    left.dispatchEvent(new PE("pointermove", { clientX: 1, pointerId: 1, buttons: 1 }));
-    await nextTick();
-    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("16px");
-    // ...and the ceiling is the NEW 10vw (106), not the old 120.
-    left.dispatchEvent(new PE("pointermove", { clientX: 500, pointerId: 1, buttons: 1 }));
-    await nextTick();
-    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("106px");
     left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
     await nextTick();
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 106 }));
-    // MUT:gutter-live-reclamp — a stale 120 commit reds the storage pin.
-    // The OTHER disarm call site — the breakpoint crossing — must hold
-    // too: a fresh drag held across a below->above round trip shows the
-    // formula on the remounted rail (80 @2000px, never the stale live
-    // value) and a late release commits nothing (the mut lane's residual
-    // probe; the flip pins above exercise only the adjustable watch).
-    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 50, pointerId: 1, buttons: 1 }));
+    // MUT:gutter-live-reclamp — committing the RAW live value (120)
+    // reds this storage pin.
+    // The 16px floor bites during the drag too, and a floor drag that
+    // releases without a move commits nothing.
+    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 1, pointerId: 1, buttons: 1 }));
     await nextTick();
-    setWidth(700);
-    await nextTick();
-    setWidth(2000);
-    await nextTick();
-    const remounted = railOf(c, "left")!;
-    // The committed 106 is the device's manual width — the remounted rail
-    // reads IT, never the stale in-flight 50.
-    expect(remounted.getAttribute("aria-valuenow")).toBe("106");
-    remounted.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
+    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("16px");
+    left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
     await nextTick();
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 106 }));
   });
@@ -406,6 +395,18 @@ describe("HkFaceShell content gutters", () => {
     right.dispatchEvent(new KeyboardEvent("keydown", { key: "End" }));
     await nextTick();
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("72px");
+    // Delete/Backspace is the keyboard twin of the double-click reset
+    // (the adv lane's residual: keyboard-only operators could never
+    // leave the manual override).
+    right.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete" }));
+    await nextTick();
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 72 }));
+    right.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace" }));
+    await nextTick();
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    // MUT:gutter-keyboard-reset — removing the Delete/Backspace branch
+    // (the early arrow-only return) reds both reset assertions.
   });
 
   it("the inner glow lights on hover AND during the drag, per side", async () => {

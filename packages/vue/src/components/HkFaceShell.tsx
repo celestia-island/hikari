@@ -647,8 +647,10 @@ export const HkFaceShell = defineComponent({
       );
     }
     /** Commit the dragged width for the side (persisted for this device)
-     *  and release the drag. A drag that ends without a live value (a
-     *  pointercancel before the first move) writes nothing. */
+     *  and release the drag. A release without a MOVE (a plain click on
+     *  the rail, a pointercancel before the first move) writes nothing:
+     *  the commit is gated on movedSinceDown and resolves through the
+     *  clamped read, so it always agrees with what the operator saw. */
     function endGutterDrag(side: "left" | "right", e?: PointerEvent) {
       if (draggingGutter.value !== side) return;
       // Only the owning pointer's release ends the drag; a synthetic call
@@ -660,7 +662,11 @@ export const HkFaceShell = defineComponent({
         e.pointerId !== dragPointerId.value
       )
         return;
-      const px = liveGutterPx.value;
+      // Commit through the clamped read: a live value seeded at one
+      // viewport width must not outlive a mid-drag resize as an
+      // out-of-band stored payload (the var and the aria readout already
+      // resolve clamped — the commit now agrees with them).
+      const px = resolvedGutterPx(side);
       if (movedSinceDown && px !== null) {
         manualGutters.value = { ...manualGutters.value, [side]: px };
         writeManualGutters(manualGutters.value);
@@ -684,6 +690,14 @@ export const HkFaceShell = defineComponent({
      *  and narrows the right one — the drag metaphor, per side. Shift
      *  steps by 16 instead of 8. */
     function onGutterKeydown(side: "left" | "right", e: KeyboardEvent) {
+      // Delete/Backspace reset ONE side to the responsive formula (drops
+      // the stored value) — the keyboard twin of the double-click, so a
+      // keyboard-only operator can always leave the manual override.
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        resetGutter(side);
+        return;
+      }
       // Only the two arrows are resize intents — and the side decides the
       // direction (the rail MOVES with the value). Guard on the arrow FIRST:
       // a compound `widen === …` pair reads true for BOTH widen and narrow

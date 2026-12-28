@@ -808,12 +808,40 @@ describe("installScrollScopeArbitration (the capture-phase shell)", () => {
     }
   });
 
-  it("converts page mode against the FIRST scroller's height (one page = the panel's 300px)", () => {
+  // MUT:page-mode-primary-basis — the conversion basis is the PRIMARY's
+  // height (500), stable across the hand-off; a basis following `first`
+  // makes one page 300px on the panel branch and jumps at the ε boundary
+  // (adv R1 S2-1). Restoring that basis reds both tests below.
+  it("converts page mode against the PRIMARY's height (one page = 500px)", () => {
     const view = buildView();
     try {
+      // The panel's downward room is 500 ≥ the 500px page: the panel
+      // absorbs it all.
       dispatchWheel(view.row, { deltaY: 1, deltaMode: 2 });
-      expect(view.panelScrollBy).toHaveBeenCalledWith({ top: 300, behavior: "auto" });
+      expect(view.panelScrollBy).toHaveBeenCalledWith({ top: 500, behavior: "auto" });
       expect(view.scrollBy).not.toHaveBeenCalled();
+    } finally {
+      view.cleanup();
+    }
+  });
+
+  it("page mode keeps ONE basis across the ε hand-off (0.5px of panel room still converts 500px)", () => {
+    const view = buildView();
+    try {
+      // Exhausted side: panel down room exactly 0.5px → the primary takes
+      // the whole 500px page, clamped to its own 400px room.
+      pinGeometry(view.panel, { scrollTop: 699.5, scrollHeight: 1000, clientHeight: 300 });
+      dispatchWheel(view.row, { deltaY: 1, deltaMode: 2 });
+      expect(view.scrollBy).toHaveBeenCalledWith({ top: 400, behavior: "auto" });
+      expect(view.panelScrollBy).not.toHaveBeenCalled();
+      // Panel-first side: 0.6px of room — the SAME 500px request (the basis
+      // did not jump): the panel takes 0.6 and the primary relays its 400.
+      pinGeometry(view.panel, { scrollTop: 699.4, scrollHeight: 1000, clientHeight: 300 });
+      dispatchWheel(view.row, { deltaY: 1, deltaMode: 2 });
+      // 700 - 699.4 carries binary-fraction noise (0.6000000000000227); the
+      // pin asserts the DECISION (0.6px of room → panel first), not the ULP.
+      expect(view.panelScrollBy).toHaveBeenCalledWith({ top: expect.closeTo(0.6, 6), behavior: "auto" });
+      expect(view.scrollBy).toHaveBeenLastCalledWith({ top: 400, behavior: "auto" });
     } finally {
       view.cleanup();
     }

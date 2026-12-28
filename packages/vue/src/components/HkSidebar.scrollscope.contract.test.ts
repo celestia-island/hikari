@@ -33,7 +33,6 @@ import { provideScrollScope, type ScrollScope } from "../composables/useScrollSc
  * behind. No runtime test can observe that property (vitest stubs CSS,
  * happy-dom does no layout), so it is pinned statically like
  * nativeScrollbar.contract.test.ts does for the suppression pair.
- * nativeScrollbar.contract.test.ts does for the suppression pair.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));

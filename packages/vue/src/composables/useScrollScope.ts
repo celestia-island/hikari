@@ -124,7 +124,8 @@ export interface WheelEventLike {
  *  the deepest panel under the pointer, or the primary when that panel is
  *  exhausted toward the gesture — and the SECOND scroller the residual may
  *  ride on to (the primary, when the panel took the gesture and can relay;
- *  null when the primary took the whole event or nobody may relay). */
+ *  null only when the primary took the whole event — a panel gesture with
+ *  nobody to relay to is NATIVE, never a verdict). */
 export type WheelArbitration =
   | { action: "native" }
   | { action: "scroll"; first: HTMLElement; second: HTMLElement | null };
@@ -387,8 +388,13 @@ export function installScrollScopeArbitration(
     if (verdict.action !== "scroll") return;
     const { first, second } = verdict;
     // The scroll. The verdict guarantees `first` has more than ε of range
-    // toward the gesture, so `applied` is positive.
-    const { y } = wheelDeltaPixels(event, first.clientHeight);
+    // toward the gesture, so `applied` is positive — and a LIVE primary
+    // (both scroll branches require one), so the page-mode conversion basis
+    // is always the primary's height: one page is one primary viewport
+    // whether the gesture lands on the panel, on the primary, or crosses
+    // the hand-off mid-gesture (adv R1 S2-1: a basis following `first`
+    // jumped 500px→300px across a 0.1px ε boundary in page mode).
+    const { y } = wheelDeltaPixels(event, primary ? primary.clientHeight : first.clientHeight);
     const down = y >= 0;
     const requested = Math.abs(y);
     const applied = Math.min(requested, remainingScrollRange(first, down));

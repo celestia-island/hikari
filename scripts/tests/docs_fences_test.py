@@ -400,7 +400,9 @@ class ProseParityGate(unittest.TestCase):
             self.assertIn("2 paired path(s) / 6 file(s) compared", out)
             self.assertIn("scope: every docs/<locale>/<path> present in 2+ languages", out)
             # A violation on a design page fails the default gate: the
-            # component-page default of the other gates would never see it.
+            # component-page default of the other gates does not scan it, so
+            # this deleted paragraph reds only through this gate (the pin is
+            # the rc=1 plus the pointed entry right below).
             tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"].replace("一句话。\n\n", ""))
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)

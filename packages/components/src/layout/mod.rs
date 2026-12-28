@@ -34,6 +34,11 @@ pub mod nav_sidebar;
 pub mod page_header;
 pub mod pane_holder;
 mod scrollbar;
+// The scroll-scope / wheel-arbiter pure half — the Rust mirror of Vue's
+// `useScrollScope.ts` pure functions (constants, registry snapshot, decision
+// table, remaining-range helpers, residual relay). Pure (no component, no
+// sheet), so it is not registered in `styled.rs`.
+pub mod scroll_scope;
 mod section;
 pub mod section_card;
 pub mod share_bar;

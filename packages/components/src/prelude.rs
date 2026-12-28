@@ -146,6 +146,16 @@ pub use crate::layout::{
 pub use crate::layout::action_bar::{
     PageActionRegistration, PageActionSlot, page_action_render_order, page_action_slot_rank,
 };
+// The layout family's scroll-scope / wheel-arbiter pure API (Vue:
+// `useScrollScope.ts`'s pure half): constants, registry snapshot, decision
+// table and residual relay — no component; a host or the wheel slice names
+// them without reaching into `layout::scroll_scope`.
+pub use crate::layout::scroll_scope::{
+    EXHAUSTED_EPSILON_PX, RegistryEntry, RegistrySnapshot, SCROLL_WHEEL_LINE_PX, ScrollGeometry,
+    ScrollPlan, ScrollRole, Scroller, ScrollerId, WHEEL_LINE_PX, WheelArbitration, WheelInput,
+    WheelPixels, arbitrate_wheel, exhausted_toward, plan_scroll, remaining_scroll_range,
+    wheel_delta_pixels,
+};
 // Navigation component Props
 pub use crate::navigation::{
     BreadcrumbItemProps, BreadcrumbProps, ExpansionPanelProps, KeywordSearchModalProps,

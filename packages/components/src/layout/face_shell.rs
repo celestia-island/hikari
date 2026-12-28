@@ -14,7 +14,7 @@
 //
 // DOM contract (mirrors the Vue render output one-to-one):
 //
-//   div.s-admin-shell
+//   div.s-admin-shell [data-hk-scroll-scope="true"] (document mode + scroll_scope)
 //     div [style="flex-shrink:0"]                     (header slot)
 //     div.s-admin-shell-body [style="padding-bottom:{footer_pad}"]
 //       ── isDesktop && !sidebarCollapsed && sidebar slot ──
@@ -42,7 +42,7 @@
 //                         background:…;overflow:hidden)
 //       main.s-admin-shell-main [data-content-mode="document"|"stage"]
 //         ── document mode ──
-//         div.s-admin-shell-scroll [style="overflow:auto"]
+//         div.s-admin-shell-scroll [style="overflow:auto"] [data-hk-scroll-role="primary"]
 //           div [style="padding:{content padding}"]
 //             {content stage}                         (Crossfade when keyed)
 //         ── stage mode ──
@@ -138,21 +138,27 @@
 //     mirror adds the plain `overflow:auto` the scroller used to supply (the
 //     same adaptation `card.rs` documents for its scroll body). The sheet's
 //     hover chrome is not painted.
-//   * NO SCROLL SCOPE, hence no wheel arbitration (Vue-only; introduced in
-//     the release after 0.55.548). In Vue's document mode the shell provides a scroll scope and
-//     installs a capture-phase wheel arbiter on the shell root: a gesture
-//     that lands on a `panel` (the sidebar body — the pointer's own surface)
-//     scrolls the panel first, and the same event hands its residual on to
-//     the `primary` (this content viewport) once the panel reaches its edge
-//     in that direction; a panel already at its edge hands the whole gesture
-//     to the primary. This mirror has neither the
-//     overlay engine nor the scroll-scope registry, so `HScrollContainer`'s
-//     `scopeRole="primary"` and `HkSidebar`'s `scopeRole="panel"` have no
-//     counterpart here — the Rust-rendered face keeps the browser's native
-//     wheel routing (each scroller scrolls under the pointer, which is the
-//     panel-first outcome for the panel itself). The ruling
-//     therefore applies to Vue faces only; bringing it here needs a
-//     tairitsu-side registry plus the wheel hook first.
+//   * SCROLL-SCOPE MARKERS, NO WHEEL ARBITER YET. Vue's document mode provides
+//     one scroll scope and installs a capture-phase wheel arbiter on the shell
+//     root: a gesture that lands on a `panel` (the sidebar body — the pointer's
+//     own surface) scrolls the panel first, and the same event hands its
+//     residual on to the `primary` (this content viewport) once the panel
+//     reaches its edge in that direction; a panel already at its edge hands
+//     the whole gesture to the primary (the 2026-12-28 pointer-surface-first
+//     ruling). This mirror renders the MARKERS that arbitration will read —
+//     `data-hk-scroll-scope="true"` on the shell root and
+//     `data-hk-scroll-role="primary"` on the content viewport, document mode
+//     only and both gated by the `scroll_scope` prop (default true; stage mode
+//     provides nothing, exactly like Vue, because its faces own their
+//     scrolling) — and the pure decision table lives in
+//     `layout/scroll_scope.rs`. The DOM half is a follow-up slice: no wheel
+//     listener is installed here, `preventDefault` is never called, and every
+//     scroller keeps the browser's native routing, so a host that sets
+//     `scroll_scope: false` is byte-identical to the pre-marker mirror. There
+//     is no `HkSidebar` / `HScrollContainer` mirror either, so `scopeRole` has
+//     no counterpart and the `panel` marker is the HOST's: a sidebar scroller
+//     it wants arbitrated carries `data-hk-scroll-role="panel"` itself, and an
+//     overlay region opts out with `data-hk-scroll-role="overlay"`.
 //   * `contentKey` accepts `string | number` in Vue; the prop is a `String`
 //     and the host formats a number itself (the value is only an identity).
 //   * The `provideMenuGroupState()` provide (a sidebar `HkMenu`'s group fold
@@ -604,6 +610,23 @@ pub struct FaceShellProps {
     #[default]
     pub content_bleed_on_mobile: bool,
 
+    /// Whether to render the composed view's scroll-scope MARKERS:
+    /// `data-hk-scroll-scope="true"` on the shell root (`div.s-admin-shell`)
+    /// and `data-hk-scroll-role="primary"` on the content viewport
+    /// (`div.s-admin-shell-scroll`). Vue's document mode always provides the
+    /// scope; stage mode provides nothing (its faces own their scrolling and
+    /// no arbiter may second-guess it), and this prop honours the same rule —
+    /// document mode only, so `false` and stage mode render no marker at all
+    /// and leave the pre-marker mirror's pixels untouched.
+    ///
+    /// The Rust mirror carries no wheel arbitration yet: the markers are the
+    /// registration channel the DOM slice will read, and alone they change no
+    /// pixel. There is no `HkSidebar` mirror, so the `panel` role is the
+    /// host's own marker on its sidebar scroller (Vue: `HkSidebar`'s
+    /// `scopeRole="panel"`).
+    #[default(true)]
+    pub scroll_scope: bool,
+
     /// CONTROLLED mobile drawer state (Vue: `sidebarOpen`).
     #[default]
     pub mobile_open: bool,
@@ -670,6 +693,7 @@ pub fn FaceShell(props: FaceShellProps) -> Element {
         &props.sidebar_width,
     );
     let document_mode = props.content_mode == FaceShellContentMode::Document;
+    let scroll_scope = document_mode && props.scroll_scope;
 
     // Vue: `rail.toggle` — the toggle asks for the OTHER style; the host owns
     // the channel.
@@ -719,6 +743,7 @@ pub fn FaceShell(props: FaceShellProps) -> Element {
 
     rsx! {
         div { class: "s-admin-shell",
+            "data-hk-scroll-scope": presence(scroll_scope),
             if let Some(header) = &props.header {
                 div { style: "flex-shrink:0", {header.clone()} }
             }
@@ -807,6 +832,7 @@ pub fn FaceShell(props: FaceShellProps) -> Element {
                         // viewport edges.
                         div {
                             class: "s-admin-shell-scroll",
+                            "data-hk-scroll-role": scroll_scope.then_some("primary"),
                             style: "overflow:auto",
                             div { style: format!("padding:{content_padding}"),
                                 {stage.clone()}
@@ -1135,6 +1161,7 @@ mod tests {
         assert!(props.content_padding_adjustable);
         assert!(props.content_key.is_none());
         assert!(!props.content_bleed_on_mobile);
+        assert!(props.scroll_scope);
         assert!(!props.mobile_open);
         assert!(props.header.is_none());
         assert!(props.sidebar.is_none());
@@ -1189,6 +1216,45 @@ mod tests {
         assert!(html.contains("data-content-mode=\"stage\""), "{html}");
         assert!(!html.contains("s-admin-shell-scroll"), "{html}");
         assert!(!html.contains("padding:1.5rem"), "{html}");
+        // Stage mode provides NOTHING: no scope marker on the root, no role
+        // marker anywhere.
+        assert_list_absent(&html, &["data-hk-scroll-scope", "data-hk-scroll-role"]);
+    }
+
+    #[test]
+    fn face_shell_markers_carry_the_scroll_scope_in_document_mode() {
+        let html = FaceShell(FaceShellProps {
+            viewport_width: 1280.0,
+            content: rsx! { p { "page" } },
+            ..Default::default()
+        })
+        .render_to_html();
+        // The scope marker rides the shell ROOT (the element the wheel
+        // arbiter will listen on) and the primary role marker rides the scroll
+        // VIEWPORT — pinned on their own elements so a stray marker elsewhere
+        // cannot satisfy the check.
+        assert!(
+            html.contains("<div data-hk-scroll-scope=\"true\" class=\"s-admin-shell\""),
+            "{html}"
+        );
+        assert!(
+            html.contains("<div data-hk-scroll-role=\"primary\" class=\"s-admin-shell-scroll\""),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn face_shell_scroll_scope_opt_out_drops_every_marker() {
+        let html = FaceShell(FaceShellProps {
+            viewport_width: 1280.0,
+            scroll_scope: false,
+            content: rsx! { p { "page" } },
+            ..Default::default()
+        })
+        .render_to_html();
+        // Opted out: the document shell still renders, the markers do not.
+        assert!(html.contains("class=\"s-admin-shell-scroll\""), "{html}");
+        assert_list_absent(&html, &["data-hk-scroll-scope", "data-hk-scroll-role"]);
     }
 
     #[test]

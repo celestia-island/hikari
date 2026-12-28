@@ -569,6 +569,30 @@ class ProseParityGate(unittest.TestCase):
         finally:
             tree.close()
 
+    def test_nested_list_items_are_counted(self) -> None:
+        nested = {
+            "en": "# T\n\n## S\n\n- one\n  - sub one\n  - sub two\n- two\n",
+            "zh-Hans": "# T\n\n## S\n\n- 一\n  - 子一\n  - 子二\n- 二\n",
+            "ja": "# T\n\n## S\n\n- 一\n  - 子一\n  - 子二\n- 二\n",
+        }
+        tree = Tree()
+        try:
+            self._write_page(tree, "design/nested.md", nested)
+            baseline = tree.root / "baseline.json"
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            # Removing a nested sub-item changes the list-item count, so the
+            # indented item lines must be counted too.
+            tree.write_rel("zh-Hans", "design/nested.md", nested["zh-Hans"].replace("  - 子二\n", ""))
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/nested.md [zh-Hans]: list-items[2]:got=3,want=4", out)
+            tree.write_rel("zh-Hans", "design/nested.md", nested["zh-Hans"])
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+        finally:
+            tree.close()
+
     def test_selftest_runs_before_the_tree_is_read(self) -> None:
         out = io.StringIO()
         err = io.StringIO()

@@ -1515,6 +1515,16 @@ def prose_parity_selftest() -> int:
         ),
         ["table-rows[2]:got=2,want=3"],
     )
+    nested_ref = "# T\n\n## S\n\n- one\n  - sub one\n  - sub two\n- two\n"
+    check(
+        "a deleted nested list item changes the list-item count",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n- 一\n  - 子一\n- 二\n",
+            ref_sections=_split_prose_sections(nested_ref),
+        ),
+        ["list-items[2]:got=3,want=4"],
+    )
 
     # The heading list: missing, level-changed and extra headings.
     head_ref = "# T\n\n## A\n\nOne sentence.\n\n## B\n\nAnother one.\n"

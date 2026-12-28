@@ -66,6 +66,8 @@ export default {
 };
 ```
 
+Bajo la herramienta `select` la imagen vacía es la propia superficie de agarre del visor: el rectángulo de impacto lleva `data-hk-viewer-pan` (véase [ImageViewer](./image-viewer.md)), así que un arrastre sobre el espacio vacío desplaza la imagen con el cursor de mano del visor (`grab` con zoom, `grabbing` mientras desplaza) y aun así deselecciona al pulsar, mientras las formas y los tiradores conservan sus propios gestos. Las herramientas de dibujo poseen en cambio toda la superficie (un trazo nunca desplaza), y una capa `readonly` no ofrece ningún agarre.
+
 ## Exportar la imagen anotada
 
 El exportador usa las mismas ayudas geométricas que la capa viva, así que pantalla y mapa de bits coinciden. Las opciones cubren color y ancho de reserva, radio y colores de la insignia numérica, y `crossOrigin` para fuentes remotas.

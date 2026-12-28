@@ -180,21 +180,22 @@ pub fn attachment_strip_item_is_ready(item: &AttachmentStripItem) -> bool {
     item.progress.unwrap_or(100.0) >= 100.0
 }
 
-/// Vue `formatBytes`: "512B", "1.5KB", "2.5MB", "3.0GB".
+/// Vue `formatBytes`: "512 B", "1.5 KiB", "2.5 MiB", "3.0 GiB" (the IEC
+/// names for the 1024 divisors — 2026-12-28 user direction).
 pub fn attachment_strip_format_bytes(bytes: f64) -> String {
     if !bytes.is_finite() || bytes <= 0.0 {
-        return "0B".to_string();
+        return "0 B".to_string();
     }
     if bytes < 1024.0 {
-        return format!("{}B", bytes.floor() as i64);
+        return format!("{} B", bytes.floor() as i64);
     }
     if bytes < 1024.0 * 1024.0 {
-        return format!("{:.1}KB", bytes / 1024.0);
+        return format!("{:.1} KiB", bytes / 1024.0);
     }
     if bytes < 1024.0 * 1024.0 * 1024.0 {
-        return format!("{:.1}MB", bytes / (1024.0 * 1024.0));
+        return format!("{:.1} MiB", bytes / (1024.0 * 1024.0));
     }
-    format!("{:.1}GB", bytes / (1024.0 * 1024.0 * 1024.0))
+    format!("{:.1} GiB", bytes / (1024.0 * 1024.0 * 1024.0))
 }
 
 /// Root class list: `hk-attachment-strip` plus the host class.
@@ -495,13 +496,13 @@ mod tests {
 
     #[test]
     fn bytes_match_the_vue_formatter() {
-        assert_eq!(attachment_strip_format_bytes(0.0), "0B");
-        assert_eq!(attachment_strip_format_bytes(-4.0), "0B");
-        assert_eq!(attachment_strip_format_bytes(f64::NAN), "0B");
-        assert_eq!(attachment_strip_format_bytes(512.0), "512B");
-        assert_eq!(attachment_strip_format_bytes(1536.0), "1.5KB");
-        assert_eq!(attachment_strip_format_bytes(2621440.0), "2.5MB");
-        assert_eq!(attachment_strip_format_bytes(3221225472.0), "3.0GB");
+        assert_eq!(attachment_strip_format_bytes(0.0), "0 B");
+        assert_eq!(attachment_strip_format_bytes(-4.0), "0 B");
+        assert_eq!(attachment_strip_format_bytes(f64::NAN), "0 B");
+        assert_eq!(attachment_strip_format_bytes(512.0), "512 B");
+        assert_eq!(attachment_strip_format_bytes(1536.0), "1.5 KiB");
+        assert_eq!(attachment_strip_format_bytes(2621440.0), "2.5 MiB");
+        assert_eq!(attachment_strip_format_bytes(3221225472.0), "3.0 GiB");
     }
 
     #[test]
@@ -544,7 +545,7 @@ mod tests {
             "hk-icon-button-24",
             "hk-icon-button-16",
             "photo.png",
-            "3.0GB",
+            "3.0 GiB",
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }

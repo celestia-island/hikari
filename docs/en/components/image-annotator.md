@@ -66,6 +66,8 @@ export default {
 };
 ```
 
+Under the `select` tool the empty picture is the viewer's own grab surface: the hit rect carries `data-hk-viewer-pan` (see [ImageViewer](./image-viewer.md)), so a drag on empty space pans the picture with the viewer's hand cursor (`grab` when zoomed, `grabbing` while panning) and still deselects on the press, while shapes and handles keep their own gestures. The drawing tools own the whole surface instead (a stroke never pans), and a `readonly` overlay offers no grab.
+
 ## Exporting the annotated image
 
 The exporter uses the same geometry helpers as the live overlay, so screen and bitmap agree. Options cover the fallback colour and stroke width, the number badge radius and colours, and `crossOrigin` for remote sources.

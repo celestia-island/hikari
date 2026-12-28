@@ -148,7 +148,7 @@ describe("HkAttachmentStrip variants", () => {
     expect(file.querySelector("img")).toBeNull();
     expect(file.querySelector("video")).toBeNull();
     expect(file.querySelector(".hk-attachment-tile-name")!.getAttribute("title")).toBe(FILE.name);
-    expect(file.querySelector(".hk-attachment-tile-size")!.textContent).toBe("3.0GB");
+    expect(file.querySelector(".hk-attachment-tile-size")!.textContent).toBe("3.0 GiB");
   });
 
   it("rides the file chip when a media type has no preview", () => {

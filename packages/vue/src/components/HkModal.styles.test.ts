@@ -88,6 +88,31 @@ describe("HkModal window material (compiled contract)", () => {
 });
 
 
+describe("HkModal title cluster and body fill (compiled contract)", () => {
+  // 2026-12-28 user report on the attachment window: a long title pushed
+  // the actions off the header (a flex item's automatic minimum is its
+  // content width, so the ellipsis never engaged), and the edit mode
+  // grew a scrollbar beside a 60vh viewer. Both fixes are CSS the
+  // runtime cannot see (Vitest stubs stylesheets), so they are pinned
+  // on the compiled sheet. MUT:title-min-width / MUT:body-fill-rules.
+  it("lets the title shrink so its ellipsis can engage", () => {
+    const body = ruleBody(sheet, ".hk-modal-title");
+    expect(body).toContain("min-width: 0");
+    expect(body).toContain("text-overflow: ellipsis");
+  });
+
+  it("makes the scroller and the inner flex columns under the fill mark", () => {
+    const scroller = ruleBody(sheet, ".hk-modal-content[data-body-fill] .hk-modal-body-scroll");
+    expect(scroller).toContain("display: flex");
+    expect(scroller).toContain("flex-direction: column");
+    const inner = ruleBody(sheet, ".hk-modal-content[data-body-fill] .hk-modal-body-inner");
+    expect(inner).toContain("display: flex");
+    expect(inner).toContain("flex-direction: column");
+    expect(inner).toContain("flex: 1 1 auto");
+    expect(inner).toContain("min-height: 0");
+  });
+});
+
 describe("HkModal JS-driven sheet dock (compiled contract)", () => {
   // Round-2 guard for PR #1335 (Via-browser field report): the class-
   // driven dock rule is the fix's whole payload, and Vitest stubs CSS —

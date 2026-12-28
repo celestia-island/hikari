@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatDateTime, formatRelativeTime, formatTime, type RelativeTimeT } from "./format";
+import { formatBytes, formatDate, formatDateTime, formatRelativeTime, formatTime, type RelativeTimeT } from "./format";
 
 const MIN = 60_000;
 const HOUR = 3_600_000;
@@ -26,6 +26,27 @@ function makeCaptureT(): { t: RelativeTimeT; calls: CapturedCall[] } {
   };
   return { t, calls };
 }
+
+describe("formatBytes", () => {
+  // MUT:iec-units — the divisors are 1024, so the names are the IEC ones
+  // (a revert to "KB"/"MB" reddens every line here).
+  it("names the 1024 scale with the IEC units, spaced", () => {
+    expect(formatBytes(0)).toBe("0 B");
+    expect(formatBytes(-4)).toBe("0 B");
+    expect(formatBytes(Number.NaN)).toBe("0 B");
+    expect(formatBytes(512)).toBe("512 B");
+    expect(formatBytes(1536)).toBe("1.5 KiB");
+    expect(formatBytes(2_621_440)).toBe("2.5 MiB");
+    expect(formatBytes(3_221_225_472)).toBe("3.0 GiB");
+  });
+
+  it("rounds at the 1024 boundaries", () => {
+    expect(formatBytes(1023)).toBe("1023 B");
+    expect(formatBytes(1024)).toBe("1.0 KiB");
+    expect(formatBytes(1024 ** 2)).toBe("1.0 MiB");
+    expect(formatBytes(1024 ** 3)).toBe("1.0 GiB");
+  });
+});
 
 describe("formatRelativeTime", () => {
   it("returns an empty string for missing input", () => {

@@ -75,7 +75,7 @@ Un élément prend une tuile multimédia quand son `mediaType` commence par `ima
 
 - La tuile multimédia est un cadre de 72 par 48 pixels, bord arrondi et débordement coupé. Les images sont rendues en `<img>` ; les vidéos en `<video muted playsinline preload="metadata">` sous un voile noir centré de 25 % portant un glyphe de lecture de 16px.
 - La puce de fichier est une ligne en interne : le nom (tronqué à 140px) puis la taille formatée en police à chasse fixe. Sa hauteur minimale de 24px est exactement ce dont le palier d’icône 16px a besoin pour son anneau de focus.
-- Les tailles viennent de l’utilitaire partagé `formatBytes` : une puce affiche `1.5KB`, `2.5MB`, `3.0GB` comme le reste du kit de discussion.
+- Les tailles viennent de l’utilitaire partagé `formatBytes` : une puce affiche `1.5 KiB`, `2.5 MiB`, `3.0 GiB` comme le reste du kit de discussion.
 
 ## Progression et état prêt
 

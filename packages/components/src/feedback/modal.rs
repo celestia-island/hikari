@@ -17,6 +17,7 @@
 //       div.hk-modal-header [.hk-modal-header--lead]
 //         div.hk-modal-header-lead?         (header_lead slot)
 //         h2.hk-modal-title                 (title / header slot)
+//         div.hk-modal-header-meta?         (header_meta slot, after the title)
 //         div.hk-modal-header-actions?      (header_actions slot)
 //         button.hk-window-close.hk-modal-close  (closable; X icon)
 //       div.hk-modal-subheader?             (header slot)
@@ -372,6 +373,20 @@ pub struct ModalProps {
     /// Header actions slot (inline-end, before the close button).
     pub header_actions: Option<Element>,
 
+    /// Header metadata slot (Vue `headerMeta`): chips that qualify the
+    /// title (a file's type and size), rendered right after the title as
+    /// the title cluster's inline-end edge; the header wears
+    /// `hk-modal-header--meta` while it is present.
+    pub header_meta: Option<Element>,
+
+    /// Let the body FILL its height instead of sizing to its content
+    /// (Vue `bodyFill`, default false): the frame is marked
+    /// `data-body-fill=""` and the mirrored sheet turns the body's
+    /// scroller and inner into flex columns, so a child with
+    /// `flex: 1 1 auto; min-height: <floor>` takes the room the body has.
+    #[default]
+    pub body_fill: bool,
+
     /// Custom footer content (wins over `footer_actions`).
     pub footer: Option<Element>,
 
@@ -481,6 +496,7 @@ pub fn Modal(props: ModalProps) -> Element {
         || props.closable
         || props.header.is_some()
         || props.header_lead.is_some();
+    let header_shown = header_shown || props.header_meta.is_some();
 
     // Vue: `surfaceTitle` wins over `title` for the accessible name.
     let accessible_name = props
@@ -517,6 +533,10 @@ pub fn Modal(props: ModalProps) -> Element {
     if props.header_lead.is_some() {
         header_classes.push(' ');
         header_classes.push_str("hk-modal-header--lead");
+    }
+    if props.header_meta.is_some() {
+        header_classes.push(' ');
+        header_classes.push_str("hk-modal-header--meta");
     }
 
     let close_label = modal_close_label(props.close_label.as_deref());
@@ -617,6 +637,7 @@ pub fn Modal(props: ModalProps) -> Element {
                 "aria-modal": "true",
                 "aria-label": accessible_name,
                 "data-backdrop": props.backdrop.as_ref().map(|_| ""),
+                "data-body-fill": props.body_fill.then_some(""),
                 // Vue writes `data-draggable={props.draggable || undefined}`:
                 // a truthy flag emits the BARE attribute, `false` emits
                 // nothing. The mirrored sheet's whole desktop opt-in block
@@ -648,6 +669,9 @@ pub fn Modal(props: ModalProps) -> Element {
                         }
                         h2 { class: "hk-modal-title",
                             "{props.title.clone().unwrap_or_default()}"
+                        }
+                        if let Some(meta) = &props.header_meta {
+                            div { class: "hk-modal-header-meta", {meta.clone()} }
                         }
                         if let Some(actions) = &props.header_actions {
                             div { class: "hk-modal-header-actions", {actions.clone()} }
@@ -793,6 +817,8 @@ mod tests {
         assert!(props.header.is_none());
         assert!(props.header_lead.is_none());
         assert!(props.header_actions.is_none());
+        assert!(props.header_meta.is_none());
+        assert!(!props.body_fill);
         assert!(props.footer.is_none());
         assert!(props.footer_lead.is_none());
         assert!(props.on_close.is_none());
@@ -955,6 +981,40 @@ mod tests {
     }
 
     // ── T3: `draggable` + the pointer chain ───────────────────────────────
+
+    // ── T2b: `header_meta` + `body_fill` ─────────────────────────────────
+
+    /// Vue renders `div.hk-modal-header-meta` right after the title (before
+    /// the actions and the close button), wears `hk-modal-header--meta` on
+    /// the header while the slot is present, and marks the frame
+    /// `data-body-fill` while `bodyFill` is set. None of the three exists
+    /// otherwise.
+    ///
+    /// MUT: delete the meta wrapper → the first arm loses `hk-modal-header-meta`.
+    /// MUT: render the meta before the title → the order assertion fails.
+    /// MUT: delete `--meta` from the header classes → the modifier line fails.
+    /// MUT: delete `data-body-fill` from the frame → the marker line fails.
+    #[test]
+    fn modal_header_meta_and_body_fill_mark_the_frame() {
+        let html = titled(ModalProps {
+            header_meta: Some(rsx! { span { class: "chip", "image/png" } }),
+            body_fill: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains("hk-modal-header-meta"), "meta renders: {html}");
+        assert!(html.contains("hk-modal-header--meta"), "header modifier: {html}");
+        assert!(html.contains(r#"data-body-fill="""#), "frame marker: {html}");
+        let title = html.find("hk-modal-title").expect("title");
+        let meta = html.find("hk-modal-header-meta").expect("meta");
+        let close = html.find("hk-modal-close").expect("close");
+        assert!(title < meta && meta < close, "title | meta | close: {html}");
+
+        let plain = titled(ModalProps::default()).render_to_html();
+        assert!(!plain.contains("hk-modal-header-meta"), "no slot, no meta: {plain}");
+        assert!(!plain.contains("hk-modal-header--meta"), "no slot, no modifier: {plain}");
+        assert!(!plain.contains("data-body-fill"), "default: no marker: {plain}");
+    }
 
     /// Vue's `onHeaderPointerDown` gates on `draggable` and `button === 0`,
     /// and `onHeaderPointerMove` publishes `start + delta` from the shift the

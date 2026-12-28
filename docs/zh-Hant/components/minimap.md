@@ -31,7 +31,7 @@ Rust 形態是普通函式 `Minimap(MinimapProps { … })`。在 Vue 裡框的�
 
 ## 地圖、框與視窗區矩形
 
-畫出的地圖是固定 200×110 的 viewBox。它顯示的世界矩形是內容在每個軸上被 `max(content * 0.5, viewport * 0.3)` 的過平移撐開後、以 `min(sx, sy)` 貼合並在較短的軸上置中——那個過平移就是讓視窗區矩形能走到內容邊緣之外而不離開地圖的東西。每個框是它自己顏色、28% 不透明度的圓角矩形；中心點是帶陰影的小實心圓；視窗區是 85% 不透明度的虛線、不填充矩形，由攝影機推導（`left = -panX / zoom`，然後投影）。
+畫出的地圖是固定 200×110 的 viewBox。它顯示的世界矩形是內容在每個軸上被 `max(content * 0.5, viewport * 0.3)` 的過平移撐開後、以 `min(sx, sy)` 貼合並在較短的軸上置中——那個過平移就是讓視窗區矩形能走到內容邊緣之外而不離開地圖的東西。`overpan` 就是這個外擴量，以內容尺寸的比例表示：預設 `0.5`，`0` 則只顯示內容本身，這正是圖片導覽器想要的（它的視窗區矩形離不開圖片，於是圖片會填滿卡片而不是只占四分之一）。每個框是它自己顏色、28% 不透明度的圓角矩形；中心點是帶陰影的小實心圓；視窗區是 85% 不透明度的虛線、不填充矩形，由攝影機推導（`left = -panX / zoom`，然後投影）。
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";
@@ -234,6 +234,7 @@ rsx! {
 | `viewportWidth` | `Number` | `800` | — |
 | `viewportHeight` | `Number` | `600` | — |
 | `contentBounds` | `Object as PropType<MinimapRect>` | `() => ({ x: 0, y: 0, w: 1200, h: 800 })` | — |
+| `overpan` | `Number` | `0.5` | — |
 | `zoomPercent` | `Number` | `100` | — |
 | `canZoomIn` | `Boolean` | `true` | — |
 | `canZoomOut` | `Boolean` | `true` | — |
@@ -273,6 +274,7 @@ rsx! {
 | `viewport_width` | `f64` | `800.0` | The viewport's width in px (Vue measures it; the host passes it). |
 | `viewport_height` | `f64` | `600.0` | The viewport's height in px. |
 | `content_bounds` | `MinimapRect` | `MINIMAP_DEFAULT_CONTENT_BOUNDS (MinimapRect { x: 0.0, y: 0.0, w: 1200.0, h: 800.0, })` | The pannable content's world rect (Vue: `contentBounds`). |
+| `overpan` | `f64` | `MINIMAP_DEFAULT_OVERPAN (MINIMAP_OVERPAN_CONTENT_RATIO)` | Overpan around the content on every side, as a fraction of the content's extent (Vue: `overpan`, default 0.5 — half the content again on each side, floored at 30% of the viewport). |
 | `zoom_percent` | `f64` | `MINIMAP_DEFAULT_ZOOM_PERCENT (100.0)` | The zoom bar's current percent (Vue: `zoomPercent`). |
 | `can_zoom_in` | `bool` | `true` | Extra zoom-in allowance (Vue: `canZoomIn`). |
 | `can_zoom_out` | `bool` | `true` | Extra zoom-out allowance (Vue: `canZoomOut`). |

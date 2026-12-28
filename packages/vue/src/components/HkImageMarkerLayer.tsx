@@ -278,6 +278,11 @@ export default defineComponent({
               anchorRef={anchorRef.value}
               placement="right-start"
               offset={8}
+              // A content inset, not the glass chrome's 4px menu inset: the
+              // editor is a bordered composer box, and at 4px its corners
+              // collided with the panel's (2026-12-28 user report: the
+              // tooltip's inner padding read wrong).
+              padding="md"
               sheetOnMobile
               title={props.markerTitle ? props.markerTitle(openIndex.value, note) : String(openIndex.value)}
               closeOnEscape

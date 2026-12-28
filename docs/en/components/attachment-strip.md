@@ -75,7 +75,7 @@ An item rides a media tile when its `mediaType` starts with `image/` or `video/`
 
 - The media tile is a 72 by 48 pixel frame with a rounded border and clipped overflow. Images render as `<img>`; videos render as `<video muted playsinline preload="metadata">` under a centered 25% black dim carrying a 16px Play glyph.
 - The file chip is an inline row: the name (ellipsized at 140px) plus the formatted size in mono. Its 24px minimum height is what the 16px icon rung needs for its focus ring.
-- Sizes come from the shared `formatBytes` helper, so a chip reads `1.5KB`, `2.5MB`, `3.0GB` exactly like the rest of the chat kit.
+- Sizes come from the shared `formatBytes` helper, so a chip reads `1.5 KiB`, `2.5 MiB`, `3.0 GiB` exactly like the rest of the chat kit.
 
 ## Progress and readiness
 

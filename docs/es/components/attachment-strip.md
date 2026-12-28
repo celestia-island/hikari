@@ -75,7 +75,7 @@ Un elemento ocupa un mosaico multimedia cuando su `mediaType` empieza por `image
 
 - El mosaico multimedia es un marco de 72 por 48 píxeles, borde redondeado y desbordamiento recortado. Las imágenes se dibujan como `<img>`; los vídeos como `<video muted playsinline preload="metadata">` bajo un velo negro centrado del 25 % con un glifo de reproducción de 16px.
 - El chip de archivo es una fila en línea: el nombre (recortado a 140px) y el tamaño formateado en mono. Su altura mínima de 24px es justo lo que el escalón de icono de 16px necesita para su anillo de foco.
-- Los tamaños vienen del auxiliar compartido `formatBytes`, así que un chip se lee `1.5KB`, `2.5MB`, `3.0GB` igual que el resto del kit de chat.
+- Los tamaños vienen del auxiliar compartido `formatBytes`, así que un chip se lee `1.5 KiB`, `2.5 MiB`, `3.0 GiB` igual que el resto del kit de chat.
 
 ## Progreso y estado listo
 

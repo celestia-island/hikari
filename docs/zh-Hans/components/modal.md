@@ -66,6 +66,8 @@ rsx! {
 
 `padding` 只重调**内容区**：它写入共享的 `--hk-pad` token（`none` / `xs` / `sm` / `md` / `lg`），优先级高于样式表里 1.5rem 的内容区内边距。Rust 一侧这个 prop 是 `Some(HkPad::Sm)`，而该类型要单独导入（见上）；下面的示例把它省掉了，好让围栏保持在 prelude 之内。标题栏与页脚保留各自的主题 token，所以宿主不会因为收紧内容区而意外压扁标题栏。
 
+`bodyFill` 改变内容区高度的含义。关闭（默认）时，内容区按内容定尺寸，超过 `max-height: 70vh` 就滚动。打开后，内容区的高度成了一份**由内容分摊的预算**：滚动容器与内层变成 flex 列，于是带 `flex: 1 1 auto; min-height: <floor>` 的子节点拿走内容区的全部可用空间，并在窗口变矮时把它还回去——只有当每个子节点都落到自己的下限时，内容区才会滚动。它面向的是内容为一块视口大小的表面（图片查看器、编辑器）、且表面还能收缩时不该滚动的窗口；其他所有窗口保留按内容定尺寸的内容区。
+
 页脚按优先级是四选一：`footer` 插槽原样渲染；否则 `footerActions` 按给定顺序渲染为小按钮；`footerLead` 插槽坐在这同一行的行首，动作固定在行尾；四者都没有就根本没有页脚带（而不是一条空的带边框横条）。页脚动作的 `variant` 默认 `secondary`，接受 `primary` / `danger` / `ghost` / `outline`，外加它自己的 `loading` 与 `disabled`。
 
 ```hikari tsx
@@ -104,6 +106,47 @@ rsx! {
         footer_actions: Some(actions),
         footer_lead: Some(rsx! { span { "3 of 40 selected" } }),
         "The destination keeps the current folder structure."
+    }
+}
+```
+
+## 标题栏：会收缩的标题、它的元数据与动作
+
+标题从不把任何东西挤出标题栏：它是一个带 `min-width: 0` 的 flex 项，所以长名字会收缩并以省略号收尾，而动作与 ✕ 仍钉在行尾。`headerMeta` 把限定标题的芯片——文件的类型与大小——停在标题紧后方，作为标题簇的行尾边缘，于是整簇读起来是一个整体（`title [image/png] [4.7 MiB] …… [actions] [✕]`）。`headerActions`（图标按钮、状态药丸）留在行尾、紧挨关闭按钮之前，`headerLead` 则坐在标题之前。标题栏只在有东西填充时才渲染：`title`、`closable`，或四个标题栏插槽中的任何一个。
+
+```hikari tsx
+import { HkModal, HkTag } from "@celestia-island/hikari";
+
+export default () => (
+  <HkModal
+    modelValue
+    title="橘子洲头.png"
+    v-slots={{
+      headerMeta: () => (
+        <>
+          <HkTag variant="default" size="sm">image/png</HkTag>
+          <HkTag variant="default" size="sm">4.7 MiB</HkTag>
+        </>
+      ),
+    }}
+    onUpdate:modelValue={() => {}}
+  >
+    <p>A window whose body sizes to this sentence.</p>
+  </HkModal>
+);
+```
+
+```hikari rust
+rsx! {
+    Modal {
+        open: true,
+        title: Some("橘子洲头.png".to_string()),
+        header_meta: Some(rsx! {
+            Tag { size: "sm".to_string(), "image/png" }
+            Tag { size: "sm".to_string(), "4.7 MiB" }
+        }),
+        body_fill: true,
+        div { style: "flex: 1 1 auto; min-height: 18rem", "A surface that fills the body" }
     }
 }
 ```
@@ -195,6 +238,7 @@ export default () => (
 | `autoFollow` | `Boolean` | `false` | — |
 | `backGuard` | `Boolean` | `true` | — |
 | `draggable` | `Boolean` | `false` | — |
+| `bodyFill` | `Boolean` | `false` | — |
 
 **事件**
 
@@ -221,6 +265,8 @@ export default () => (
 | `header` | `Option<Element>` | `None` | Header slot body rendered inside `hk-modal-subheader`. |
 | `header_lead` | `Option<Element>` | `None` | Header lead slot (inline-start of the title bar). |
 | `header_actions` | `Option<Element>` | `None` | Header actions slot (inline-end, before the close button). |
+| `header_meta` | `Option<Element>` | `None` | Header metadata slot (Vue `headerMeta`): chips that qualify the title (a file's type and size), rendered right after the title as the title cluster's inline-end edge; the header wears `hk-modal-header--meta` while it is present. |
+| `body_fill` | `bool` | `false` | Let the body FILL its height instead of sizing to its content (Vue `bodyFill`, default false): the frame is marked `data-body-fill=""` and the mirrored sheet turns the body's scroller and inner into flex columns, so a child with `flex: 1 1 auto; min-height: <floor>` takes the room the body has. |
 | `footer` | `Option<Element>` | `None` | Custom footer content (wins over `footer_actions`). |
 | `footer_lead` | `Option<Element>` | `None` | Footer lead slot (inline-start of the footer row). |
 | `on_close` | `Option<EventHandler<MouseEvent>>` | `None` | Fired when the user asks to close (✕ / overlay click / Esc). |

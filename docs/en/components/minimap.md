@@ -31,7 +31,7 @@ The Rust form is a plain function, `Minimap(MinimapProps { … })`. In Vue the b
 
 ## The map, the boxes and the viewport rectangle
 
-The drawn map is a fixed 200×110 viewBox. The world rect it shows is the content inflated by an overpan of `max(content * 0.5, viewport * 0.3)` on each axis, fitted with `min(sx, sy)` and centred on the shorter axis — that overpan is what lets the viewport rectangle travel past the content's edge without leaving the map. Each box is a rounded rectangle in its own colour at 28% opacity; the hub is a small filled circle with a drop shadow; the viewport is a dashed, unfilled rectangle at 85% opacity, derived from the camera (`left = -panX / zoom`, then projected).
+The drawn map is a fixed 200×110 viewBox. The world rect it shows is the content inflated by an overpan of `max(content * 0.5, viewport * 0.3)` on each axis, fitted with `min(sx, sy)` and centred on the shorter axis — that overpan is what lets the viewport rectangle travel past the content's edge without leaving the map. `overpan` is that inflation as a fraction of the content's extent: `0.5` by default, and `0` shows the content alone, which is what an image navigator wants (its viewport rectangle cannot leave the picture, so the picture fills the card instead of a quarter of it). Each box is a rounded rectangle in its own colour at 28% opacity; the hub is a small filled circle with a drop shadow; the viewport is a dashed, unfilled rectangle at 85% opacity, derived from the camera (`left = -panX / zoom`, then projected).
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";
@@ -234,6 +234,7 @@ The second map above is the collapsed affordance: a small semi-transparent map-i
 | `viewportWidth` | `Number` | `800` | — |
 | `viewportHeight` | `Number` | `600` | — |
 | `contentBounds` | `Object as PropType<MinimapRect>` | `() => ({ x: 0, y: 0, w: 1200, h: 800 })` | — |
+| `overpan` | `Number` | `0.5` | — |
 | `zoomPercent` | `Number` | `100` | — |
 | `canZoomIn` | `Boolean` | `true` | — |
 | `canZoomOut` | `Boolean` | `true` | — |
@@ -273,6 +274,7 @@ The second map above is the collapsed affordance: a small semi-transparent map-i
 | `viewport_width` | `f64` | `800.0` | The viewport's width in px (Vue measures it; the host passes it). |
 | `viewport_height` | `f64` | `600.0` | The viewport's height in px. |
 | `content_bounds` | `MinimapRect` | `MINIMAP_DEFAULT_CONTENT_BOUNDS (MinimapRect { x: 0.0, y: 0.0, w: 1200.0, h: 800.0, })` | The pannable content's world rect (Vue: `contentBounds`). |
+| `overpan` | `f64` | `MINIMAP_DEFAULT_OVERPAN (MINIMAP_OVERPAN_CONTENT_RATIO)` | Overpan around the content on every side, as a fraction of the content's extent (Vue: `overpan`, default 0.5 — half the content again on each side, floored at 30% of the viewport). |
 | `zoom_percent` | `f64` | `MINIMAP_DEFAULT_ZOOM_PERCENT (100.0)` | The zoom bar's current percent (Vue: `zoomPercent`). |
 | `can_zoom_in` | `bool` | `true` | Extra zoom-in allowance (Vue: `canZoomIn`). |
 | `can_zoom_out` | `bool` | `true` | Extra zoom-out allowance (Vue: `canZoomOut`). |

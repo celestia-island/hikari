@@ -15,6 +15,7 @@ component:
 - 標記是檢視器 `overlay` 槽裡以影像像素定位的 `<circle>`；點的大小經 `zoom` 換算在螢幕上保持恆定。沒有 note 的形狀沒有標記——note 就是標記。
 - 點擊、Enter 或空白鍵切換標記；`openOnHover`（桌面預設）時懸停短暫延遲後打開；Escape、背景或外部點擊關閉。打開的點變大為 18 螢幕像素（宿主把 `dotSize` 設得更大時保持該大小）並換色。
 - 彈層標題是形狀的列印序號（陣列順序），備註與匯出點陣圖上的編號對得上。
+- 彈層帶的是內容內距（`padding="md"`），而不是玻璃外觀那 4px 的選單內距：`editor` 槽通常是一個帶邊框的輸入框，4px 時它的角會撞上面板的角。
 - 備註本文在 `HkScrollContainer` 裡捲動（桌面限高 `min(40vh, 14rem)`；面板形態由 popover 自身的 max-height 限制）。超過 `maxNoteLength` 的備註截斷並加省略號。
 - `editor` 槽收到 `{ shape, note, commit, close }`：呼叫 `commit(text)` 發出 `update(id, text)`；空 note 通知宿主清空——宿主寫回空 note 後標記才關閉。形狀陣列歸宿主，由宿主套用更新。
 - 形狀消失或 note 被清空時標記自動關閉——在懸停延遲內發生也一樣；圖片尺寸（`width` / `height`）變化時整層關閉。縮放變化時打開的彈層重新錨到點的新位置（宿主不會看到一關一開）。

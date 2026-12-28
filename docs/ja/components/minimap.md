@@ -31,7 +31,7 @@ Rust の形式はプレーンな関数 `Minimap(MinimapProps { … })` です。
 
 ## マップ、ボックス、ビューポート矩形
 
-描画されるマップは固定の 200×110 の viewBox です。表示するワールド矩形は、コンテンツを各軸で `max(content * 0.5, viewport * 0.3)` だけオーバーパンで膨らませたもので、`min(sx, sy)` でフィットさせ、短い方の軸で中央に置きます。このオーバーパンがあるからこそ、ビューポート矩形はマップから外れることなくコンテンツの縁を越えて動けます。各ボックスは自身の色で不透明度 28% の角丸矩形、ハブはドロップシャドウ付きの小さな塗り円、ビューポートは不透明度 85% の破線の塗りなし矩形で、カメラから導出されます（`left = -panX / zoom` してから投影します）。
+描画されるマップは固定の 200×110 の viewBox です。表示するワールド矩形は、コンテンツを各軸で `max(content * 0.5, viewport * 0.3)` だけオーバーパンで膨らませたもので、`min(sx, sy)` でフィットさせ、短い方の軸で中央に置きます。このオーバーパンがあるからこそ、ビューポート矩形はマップから外れることなくコンテンツの縁を越えて動けます。`overpan` は、この膨らみを内容の広さに対する比率で表したものです。既定では `0.5` で、`0` は内容だけを表示します。それこそ画像ナビゲーターが望むことです（ビューポート矩形は画像の外へ出られないので、画像はカードの 4 分の 1 ではなくカード全体を埋めます）。各ボックスは自身の色で不透明度 28% の角丸矩形、ハブはドロップシャドウ付きの小さな塗り円、ビューポートは不透明度 85% の破線の塗りなし矩形で、カメラから導出されます（`left = -panX / zoom` してから投影します）。
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";
@@ -234,6 +234,7 @@ rsx! {
 | `viewportWidth` | `Number` | `800` | — |
 | `viewportHeight` | `Number` | `600` | — |
 | `contentBounds` | `Object as PropType<MinimapRect>` | `() => ({ x: 0, y: 0, w: 1200, h: 800 })` | — |
+| `overpan` | `Number` | `0.5` | — |
 | `zoomPercent` | `Number` | `100` | — |
 | `canZoomIn` | `Boolean` | `true` | — |
 | `canZoomOut` | `Boolean` | `true` | — |
@@ -273,6 +274,7 @@ rsx! {
 | `viewport_width` | `f64` | `800.0` | The viewport's width in px (Vue measures it; the host passes it). |
 | `viewport_height` | `f64` | `600.0` | The viewport's height in px. |
 | `content_bounds` | `MinimapRect` | `MINIMAP_DEFAULT_CONTENT_BOUNDS (MinimapRect { x: 0.0, y: 0.0, w: 1200.0, h: 800.0, })` | The pannable content's world rect (Vue: `contentBounds`). |
+| `overpan` | `f64` | `MINIMAP_DEFAULT_OVERPAN (MINIMAP_OVERPAN_CONTENT_RATIO)` | Overpan around the content on every side, as a fraction of the content's extent (Vue: `overpan`, default 0.5 — half the content again on each side, floored at 30% of the viewport). |
 | `zoom_percent` | `f64` | `MINIMAP_DEFAULT_ZOOM_PERCENT (100.0)` | The zoom bar's current percent (Vue: `zoomPercent`). |
 | `can_zoom_in` | `bool` | `true` | Extra zoom-in allowance (Vue: `canZoomIn`). |
 | `can_zoom_out` | `bool` | `true` | Extra zoom-out allowance (Vue: `canZoomOut`). |

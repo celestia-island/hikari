@@ -10,8 +10,13 @@
   outline: none;
   @include user-select(none);
 
+  // Under the select tool the empty picture is the viewer's own grab
+  // surface (the hit rect carries `data-hk-viewer-pan`): the cursor is
+  // whatever HkImageViewer paints on the picture — grab when zoomed,
+  // grabbing while panning, zoom-in at fit — so one hand reads across the
+  // whole surface. Handles and shapes keep their own cursors below.
   &.is-select {
-    cursor: default;
+    cursor: inherit;
   }
 
   // View-only overlays must not paint a pointer target over the picture:

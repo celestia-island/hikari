@@ -31,7 +31,7 @@ use hikari_components::prelude::*; // MinimapProps, MinimapZoomRequest, rsx!, VN
 
 ## Карта, боксы и прямоугольник вьюпорта
 
-Нарисованная карта — фиксированный viewBox 200×110. Мировой прямоугольник, который она показывает, — это содержимое, раздутое на перепанорамирование `max(content * 0.5, viewport * 0.3)` по каждой оси, вписанное через `min(sx, sy)` и центрированное по более короткой оси — именно это перепанорамирование позволяет прямоугольнику вьюпорта уходить за край содержимого, не покидая карту. Каждый бокс — скруглённый прямоугольник своим цветом с непрозрачностью 28%; хаб — небольшой залитый круг с тенью; вьюпорт — пунктирный незалитый прямоугольник с непрозрачностью 85%, выведенный из камеры (`left = -panX / zoom`, затем спроецированный).
+Нарисованная карта — фиксированный viewBox 200×110. Мировой прямоугольник, который она показывает, — это содержимое, раздутое на перепанорамирование `max(content * 0.5, viewport * 0.3)` по каждой оси, вписанное через `min(sx, sy)` и центрированное по более короткой оси — именно это перепанорамирование позволяет прямоугольнику вьюпорта уходить за край содержимого, не покидая карту. `overpan` — это раздувание как доля протяжённости содержимого: `0.5` по умолчанию, а `0` показывает только содержимое, чего и хочет навигатор по картинке (его прямоугольник вьюпорта не может покинуть картинку, поэтому картинка заполняет карточку, а не четверть её). Каждый бокс — скруглённый прямоугольник своим цветом с непрозрачностью 28%; хаб — небольшой залитый круг с тенью; вьюпорт — пунктирный незалитый прямоугольник с непрозрачностью 85%, выведенный из камеры (`left = -panX / zoom`, затем спроецированный).
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";
@@ -234,6 +234,7 @@ rsx! {
 | `viewportWidth` | `Number` | `800` | — |
 | `viewportHeight` | `Number` | `600` | — |
 | `contentBounds` | `Object as PropType<MinimapRect>` | `() => ({ x: 0, y: 0, w: 1200, h: 800 })` | — |
+| `overpan` | `Number` | `0.5` | — |
 | `zoomPercent` | `Number` | `100` | — |
 | `canZoomIn` | `Boolean` | `true` | — |
 | `canZoomOut` | `Boolean` | `true` | — |
@@ -273,6 +274,7 @@ rsx! {
 | `viewport_width` | `f64` | `800.0` | The viewport's width in px (Vue measures it; the host passes it). |
 | `viewport_height` | `f64` | `600.0` | The viewport's height in px. |
 | `content_bounds` | `MinimapRect` | `MINIMAP_DEFAULT_CONTENT_BOUNDS (MinimapRect { x: 0.0, y: 0.0, w: 1200.0, h: 800.0, })` | The pannable content's world rect (Vue: `contentBounds`). |
+| `overpan` | `f64` | `MINIMAP_DEFAULT_OVERPAN (MINIMAP_OVERPAN_CONTENT_RATIO)` | Overpan around the content on every side, as a fraction of the content's extent (Vue: `overpan`, default 0.5 — half the content again on each side, floored at 30% of the viewport). |
 | `zoom_percent` | `f64` | `MINIMAP_DEFAULT_ZOOM_PERCENT (100.0)` | The zoom bar's current percent (Vue: `zoomPercent`). |
 | `can_zoom_in` | `bool` | `true` | Extra zoom-in allowance (Vue: `canZoomIn`). |
 | `can_zoom_out` | `bool` | `true` | Extra zoom-out allowance (Vue: `canZoomOut`). |

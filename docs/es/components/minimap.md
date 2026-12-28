@@ -31,7 +31,7 @@ La forma en Rust es una función simple, `Minimap(MinimapProps { … })`. En Vue
 
 ## El mapa, las cajas y el rectángulo de la ventana
 
-El mapa dibujado es un viewBox fijo de 200×110. El rectángulo del mundo que muestra es el contenido inflado por un sobrepaneo de `max(content * 0.5, viewport * 0.3)` en cada eje, ajustado con `min(sx, sy)` y centrado en el eje más corto: ese sobrepaneo es lo que permite al rectángulo de la ventana viajar más allá del borde del contenido sin salirse del mapa. Cada caja es un rectángulo redondeado en su propio color al 28% de opacidad; el punto focal es un pequeño círculo relleno con sombra; la ventana es un rectángulo discontinuo, sin relleno, al 85% de opacidad, derivado de la cámara (`left = -panX / zoom`, y después proyectado).
+El mapa dibujado es un viewBox fijo de 200×110. El rectángulo del mundo que muestra es el contenido inflado por un sobrepaneo de `max(content * 0.5, viewport * 0.3)` en cada eje, ajustado con `min(sx, sy)` y centrado en el eje más corto: ese sobrepaneo es lo que permite al rectángulo de la ventana viajar más allá del borde del contenido sin salirse del mapa. `overpan` es esa inflación como fracción de la extensión del contenido: `0.5` por defecto, y `0` muestra el contenido solo, que es lo que quiere un navegador de imágenes (su rectángulo de la ventana no puede salir de la imagen, así que la imagen llena la tarjeta en lugar de un cuarto de ella). Cada caja es un rectángulo redondeado en su propio color al 28% de opacidad; el punto focal es un pequeño círculo relleno con sombra; la ventana es un rectángulo discontinuo, sin relleno, al 85% de opacidad, derivado de la cámara (`left = -panX / zoom`, y después proyectado).
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";
@@ -234,6 +234,7 @@ El segundo mapa de arriba es el recurso plegado: un pequeño botón semitranspar
 | `viewportWidth` | `Number` | `800` | — |
 | `viewportHeight` | `Number` | `600` | — |
 | `contentBounds` | `Object as PropType<MinimapRect>` | `() => ({ x: 0, y: 0, w: 1200, h: 800 })` | — |
+| `overpan` | `Number` | `0.5` | — |
 | `zoomPercent` | `Number` | `100` | — |
 | `canZoomIn` | `Boolean` | `true` | — |
 | `canZoomOut` | `Boolean` | `true` | — |
@@ -273,6 +274,7 @@ El segundo mapa de arriba es el recurso plegado: un pequeño botón semitranspar
 | `viewport_width` | `f64` | `800.0` | The viewport's width in px (Vue measures it; the host passes it). |
 | `viewport_height` | `f64` | `600.0` | The viewport's height in px. |
 | `content_bounds` | `MinimapRect` | `MINIMAP_DEFAULT_CONTENT_BOUNDS (MinimapRect { x: 0.0, y: 0.0, w: 1200.0, h: 800.0, })` | The pannable content's world rect (Vue: `contentBounds`). |
+| `overpan` | `f64` | `MINIMAP_DEFAULT_OVERPAN (MINIMAP_OVERPAN_CONTENT_RATIO)` | Overpan around the content on every side, as a fraction of the content's extent (Vue: `overpan`, default 0.5 — half the content again on each side, floored at 30% of the viewport). |
 | `zoom_percent` | `f64` | `MINIMAP_DEFAULT_ZOOM_PERCENT (100.0)` | The zoom bar's current percent (Vue: `zoomPercent`). |
 | `can_zoom_in` | `bool` | `true` | Extra zoom-in allowance (Vue: `canZoomIn`). |
 | `can_zoom_out` | `bool` | `true` | Extra zoom-out allowance (Vue: `canZoomOut`). |

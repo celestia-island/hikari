@@ -405,6 +405,31 @@ describe("HkFilePicker popover lifecycle", () => {
     expect(document.body.querySelector(".hk-popover-panel")).toBeTruthy();
   });
 
+  it("an outside-click close does NOT steal focus from the clicked control", async () => {
+    // S1 (adv R1): the settled-close reclaim used to run whenever the
+    // dialog was open, so an outside click that focused the clicked
+    // control got its focus yanked back to the ⋯ a leave-transition
+    // later. The reclaim owns only an UNFOCUSED state (the house rule:
+    // HkTemplateField's editorFocusReclaimable).
+    mountPicker(makeAdapter());
+    await flush();
+    gridMoreAction().click();
+    await flush();
+    expect(document.body.querySelector(".hk-popover-panel")).toBeTruthy();
+
+    // A real outside click lands on (and focuses) the clicked control —
+    // here the layout switch's list item, as the browser would.
+    const listTrigger = layoutTrigger("list");
+    listTrigger.focus();
+    listTrigger.click();
+    await flush();
+    await new Promise((r) => setTimeout(r, 30));
+    // The popover closed through the outside-click contract…
+    expect(document.body.querySelector(".hk-popover-panel")).toBeNull();
+    // …and focus STAYED on the control the operator clicked.
+    expect(document.activeElement).toBe(listTrigger);
+  });
+
   it("closing the dialog closes the popover (the sibling surface never strands)", async () => {
     const h = mountPicker(makeAdapter());
     await flush();

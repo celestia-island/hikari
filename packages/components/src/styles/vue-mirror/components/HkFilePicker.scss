@@ -293,8 +293,9 @@
      rode away with the modal body's content. `clip` keeps the corner
      clipping but is NOT a scroll container, so the head's sticky
      offsets resolve against the modal's own scroller again. Engines
-     without `clip` keep the hidden fallback (radius intact, pin still
-     trapped there — every supported engine ships clip). */
+     without `clip` (the repo support floor predates it) keep the
+     hidden fallback — radius intact, the pin still trapped there; no
+     regression against the old behavior. */
   overflow: hidden;
   overflow: clip;
 }

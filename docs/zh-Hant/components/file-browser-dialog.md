@@ -156,7 +156,7 @@ export default () => (
 - 對話框是鏡像的 `Modal` 框架：`role="dialog"`、`aria-modal="true"`，而無障礙名稱從 `title` 回落到本地化的「Browse files」/「Browse folders」。Vue 另外鎖住 Tab、在開啟時把焦點移入並在關閉時還原；`[D]` Rust 框架不附焦點管理，所以宿主必須自己放置與回復焦點。
 - 路徑條是 `<nav aria-label="Current path">`，它的祖先是按鈕，當前段是 `<span data-current>`；複製路徑按鈕名為「Copy path」。
 - 每個檔案列都是帶 `aria-pressed` 的真按鈕，所以螢幕閱讀器播報選取狀態；欄頭是 `aria-hidden="true"`，值隨每一列傳遞。
-- 在 Vue 裡工具列操作是帶 `aria-label` 的按鈕（`title` 為滑鼠使用者鏡像該名稱），而版面切換是一個 `role="group"`，內含兩顆帶按下狀態的按鈕。`[D]` Rust 工具列只帶 Refresh，而它的型別篩選是標為「All」的原生 `<select>`——一個普通表單控制項而不是 `HkSelect`。
+- 在 Vue 裡工具列操作是帶 `aria-label` 的按鈕（`title` 為滑鼠使用者鏡像該名稱），而版面切換是純圖示的 `role="radiogroup"`，各選項帶 `aria-checked`、靠懸停 tooltip 標名。`[D]` Rust 工具列只帶 Refresh，而它的型別篩選是標為「All」的原生 `<select>`——一個普通表單控制項而不是 `HkSelect`。
 - 改名提示吞掉 Enter 與 Escape，好讓它們永遠到不了對話框的 Escape 關閉；只有 Vue 有那個提示，因為 Rust 對話框不鏡像檔案管理操作。
 - 載入失敗是帶 Retry 按鈕的 `role="alert"` 帶——那是對話框唯一不靠焦點移動就宣告自己的地方。
 

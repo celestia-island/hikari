@@ -795,25 +795,35 @@ export default defineComponent({
      * the localized ladder name.
      */
     function renderGridSizePopover() {
-      if (!gridMoreOpen.value && !gridMoreAnchor.value) return null;
+      // Mounted for as long as the button exists — the anchor is the
+      // popover's whole lifecycle and HkPopover runs its own open/close
+      // machine while mounted (closed state paints nothing).
+      if (!gridMoreAnchor.value) return null;
       return (
         <HPopover
           modelValue={gridMoreOpen.value}
           onUpdate:modelValue={(v: boolean) => {
             gridMoreOpen.value = v;
           }}
-          // The anchor is released on the SETTLED close edge, not on the
-          // open-flag flip — dropping it early would unmount the popover
-          // mid-leave (no fade, no `closed` emit, no focus return).
+          // The anchor is persistent (it never releases), so the leave
+          // transition always runs against a live anchor.
           onClosed={() => {
-            const anchor = gridMoreAnchor.value;
-            gridMoreAnchor.value = null;
-            // The anchor is the wrapper span; the BUTTON inside it is the
-            // focusable surface — put the ring back where the pointer or
-            // the keyboard left it.
+            // Focus returns ONLY from an unowned state (an Escape-style
+            // close: the slider went away with the panel, so focus fell
+            // back to <body> — or to a detached remnant of it). An
+            // outside-click close already handed focus to whatever was
+            // clicked — the layout switch, a row, the filter — and
+            // yanking it back to the ⋯ would fight the operator's
+            // pointer (the house reclaim rule: HkTemplateField's
+            // editorFocusReclaimable).
+            const active = document.activeElement;
+            const unowned =
+              !active ||
+              active === document.body ||
+              (active instanceof HTMLElement && !active.isConnected);
             const target =
-              anchor?.querySelector<HTMLElement>("button") ?? anchor;
-            if (props.modelValue && target?.isConnected) {
+              gridMoreAnchor.value?.querySelector<HTMLElement>("button");
+            if (props.modelValue && unowned && target?.isConnected) {
               target.focus();
             }
           }}
@@ -1074,9 +1084,10 @@ export default defineComponent({
           }}
         </HModal>
         {/* The grid-size popover mounts beside the modal (it teleports to
-            the overlay root itself), anchored on the ⋯ action button.
-            Closing it never leaves an orphan: switching to list or closing
-            the dialog both drop the open flag. */}
+            the overlay root itself), anchored on the persistent ⋯ button.
+            Closing it never leaves an orphan: an outside click retires the
+            open flag through the popover's own shield, and closing the
+            dialog retires it through the watcher above. */}
         {renderGridSizePopover()}
       </>
     );

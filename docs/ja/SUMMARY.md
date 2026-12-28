@@ -19,15 +19,15 @@
 - [ファイルピッカー:ファミリー唯一のブラウズサーフェス](./design/file-picker.md)
 
 # コンテキスト
-- [Overview](./context/overview.md)
-- [Scroll: One Scope, One Arbiter](./context/scroll.md)
-- [The Clipboard: One Context for the Family](./context/clipboard.md)
-- [Soft Navigation: One Router Context for the Family](./context/soft-navigation.md)
-- [i18n: The Locale Context](./context/i18n.md)
-- [Theme: The Document Context and Its Fonts](./context/theme.md)
-- [Toast and Overlays: The Feedback Contexts](./context/toast-and-overlays.md)
-- [Frame and Timer Buses: The Shared Schedulers](./context/frame-bus.md)
-- [Hyperlinks: One Coordinator for the Family](./context/hyperlink.md)
+- [概要](./context/overview.md)
+- [スクロール：1 つのスコープ、1 つのアービター](./context/scroll.md)
+- [クリップボード:ファミリー唯一のコンテキスト](./context/clipboard.md)
+- [ソフトナビゲーション:ファミリー唯一のルーターコンテキスト](./context/soft-navigation.md)
+- [i18n：ロケールコンテキスト](./context/i18n.md)
+- [テーマ：ドキュメントコンテキストとフォント](./context/theme.md)
+- [トーストとオーバーレイ：フィードバックコンテキスト](./context/toast-and-overlays.md)
+- [フレームバスとタイマーバス：共有スケジューラー](./context/frame-bus.md)
+- [ハイパーリンク：ファミリー唯一のコーディネーター](./context/hyperlink.md)
 
 # システム
 - [概要](./system/overview.md)

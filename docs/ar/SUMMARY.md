@@ -19,15 +19,15 @@
 - [منتقي الملفات: سطح واحد لكل العائلة](./design/file-picker.md)
 
 # السياقات
-- [Overview](./context/overview.md)
-- [Scroll: One Scope, One Arbiter](./context/scroll.md)
-- [The Clipboard: One Context for the Family](./context/clipboard.md)
-- [Soft Navigation: One Router Context for the Family](./context/soft-navigation.md)
-- [i18n: The Locale Context](./context/i18n.md)
-- [Theme: The Document Context and Its Fonts](./context/theme.md)
-- [Toast and Overlays: The Feedback Contexts](./context/toast-and-overlays.md)
-- [Frame and Timer Buses: The Shared Schedulers](./context/frame-bus.md)
-- [Hyperlinks: One Coordinator for the Family](./context/hyperlink.md)
+- [نظرة عامة](./context/overview.md)
+- [التمرير: نطاقٌ واحدٌ وحَكَمٌ واحد](./context/scroll.md)
+- [الحافظة: سياقٌ واحدٌ للعائلة](./context/clipboard.md)
+- [التنقّل اللطيف: سياقٌ واحدٌ للراوتر في العائلة](./context/soft-navigation.md)
+- [i18n: سياق اللغة](./context/i18n.md)
+- [السمة: سياق المستند وخطوطه](./context/theme.md)
+- [التنبيه والتراكبات: سياقات التغذية الراجعة](./context/toast-and-overlays.md)
+- [ناقلات الإطارات والمؤقّتات: المُجدوِلات المشتركة](./context/frame-bus.md)
+- [الروابط التشعبية: منسّقٌ واحدٌ للعائلة](./context/hyperlink.md)
 
 # النظام
 - [نظرة عامة](./system/overview.md)

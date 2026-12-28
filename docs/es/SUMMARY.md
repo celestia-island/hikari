@@ -19,15 +19,15 @@
 - [El selector de archivos: una sola superficie para la familia](./design/file-picker.md)
 
 # Contextos
-- [Overview](./context/overview.md)
-- [Scroll: One Scope, One Arbiter](./context/scroll.md)
-- [The Clipboard: One Context for the Family](./context/clipboard.md)
-- [Soft Navigation: One Router Context for the Family](./context/soft-navigation.md)
-- [i18n: The Locale Context](./context/i18n.md)
-- [Theme: The Document Context and Its Fonts](./context/theme.md)
-- [Toast and Overlays: The Feedback Contexts](./context/toast-and-overlays.md)
-- [Frame and Timer Buses: The Shared Schedulers](./context/frame-bus.md)
-- [Hyperlinks: One Coordinator for the Family](./context/hyperlink.md)
+- [Descripción general](./context/overview.md)
+- [Desplazamiento: un ámbito, un árbitro](./context/scroll.md)
+- [El portapapeles: un solo contexto para la familia](./context/clipboard.md)
+- [Navegación suave: un único contexto de router para la familia](./context/soft-navigation.md)
+- [i18n: el contexto de locale](./context/i18n.md)
+- [Tema: el contexto del documento y sus fuentes](./context/theme.md)
+- [Toasts y superposiciones: los contextos de retroalimentación](./context/toast-and-overlays.md)
+- [Bus de fotogramas y bus de temporizadores: los planificadores compartidos](./context/frame-bus.md)
+- [Hiperenlaces: un coordinador para la familia](./context/hyperlink.md)
 
 # Sistema
 - [Descripción general](./system/overview.md)

@@ -35,10 +35,15 @@ import { HkFaceShell } from "./HkFaceShell";
  * so a drag at clientX is deterministic against main.left = 0. Pointer
  * capture is not implemented there; the drag handlers treat capture as a
  * progressive enhancement (see the try/catch in the component). The
+ * comment-gate-ok: capture-loss behavior is pinned by
+ * MUT:gutter-hover-resize; the buttons-less-move contract is the drag
+ * rule the handlers enforce.
  * breakpoint composable only hears resize events fired after its setup,
  * so every width-sensitive mount sets the width AGAIN after mount (the
  * HkAdminShell suite's same idiom). Drags dispatch `buttons: 1` on their
  * moves: a held button is the drag contract the component enforces.
+ * comment-gate-ok: the mid-drag round-trip assertions (remounted
+ * aria-valuenow = committed width; storage untouched) ARE the pin.
  */
 
 const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];

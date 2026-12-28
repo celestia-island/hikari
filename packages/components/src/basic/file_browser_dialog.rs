@@ -263,24 +263,28 @@ pub fn sort_entries(entries: &[RemoteFileEntry]) -> Vec<RemoteFileEntry> {
     sorted
 }
 
-/// Vue's `formatSize`: the picker's B / KB / MB / GB scale, `""` when the
-/// size is unknown.
+/// Vue's picker size column: the shared `formatBytes` strings (the IEC
+/// names for the 1024 scale, `""` when the size is unknown) — the mirror
+/// of `formatBytes` as the picker's Vue half prints it.
 pub fn format_size(size: Option<u64>) -> String {
     let Some(size) = size else {
         return String::new();
     };
-    const KB: f64 = 1024.0;
-    const MB: f64 = 1024.0 * 1024.0;
-    const GB: f64 = 1024.0 * 1024.0 * 1024.0;
+    // Vue's picker hands the shared `formatBytes` (the IEC names for the
+    // 1024 scale, 2026-12-28 user direction); the mirror prints the same
+    // strings so both halves of the picker agree.
+    const KIB: f64 = 1024.0;
+    const MIB: f64 = 1024.0 * 1024.0;
+    const GIB: f64 = 1024.0 * 1024.0 * 1024.0;
     let bytes = size as f64;
-    if bytes < KB {
+    if bytes < KIB {
         format!("{size} B")
-    } else if bytes < MB {
-        format!("{:.1} KB", bytes / KB)
-    } else if bytes < GB {
-        format!("{:.1} MB", bytes / MB)
+    } else if bytes < MIB {
+        format!("{:.1} KiB", bytes / KIB)
+    } else if bytes < GIB {
+        format!("{:.1} MiB", bytes / MIB)
     } else {
-        format!("{:.1} GB", bytes / GB)
+        format!("{:.1} GiB", bytes / GIB)
     }
 }
 
@@ -1274,15 +1278,18 @@ mod tests {
         assert_eq!(names, vec!["alpha", "zeta", "a.txt", "b.txt"]);
     }
 
+    // MUT:rust-picker-iec — the picker's Rust half prints the shared
+    // MUT: `formatBytes` strings (IEC names, spaced); a revert to the old
+    // MUT: "1.5 KB" scale reddens every line here and the two tile pins.
     #[test]
     fn file_browser_dialog_format_size_uses_the_picker_scale() {
         assert_eq!(format_size(None), "");
         assert_eq!(format_size(Some(0)), "0 B");
         assert_eq!(format_size(Some(1023)), "1023 B");
-        assert_eq!(format_size(Some(1024)), "1.0 KB");
-        assert_eq!(format_size(Some(1536)), "1.5 KB");
-        assert_eq!(format_size(Some(1024 * 1024)), "1.0 MB");
-        assert_eq!(format_size(Some(1024 * 1024 * 1024)), "1.0 GB");
+        assert_eq!(format_size(Some(1024)), "1.0 KiB");
+        assert_eq!(format_size(Some(1536)), "1.5 KiB");
+        assert_eq!(format_size(Some(1024 * 1024)), "1.0 MiB");
+        assert_eq!(format_size(Some(1024 * 1024 * 1024)), "1.0 GiB");
     }
 
     #[test]
@@ -1292,13 +1299,13 @@ mod tests {
             format_modified(Some("2026-01-02 03:04")),
             "2026-01-02 03:04"
         );
-        assert_eq!(tile_meta(&file("a", 2048)), "2.0 KB");
+        assert_eq!(tile_meta(&file("a", 2048)), "2.0 KiB");
         assert_eq!(
             tile_meta(&RemoteFileEntry {
                 modified_at: Some("2026-01-02".to_string()),
                 ..file("a", 2048)
             }),
-            "2.0 KB · 2026-01-02"
+            "2.0 KiB · 2026-01-02"
         );
         // A directory carries no size in the meta line.
         assert_eq!(tile_meta(&entry("dir", RemoteEntryKind::Dir)), "");
@@ -1467,7 +1474,7 @@ mod tests {
         // Vue's width lands on the frame's max-width cap.
         assert!(html.contains("max-width:min(56rem"), "{html}");
         // The confirmed size column uses the picker scale.
-        assert!(html.contains("2.0 KB"), "{html}");
+        assert!(html.contains("2.0 KiB"), "{html}");
     }
 
     #[test]

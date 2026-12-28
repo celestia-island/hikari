@@ -322,7 +322,10 @@
 }
 
 .hk-modal-header--meta .hk-modal-header-actions {
-  margin-inline-start: 0;
+  // No auto margin any more (the meta cell owns the slack), but keep the
+  // family gap: with a long title the meta's auto margin resolves to 0
+  // and the chips would otherwise abut the first action (review R1 S3).
+  margin-inline-start: var(--space-8, 0.5rem);
 }
 
 .hk-modal-title {
@@ -511,6 +514,15 @@
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
+    // Under a filling body the rhythm is a flex GAP, and the `> * + *`
+    // margins below are switched off: a flex column never collapses
+    // margins, so the margin form would double with a consumer's own
+    // sibling margins instead of collapsing into the larger of the two.
+    gap: var(--hk-modal-body-gap, 0.75rem);
+  }
+
+  .hk-modal-content[data-body-fill] & > * + * {
+    margin-top: 0;
   }
 
   // Default vertical rhythm between bare stacked children (user direction
@@ -520,6 +532,8 @@
   // consumer's own sibling margins; windows that manage their own rhythm
   // through a single root wrapper are unaffected, and hosts can flatten it
   // per window with `--hk-modal-body-gap: 0`.
+  // (Under `bodyFill` the body is a flex column, where margins do not
+  // collapse: the fill block above swaps this margin form for a gap.)
   & > * + * {
     margin-top: var(--hk-modal-body-gap, 0.75rem);
   }

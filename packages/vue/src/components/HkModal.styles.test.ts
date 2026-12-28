@@ -111,6 +111,15 @@ describe("HkModal title cluster and body fill (compiled contract)", () => {
     expect(inner).toContain("flex: 1 1 auto");
     expect(inner).toContain("min-height: 0");
   });
+
+  it("swaps the body rhythm's margins for a gap under the fill mark", () => {
+    // A flex column never collapses margins: the margin rhythm would
+    // double with a consumer's own sibling margins there. MUT:body-fill-rhythm.
+    const inner = ruleBody(sheet, ".hk-modal-content[data-body-fill] .hk-modal-body-inner");
+    expect(inner).toContain("gap: var(--hk-modal-body-gap, 0.75rem)");
+    const rhythm = ruleBody(sheet, ".hk-modal-content[data-body-fill] .hk-modal-body-inner > * + *");
+    expect(rhythm).toContain("margin-top: 0");
+  });
 });
 
 describe("HkModal JS-driven sheet dock (compiled contract)", () => {

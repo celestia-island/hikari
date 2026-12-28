@@ -58,4 +58,30 @@ describe("HkModal bodyFill", () => {
     expect(frame).not.toBeNull();
     expect(frame?.hasAttribute("data-body-fill")).toBe(false);
   });
+
+  it("keeps windowed rows at their own height under a filling body", async () => {
+    // `bodyFill` + `windowed`: the row wrappers are flex items inside the
+    // filling inner, and a shrinkable wrapper with its 1px minimum would
+    // collapse the rows into each other instead of letting the body
+    // scroll (review R1 S2). MUT:windowed-rows-flex-none (drop the
+    // `flex: 0 0 auto` on the wrapper) reddens this line.
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp(defineComponent({
+      setup() {
+        return () =>
+          h(HkModal, { title: "Window", modelValue: true, bodyFill: true, windowed: true }, {
+            default: () => [h("p", "one"), h("p", "two"), h("p", "three")],
+          });
+      },
+    }));
+    app.mount(container);
+    mounts.push({ app, container });
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTick();
+    const rows = [...document.querySelectorAll<HTMLElement>("[data-hk-windowed]")];
+    expect(rows.length).toBe(3);
+    for (const row of rows) expect(row.style.flex).toBe("0 0 auto");
+  });
 });

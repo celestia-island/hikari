@@ -1334,7 +1334,11 @@ export default defineComponent({
         <div
           key={i}
           data-hk-windowed={String(i)}
-          style={{ minHeight: "1px" }}
+          // `flex: none` keeps every row wrapper at its own height under a
+          // filling body (`bodyFill`): the wrappers are flex items there,
+          // and a shrinkable 1px-minimum wrapper would collapse its rows
+          // into each other instead of letting the body scroll.
+          style={{ minHeight: "1px", flex: "0 0 auto" }}
         >
           {visibleIndices.value.has(i) || i === 0 || i === arr.length - 1
             ? child

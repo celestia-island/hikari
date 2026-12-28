@@ -327,6 +327,11 @@ describe("HkImageAnnotator select tool and the viewer pass-through", () => {
     const selectBlock = sheet.match(/&\.is-select\s*{[\s\S]*?\n  \}/)?.[0] ?? "";
     expect(selectBlock).toContain("cursor: inherit;");
     expect(selectBlock).not.toContain("cursor: default;");
+    // A shape is the consumer's gesture (it moves, it never pans), so it
+    // says `move` over the inherited hand — MUT:hit-shape-cursor (drop
+    // the shape rule) reddens this pin: the hand would read over a shape.
+    const shapeBlock = sheet.match(/&\.is-select \.hk-image-annotator-shape\s*{[^}]*}/)?.[0] ?? "";
+    expect(shapeBlock).toContain("cursor: move;");
   });
 });
 

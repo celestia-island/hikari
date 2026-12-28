@@ -61,6 +61,14 @@ fn closed_by_default() -> VNode {
 rsx! { div { {closed_by_default()} } }
 ```
 
+```hikari tsx
+import { HkAboutModal } from "@celestia-island/hikari";
+
+export default () => (
+  <HkAboutModal modelValue={false} appName="Celestia Island" version="0.12.3" />
+);
+```
+
 البطاقة أعلاه هي حالة السكون — `open` غير مضبوطة، فالشظية فارغة والصفحة هي الشيء الوحيد على الشاشة. أما بطاقة Rust التالية فتمرّر `open: true` وتُظهر ما يرسمه المضيف بعد أن يكتب الراية عائدة.
 
 ## الهوية وحقوق المشاركين وبطاقة المواصفات
@@ -193,32 +201,6 @@ fn fully_furnished() -> VNode {
     tairitsu_vdom::VNode::Fragment(vec![about])
 }
 rsx! { div { {fully_furnished()} } }
-```
-
-```hikari tsx
-import { HkAboutModal, type HAboutCredit, type HAboutLink } from "@celestia-island/hikari";
-
-const credits: HAboutCredit[] = [
-  { text: "Built by " },
-  { name: "Celestia Island", href: "https://example.com", face: "plain" },
-];
-const licenses: HAboutLink[] = [{ label: "SySL-1.0", href: "https://example.com/license" }];
-const links: HAboutLink[] = [{ href: "https://example.com/home", icon: "github", ariaLabel: "Project home" }];
-const filings: HAboutLink[] = [{ label: "Privacy", href: "https://example.com/privacy", face: "accent" }];
-
-export default () => (
-  <HkAboutModal
-    modelValue
-    appName="Celestia Island"
-    version="0.12.3"
-    credits={credits}
-    licenses={licenses}
-    links={links}
-    footerLinks={filings}
-    filingsAsChips
-    onUpdate:modelValue={() => {}}
-  />
-);
 ```
 
 يطبع العنصر الأيقوني فقط "GitHub" كنص رابطه (وهو اختلاف النظير أعلاه) وهو يحمل `aria-label="Project home"`؛ والعناصر المسمّاة تحتفظ بنصها اسماً ميسَّراً، تماماً كما يحسُمها Vue. وتظهر الإيداعات كمجموعة حبّات `filings` لأن `filings_as_chips` مضبوطة، ويُقرأ سطر حقوق المشاركين جملة واحدة لأن مقطع `text` والأسماء تتصل معاً.

@@ -61,6 +61,14 @@ fn closed_by_default() -> VNode {
 rsx! { div { {closed_by_default()} } }
 ```
 
+```hikari tsx
+import { HkAboutModal } from "@celestia-island/hikari";
+
+export default () => (
+  <HkAboutModal modelValue={false} appName="Celestia Island" version="0.12.3" />
+);
+```
+
 The card above is the resting state — `open` unset, so the fragment is empty and the page is the only thing on screen. The Rust card that follows passes `open: true` and shows what the host renders after it writes the flag back.
 
 ## Identity, credits and the spec card
@@ -193,32 +201,6 @@ fn fully_furnished() -> VNode {
     tairitsu_vdom::VNode::Fragment(vec![about])
 }
 rsx! { div { {fully_furnished()} } }
-```
-
-```hikari tsx
-import { HkAboutModal, type HAboutCredit, type HAboutLink } from "@celestia-island/hikari";
-
-const credits: HAboutCredit[] = [
-  { text: "Built by " },
-  { name: "Celestia Island", href: "https://example.com", face: "plain" },
-];
-const licenses: HAboutLink[] = [{ label: "SySL-1.0", href: "https://example.com/license" }];
-const links: HAboutLink[] = [{ href: "https://example.com/home", icon: "github", ariaLabel: "Project home" }];
-const filings: HAboutLink[] = [{ label: "Privacy", href: "https://example.com/privacy", face: "accent" }];
-
-export default () => (
-  <HkAboutModal
-    modelValue
-    appName="Celestia Island"
-    version="0.12.3"
-    credits={credits}
-    licenses={licenses}
-    links={links}
-    footerLinks={filings}
-    filingsAsChips
-    onUpdate:modelValue={() => {}}
-  />
-);
 ```
 
 The icon-only entry prints "GitHub" as its link text (the mirror delta above) while carrying `aria-label="Project home"`; the labelled entries keep their own text as the accessible name, exactly as Vue resolves them. The filings appear as a `filings` chip group because `filings_as_chips` is set, and the credits line reads as one sentence because the `text` run and the names concatenate.

@@ -61,6 +61,14 @@ fn closed_by_default() -> VNode {
 rsx! { div { {closed_by_default()} } }
 ```
 
+```hikari tsx
+import { HkAboutModal } from "@celestia-island/hikari";
+
+export default () => (
+  <HkAboutModal modelValue={false} appName="Celestia Island" version="0.12.3" />
+);
+```
+
 上面那張卡片是靜止狀態——`open` 未設定，所以片段是空的，畫面上只有這個頁面。接下來的 Rust 卡片傳 `open: true`，展示宿主把旗標寫回去之後渲染的內容。
 
 ## 身分、致謝與規格卡片
@@ -193,32 +201,6 @@ fn fully_furnished() -> VNode {
     tairitsu_vdom::VNode::Fragment(vec![about])
 }
 rsx! { div { {fully_furnished()} } }
-```
-
-```hikari tsx
-import { HkAboutModal, type HAboutCredit, type HAboutLink } from "@celestia-island/hikari";
-
-const credits: HAboutCredit[] = [
-  { text: "Built by " },
-  { name: "Celestia Island", href: "https://example.com", face: "plain" },
-];
-const licenses: HAboutLink[] = [{ label: "SySL-1.0", href: "https://example.com/license" }];
-const links: HAboutLink[] = [{ href: "https://example.com/home", icon: "github", ariaLabel: "Project home" }];
-const filings: HAboutLink[] = [{ label: "Privacy", href: "https://example.com/privacy", face: "accent" }];
-
-export default () => (
-  <HkAboutModal
-    modelValue
-    appName="Celestia Island"
-    version="0.12.3"
-    credits={credits}
-    licenses={licenses}
-    links={links}
-    footerLinks={filings}
-    filingsAsChips
-    onUpdate:modelValue={() => {}}
-  />
-);
 ```
 
 純圖示的條目把「GitHub」印成連結文字（即上述鏡像差異），同時帶著 `aria-label="Project home"`；有標籤的條目則以自己的文字作為無障礙名稱，與 Vue 解析的結果完全一致。法律聲明以 `filings` 晶片群組出現，因為設了 `filings_as_chips`；致謝行讀起來是一句話，因為 `text` 片段與名稱接在一起。

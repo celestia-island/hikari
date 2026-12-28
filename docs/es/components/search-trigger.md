@@ -120,19 +120,6 @@ Los dos disparadores de Rust son el panel abierto en cada huella (ancha con el i
 
 El disparador tiene exactamente dos caras que un lector necesita distinguir: sin palabra clave, y con una palabra clave comprometida. Nada del *contenido* de la palabra clave se muestra en el cromo: el punto es la única señal, así que son los estados los que importan, y la instantánea puede pintar ambos.
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",

@@ -120,19 +120,6 @@ Les deux déclencheurs Rust sont le panneau ouvert sur chaque empreinte — larg
 
 Le déclencheur a exactement deux faces qu'un lecteur doit distinguer : aucun mot-clé, et un mot-clé validé. Rien du *contenu* du mot-clé ne se montre dans l'habillage — le point est le seul signal, donc ce sont les états qui comptent, et la capture peut peindre les deux.
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",

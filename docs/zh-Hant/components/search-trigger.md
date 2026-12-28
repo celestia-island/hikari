@@ -120,19 +120,6 @@ rsx! {
 
 觸發器正好有兩個讀者必須分辨的面容：沒有關鍵字，與已提交的關鍵字。關鍵字的*內容*在外觀上什麼都不顯示——圓點是唯一訊號，所以狀態就是要緊的，而快照兩者都能畫。
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",

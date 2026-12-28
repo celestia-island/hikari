@@ -63,13 +63,9 @@ export default () => (
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
 
 export default () => (
-  <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
+  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} />
 );
 ```
-
-## Rust 入口
-
-Rust 鏡像從 prop 掛載同一個表面：`open` 就是 Vue 的 `modelValue`，`draft_strategy` / `draft_time_zone` / `draft_hemisphere` 是播種用的 ref，而 `detected` / `resolved_geo` 攜帶讀數。Cancel 與模態的 ✕ 觸發 `on_close`；Apply 先觸發 `on_close`，再以草擬的策略觸發 `on_apply`——正是 Vue 自己的順序（先 `update:modelValue(false)`，後 `applied`）。
 
 ```hikari rust
 use hikari_components::layout::{
@@ -127,6 +123,10 @@ rsx! {
 }
 ```
 
+## Rust 入口
+
+Rust 鏡像從 prop 掛載同一個表面：`open` 就是 Vue 的 `modelValue`，`draft_strategy` / `draft_time_zone` / `draft_hemisphere` 是播種用的 ref，而 `detected` / `resolved_geo` 攜帶讀數。Cancel 與模態的 ✕ 觸發 `on_close`；Apply 先觸發 `on_close`，再以草擬的策略觸發 `on_apply`——正是 Vue 自己的順序（先 `update:modelValue(false)`，後 `applied`）。
+
 ## 手動窗格：地球與半球
 
 手動階梯以 IANA 地球選擇器取代讀數——旋轉、無框的世界板球體上 24 個等分時區扇，帶常駐的頂置中讀數——加上一個明確的半球分段群組。地球惰性載入：Three.js 地球與它的畫板只在宿主真的開啟手動窗格時才進入 bundle 圖。
@@ -134,14 +134,6 @@ rsx! {
 **半球永不從區推斷。** 選一個區只移動區；半球維持使用者的明確選擇，預設北半球值。那一對下方是一行已解析座標，由引擎餵給太陽時鐘的同一個解析器算出，所以使用者在此讀到的緯度與經度就是驅動主題的數字。
 
 套用以固定順序呼叫引擎：手動位置只在手動階梯儲存，然後設策略，然後 `refreshThemeClock()` 重新解析，然後模態關閉並觸發 `applied`。setter 丟掉引擎的 memo 但自己不重新解析，那就是為什麼明確的重新整理是元件的一部分而不是宿主的工作。
-
-```hikari tsx
-import { HkSolarLocationEditor } from "@celestia-island/hikari";
-
-export default () => (
-  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} onApplied={() => {}} />
-);
-```
 
 <!-- api:start -->
 ## API

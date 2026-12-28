@@ -48,6 +48,18 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const code = "fn main() {\n    println!(\"hi\");\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight language="rust" code={code} />
+  </div>
+);
+```
+
 هذه البطاقة ذات السياج الواحد هي كامل الشكل الافتراضي للمكوّن. والبطاقة المرسومة تحمل `data-framed="true"`، و`data-palette="tokyonight"`، و`.hk-code-highlight-header` بتسمية `rust` وزر `Copy`، وهامشاً من ثلاثة أسطر، و`pre.hk-code-highlight-code > code.language-rust` يحمل المصدر. و`wrap` (افتراضياً `false`) ينتقل إلى الالتفاف اللين: قاعدة `.hk-code-highlight-wrap` في الورقة تعطي الشيفرة `white-space: pre-wrap` مع `overflow-wrap: anywhere`، فيبقى أمر التثبيت ذو السطر الواحد والمئات من المحارف مقروءاً بدل أن يمتد خارج الحدّ الأيمن لعمود الشيفرة — وهو شكل أوامر معالج chest بالضبط.
 
 البطاقة نفسها في Vue — مثال حيّ لكل طرف، بالشكل نفسه:
@@ -62,6 +74,19 @@ export default () => (
     <HkCodeHighlight language="powershell" label="PowerShell" code={install} wrap />
   </div>
 );
+```
+
+```hikari rust
+rsx! {
+    div { style: "width:520px",
+        CodeHighlight {
+            language: "powershell".to_string(),
+            label: Some("PowerShell".to_string()),
+            code: "iwr -useb https://example.com/install.ps1 | iex".to_string(),
+            wrap: true,
+        }
+    }
+}
 ```
 
 ## المصدر وأرقام الأسطر ووضع الإطار
@@ -88,6 +113,28 @@ rsx! {
         }
     }
 }
+```
+
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const code = "fn main() {\n    let x = 1;\n    let y = 2;\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight
+      language="rs"
+      label="src/main.rs"
+      code={code}
+      maxHeight="12rem"
+      palette="github-light"
+      v-slots={{
+        labelExtra: () => <span style={{ opacity: 0.6 }}>readonly</span>,
+        actions: () => <button type="button">Raw</button>,
+      }}
+    />
+  </div>
+);
 ```
 
 تعرض البطاقة الثانية كل فتحات الترويسة دفعة واحدة: التسمية هي اسم الملف `src/main.rs` (وهي تتقدّم على رمز `rs`)، وملاحظة "readonly" تركب في `label_extra`، وزر "Raw" الخاص بالمضيف يجلس **قبل** عنصر النسخ في المجموعة اليمنى، والمحتوى محدود بـ `12rem` وله تمريره الخاص، و`palette: CodePalette::GithubLight` يقلب سمة `data-palette` إلى `github-light`. ويظل `language` يصل إلى عنصر `code` كـ `language-rs` وإن كانت التسمية الظاهرة لم تعد تُظهره — فالدوران مستقلان.

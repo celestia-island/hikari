@@ -166,6 +166,23 @@ fn embedded_body() -> VNode {
 rsx! { div { {embedded_body()} } }
 ```
 
+```hikari tsx
+import { HkSettingsBody, type HkSettingsSection } from "@celestia-island/hikari";
+
+const sections: HkSettingsSection[] = [{ key: "general", label: "General" }];
+
+export default () => (
+  <HkSettingsBody
+    sections={sections}
+    section="general"
+    navLabel="Workspace settings"
+    style={{ height: "360px" }}
+  >
+    {{ general: () => <p>Language, theme and density.</p> }}
+  </HkSettingsBody>
+);
+```
+
 The embedded card pins its own height through `style:` instead of the dialog's `--hk-settings-height`, which is the shape a page-embedded body takes: the host owns the box, the body owns the rail and the pane.
 
 <!-- api:start -->

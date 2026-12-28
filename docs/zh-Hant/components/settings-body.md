@@ -166,6 +166,23 @@ fn embedded_body() -> VNode {
 rsx! { div { {embedded_body()} } }
 ```
 
+```hikari tsx
+import { HkSettingsBody, type HkSettingsSection } from "@celestia-island/hikari";
+
+const sections: HkSettingsSection[] = [{ key: "general", label: "General" }];
+
+export default () => (
+  <HkSettingsBody
+    sections={sections}
+    section="general"
+    navLabel="Workspace settings"
+    style={{ height: "360px" }}
+  >
+    {{ general: () => <p>Language, theme and density.</p> }}
+  </HkSettingsBody>
+);
+```
+
 嵌入的卡片以 `style:` 釘住自己的高度而不是對話框的 `--hk-settings-height`，那是頁內嵌入內容體所取的形狀：宿主擁有盒子，內容體擁有軌道與窗格。
 
 <!-- api:start -->

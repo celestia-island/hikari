@@ -43,6 +43,10 @@ use hikari_components::prelude::*; // CaptchaWidgetProps, rsx!, VNode
 3. 把组件渲染进 `div.s-captcha-widget-host`，并把供应商的令牌回调接到 `verify`；
 4. 卸载时移除它渲染的那个供应商组件。
 
+未知的 `provider` 值——配置里的笔误——会在碰到脚本之前抛出，消息经 `error` 送达（"no script URL for captcha provider \"…\""）。这是刻意为之：赋一个 `undefined` URL 会让浏览器去取 `<origin>/undefined`，然后报一个假加载失败。
+
+Rust 形态只把 `provider` 当**数据**携带：它落到 `data-provider` 上，从不做任何选择，因为根本不加载脚本。
+
 ```hikari tsx
 import { HkCaptchaWidget, type HkCaptchaProvider } from "@celestia-island/hikari";
 import { ref } from "vue";
@@ -66,10 +70,6 @@ export default () => (
   </div>
 );
 ```
-
-未知的 `provider` 值——配置里的笔误——会在碰到脚本之前抛出，消息经 `error` 送达（"no script URL for captcha provider \"…\""）。这是刻意为之：赋一个 `undefined` URL 会让浏览器去取 `<origin>/undefined`，然后报一个假加载失败。
-
-Rust 形态只把 `provider` 当**数据**携带：它落到 `data-provider` 上，从不做任何选择，因为根本不加载脚本。
 
 ```hikari rust
 rsx! {

@@ -214,6 +214,20 @@ fn pane_content() -> VNode {
 rsx! { div { {pane_content()} } }
 ```
 
+```hikari tsx
+import { HkSettingsGroup, HkSettingsSub, HkSettingsHint } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ width: "360px" }}>
+    <HkSettingsGroup title="Network">
+      <HkSettingsSub title="Proxy">
+        <HkSettingsHint>Applies to every outgoing request.</HkSettingsHint>
+      </HkSettingsSub>
+    </HkSettingsGroup>
+  </div>
+);
+```
+
 The card is the exact content a `children` prop would carry into the window above: a group titled "Network", a sub-block titled "Proxy" and the hint under it. Nesting is by `VNode::Fragment`, because each of the three takes a `children: Element` and the mirror has no slot syntax for a stack of siblings.
 
 <!-- api:start -->

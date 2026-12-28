@@ -146,6 +146,16 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { HkZoomToolbar } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ position: "relative", height: "120px", background: "#111418", borderRadius: "8px" }}>
+    <HkZoomToolbar zoom={1.005} canZoomIn canZoomOut isZoomed />
+  </div>
+);
+```
+
 ## 交互
 
 两种形态都是无状态的：每次按压只发出一个意图，什么都不写回。没有 `update:zoom`——忽略事件的宿主会看到标签原地不动，而相机在动，所以接好这些意图是必须的，不是可选的。

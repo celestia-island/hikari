@@ -214,6 +214,20 @@ fn pane_content() -> VNode {
 rsx! { div { {pane_content()} } }
 ```
 
+```hikari tsx
+import { HkSettingsGroup, HkSettingsSub, HkSettingsHint } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ width: "360px" }}>
+    <HkSettingsGroup title="Network">
+      <HkSettingsSub title="Proxy">
+        <HkSettingsHint>Applies to every outgoing request.</HkSettingsHint>
+      </HkSettingsSub>
+    </HkSettingsGroup>
+  </div>
+);
+```
+
 Карточка — ровно то содержимое, которое `children` внёс бы в окно выше: группа с заголовком «Network», подблок с заголовком «Proxy» и подсказка под ним. Вложенность — через `VNode::Fragment`, потому что каждый из трёх принимает `children: Element`, а у зеркала нет синтаксиса слотов для стопки соседей.
 
 <!-- api:start -->

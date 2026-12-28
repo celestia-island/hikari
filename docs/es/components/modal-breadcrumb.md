@@ -72,19 +72,6 @@ Cuando la pila es más ancha que la tira, las capas **iniciales** se pliegan tra
 
 `hidden_count` es cuántas capas iniciales se sientan tras el disparador, y está fijado para que la cola siempre conserve al menos la capa actual. El disparador es un `<button>` real con `aria-haspopup="dialog"` y `aria-expanded` que sigue al menú; el menú que abre lista cada capa, la más alta primero, con nombres enteros que el recorte de la tira nunca alcanza. Elegir una fila pide al host cerrar todo lo apilado por encima de esa capa.
 
-```hikari tsx
-import { HkModalBreadcrumb } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const stage: CSSProperties = { position: "relative", height: "120px", background: "#eef2f7", borderRadius: "12px" };
-
-export default () => (
-  <div style={stage}>
-    <HkModalBreadcrumb />
-  </div>
-);
-```
-
 ```hikari rust
 let layers = vec![
     ModalBreadcrumbLayer::new("settings", "modal", 1000, "Root window"),

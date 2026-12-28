@@ -105,6 +105,24 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { onMounted } from "vue";
+import { HToast, useToast } from "@celestia-island/hikari";
+
+export default () => {
+  const toast = useToast();
+  onMounted(() => {
+    toast.show("Upload failed: 503 from storage", {
+      type: "error",
+      copyable: true,
+      action: { label: "Retry", onClick: () => {} },
+    });
+    toast.show("Upload failed: 504 from storage", { type: "error", copyable: true });
+  });
+  return <HToast />;
+};
+```
+
 خانة واحدة، ورسالتان، والأحدث معروضة، والعدّاد يقرأ "2 msgs". وتحمل البطاقة الإجراء السطري وزر النسخ و✕ — ثلاثة عناصر تحكم في صف واحد. وضغطها في مثال لا يفعل شيئاً: فلا مخزن مركَّب خلف صفحة توثيق.
 
 ## التوقيت والتدوير واختلافات Rust

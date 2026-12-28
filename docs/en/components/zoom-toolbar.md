@@ -143,6 +143,16 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { HkZoomToolbar } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ position: "relative", height: "120px", background: "#111418", borderRadius: "8px" }}>
+    <HkZoomToolbar zoom={1.005} canZoomIn canZoomOut isZoomed />
+  </div>
+);
+```
+
 ## Interaction
 
 Both forms are stateless: every press emits an intent and writes nothing back. There is no `update:zoom` — a host that ignores an event sees the label stay put while the camera moves, so wiring the intents is mandatory, not optional.

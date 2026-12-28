@@ -143,6 +143,16 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { HkZoomToolbar } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ position: "relative", height: "120px", background: "#111418", borderRadius: "8px" }}>
+    <HkZoomToolbar zoom={1.005} canZoomIn canZoomOut isZoomed />
+  </div>
+);
+```
+
 ## 互動
 
 兩種形態都無狀態：每次按壓發出意圖且什麼都不寫回。沒有 `update:zoom`——忽略事件的宿主會看到標籤留在原處而攝影機移動，所以接這些意圖是必須的，不是選填。

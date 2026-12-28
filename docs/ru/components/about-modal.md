@@ -61,6 +61,14 @@ fn closed_by_default() -> VNode {
 rsx! { div { {closed_by_default()} } }
 ```
 
+```hikari tsx
+import { HkAboutModal } from "@celestia-island/hikari";
+
+export default () => (
+  <HkAboutModal modelValue={false} appName="Celestia Island" version="0.12.3" />
+);
+```
+
 Карточка выше — это состояние покоя: `open` не задан, поэтому фрагмент пуст и на экране только эта страница. Следующая за ней Rust-карточка передаёт `open: true` и показывает, что хост отрисовывает после того, как запишет флаг обратно.
 
 ## Идентичность, благодарности и карточка спецификации
@@ -194,32 +202,6 @@ fn fully_furnished() -> VNode {
     tairitsu_vdom::VNode::Fragment(vec![about])
 }
 rsx! { div { {fully_furnished()} } }
-```
-
-```hikari tsx
-import { HkAboutModal, type HAboutCredit, type HAboutLink } from "@celestia-island/hikari";
-
-const credits: HAboutCredit[] = [
-  { text: "Built by " },
-  { name: "Celestia Island", href: "https://example.com", face: "plain" },
-];
-const licenses: HAboutLink[] = [{ label: "SySL-1.0", href: "https://example.com/license" }];
-const links: HAboutLink[] = [{ href: "https://example.com/home", icon: "github", ariaLabel: "Project home" }];
-const filings: HAboutLink[] = [{ label: "Privacy", href: "https://example.com/privacy", face: "accent" }];
-
-export default () => (
-  <HkAboutModal
-    modelValue
-    appName="Celestia Island"
-    version="0.12.3"
-    credits={credits}
-    licenses={licenses}
-    links={links}
-    footerLinks={filings}
-    filingsAsChips
-    onUpdate:modelValue={() => {}}
-  />
-);
 ```
 
 Запись только со значком выводит "GitHub" как текст ссылки (отличие зеркала выше), неся при этом `aria-label="Project home"`; записи с подписью сохраняют собственный текст как доступное имя — ровно так, как их разрешает Vue. Юридические сведения появляются как группа чипов `filings`, потому что задан `filings_as_chips`, а строка благодарностей читается как одно предложение, потому что фрагмент `text` и имена конкатенируются.

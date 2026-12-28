@@ -120,19 +120,6 @@ rsx! {
 
 トリガーには、読み手が区別する必要のある顔がちょうど 2 つあります。キーワードがない状態と、キーワードがコミットされた状態です。キーワードの*中身*はクロームに何も現れません。点が唯一の信号なので、状態こそが重要で、スナップショットはどちらも描けます。
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",

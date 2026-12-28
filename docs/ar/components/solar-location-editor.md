@@ -63,13 +63,9 @@ export default () => (
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
 
 export default () => (
-  <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
+  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} />
 );
 ```
-
-## مدخل Rust
-
-يُركّب نظير Rust السطح نفسه من الخصائص: فـ `open` هو `modelValue` في Vue، و`draft_strategy` / `draft_time_zone` / `draft_hemisphere` هي المراجع المبذورة، و`detected` / `resolved_geo` تحملان القراءات. وزر Cancel وعلامة ✕ في الحوار يُطلقان `on_close`؛ وزر Apply يُطلق `on_close` أولاً ثم `on_apply` بالاستراتيجية الممسودة — وهو ترتيب Vue نفسه (`update:modelValue(false)` ثم `applied`).
 
 ```hikari rust
 use hikari_components::layout::{
@@ -127,6 +123,10 @@ rsx! {
 }
 ```
 
+## مدخل Rust
+
+يُركّب نظير Rust السطح نفسه من الخصائص: فـ `open` هو `modelValue` في Vue، و`draft_strategy` / `draft_time_zone` / `draft_hemisphere` هي المراجع المبذورة، و`detected` / `resolved_geo` تحملان القراءات. وزر Cancel وعلامة ✕ في الحوار يُطلقان `on_close`؛ وزر Apply يُطلق `on_close` أولاً ثم `on_apply` بالاستراتيجية الممسودة — وهو ترتيب Vue نفسه (`update:modelValue(false)` ثم `applied`).
+
 ## اللوحة اليدوية: الكرة الأرضية ونصف الكرة
 
 تستبدل الدرجة اليدوية القراءة بمنتقي الكرة الأرضية IANA — أربعة وعشرون قطاعاً زمنياً متساوياً على كرة صفائح عالمية دوّارة بلا حدود، مع قراءة دائمة في أعلى الوسط — بالإضافة إلى مجموعة مقسَّمة صريحة لنصف الكرة. وتُحمَّل الكرة كسولاً: فلا تدخل كرة Three.js ولوحتها رسمَ الحزمة إلا عندما يفتح المضيف اللوحة اليدوية فعلاً.
@@ -134,14 +134,6 @@ rsx! {
 **ولا يُستنتج نصف الكرة من المنطقة أبداً.** فاختيار منطقة ينقل المنطقة وحدها؛ ويبقى نصف الكرة اختيار المستخدم الصريح، وقيمته الافتراضية الشمالية. وتحت الزوج سطر إحداثيات محلولة يحسبه المحلِّل نفسه الذي يغذّي به المحرّك ساعة الشمس، فخط العرض وخط الطول الذي يقرأه المستخدم هنا هما الرقمان اللذان يدفعان السمة.
 
 والتطبيق يستدعي المحرّك بترتيب ثابت: يُخزَّن الموقع اليدوي في الدرجة اليدوية وحدها، ثم تُضبط الاستراتيجية، ثم تعيد `refreshThemeClock()` الحل، ثم يُغلق الحوار وتُطلق `applied`. وضابطات القيم تُسقط ذاكرة المحرّك المؤقتة لكنها لا تعيد الحل بذاتها، ولهذا يكون التحديث الصريح جزءاً من المكوّن لا من عمل المضيف.
-
-```hikari tsx
-import { HkSolarLocationEditor } from "@celestia-island/hikari";
-
-export default () => (
-  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} onApplied={() => {}} />
-);
-```
 
 <!-- api:start -->
 ## API

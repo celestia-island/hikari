@@ -214,6 +214,20 @@ fn pane_content() -> VNode {
 rsx! { div { {pane_content()} } }
 ```
 
+```hikari tsx
+import { HkSettingsGroup, HkSettingsSub, HkSettingsHint } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ width: "360px" }}>
+    <HkSettingsGroup title="Network">
+      <HkSettingsSub title="Proxy">
+        <HkSettingsHint>Applies to every outgoing request.</HkSettingsHint>
+      </HkSettingsSub>
+    </HkSettingsGroup>
+  </div>
+);
+```
+
 カードは、`children` プロップが上のウィンドウに運ぶのとまったく同じ内容です。「Network」というタイトルのグループ、「Proxy」というタイトルのサブブロック、その下のヒントです。入れ子は `VNode::Fragment` で行われます。3 つとも `children: Element` を取り、ミラーには兄弟の積み重ねのためのスロットの構文がないからです。
 
 <!-- api:start -->

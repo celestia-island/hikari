@@ -120,19 +120,6 @@ rsx! {
 
 У триггера ровно два лица, которые читателю нужно различать: нет ключевого слова и ключевое слово зафиксировано. Ничто о *содержимом* ключевого слова не показывается в оформлении — точка — единственный сигнал, поэтому важны именно состояния, и снимок может нарисовать оба.
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",

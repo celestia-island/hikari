@@ -143,6 +143,16 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { HkZoomToolbar } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ position: "relative", height: "120px", background: "#111418", borderRadius: "8px" }}>
+    <HkZoomToolbar zoom={1.005} canZoomIn canZoomOut isZoomed />
+  </div>
+);
+```
+
 ## التفاعل
 
 الشكلان بلا حالة: فكل ضغطة تُطلق نيّة ولا تكتب شيئاً عائداً. ولا يوجد `update:zoom` — فالمضيف الذي يتجاهل حدثاً يرى التسمية ثابتة بينما تتحرك الكاميرا، فتوصيل النيّات إلزامي لا اختياري.

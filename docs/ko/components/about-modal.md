@@ -61,6 +61,14 @@ fn closed_by_default() -> VNode {
 rsx! { div { {closed_by_default()} } }
 ```
 
+```hikari tsx
+import { HkAboutModal } from "@celestia-island/hikari";
+
+export default () => (
+  <HkAboutModal modelValue={false} appName="Celestia Island" version="0.12.3" />
+);
+```
+
 위 카드는 정지 상태입니다. `open`이 설정되지 않아 프래그먼트가 비어 있고 화면에는 페이지밖에 없습니다. 뒤따르는 Rust 카드는 `open: true`를 넘기고, 호스트가 플래그를 다시 쓴 뒤 렌더링하는 모습을 보여 줍니다.
 
 ## 아이덴티티, 크레딧과 스펙 카드
@@ -193,32 +201,6 @@ fn fully_furnished() -> VNode {
     tairitsu_vdom::VNode::Fragment(vec![about])
 }
 rsx! { div { {fully_furnished()} } }
-```
-
-```hikari tsx
-import { HkAboutModal, type HAboutCredit, type HAboutLink } from "@celestia-island/hikari";
-
-const credits: HAboutCredit[] = [
-  { text: "Built by " },
-  { name: "Celestia Island", href: "https://example.com", face: "plain" },
-];
-const licenses: HAboutLink[] = [{ label: "SySL-1.0", href: "https://example.com/license" }];
-const links: HAboutLink[] = [{ href: "https://example.com/home", icon: "github", ariaLabel: "Project home" }];
-const filings: HAboutLink[] = [{ label: "Privacy", href: "https://example.com/privacy", face: "accent" }];
-
-export default () => (
-  <HkAboutModal
-    modelValue
-    appName="Celestia Island"
-    version="0.12.3"
-    credits={credits}
-    licenses={licenses}
-    links={links}
-    footerLinks={filings}
-    filingsAsChips
-    onUpdate:modelValue={() => {}}
-  />
-);
 ```
 
 아이콘만 있는 항목은 `aria-label="Project home"`을 가지면서 링크 텍스트로 "GitHub"를 출력합니다(위의 미러 델타). 레이블이 있는 항목은 Vue가 해석하는 그대로 자기 텍스트를 접근 가능한 이름으로 유지합니다. `filings_as_chips`가 설정되어 있어 법정 표시는 `filings` 칩 그룹으로 나타나고, `text` 런과 이름들이 이어져 크레딧 줄은 한 문장처럼 읽힙니다.

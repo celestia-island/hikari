@@ -143,6 +143,16 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { HkZoomToolbar } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ position: "relative", height: "120px", background: "#111418", borderRadius: "8px" }}>
+    <HkZoomToolbar zoom={1.005} canZoomIn canZoomOut isZoomed />
+  </div>
+);
+```
+
 ## Взаимодействие
 
 Обе формы не хранят состояния: каждое нажатие испускает намерение и ничего не записывает обратно. `update:zoom` нет — хост, который игнорирует событие, увидит, что подпись остаётся на месте, пока камера движется, поэтому подключать намерения обязательно, а не по желанию.

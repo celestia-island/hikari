@@ -103,6 +103,24 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { onMounted } from "vue";
+import { HToast, useToast } from "@celestia-island/hikari";
+
+export default () => {
+  const toast = useToast();
+  onMounted(() => {
+    toast.show("Upload failed: 503 from storage", {
+      type: "error",
+      copyable: true,
+      action: { label: "Retry", onClick: () => {} },
+    });
+    toast.show("Upload failed: 504 from storage", { type: "error", copyable: true });
+  });
+  return <HToast />;
+};
+```
+
 一个槽位、两条消息、最新那条被显示、计数器读作「2 msgs」。卡片带着行内动作、复制按钮和 ✕——一行三个控件。在示例里按它们不会有动作：文档页背后没有挂载任何 store。
 
 ## 计时、轮换与 Rust 差异

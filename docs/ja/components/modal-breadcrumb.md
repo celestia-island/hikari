@@ -72,19 +72,6 @@ rsx! {
 
 `hidden_count` はトリガーの裏に何個の先頭レイヤーが収まっているかで、末尾が少なくとも現在のレイヤーを保つようにクランプされます。トリガーは本物の `<button>` で、`aria-haspopup="dialog"` と、メニューに追従する `aria-expanded` を持ちます。それが開くメニューはすべてのレイヤーを最上位から順に、帯のクランプが決して届かない完全な名前で並べます。行を選ぶと、そのレイヤーより上に積まれたすべてを閉じるようホストに求めます。
 
-```hikari tsx
-import { HkModalBreadcrumb } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const stage: CSSProperties = { position: "relative", height: "120px", background: "#eef2f7", borderRadius: "12px" };
-
-export default () => (
-  <div style={stage}>
-    <HkModalBreadcrumb />
-  </div>
-);
-```
-
 ```hikari rust
 let layers = vec![
     ModalBreadcrumbLayer::new("settings", "modal", 1000, "Root window"),

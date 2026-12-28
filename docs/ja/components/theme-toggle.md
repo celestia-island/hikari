@@ -142,6 +142,20 @@ export default () => (
 );
 ```
 
+```hikari rust
+use hikari_components::theme::{ThemeItemScope, ThemeToggle};
+
+rsx! {
+    div { style: "display:flex;align-items:center;gap:12px;width:320px",
+        ThemeToggle {
+            external_customize: true,
+            item_leading: Some(Callback::new(|_scope: ThemeItemScope| rsx! { span { "◆" } })),
+            item_trailing: Some(Callback::new(|_scope: ThemeItemScope| rsx! { span { "☼" } })),
+        }
+    }
+}
+```
+
 <!-- api:start -->
 ## API
 

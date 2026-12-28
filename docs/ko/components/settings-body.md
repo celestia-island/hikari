@@ -166,6 +166,23 @@ fn embedded_body() -> VNode {
 rsx! { div { {embedded_body()} } }
 ```
 
+```hikari tsx
+import { HkSettingsBody, type HkSettingsSection } from "@celestia-island/hikari";
+
+const sections: HkSettingsSection[] = [{ key: "general", label: "General" }];
+
+export default () => (
+  <HkSettingsBody
+    sections={sections}
+    section="general"
+    navLabel="Workspace settings"
+    style={{ height: "360px" }}
+  >
+    {{ general: () => <p>Language, theme and density.</p> }}
+  </HkSettingsBody>
+);
+```
+
 삽입된 카드는 대화 상자의 `--hk-settings-height` 대신 `style:`로 자체 높이를 고정하며, 페이지에 삽입된 본문이 취하는 형태가 바로 이것입니다: 호스트가 상자를, 본문이 레일과 창을 소유합니다.
 
 <!-- api:start -->

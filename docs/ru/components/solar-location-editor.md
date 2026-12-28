@@ -61,12 +61,9 @@ export default () => (
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
 
 export default () => (
-  <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
+  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} />
 );
 ```
-## Точка входа в Rust
-
-Зеркало Rust монтирует ту же поверхность из свойств: `open` — это Vue-шный `modelValue`, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` — начальные ref, а `detected` / `resolved_geo` несут показания. Cancel и ✕ модального окна порождают `on_close`; Apply сначала порождает `on_close`, затем `on_apply` с выбранной стратегией — тот самый порядок Vue (сначала `update:modelValue(false)`, затем `applied`).
 
 ```hikari rust
 use hikari_components::layout::{
@@ -124,6 +121,10 @@ rsx! {
 }
 ```
 
+## Точка входа в Rust
+
+Зеркало Rust монтирует ту же поверхность из свойств: `open` — это Vue-шный `modelValue`, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` — начальные ref, а `detected` / `resolved_geo` несут показания. Cancel и ✕ модального окна порождают `on_close`; Apply сначала порождает `on_close`, затем `on_apply` с выбранной стратегией — тот самый порядок Vue (сначала `update:modelValue(false)`, затем `applied`).
+
 ## Ручная панель: глобус и полушарие
 
 Ручная ступень заменяет показание выборщиком глобуса IANA — 24 равных часовых сектора-клина на вращающейся безрамочной сфере из мировых плит, с постоянно включённым показанием в верхнем центре, — плюс явная сегментированная группа полушарий. Глобус грузится лениво: глобус Three.js и его доска попадают в граф бандла, только когда хост действительно открывает ручную панель.
@@ -131,14 +132,6 @@ rsx! {
 **Полушарие никогда не выводится из зоны.** Выбор зоны двигает только зону; полушарие остаётся явным выбором пользователя, по умолчанию — северное значение. Под парой сидит строка разрешённых координат, вычисленная тем же резолвером, которым движок питает солнечные часы, поэтому широта и долгота, которые пользователь читает здесь, и есть числа, движущие тему.
 
 Применение вызывает движок в фиксированном порядке: ручное местоположение сохраняется только для ручной ступени, затем задаётся стратегия, затем `refreshThemeClock()` заново разрешает, затем модальное окно закрывается и порождается `applied`. Сеттеры сбрасывают мемо движка, но не разрешают заново сами, поэтому явное обновление — часть компонента, а не работа хоста.
-
-```hikari tsx
-import { HkSolarLocationEditor } from "@celestia-island/hikari";
-
-export default () => (
-  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} onApplied={() => {}} />
-);
-```
 
 <!-- api:start -->
 ## API

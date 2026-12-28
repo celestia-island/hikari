@@ -63,13 +63,9 @@ export default () => (
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
 
 export default () => (
-  <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
+  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} />
 );
 ```
-
-## Rust 진입점
-
-Rust 미러는 prop으로 같은 표면을 마운트합니다: `open`이 Vue의 `modelValue`이고, `draft_strategy` / `draft_time_zone` / `draft_hemisphere`가 시드 ref이며, `detected` / `resolved_geo`가 표시를 싣습니다. Cancel과 모달의 ✕는 `on_close`를 발생시키고, Apply는 먼저 `on_close`를 발생시킨 뒤 초안으로 정한 전략과 함께 `on_apply`를 발생시킵니다 — Vue 자신의 순서(`update:modelValue(false)` 다음에 `applied`)와 같습니다.
 
 ```hikari rust
 use hikari_components::layout::{
@@ -127,6 +123,10 @@ rsx! {
 }
 ```
 
+## Rust 진입점
+
+Rust 미러는 prop으로 같은 표면을 마운트합니다: `open`이 Vue의 `modelValue`이고, `draft_strategy` / `draft_time_zone` / `draft_hemisphere`가 시드 ref이며, `detected` / `resolved_geo`가 표시를 싣습니다. Cancel과 모달의 ✕는 `on_close`를 발생시키고, Apply는 먼저 `on_close`를 발생시킨 뒤 초안으로 정한 전략과 함께 `on_apply`를 발생시킵니다 — Vue 자신의 순서(`update:modelValue(false)` 다음에 `applied`)와 같습니다.
+
 ## 수동 창: 지구와 반구
 
 manual 단은 표시를 IANA 지구 선택기로 교체합니다 — 회전하는 테두리 없는 세계 지판 구체 위의 24개 동일 시간 구역 쐐기와 항상 켜진 상단 중앙 표시 — 에 더해 명시적인 반구 분할 그룹을 둡니다. 지구는 지연 로딩됩니다: Three.js 지구와 그 보드는 호스트가 실제로 수동 창을 열 때만 번들 그래프에 들어옵니다.
@@ -134,14 +134,6 @@ manual 단은 표시를 IANA 지구 선택기로 교체합니다 — 회전하�
 **반구는 결코 시간대에서 추론하지 않습니다.** 시간대를 고르면 시간대만 바뀌고, 반구는 사용자의 명시적 선택으로 남으며 기본값은 북반구 값입니다. 페어 아래에는 엔진이 태양 시계에 공급하는 것과 같은 해석기가 계산한 해석 좌표 줄이 있어서, 사용자가 여기서 읽는 위도와 경도가 곧 테마를 구동하는 숫자입니다.
 
 적용은 고정된 순서로 엔진을 호출합니다: 수동 위치는 manual 단에서만 저장되고, 그다음 전략이 설정되고, 그다음 `refreshThemeClock()`이 다시 해석하며, 그다음 모달이 닫히고 `applied`가 발생합니다. setter는 엔진의 메모를 버리지만 스스로 다시 해석하지는 않으며, 그래서 명시적 새로 고침이 호스트의 일이 아니라 컴포넌트의 일부입니다.
-
-```hikari tsx
-import { HkSolarLocationEditor } from "@celestia-island/hikari";
-
-export default () => (
-  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} onApplied={() => {}} />
-);
-```
 
 <!-- api:start -->
 ## API

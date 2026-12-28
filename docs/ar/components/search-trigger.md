@@ -120,19 +120,6 @@ rsx! {
 
 للمشغّل وجهان بالضبط على القارئ تمييزهما: لا كلمة مفتاحية، وكلمة مفتاحية مثبَّتة. ولا شيء من *محتوى* الكلمة المفتاحية يظهر في المظهر — فالنقطة الإشارة الوحيدة، فالحالتان هما المهم، واللقطة تستطيع رسمهما كلتيهما.
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",

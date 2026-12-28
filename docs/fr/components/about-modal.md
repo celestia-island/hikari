@@ -61,6 +61,14 @@ fn closed_by_default() -> VNode {
 rsx! { div { {closed_by_default()} } }
 ```
 
+```hikari tsx
+import { HkAboutModal } from "@celestia-island/hikari";
+
+export default () => (
+  <HkAboutModal modelValue={false} appName="Celestia Island" version="0.12.3" />
+);
+```
+
 La carte ci-dessus est l'état au repos — `open` non posé, donc le fragment est vide et la page est la seule chose à l'écran. La carte Rust qui suit passe `open: true` et montre ce que l'hôte rend après avoir réécrit le drapeau.
 
 ## Identité, crédits et la carte de spécifications
@@ -193,32 +201,6 @@ fn fully_furnished() -> VNode {
     tairitsu_vdom::VNode::Fragment(vec![about])
 }
 rsx! { div { {fully_furnished()} } }
-```
-
-```hikari tsx
-import { HkAboutModal, type HAboutCredit, type HAboutLink } from "@celestia-island/hikari";
-
-const credits: HAboutCredit[] = [
-  { text: "Built by " },
-  { name: "Celestia Island", href: "https://example.com", face: "plain" },
-];
-const licenses: HAboutLink[] = [{ label: "SySL-1.0", href: "https://example.com/license" }];
-const links: HAboutLink[] = [{ href: "https://example.com/home", icon: "github", ariaLabel: "Project home" }];
-const filings: HAboutLink[] = [{ label: "Privacy", href: "https://example.com/privacy", face: "accent" }];
-
-export default () => (
-  <HkAboutModal
-    modelValue
-    appName="Celestia Island"
-    version="0.12.3"
-    credits={credits}
-    licenses={licenses}
-    links={links}
-    footerLinks={filings}
-    filingsAsChips
-    onUpdate:modelValue={() => {}}
-  />
-);
 ```
 
 L'entrée à icône seule imprime « GitHub » comme texte de lien (l'écart du miroir ci-dessus) tout en portant `aria-label="Project home"` ; les entrées libellées gardent leur propre texte comme nom accessible, exactement comme Vue les résout. Les enregistrements apparaissent comme un groupe de puces `filings` parce que `filings_as_chips` est posé, et la ligne de crédits se lit comme une phrase parce que la suite `text` et les noms se concatènent.

@@ -143,6 +143,16 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { HkZoomToolbar } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ position: "relative", height: "120px", background: "#111418", borderRadius: "8px" }}>
+    <HkZoomToolbar zoom={1.005} canZoomIn canZoomOut isZoomed />
+  </div>
+);
+```
+
 ## インタラクション
 
 どちらの形式も無状態です。押下はすべて意図を発行し、何も書き戻しません。`update:zoom` はなく、イベントを無視するホストはカメラが動く一方でラベルが止まったままに見えます。したがって意図の配線は任意ではなく必須です。

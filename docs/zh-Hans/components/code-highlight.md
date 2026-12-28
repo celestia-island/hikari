@@ -48,6 +48,18 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const code = "fn main() {\n    println!(\"hi\");\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight language="rust" code={code} />
+  </div>
+);
+```
+
 这张单围栏卡片就是组件的全部默认形状。渲染出来的卡片带 `data-framed="true"`、`data-palette="tokyonight"`、一个含 `rust` 标签与 `Copy` 按钮的 `.hk-code-highlight-header`、一道三行的槽，以及一个承载源码的 `pre.hk-code-highlight-code > code.language-rust`。
 
 同一张卡片的 Vue 写法——两半各一个可运行示例，形状一致：
@@ -62,6 +74,19 @@ export default () => (
     <HkCodeHighlight language="powershell" label="PowerShell" code={install} wrap />
   </div>
 );
+```
+
+```hikari rust
+rsx! {
+    div { style: "width:520px",
+        CodeHighlight {
+            language: "powershell".to_string(),
+            label: Some("PowerShell".to_string()),
+            code: "iwr -useb https://example.com/install.ps1 | iex".to_string(),
+            wrap: true,
+        }
+    }
+}
 ```
 
 ## 源码、行号与框架模式
@@ -88,6 +113,28 @@ rsx! {
         }
     }
 }
+```
+
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const code = "fn main() {\n    let x = 1;\n    let y = 2;\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight
+      language="rs"
+      label="src/main.rs"
+      code={code}
+      maxHeight="12rem"
+      palette="github-light"
+      v-slots={{
+        labelExtra: () => <span style={{ opacity: 0.6 }}>readonly</span>,
+        actions: () => <button type="button">Raw</button>,
+      }}
+    />
+  </div>
+);
 ```
 
 第二张卡片一次展示全部头部槽位：标签是文件名 `src/main.rs`（它覆盖 `rs` 令牌），"readonly" 注记搭在 `label_extra` 里，宿主的 "Raw" 按钮在右簇里位于复制控件**之前**，内容封顶 `12rem` 并自带滚动，而 `palette: CodePalette::GithubLight` 把 `data-palette` 属性切成 `github-light`。`language` 依然以 `language-rs` 抵达 `code` 元素，尽管可见标签已不再显示它——两个角色相互独立。

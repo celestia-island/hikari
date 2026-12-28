@@ -120,19 +120,6 @@ rsx! {
 
 触发器恰好有两张读者需要分辨的面孔：没有关键词，与关键词已提交。关键词的*内容*在装饰里完全不显示——点是唯一的信号，所以重要的是这两种状态，而快照两者都能画出。
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",

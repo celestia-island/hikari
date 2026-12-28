@@ -48,6 +48,18 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const code = "fn main() {\n    println!(\"hi\");\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight language="rust" code={code} />
+  </div>
+);
+```
+
 Esta tarjeta de una sola valla es toda la forma predeterminada del componente. La tarjeta renderizada lleva `data-framed="true"`, `data-palette="tokyonight"`, un `.hk-code-highlight-header` con la etiqueta `rust` y un botón `Copy`, un margen de tres líneas y un `pre.hk-code-highlight-code > code.language-rust` que sostiene el código fuente.
 
 La misma tarjeta en Vue — un ejemplo vivo por mitad, con la misma forma:
@@ -62,6 +74,19 @@ export default () => (
     <HkCodeHighlight language="powershell" label="PowerShell" code={install} wrap />
   </div>
 );
+```
+
+```hikari rust
+rsx! {
+    div { style: "width:520px",
+        CodeHighlight {
+            language: "powershell".to_string(),
+            label: Some("PowerShell".to_string()),
+            code: "iwr -useb https://example.com/install.ps1 | iex".to_string(),
+            wrap: true,
+        }
+    }
+}
 ```
 
 ## Fuente, números de línea y modo enmarcado
@@ -88,6 +113,28 @@ rsx! {
         }
     }
 }
+```
+
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const code = "fn main() {\n    let x = 1;\n    let y = 2;\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight
+      language="rs"
+      label="src/main.rs"
+      code={code}
+      maxHeight="12rem"
+      palette="github-light"
+      v-slots={{
+        labelExtra: () => <span style={{ opacity: 0.6 }}>readonly</span>,
+        actions: () => <button type="button">Raw</button>,
+      }}
+    />
+  </div>
+);
 ```
 
 La segunda tarjeta muestra todos los espacios de cabecera a la vez: la etiqueta es el nombre de archivo `src/main.rs` (que gana al token `rs`), la nota "readonly" viaja en `label_extra`, el botón "Raw" del host se sienta **antes** del control de copiar en el clúster derecho, el contenido está limitado a `12rem` con su propio scroll, y `palette: CodePalette::GithubLight` cambia el atributo `data-palette` a `github-light`. El `language` sigue llegando al elemento `code` como `language-rs` aunque la etiqueta visible ya no lo muestre — los dos papeles son independientes.

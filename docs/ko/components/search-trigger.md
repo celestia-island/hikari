@@ -120,19 +120,6 @@ rsx! {
 
 트리거에는 독자가 구별해야 할 면이 정확히 둘입니다. 키워드가 없음, 확정된 키워드가 있음입니다. 키워드의 *내용*은 크롬에 전혀 보이지 않습니다. 점이 유일한 신호이므로 상태가 중요하고, 스냅숏이 둘 다 칠할 수 있습니다.
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",

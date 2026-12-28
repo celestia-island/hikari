@@ -105,6 +105,24 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { onMounted } from "vue";
+import { HToast, useToast } from "@celestia-island/hikari";
+
+export default () => {
+  const toast = useToast();
+  onMounted(() => {
+    toast.show("Upload failed: 503 from storage", {
+      type: "error",
+      copyable: true,
+      action: { label: "Retry", onClick: () => {} },
+    });
+    toast.show("Upload failed: 504 from storage", { type: "error", copyable: true });
+  });
+  return <HToast />;
+};
+```
+
 1 つの枠、2 つのメッセージ、最新のものが表示され、カウンターは「2 msgs」と読みます。カードはインラインのアクション、コピーボタン、✕ を運び、1 つの行に 3 つのコントロールです。サンプルでそれらを押しても何もできません。ドキュメントのページの背後にはストアがマウントされていないからです。
 
 ## タイミング、ローテーション、Rust の差

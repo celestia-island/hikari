@@ -143,6 +143,16 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { HkZoomToolbar } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ position: "relative", height: "120px", background: "#111418", borderRadius: "8px" }}>
+    <HkZoomToolbar zoom={1.005} canZoomIn canZoomOut isZoomed />
+  </div>
+);
+```
+
 ## 상호작용
 
 두 형태 모두 상태가 없습니다. 누를 때마다 의도를 발생시키고 아무것도 되쓰지 않습니다. `update:zoom`은 없습니다. 이벤트를 무시하는 호스트는 카메라는 움직이는데 레이블은 그대로 있는 것을 보게 되므로, 의도를 배선하는 것은 선택이 아니라 필수입니다.

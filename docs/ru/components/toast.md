@@ -105,6 +105,24 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { onMounted } from "vue";
+import { HToast, useToast } from "@celestia-island/hikari";
+
+export default () => {
+  const toast = useToast();
+  onMounted(() => {
+    toast.show("Upload failed: 503 from storage", {
+      type: "error",
+      copyable: true,
+      action: { label: "Retry", onClick: () => {} },
+    });
+    toast.show("Upload failed: 504 from storage", { type: "error", copyable: true });
+  });
+  return <HToast />;
+};
+```
+
 Один слот, два сообщения, показано самое новое, счётчик читает «2 msgs». Карточка несёт встроенное действие, кнопку копирования и ✕ — три элемента управления в одном ряду. Нажатие на них в примере ничего не может сделать: за страницей документации не смонтировано никакого хранилища.
 
 ## Время, ротация и отличия Rust

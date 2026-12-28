@@ -263,11 +263,52 @@ pub fn sort_entries(entries: &[RemoteFileEntry]) -> Vec<RemoteFileEntry> {
     sorted
 }
 
-/// One decimal, rounded half AWAY FROM ZERO — JavaScript's `toFixed(1)`
-/// rule. Rust's `{:.1}` rounds a tie to even (1.25 → "1.2" where JS prints
-/// "1.3"), so the tie is settled on the scaled integer first.
-fn tenths(value: f64) -> String {
-    format!("{:.1}", (value * 10.0).round() / 10.0)
+/// JavaScript's `toFixed(1)` for a non-negative finite `value`: the nearest
+/// tenth of the exact binary value, an exact half going to the larger
+/// tenth (the ECMAScript rule), and the exponential `ToString` form at
+/// `1e21` and above (where `toFixed` hands back `ToString`).
+///
+/// `(value * 10.0).round()` is not that: the scaled product itself rounds
+/// in f64, so a value just below a half-tenth can land on the half
+/// (`1177.6 / 1024` → "1.2" where JS prints "1.1"). This scales the exact
+/// mantissa instead: `value * 10 = mantissa * 5 * 2^(exponent + 1)`.
+fn js_to_fixed_1(value: f64) -> String {
+    if value >= 1e21 {
+        let exponential = format!("{:e}", value);
+        if let Some((mantissa, exponent)) = exponential.split_once('e') {
+            if !exponent.starts_with('-') {
+                return format!("{mantissa}e+{exponent}");
+            }
+        }
+        return exponential;
+    }
+    let bits = value.to_bits();
+    let exponent_bits = ((bits >> 52) & 0x7ff) as i32;
+    let fraction = bits & ((1u64 << 52) - 1);
+    let (mantissa, exp2) = if exponent_bits == 0 {
+        (fraction, -1074)
+    } else {
+        (fraction | (1u64 << 52), exponent_bits - 1075)
+    };
+    let scaled = mantissa as u128 * 5;
+    let shift = exp2 + 1;
+    let tenths = if shift >= 0 {
+        scaled << shift as u32
+    } else {
+        let down = (-shift) as u32;
+        if down >= 128 {
+            0
+        } else {
+            let floor = scaled >> down;
+            let remainder = scaled & ((1u128 << down) - 1);
+            if remainder >= 1u128 << (down - 1) {
+                floor + 1
+            } else {
+                floor
+            }
+        }
+    };
+    format!("{}.{}", tenths / 10, tenths % 10)
 }
 /// Vue's picker size column: the shared `formatBytes` strings (the IEC
 /// names for the 1024 scale, `""` when the size is unknown) — the mirror
@@ -286,11 +327,11 @@ pub fn format_size(size: Option<u64>) -> String {
     if bytes < KIB {
         format!("{size} B")
     } else if bytes < MIB {
-        format!("{} KiB", tenths(bytes / KIB))
+        format!("{} KiB", js_to_fixed_1(bytes / KIB))
     } else if bytes < GIB {
-        format!("{} MiB", tenths(bytes / MIB))
+        format!("{} MiB", js_to_fixed_1(bytes / MIB))
     } else {
-        format!("{} GiB", tenths(bytes / GIB))
+        format!("{} GiB", js_to_fixed_1(bytes / GIB))
     }
 }
 
@@ -1301,6 +1342,12 @@ mod tests {
         assert_eq!(format_size(Some(2304)), "2.3 KiB");
         assert_eq!(format_size(Some(1024 * 1024)), "1.0 MiB");
         assert_eq!(format_size(Some(1024 * 1024 * 1024)), "1.0 GiB");
+        // Near-ties past 1.6 PiB: the scaled product itself rounds in f64,
+        // while JS `toFixed` judges the exact binary value — the first
+        // integer-byte mismatch (1801440334132019 → "1677722.1 GiB" when
+        // scaled first). MUT:rust-picker-scale.
+        assert_eq!(format_size(Some(1_801_440_334_132_019)), "1677722.0 GiB");
+        assert_eq!(format_size(Some(4_503_599_681_057_587)), "4194304.0 GiB");
     }
 
     #[test]

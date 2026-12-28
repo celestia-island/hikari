@@ -12,12 +12,12 @@
 // DOM contract = [`crate::layout::face_shell::FaceShell`] with
 // `content_mode: document` (the wrapper adds no element of its own):
 //
-//   div.s-admin-shell                                 (FaceShell root)
+//   div.s-admin-shell [data-hk-scroll-scope="true"]   (FaceShell root; document mode + scroll_scope)
 //     div [style="flex-shrink:0"]                     (header slot)
 //     div.s-admin-shell-body [style="padding-bottom:{footer_pad}"]
 //       aside.hk-sidebar-rail-host | aside            (see FaceShell)
 //       main.s-admin-shell-main [data-content-mode="document"]
-//         div.s-admin-shell-scroll [style="overflow:auto"]
+//         div.s-admin-shell-scroll [style="overflow:auto"] [data-hk-scroll-role="primary"]
 //           div [style="padding:{content_padding}"]   (content / crossfade)
 //       <Drawer side=left size=320px headerless>      (mobile only — rendered
 //                                                     by FaceShell's own nav
@@ -158,6 +158,12 @@ pub struct AdminShellProps {
     #[default]
     pub content_bleed_on_mobile: bool,
 
+    /// Render the composed view's scroll-scope markers (forwarded; see
+    /// [`FaceShellProps::scroll_scope`]). This wrapper pins document mode, so
+    /// a `true` shell always carries them; `false` renders no marker.
+    #[default(true)]
+    pub scroll_scope: bool,
+
     /// CONTROLLED mobile drawer state.
     #[default]
     pub mobile_open: bool,
@@ -222,6 +228,7 @@ pub fn admin_shell_face_props(props: &AdminShellProps) -> FaceShellProps {
         content_padding_adjustable: props.content_padding_adjustable,
         content_key: props.content_key.clone(),
         content_bleed_on_mobile: props.content_bleed_on_mobile,
+        scroll_scope: props.scroll_scope,
         mobile_open: props.mobile_open,
         header: props.header.clone(),
         sidebar: props.sidebar.clone(),
@@ -280,6 +287,7 @@ mod tests {
         assert!(props.content_padding_adjustable);
         assert!(props.content_key.is_none());
         assert!(!props.content_bleed_on_mobile);
+        assert!(props.scroll_scope);
         assert!(!props.mobile_open);
         assert!(props.header.is_none());
         assert!(props.sidebar.is_none());
@@ -312,6 +320,7 @@ mod tests {
             content_padding_adjustable: false,
             content_key: Some("providers".to_string()),
             content_bleed_on_mobile: true,
+            scroll_scope: false,
             mobile_open: true,
             // The rail channel is one of the two callbacks the wrapper relays
             // (Vue: `update:sidebarRailStyle` riding attrs fallthrough).
@@ -345,6 +354,7 @@ mod tests {
         assert!(!face.content_padding_adjustable);
         assert_eq!(face.content_key.as_deref(), Some("providers"));
         assert!(face.content_bleed_on_mobile);
+        assert!(!face.scroll_scope);
         assert!(face.mobile_open);
     }
 
@@ -396,6 +406,16 @@ mod tests {
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
+        // The wrapper forwards the default-true scroll scope, so the document
+        // shell it renders carries both markers through FaceShell.
+        assert!(
+            html.contains("<div data-hk-scroll-scope=\"true\" class=\"s-admin-shell\""),
+            "{html}"
+        );
+        assert!(
+            html.contains("<div data-hk-scroll-role=\"primary\" class=\"s-admin-shell-scroll\""),
+            "{html}"
+        );
     }
 
     #[test]

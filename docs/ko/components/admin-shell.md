@@ -199,6 +199,7 @@ rsx! { div { {document_shell()} } }
 | `content_padding_adjustable` | `bool` | `true` | The responsive gutter's drag rails (Vue-runtime chrome; declared for prop parity — see `FaceShellProps::content_padding_adjustable`). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage (`Some` runs the crossfade). |
 | `content_bleed_on_mobile` | `bool` | `false` | Canvas page opt-in: drop the phone side gutters (see FaceShell). |
+| `scroll_scope` | `bool` | `true` | Render the composed view's scroll-scope markers (forwarded; see `FaceShellProps::scroll_scope`). |
 | `mobile_open` | `bool` | `false` | CONTROLLED mobile drawer state. |
 | `header` | `Option<Element>` | `None` | Header region (Vue: the `header` slot — no `actions` param, see the file header). |
 | `sidebar` | `Option<Element>` | `None` | Nav content: desktop sidebar + mobile drawer body. |

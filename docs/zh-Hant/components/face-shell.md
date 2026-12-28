@@ -60,7 +60,7 @@ fn document_face() -> VNode {
     let body = tairitsu_vdom::VElement::new("p").child(VNode::Text(VText::new("Two providers are degraded.")));
     let frame = FaceShell(FaceShellProps {
         content_mode: FaceShellContentMode::Document,
-        content_padding: "1.5rem".to_string(),
+        content_padding: Some("1.5rem".to_string()),
         content_key: Some("overview".to_string()),
         content: VNode::Element(Box::new(body)),
         ..Default::default()

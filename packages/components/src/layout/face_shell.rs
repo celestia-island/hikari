@@ -981,10 +981,7 @@ mod tests {
         );
         // An explicit padding is the host's verdict — verbatim, bled per
         // the opt-in exactly like the old default path.
-        assert_eq!(
-            face_shell_render_padding(Some("2rem"), false, true),
-            "2rem"
-        );
+        assert_eq!(face_shell_render_padding(Some("2rem"), false, true), "2rem");
         assert_eq!(
             face_shell_render_padding(Some("1.5rem 2rem"), true, false),
             "1.5rem 0 1.5rem"

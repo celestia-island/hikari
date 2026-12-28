@@ -1005,7 +1005,9 @@ html[data-hk-window-open] :is(.hk-chrome-band, .hk-titlebar):not([data-hk-band-m
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 14px;
+  /* 24px: the WCAG 2.5.8 minimum target size — the hit strip is
+     invisible, so the extra width costs nothing visually. */
+  width: 24px;
   z-index: 3;
   cursor: col-resize;
   /* The drag owns every pointermove: a captured pointer must not
@@ -1014,18 +1016,18 @@ html[data-hk-window-open] :is(.hk-chrome-band, .hk-titlebar):not([data-hk-band-m
 }
 
 .s-content-gutter-rail[data-side="left"] {
-  left: calc(var(--s-content-gutter-l, 16px) - 7px);
+  left: calc(var(--s-content-gutter-l, 16px) - 12px);
 }
 
 .s-content-gutter-rail[data-side="right"] {
-  right: calc(var(--s-content-gutter-r, 16px) - 7px);
+  right: calc(var(--s-content-gutter-r, 16px) - 12px);
 }
 
 .s-content-gutter-handle {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 6px; /* the center of the 14px strip */
+  left: 11px; /* the center of the 24px strip */
   width: 2px;
   border-radius: 1px;
   background: rgb(var(--color-border) / 55%);

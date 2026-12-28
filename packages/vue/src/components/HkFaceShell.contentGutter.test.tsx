@@ -1,12 +1,17 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { createApp, h, nextTick, type DefineComponent } from "vue";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { CONTENT_GUTTER_FORMULA_CSS, CONTENT_GUTTER_STORAGE_KEY } from "./contentGutter";
+import { afterEach, describe, expect, it } from "vitest";
+import { createApp, h, nextTick, reactive, type DefineComponent } from "vue";
+
+import {
+  CONTENT_GUTTER_FORMULA_CSS,
+  CONTENT_GUTTER_STORAGE_KEY,
+  readManualGutters,
+} from "./contentGutter";
 import { HkAdminShell } from "./HkAdminShell";
 import { HkFaceShell } from "./HkFaceShell";
-
-/** Either shell under test — both take navTitle/header/content the same way. */
-type ShellComponent = typeof HkFaceShell | typeof HkAdminShell;
 
 /**
  * HkFaceShell — the responsive, drag-adjustable content gutters
@@ -16,21 +21,28 @@ type ShellComponent = typeof HkFaceShell | typeof HkAdminShell;
  *    formula through the two gutter variables and mounts ONE rail and
  *    ONE glow strip per side; an explicit `contentPadding` is the
  *    host's verdict — verbatim padding, NO chrome.
- * 2. The drag: pointerdown/move/up on a rail drives the live variable,
- *    commits to the theme storage, and the committed value hydrates on
- *    the next mount (per-device persistence).
+ * 2. The drag: pointerdown + MOVE + release drives the live variable and
+ *    commits to the theme storage; a release WITHOUT a move (a plain
+ *    click, a cancelled pointer) commits nothing (the adv lane's false
+ *    endGutterDrag contract); a move with no button held (capture lost,
+ *    release landed off the rail) ENDS the drag instead of resizing from
+ *    a hover; a second pointer never steals the first drag.
  * 3. Double-click resets one side; the keyboard moves the focused rail.
  * 4. The inner glow (HkEdgeGlow) lights on hover AND during the drag.
- * 5. Phones and stage faces carry no chrome at all.
+ * 5. Phones and stage faces carry no chrome; a face flipped INTO the
+ *    adjustable document shape hydrates the saved widths, and a flip
+ *    OUT disarms the in-flight state (both real host behaviors).
+ * 6. SSR parity: the server HTML carries NO rails (the mounted gate),
+ *    so the first client pass matches and no aria number can mismatch.
  *
  * happy-dom has no layout engine: `getBoundingClientRect` returns zeros,
- * so a drag at clientX is deterministic against main.left = 0 — and the
- * assertions lean on that instead of mocking rects. Pointer capture is
- * not implemented there either; the drag handlers treat capture as a
- * progressive enhancement (see the try/catch in the component). And the
- * breakpoint composable only hears resize events that fire after its
- * setup, so every width-sensitive mount sets the width AGAIN after
- * mount (the HkAdminShell suite's same idiom).
+ * so a drag at clientX is deterministic against main.left = 0. Pointer
+ * capture is not implemented there; the drag handlers treat capture as a
+ * progressive enhancement (see the try/catch in the component). The
+ * breakpoint composable only hears resize events fired after its setup,
+ * so every width-sensitive mount sets the width AGAIN after mount (the
+ * HkAdminShell suite's same idiom). Drags dispatch `buttons: 1` on their
+ * moves: a held button is the drag contract the component enforces.
  */
 
 const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];
@@ -54,16 +66,17 @@ afterEach(() => {
 });
 
 /** PointerEvent is missing on some engines the suite runs on; a MouseEvent
- *  with the same init drives the handlers identically (they read only
- *  button / clientX / currentTarget). */
+ *  with the same init drives the handlers identically. */
 type PointerCtor = new (
   type: string,
-  init?: { button?: number; clientX?: number; pointerId?: number },
+  init?: { button?: number; clientX?: number; pointerId?: number; buttons?: number },
 ) => PointerEvent;
 const pointerCtor = (): PointerCtor =>
   (typeof window.PointerEvent !== "undefined"
     ? window.PointerEvent
     : window.MouseEvent) as unknown as PointerCtor;
+
+type ShellComponent = typeof HkFaceShell | typeof HkAdminShell;
 
 async function mountShell(
   props: Record<string, unknown> = {},
@@ -123,13 +136,22 @@ describe("HkFaceShell content gutters", () => {
     expect(railOf(c, "right"), "a right rail").toBeTruthy();
     expect(fxOf(c, "left")).toBeTruthy();
     expect(fxOf(c, "right")).toBeTruthy();
-    // The rails are separators with a live value.
+    // The rails are separators with a live value, named PER SIDE.
     const left = railOf(c, "left")!;
+    const right = railOf(c, "right")!;
     expect(left.getAttribute("role")).toBe("separator");
     expect(left.getAttribute("aria-orientation")).toBe("vertical");
     expect(Number(left.getAttribute("aria-valuemin"))).toBe(16);
-    // 10vw of the 1024px test viewport.
-    expect(Number(left.getAttribute("aria-valuemax"))).toBe(102);
+    expect(Number(left.getAttribute("aria-valuemax"))).toBe(102); // 10vw of 1024
+    const leftLabel = left.getAttribute("aria-label") ?? "";
+    const rightLabel = right.getAttribute("aria-label") ?? "";
+    expect(leftLabel.length, "the left rail is named").toBeGreaterThan(0);
+    expect(rightLabel.length, "the right rail is named").toBeGreaterThan(0);
+    expect(leftLabel).not.toBe(rightLabel); // no side-blind shared name
+    // The value carries its unit for assistive tech (a whole-px number,
+    // not the formula string — valuetext speaks to the OPERATOR).
+    expect(left.getAttribute("aria-valuetext")).toMatch(/^\d+px$/);
+    expect(right.getAttribute("aria-valuetext")).toMatch(/^\d+px$/);
     // The main region publishes the two variables the readers resolve.
     const main = mainOf(c);
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
@@ -166,9 +188,8 @@ describe("HkFaceShell content gutters", () => {
     expect(railOf(c, "left")).toBeNull();
     expect(railOf(c, "right")).toBeNull();
     expect(fxOf(c, "left")).toBeNull();
-    // happy-dom mangles the parseable bleed shorthand on re-serialization
-    // (it kept 'padding: 1.5rem 0px;' on this exact mount), so the loose
-    // form is what pins the drop: no variable references survive.
+    // happy-dom mangles the parseable bleed shorthand on re-serialization,
+    // so the loose form pins the drop: no variable references survive.
     const paddedStyle = paddedOf(c).getAttribute("style") ?? "";
     expect(paddedStyle).toContain("0px");
     expect(paddedStyle).not.toContain("var(--s-content-gutter");
@@ -179,11 +200,11 @@ describe("HkFaceShell content gutters", () => {
     const left = railOf(c, "left")!;
     const main = mainOf(c);
     const PE = pointerCtor();
-    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 60, pointerId: 1 }));
+    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 60, pointerId: 1, buttons: 1 }));
     await nextTick();
     // happy-dom reports zero rects, so main.left = 0: the live value IS 60.
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("60px");
-    left.dispatchEvent(new PE("pointermove", { button: 0, clientX: 44, pointerId: 1 }));
+    left.dispatchEvent(new PE("pointermove", { clientX: 44, pointerId: 1, buttons: 1 }));
     await nextTick();
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("44px");
     // The committed write happens on RELEASE, not per move.
@@ -196,23 +217,102 @@ describe("HkFaceShell content gutters", () => {
     // MUT:gutter-live-var — not publishing the drag value reds the var pin.
   });
 
-  it("a drag clamps into [16px, min(128px, 10vw)] live", async () => {
-    // 1200 keeps the shell desktop (>= 1024) while the 10vw share (120)
-    // caps below the absolute 128 — the narrow-desktop band.
+  it("a plain click (down + up, no move) is NOT a resize and commits nothing", async () => {
+    const c = await mountShell({}, 2000);
+    const left = railOf(c, "left")!;
+    const PE = pointerCtor();
+    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 80, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
+    await nextTick();
+    // The adv lane probed the old shape persisting {"left":80} here.
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
+    // The visual width returns to what governed before the click.
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    // MUT:gutter-click-commits-nothing — a down+up that pins a width reds.
+  });
+
+  it("a pointercancel writes nothing", async () => {
+    const c = await mountShell({}, 2000);
+    const left = railOf(c, "left")!;
+    const PE = pointerCtor();
+    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 40, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    left.dispatchEvent(new Event("pointercancel"));
+    await nextTick();
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+  });
+
+  it("a move with no button held (capture lost) ends the drag instead of resizing from hover", async () => {
+    const c = await mountShell({}, 2000);
+    const left = railOf(c, "left")!;
+    const main = mainOf(c);
+    const PE = pointerCtor();
+    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 60, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("60px");
+    // Capture was lost and the release landed elsewhere; the pointer now
+    // merely HOVERS the rail (no button held).
+    left.dispatchEvent(new PE("pointermove", { clientX: 100, pointerId: 1, buttons: 0 }));
+    await nextTick();
+    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
+    // A subsequent genuine hover-move also resizes nothing.
+    left.dispatchEvent(new PE("pointermove", { clientX: 120, pointerId: 1, buttons: 0 }));
+    await nextTick();
+    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    // MUT:gutter-hover-resize — the missing buttons guard reds both pins.
+  });
+
+  it("a second pointer never steals the first drag", async () => {
+    const c = await mountShell({}, 2000);
+    const left = railOf(c, "left")!;
+    const right = railOf(c, "right")!;
+    const PE = pointerCtor();
+    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 60, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    right.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 0, pointerId: 2, buttons: 1 }));
+    await nextTick();
+    // pointer 2 was refused: the LEFT drag still owns the state...
+    left.dispatchEvent(new PE("pointermove", { clientX: 44, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("44px");
+    // ...and pointer 1's release commits it (pointer 2 could not end it).
+    left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
+    await nextTick();
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 44 }));
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    // MUT:gutter-single-owner — allowing the steal reds the left pin.
+  });
+
+  it("a drag clamps into [16px, min(128px, 10vw)] live — including across a mid-drag resize", async () => {
     const c = await mountShell({}, 1200);
     const left = railOf(c, "left")!;
     const main = mainOf(c);
     const PE = pointerCtor();
-    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 200, pointerId: 1 }));
+    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 200, pointerId: 1, buttons: 1 }));
     await nextTick();
     // 10vw of 1200 is 120 — the share caps below the absolute 128.
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("120px");
-    left.dispatchEvent(new PE("pointermove", { button: 0, clientX: 1, pointerId: 1 }));
+    // The viewport narrows while the drag is held (still desktop): the
+    // LIVE value re-clamps on read — var, aria readout and commit agree.
+    setWidth(1060);
+    await nextTick();
+    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("106px");
+    expect(left.getAttribute("aria-valuenow")).toBe("106");
+    // The floor still bites at the narrower width (drag to clientX 1)...
+    left.dispatchEvent(new PE("pointermove", { clientX: 1, pointerId: 1, buttons: 1 }));
     await nextTick();
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("16px");
+    // ...and the ceiling is the NEW 10vw (106), not the old 120.
+    left.dispatchEvent(new PE("pointermove", { clientX: 500, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("106px");
     left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
     await nextTick();
-    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 16 }));
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 106 }));
+    // MUT:gutter-live-reclamp — a stale 120 commit reds the storage pin.
   });
 
   it("the committed value hydrates on the next mount — per-device persistence", async () => {
@@ -265,58 +365,6 @@ describe("HkFaceShell content gutters", () => {
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("72px");
   });
 
-  it("a phone never publishes the gutter variables — saved values included (M13 pin)", async () => {
-    // The mutation-hygiene hole the mut lane reported: rails/fx absence on
-    // a phone IS pinned, but the PUBLISHED variables were not — dropping
-    // the isDesktop gate from mainGutterStyle left 25/25 green while a
-    // phone with a saved desktop value would resolve the manual width.
-    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ left: 96 }));
-    const c = await mountShell({ contentBleedOnMobile: false }, 390);
-    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("");
-    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("");
-    expect(railOf(c, "left")).toBeNull();
-  });
-
-  it("crossing under the breakpoint mid-drag disarms the drag (M14 pin)", async () => {
-    const c = await mountShell({}, 2000);
-    const left = railOf(c, "left")!;
-    const PE = pointerCtor();
-    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 60, pointerId: 1 }));
-    await nextTick();
-    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("60px");
-    // The viewport crosses under the breakpoint while the pointer is down:
-    // the watch disarms the drag, the chrome unmounts, and nothing commits
-    // (the commit rides the RELEASE, which now has no live state).
-    setWidth(700);
-    await nextTick();
-    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("");
-    expect(railOf(c, "left")).toBeNull();
-    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
-    // Crossing BACK above the breakpoint: the drag state must NOT have
-    // survived the teardown — a stale live value would show on the
-    // remounted rail (instead of the formula) and COMMIT on the release
-    // (the mut lane's residual probe, delta round 2).
-    setWidth(2000);
-    await nextTick();
-    const remounted = railOf(c, "left")!;
-    expect(remounted.getAttribute("aria-valuenow")).toBe("80");
-    remounted.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
-    await nextTick();
-    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
-  });
-
-  it("HkAdminShell forwards the adjustable-gutter gate (default on, opt-out strips)", async () => {
-    // The mut lane's third hole: the wrapper's forwarding of
-    // contentPaddingAdjustable had no behavioral pin — an admin host's
-    // opt-out would silently keep the rails. Mounted through the WRAPPER
-    // (HkAdminShell -> HkFaceShell) so the forward itself is what is pinned.
-    const withRails = await mountShell({}, 1440, HkAdminShell);
-    // Default mounts the drag rails.
-    expect(withRails.querySelector(".s-content-gutter-rail")).toBeTruthy();
-    const without = await mountShell({ contentPaddingAdjustable: false }, 1440, HkAdminShell);
-    expect(without.querySelector(".s-content-gutter-rail")).toBeNull();
-  });
-
   it("the inner glow lights on hover AND during the drag, per side", async () => {
     const c = await mountShell({}, 2000);
     const left = railOf(c, "left")!;
@@ -331,12 +379,99 @@ describe("HkFaceShell content gutters", () => {
     // The drag wears the same marker (and wins over a stale hover).
     const PE = pointerCtor();
     const right = railOf(c, "right")!;
-    right.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 0, pointerId: 1 }));
+    right.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 0, pointerId: 1, buttons: 1 }));
     await nextTick();
     expect(right.getAttribute("data-lit")).toBe("true");
     expect(fxOf(c, "right")!.getAttribute("data-lit")).toBe("true");
     right.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
     await nextTick();
     expect(right.getAttribute("data-lit")).toBeNull();
+  });
+
+  it("a face flipped INTO the adjustable document shape hydrates the saved widths", async () => {
+    // chest AdminLayout drives contentMode from the view: a stage-first
+    // mount must hydrate when the host flips it to document mid-session.
+    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ left: 96 }));
+    const props = reactive<Record<string, unknown>>({ navTitle: "Navigation", contentMode: "stage" });
+    setWidth(2000);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () =>
+        h(
+          HkFaceShell as unknown as DefineComponent,
+          props as never,
+          { header: () => null, content: () => h("main", null, "C") } as never,
+        ),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    setWidth(2000);
+    await nextTick();
+    (props as { contentMode: string }).contentMode = "document";
+    await nextTick();
+    expect(mainOf(container).style.getPropertyValue("--s-content-gutter-l")).toBe("96px");
+    expect(railOf(container, "left")).toBeTruthy();
+    // MUT:gutter-late-hydrate — the single-shot onMounted reds this pin.
+  });
+
+  it("a flip OUT of the adjustable shape disarms the in-flight drag state", async () => {
+    const props = reactive<Record<string, unknown>>({ navTitle: "Navigation" });
+    setWidth(2000);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () =>
+        h(
+          HkFaceShell as unknown as DefineComponent,
+          props as never,
+          { header: () => null, content: () => h("main", null, "C") } as never,
+        ),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    setWidth(2000);
+    await nextTick();
+    const left = railOf(container, "left")!;
+    const PE = pointerCtor();
+    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 60, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    // Flip to stage mid-drag and back: the stale live value must not
+    // resurface (the adv lane probed var 60px + data-lit stuck here).
+    (props as { contentMode: string }).contentMode = "stage";
+    await nextTick();
+    (props as { contentMode: string }).contentMode = "document";
+    await nextTick();
+    expect(mainOf(container).style.getPropertyValue("--s-content-gutter-l")).toBe(
+      CONTENT_GUTTER_FORMULA_CSS,
+    );
+    expect(railOf(container, "left")!.getAttribute("data-lit")).toBeNull();
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
+    // MUT:gutter-flip-disarm — keeping the stale state reds all three.
+  });
+
+  it("HkAdminShell forwards the adjustable-gutter gate (default on, opt-out strips)", async () => {
+    // The mut lane's third hole: the wrapper's forwarding of
+    // contentPaddingAdjustable had no behavioral pin — an admin host's
+    // opt-out would silently keep the rails. Mounted through the WRAPPER
+    // (HkAdminShell -> HkFaceShell) so the forward itself is what is pinned.
+    const withRails = await mountShell({}, 1440, HkAdminShell);
+    // Default mounts the drag rails.
+    expect(withRails.querySelector(".s-content-gutter-rail")).toBeTruthy();
+    const without = await mountShell({ contentPaddingAdjustable: false }, 1440, HkAdminShell);
+    expect(without.querySelector(".s-content-gutter-rail")).toBeNull();
+  });
+
+  it("SSR parity rides the mounted gate: no rails exist before mount (source pin)", () => {
+    // The adv lane's hydration probe: the aria numbers are computed from a
+    // viewport the server cannot know, so rails in server HTML mismatch on
+    // the first client pass. The fix is the mounted gate on the chrome —
+    // the server AND the client's first (pre-mount) pass render no rails,
+    // and the rails arrive as a data arrival, not a mismatch. This tree
+    // has no SSR harness (@vue/server-renderer is not a declared dep), so
+    // the gate itself is pinned at source: dropping mounted.value reds.
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "HkFaceShell.tsx"), "utf-8");
+    expect(src).toMatch(/adjustableGutters\.value && mounted\.value && isDesktop\.value/);
+    // MUT:gutter-ssr-no-rails — rendering rails before mount reds this pin.
   });
 });

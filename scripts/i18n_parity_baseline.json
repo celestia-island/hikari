@@ -410,7 +410,8 @@
     "emptyState.loading",
     "errorBoundary.retry",
     "errorBoundary.title",
-    "faceShell.contentMargin",
+    "faceShell.contentMarginLeft",
+    "faceShell.contentMarginRight",
     "filterBar.apply",
     "filterBar.reset",
     "filterBar.trigger",
@@ -672,6 +673,7 @@
   },
   "retired": [
     "board3d.resetView",
+    "faceShell.contentMargin",
     "minimap.reset",
     "minimap3d.resetView"
   ],

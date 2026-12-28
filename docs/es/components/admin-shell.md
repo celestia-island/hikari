@@ -135,7 +135,7 @@ El envoltorio declara una prop `contentMode` aunque la cara de administración s
 fn document_shell() -> VNode {
     let body = tairitsu_vdom::VElement::new("p").child(VNode::Text(VText::new("Members list.")));
     let shell = AdminShell(AdminShellProps {
-        content_padding: "2rem".to_string(),
+        content_padding: Some("2rem".to_string()),
         content_bleed_on_mobile: true,
         footer_height: Some("var(--s-footer-height)".to_string()),
         content: VNode::Element(Box::new(body)),

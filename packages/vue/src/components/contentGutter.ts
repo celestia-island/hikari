@@ -29,9 +29,6 @@ export const CONTENT_GUTTER_MAX_PX = 128;
 export const CONTENT_GUTTER_VIEWPORT_SHARE = 0.1;
 /** The default (no manual value) horizontal gutter, as CSS. */
 export const CONTENT_GUTTER_FORMULA_CSS = "clamp(16px, 4vw, 128px)";
-/** The drag ceiling, as CSS (host styles may reuse it; the JS drag clamps
- *  with maxGutterPx so the two can never disagree). */
-export const CONTENT_GUTTER_MAX_CSS = "min(128px, 10vw)";
 /** Storage key. Versioned: a shape change re-reads from scratch instead of
  *  mis-parsing an older payload. */
 export const CONTENT_GUTTER_STORAGE_KEY = "hikari:face-shell.content-gutters:v1";

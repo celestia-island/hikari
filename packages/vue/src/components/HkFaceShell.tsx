@@ -524,25 +524,60 @@ export const HkFaceShell = defineComponent({
         props.contentPaddingAdjustable &&
         props.contentMode === "document",
     );
-    /** Manual per-side widths for THIS device. Hydrated after mount —
-     *  SSR renders the formula and the browser folds its saved values
-     *  in, the same mounted-gate that keeps `isDesktop`'s first passes
-     *  equal (the SSR-blind-breakpoint precedent). */
+    /** Manual per-side widths for THIS device. Hydrated ONCE per
+     *  activated session: at mount for a shell that starts adjustable,
+     *  or on the flip that ACTIVATES the gutters (a host that mounts a
+     *  stage face and flips it to document mid-session — chest
+     *  AdminLayout does exactly that) hydrates then, so a late
+     *  activation never misses the device saved widths. */
     const manualGutters = ref<ContentGutters>({});
-    /** The side under an active pointer drag, and its live px value. */
+    /** The saved values are folded in for this activation. */
+    const gutterHydrated = ref(false);
+    /** The side under an active pointer drag, its live px value and the
+     *  pointer that owns it. */
     const draggingGutter = ref<"left" | "right" | null>(null);
     const liveGutterPx = ref<number | null>(null);
+    const dragPointerId = ref<number | null>(null);
+    /** Whether the active drag has MOVED since its pointerdown: a
+     *  release without a move (a plain click on the rail, a cancelled
+     *  pointer) is not a resize and commits nothing. */
+    let movedSinceDown = false;
     /** The side whose rail the pointer rests on (the faint edge glow). */
     const hoverGutter = ref<"left" | "right" | null>(null);
     const mainHostRef = ref<HTMLElement>();
+    const hydrateGutters = () => {
+      if (gutterHydrated.value) return;
+      gutterHydrated.value = true;
+      manualGutters.value = readManualGutters();
+    };
+    /** Disarm an in-flight drag and the hover glow: the chrome is going
+     *  away (the viewport crossed the breakpoint, or the host flipped the
+     *  face out of the adjustable document shape) and stale live state
+     *  must not survive into the next activation. */
+    const disarmGutters = () => {
+      draggingGutter.value = null;
+      liveGutterPx.value = null;
+      dragPointerId.value = null;
+      movedSinceDown = false;
+      hoverGutter.value = null;
+    };
     onMounted(() => {
       if (!adjustableGutters.value) return;
-      manualGutters.value = readManualGutters();
+      hydrateGutters();
+    });
+    watch(adjustableGutters, (on) => {
+      if (on) hydrateGutters();
+      else disarmGutters();
     });
     /** The resolved px for one side: the live drag value, the manual
      *  value clamped against THIS viewport, or null = the formula. */
     const resolvedGutterPx = (side: "left" | "right"): number | null => {
-      if (draggingGutter.value === side && liveGutterPx.value != null) return liveGutterPx.value;
+      // The live value re-clamps against THIS viewport on every read: a
+      // drag set at 2000px must not publish 120px after a resize to 1060
+      // (still desktop) — the var, the aria readout and the commit all
+      // resolve through here.
+      if (draggingGutter.value === side && liveGutterPx.value != null)
+        return clampGutter(liveGutterPx.value, viewportWidth.value);
       const manual = manualGutters.value[side];
       return manual === undefined ? null : clampGutter(manual, viewportWidth.value);
     };
@@ -568,6 +603,9 @@ export const HkFaceShell = defineComponent({
 
     function onGutterPointerdown(side: "left" | "right", e: PointerEvent) {
       if (e.button !== 0 || !mainHostRef.value) return;
+      // One drag at a time: a second pointer must not steal the state of
+      // the first (its release would end a drag it never owned).
+      if (draggingGutter.value !== null) return;
       const rect = mainHostRef.value.getBoundingClientRect();
       // Capture routes every later pointermove to the rail even when the
       // pointer leaves the strip — a progressive enhancement, not a
@@ -580,6 +618,8 @@ export const HkFaceShell = defineComponent({
         /* no capture support: the on-rail drag still works */
       }
       draggingGutter.value = side;
+      dragPointerId.value = typeof e.pointerId === "number" ? e.pointerId : null;
+      movedSinceDown = false;
       liveGutterPx.value = clampGutter(
         side === "left" ? e.clientX - rect.left : rect.right - e.clientX,
         viewportWidth.value,
@@ -588,7 +628,17 @@ export const HkFaceShell = defineComponent({
     }
     function onGutterPointermove(side: "left" | "right", e: PointerEvent) {
       if (draggingGutter.value !== side || !mainHostRef.value) return;
+      // A release that lands OFF the rail (capture lost, OS gesture) is
+      // only observable as a move with no button held: end the drag
+      // instead of resizing from what is now just a hover. A pointer that
+      // is not the owner is ignored outright.
+      if (typeof e.buttons === "number" && (e.buttons & 1) === 0) {
+        endGutterDrag(side);
+        return;
+      }
+      if (dragPointerId.value !== null && e.pointerId !== dragPointerId.value) return;
       const rect = mainHostRef.value.getBoundingClientRect();
+      movedSinceDown = true;
       liveGutterPx.value = clampGutter(
         side === "left" ? e.clientX - rect.left : rect.right - e.clientX,
         viewportWidth.value,
@@ -600,12 +650,14 @@ export const HkFaceShell = defineComponent({
     function endGutterDrag(side: "left" | "right") {
       if (draggingGutter.value !== side) return;
       const px = liveGutterPx.value;
-      if (px !== null) {
+      if (movedSinceDown && px !== null) {
         manualGutters.value = { ...manualGutters.value, [side]: px };
         writeManualGutters(manualGutters.value);
       }
       draggingGutter.value = null;
       liveGutterPx.value = null;
+      dragPointerId.value = null;
+      movedSinceDown = false;
     }
     /** Double-click resets ONE side to the responsive formula and drops
      *  its stored value. */
@@ -639,11 +691,7 @@ export const HkFaceShell = defineComponent({
     // drag must not survive into the drawer layout (the peek precedent:
     // a state that belongs to the desktop layout dies with it).
     watch(isDesktop, (desktop) => {
-      if (!desktop) {
-        draggingGutter.value = null;
-        liveGutterPx.value = null;
-        hoverGutter.value = null;
-      }
+      if (!desktop) disarmGutters();
     });
     const sidebarOpen = ref(false);
     /** The mobile drawer instance — reached for `abandonBackGuard()` when
@@ -992,7 +1040,7 @@ export const HkFaceShell = defineComponent({
                 </HkScrollProgressDock>
               </HkScrollContainer>
             )}
-            {adjustableGutters.value && isDesktop.value && (
+            {adjustableGutters.value && mounted.value && isDesktop.value && (
               <div class="s-content-gutters">
                 {(["left", "right"] as const).map((side) => (
                   <Fragment key={side}>
@@ -1027,9 +1075,15 @@ export const HkFaceShell = defineComponent({
                       data-lit={litGutter.value === side ? "true" : undefined}
                       role="separator"
                       aria-orientation="vertical"
-                      aria-label={t("hikari::faceShell.contentMargin", "Content margin")}
+                      aria-label={t(
+                        side === "left"
+                          ? "hikari::faceShell.contentMarginLeft"
+                          : "hikari::faceShell.contentMarginRight",
+                        side === "left" ? "Left content margin" : "Right content margin",
+                      )}
                       aria-valuenow={resolvedGutterPx(side) ?? formulaGutterPx(viewportWidth.value)}
                       aria-valuemin={CONTENT_GUTTER_MIN_PX}
+                      aria-valuetext={(resolvedGutterPx(side) ?? formulaGutterPx(viewportWidth.value)) + "px"}
                       aria-valuemax={gutterAriaMax.value}
                       tabindex={0}
                       onPointerdown={(e: PointerEvent) => onGutterPointerdown(side, e)}

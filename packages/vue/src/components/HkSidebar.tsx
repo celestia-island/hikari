@@ -147,10 +147,12 @@ export default defineComponent({
         axis: "vertical",
         host: bodyWrapRef.value,
         // Scroll-scope role (useScrollScope, 2026-12): this nav body is the
-        // PANEL of the nearest scope — the one role whose wheel events the
-        // scope's arbiter may redirect to the primary viewport until the
-        // primary is exhausted (the pointer-parked-on-sidebar ruling).
-        // Standalone sidebars (no scope above) keep plain native scrolling.
+        // PANEL of the nearest scope — the pointer's own surface. The scope's
+        // arbiter drives the wheel gesture here first and hands the residual
+        // on to the primary viewport once this body runs out of range in that
+        // direction (the 2026-12-28 pointer-surface-first ruling; the earlier
+        // primary-first rule is gone). Standalone sidebars (no scope above)
+        // keep plain native scrolling.
         scopeRole: "panel",
         scope: scrollScope,
       });

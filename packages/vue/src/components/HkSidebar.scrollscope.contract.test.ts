@@ -11,14 +11,17 @@ import { provideScrollScope, type ScrollScope } from "../composables/useScrollSc
  * Source + runtime contract: HkSidebar is the PANEL of its scroll scope
  * (2026-12 scroll-scope slice), and its scrolling body ends scroll
  * chaining.
- *
  * The 2026-12 docs-site field report: a trackpad pointer resting on the
  * sidebar consumed every vertical wheel notch while the page stood still
  * — the sidebar scrolled (often having nothing to scroll) and the content
- * viewport never moved. The user ruling: vertical intent feeds the
- * scope's primary (the content viewport) first and falls back to the
- * sidebar only when the primary is exhausted in that direction. For that
- * arbitration to hear the sidebar at all, its scrolling body must be
+ * viewport never moved. The user ruling (revised 2026-12-28): the pointer's
+ * own surface goes first with a same-event hand-off — vertical intent over
+ * the sidebar scrolls the sidebar while it has range, and the residual (or,
+ * once the sidebar is at its edge, the whole gesture) rides into the
+ * scope's primary (the content viewport) within the same event — pinned by
+ * the contract and runtime tests in this file (MUT:sidebar-panel-first-contract:
+ * restoring the #1791 primary-first table reds the runtime hand-off tests).
+ * For that arbitration to hear the sidebar at all, its scrolling body must be
  * registered as the scope's "panel" — that registration rides the shared
  * overlay engine's attach, so the pin is on the attach call's
  * `scopeRole: "panel"`. A standalone HkSidebar (no scope above) must keep
@@ -27,8 +30,8 @@ import { provideScrollScope, type ScrollScope } from "../composables/useScrollSc
  * The complementary CSS half: `.hk-sidebar-body` carries
  * `overscroll-behavior: contain` (the popup family's idiom — HkSelect,
  * HkPopover, HkNotificationBell). Once the sidebar IS legitimately
- * scrolling (the fallback case, its own end reached first), the gesture
- * must stop at the sidebar instead of chaining out to the document
+ * scrolling (its own end reached — a gesture the arbiter did not take), the
+ * gesture must stop at the sidebar instead of chaining out to the document
  * behind. No runtime test can observe that property (vitest stubs CSS,
  * happy-dom does no layout), so it is pinned statically like
  * nativeScrollbar.contract.test.ts does for the suppression pair.

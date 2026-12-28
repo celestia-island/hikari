@@ -839,8 +839,9 @@ export {
 } from "./composables/useOverlayScrollbar";
 // The scroll CONTEXT of a composed view (2026-12 slice): the scope the
 // shell provides, the roles its scrollers register under, and the pure
-// arbiter that redirects a side panel's vertical wheel to the main
-// viewport until the viewport is exhausted (the natural-scroll ruling).
+// arbiter that lets the side panel under the pointer take its vertical
+// wheel first and relays the residual on to the main viewport once the
+// panel's range runs out (the 2026-12-28 pointer-surface-first ruling).
 // Hosts providing their own scope (without HkFaceShell) import these.
 export {
   arbitrateWheel,

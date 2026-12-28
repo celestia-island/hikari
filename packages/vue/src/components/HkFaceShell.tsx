@@ -435,12 +435,15 @@ export const HkFaceShell = defineComponent({
     // content viewport registers as the scope's "primary" (through the
     // HkScrollContainer `scopeRole` prop → the overlay engine's attach),
     // and every HkSidebar body under the shell registers "panel" — so a
-    // wheel intent over a sidebar feeds the content viewport first and
-    // falls back to the sidebar once the viewport is exhausted in that
-    // direction (the 2026-12 pointer-parked-on-sidebar ruling). Stage mode
-    // provides NOTHING: its faces own their scrolling and no arbiter may
-    // second-guess it. The arbiter itself lives on the shell root element
-    // (this div is stable across renders, so the install follows the ref).
+    // wheel intent over a sidebar scrolls the sidebar FIRST and hands its
+    // residual on to the content viewport within the same event once the
+    // sidebar runs out of range in that direction; a sidebar already at its
+    // edge hands the whole gesture to the viewport (the 2026-12-28
+    // pointer-surface-first ruling, superseding the primary-first rule).
+    // Stage mode provides NOTHING: its faces own their scrolling and no
+    // arbiter may second-guess it. The arbiter itself lives on the shell
+    // root element (this div is stable across renders, so the install
+    // follows the ref).
     const shellHostRef = ref<HTMLElement>();
     if (props.contentMode !== "stage") {
       provideScrollScope({

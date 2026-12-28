@@ -134,13 +134,16 @@
 //   * NO SCROLL SCOPE, hence no wheel arbitration (Vue-only; introduced in
 //     the release after 0.55.548). In Vue's document mode the shell provides a scroll scope and
 //     installs a capture-phase wheel arbiter on the shell root: a gesture
-//     that lands on a `panel` (the sidebar body) is redirected to the
-//     `primary` (this content viewport) until that primary is exhausted,
-//     and only then does the panel scroll. This mirror has neither the
+//     that lands on a `panel` (the sidebar body — the pointer's own surface)
+//     scrolls the panel first, and the same event hands its residual on to
+//     the `primary` (this content viewport) once the panel reaches its edge
+//     in that direction; a panel already at its edge hands the whole gesture
+//     to the primary. This mirror has neither the
 //     overlay engine nor the scroll-scope registry, so `HScrollContainer`'s
 //     `scopeRole="primary"` and `HkSidebar`'s `scopeRole="panel"` have no
 //     counterpart here — the Rust-rendered face keeps the browser's native
-//     wheel routing (each scroller scrolls under the pointer). The ruling
+//     wheel routing (each scroller scrolls under the pointer, which is the
+//     panel-first outcome for the panel itself). The ruling
 //     therefore applies to Vue faces only; bringing it here needs a
 //     tairitsu-side registry plus the wheel hook first.
 //   * `contentKey` accepts `string | number` in Vue; the prop is a `String`

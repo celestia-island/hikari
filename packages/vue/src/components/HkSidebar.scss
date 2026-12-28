@@ -59,10 +59,12 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  /* Scroll chaining ends here (2026-12 scroll-scope slice): once the nav
-   * body hits its own end — the only case where its wheel is still native,
-   * since the scope arbiter redirects everything the primary can still
-   * absorb — the gesture must not climb out to the document behind.
+  /* Scroll chaining ends here (2026-12 scroll-scope slice; pointer-first
+   * ruling 2026-12-28): the scope arbiter drives this body itself while it
+   * has range toward the gesture and hands the gesture to the primary when
+   * it does not, so the events that still land here natively are the ones
+   * no primary can take — once the nav body hits its own end on such an
+   * event, the gesture must not climb out to the document behind.
    * Same contract the popup family already carries (HkSelect.scss,
    * HkPopover.scss, HkNotificationBell.scss…). */
   overscroll-behavior: contain;

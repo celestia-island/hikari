@@ -22,7 +22,7 @@ import { HkFaceShell } from "./HkFaceShell";
  *    click, a cancelled pointer) commits nothing (the adv lane's false
  *    endGutterDrag contract); a move with no button held (capture lost,
  *    release landed off the rail) ENDS the drag instead of resizing from
- *    a hover; a second pointer never steals the first drag.
+ *    a hover; a second pointer never steals the first drag (MUT:gutter-single-owner).
  * 3. Double-click resets one side; the keyboard moves the focused rail.
  * 4. The inner glow (HkEdgeGlow) lights on hover AND during the drag.
  * 5. Phones and stage faces carry no chrome; a face flipped INTO the
@@ -498,7 +498,7 @@ describe("HkFaceShell content gutters", () => {
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
     // The OTHER disarm call site — the breakpoint crossing — must also
     // hold after a below->above round trip: the remounted rail reads the
-    // formula (80 @2000px), never the stale live value, and a late
+    // formula (80 @2000px), never the stale live value, and a late // MUT:gutter-flip-disarm
     // release commits nothing (the mut lane's residual probe, round 2).
     setWidth(700);
     await nextTick();

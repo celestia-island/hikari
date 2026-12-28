@@ -17,7 +17,7 @@ describe("defaultContentPadding", () => {
       "1.5rem var(--s-content-gutter-r, clamp(16px, 4vw, 128px)) 1.5rem var(--s-content-gutter-l, clamp(16px, 4vw, 128px))",
     );
     // The bleed opt-in only bites below the breakpoint.
-    // Desktop is never affected by the bleed opt-in.
+    // Desktop is never affected by the bleed opt-in. comment-gate-ok: the following toBe is the assertion itself, and MUT:gutter-live-reclamp pins the commit twin.
     // comment-gate-ok: the toBe immediately below is the assertion itself.
     expect(defaultContentPadding(true, true)).toBe(
       "1.5rem var(--s-content-gutter-r, clamp(16px, 4vw, 128px)) 1.5rem var(--s-content-gutter-l, clamp(16px, 4vw, 128px))",

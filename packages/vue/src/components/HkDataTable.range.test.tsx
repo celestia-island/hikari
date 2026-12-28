@@ -36,7 +36,8 @@ import { globalWindow, normalizeRange, rangeCovers, type HkDataField, type HkDat
  * activation of a header always sorts), `range-pick-leave-returns` (a held
  * pick survives a leave-and-return), `range-pick-release-outside` (a
  * release off the table ends the pick), `range-drag-resume` (a drag taken
- * off the table resumes on return), `range-keyboard-scrolls-grouped` (a
+ * off the table resumes on return), `range-enter-released` (an unarmed
+ * return ends a suspended drag), `range-keyboard-scrolls-grouped` (a
  * grouped viewport scrolls to the walked row), `range-pointercancel-ends`.
  */
 
@@ -558,6 +559,26 @@ describe("HkDataTable range selection", () => {
     cell(t.container, 2, 2).dispatchEvent(pointer("pointermove", { buttons: 1 }));
     await nextTick();
     expect(t.last()).toEqual({ r1: 0, c1: 0, r2: 2, c2: 2, kind: "cells" });
+  });
+
+  it("ends a suspended drag when the pointer returns with no button held", async () => {
+    const t = mountTable();
+    const table = t.container.querySelector<HTMLElement>(".hk-table-host")!;
+    cell(t.container, 0, 0).dispatchEvent(pointer("pointerdown"));
+    await nextTick();
+    table.dispatchEvent(pointer("pointerleave", { buttons: 1 }));
+    await nextTick();
+    // The release lands where the page cannot see it (another frame, the
+    // browser chrome); the pointer comes back with no button, then with one
+    // and drags — a suspended drag kept across that return would extend
+    // from the old anchor.
+    table.dispatchEvent(pointer("pointerenter", { buttons: 0 }));
+    table.dispatchEvent(pointer("pointerenter", { buttons: 1 }));
+    cell(t.container, 2, 2).dispatchEvent(pointer("pointermove", { buttons: 1 }));
+    await nextTick();
+    // MUT:range-enter-released (keep a suspended drag across an unarmed
+    // return) reddens this.
+    expect(t.last()).toEqual({ r1: 0, c1: 0, r2: 0, c2: 0, kind: "cells" });
   });
 
   it("ends the drag on pointercancel", async () => {

@@ -672,9 +672,16 @@ export default defineComponent({
       armRelease();
     }
     function onTablePointerenter(event: PointerEvent) {
+      // No button held: whatever was suspended is stale (a release the page
+      // never saw) — end it here, or a later return with a button would
+      // resume a drag from an anchor nobody pressed.
+      if (event.buttons === 0) {
+        endGesture();
+        return;
+      }
       disarmRelease?.();
       disarmRelease = null;
-      if (event.buttons !== 0 && suspendedDrag) {
+      if (suspendedDrag) {
         dragAnchor.value = suspendedDrag;
         suspendedDrag = null;
       }

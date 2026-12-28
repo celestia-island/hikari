@@ -42,10 +42,11 @@ import HkModal from "../components/HkModal";
  *      as its relay ({action:"scroll", first: panel, second: primary}); a
  *      panel EXHAUSTED toward the gesture (≤ 0.5px of remaining range — NOT
  *      the retired ±1px window) hands the whole gesture to the primary
- *      ({first: primary, second: null}); both sides need MORE THAN ε of
- *      range or the verdict is native; every other "native" branch (zoom
- *      chord, horizontal intent, unregistered target, non-panel role) is
- *      unchanged. Runs on plain objects — no DOM event synthesis.
+ *      ({first: primary, second: null}); ANY verdict needs a usable
+ *      primary — present with more than ε of range toward the gesture —
+ *      and without one the event is native; every other "native" branch
+ *      (zoom chord, horizontal intent, unregistered target, non-panel
+ *      role) is unchanged. Runs on plain objects — no DOM event synthesis.
  *   3. THE REGISTRY LIFECYCLE — manual unregister (idempotent), in-place
  *      role update, effect-scope death, component unmount through the
  *      REAL production path (attachOverlayScrollbars called from
@@ -834,6 +835,11 @@ describe("installScrollScopeArbitration (the capture-phase shell)", () => {
       dispatchWheel(view.row, { deltaY: 1, deltaMode: 2 });
       expect(view.scrollBy).toHaveBeenCalledWith({ top: 400, behavior: "auto" });
       expect(view.panelScrollBy).not.toHaveBeenCalled();
+      // The second dispatch must be judged on its OWN calls: clear the
+      // first dispatch's records, or a regression that stops relaying in
+      // step 6 would pass on the exhausted step's identical {top: 400}.
+      view.scrollBy.mockClear();
+      view.panelScrollBy.mockClear();
       // Panel-first side: 0.6px of room — the SAME 500px request (the basis
       // did not jump): the panel takes 0.6 and the primary relays its 400.
       pinGeometry(view.panel, { scrollTop: 699.4, scrollHeight: 1000, clientHeight: 300 });
@@ -841,6 +847,7 @@ describe("installScrollScopeArbitration (the capture-phase shell)", () => {
       // 700 - 699.4 carries binary-fraction noise (0.6000000000000227); the
       // pin asserts the DECISION (0.6px of room → panel first), not the ULP.
       expect(view.panelScrollBy).toHaveBeenCalledWith({ top: expect.closeTo(0.6, 6), behavior: "auto" });
+      expect(view.scrollBy).toHaveBeenCalledTimes(1);
       expect(view.scrollBy).toHaveBeenLastCalledWith({ top: 400, behavior: "auto" });
     } finally {
       view.cleanup();

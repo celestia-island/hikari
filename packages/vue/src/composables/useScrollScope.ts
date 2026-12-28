@@ -376,7 +376,8 @@ export function useScrollScope(): ScrollScope | null {
  * non-passive wheel listener on `root`. Capture so the decision runs
  * before any target-side default scrolling; non-passive so preventDefault
  * is honoured. On "scroll" it converts the gesture's pixel distance
- * (`wheelDeltaPixels` against the FIRST scroller's own page height),
+ * (`wheelDeltaPixels` against the PRIMARY's page height — one page is one
+ * primary viewport whichever scroller the verdict names),
  * prevents the default, drives that scroller CLAMPED to the range it still
  * has, and — when a SECOND scroller is named — feeds it the residual (what
  * the first could not absorb) within the same event, itself clamped to the

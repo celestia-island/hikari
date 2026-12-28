@@ -66,6 +66,8 @@ rsx! {
 
 `padding` перенастраивает **только тело**: он пишет общий токен `--hk-pad` (`none` / `xs` / `sm` / `md` / `lg`), который важнее отступа тела в 1.5rem из таблицы стилей. На стороне Rust свойство — это `Some(HkPad::Sm)`, а тип импортируется отдельно (см. выше); пример ниже его опускает, чтобы блок оставался внутри prelude. Полоса заголовка и подвал сохраняют собственные токены темы, поэтому хост не может случайно схлопнуть шапку, подтянув тело.
 
+`bodyFill` меняет смысл высоты тела. Выключен (по умолчанию) — тело размеряется по содержимому и прокручивается, превысив `max-height: 70vh`. Включён — высота тела становится **бюджетом, который содержимое делит между собой**: контейнер прокрутки и внутренний элемент превращаются в flex-колонки, поэтому ребёнок с `flex: 1 1 auto; min-height: <floor>` забирает всё место, что есть у тела, и отдаёт его, когда окно укорачивается — тело прокручивается, только когда каждый ребёнок сел на свой минимум. Это для окна, чьё содержимое — поверхность размером с вьюпорт (просмотрщик изображений, редактор), которая не должна прокручиваться, пока поверхность ещё может сжаться; всякое другое окно сохраняет тело по размеру содержимого. `windowed` сочетается с ним — обёртки строк сохраняют собственную высоту, а тело прокручивается. Заполняющее тело — это flex-колонка, где поля никогда не схлопываются: ритм простой стопки (правило полей `> * + *`) по-прежнему действует, а потребитель, задающий собственные поля между соседями, видит, как они прибавляются к нему (обычное заполняющее тело — одна поверхность).
+
 Подвал — одно из четырёх, в порядке приоритета: слот `footer` рендерится дословно; иначе `footerActions` рендерится маленькими кнопками в заданном порядке; слот `footerLead` сидит во встроенном начале того же ряда, а действия прижаты к встроенному концу; без всего этого полосы подвала нет вовсе (а не пустой полосы в рамке). `variant` действия подвала по умолчанию равен `secondary` и принимает `primary` / `danger` / `ghost` / `outline`, плюс собственные `loading` и `disabled`.
 
 ```hikari tsx
@@ -108,6 +110,48 @@ rsx! {
     }
 }
 ```
+
+## Шапка: сжимающийся заголовок, его метаданные и действия
+
+Заголовок никогда не выталкивает ничего из шапки: это flex-элемент с `min-width: 0`, поэтому длинное имя сжимается и обрывается многоточием, а действия и ✕ остаются прижатыми к встроенному концу. `headerMeta` ставит прямо после заголовка чипы, которые его уточняют, — тип и размер файла, — как встроенный край группы заголовка, так что группа читается как одна единица (`title [image/png] [4.7 MiB] …… [actions] [✕]`). `headerActions` (кнопки-значки, пилюли статуса) остаётся у встроенного конца непосредственно перед кнопкой закрытия, а `headerLead` сидит перед заголовком. Шапка рендерится, только когда её что-то заполняет: `title`, `closable` или любой из слотов шапки, кроме `headerActions` (он украшает шапку, которая уже показана).
+
+```hikari tsx
+import { HkModal, HkTag } from "@celestia-island/hikari";
+
+export default () => (
+  <HkModal
+    modelValue
+    title="橘子洲头.png"
+    v-slots={{
+      headerMeta: () => (
+        <>
+          <HkTag variant="default" size="sm">image/png</HkTag>
+          <HkTag variant="default" size="sm">4.7 MiB</HkTag>
+        </>
+      ),
+    }}
+    onUpdate:modelValue={() => {}}
+  >
+    <p>A window whose body sizes to this sentence.</p>
+  </HkModal>
+);
+```
+
+```hikari rust
+rsx! {
+    Modal {
+        open: true,
+        title: Some("橘子洲头.png".to_string()),
+        header_meta: Some(rsx! {
+            Tag { "image/png" }
+            Tag { "4.7 MiB" }
+        }),
+        body_fill: true,
+        div { style: "flex: 1 1 auto; min-height: 18rem", "A surface that fills the body" }
+    }
+}
+```
+
 ## Среда выполнения, которую несёт рамка, и подмножество Rust
 
 Помимо разметки рамка Vue прогоняет машинерию слоя окон: z-полосу менеджера всплывающих элементов (оверлей ниже, рамка выше, обе перенумеровываются по мере укладки поверхностей), ловушку фокуса на Tab с фокусировкой первого фокусируемого элемента при открытии и возвратом фокуса к открывшему при закрытии, запись истории `backGuard`, чтобы жест браузера «назад» закрывал окно, а не покидал страницу, удержание содержимого поверх перехода ухода, морфинг размера, который растит и сжимает рамку вместе с содержимым вместо рывка, и `afterLeave` по окончании анимации ухода. `backGuard` по умолчанию равно true и осмысленно только вместе с `closable`: окно, отказывающееся от Escape, отказывается и проглатывать жест «назад».
@@ -194,6 +238,7 @@ export default () => (
 | `autoFollow` | `Boolean` | `false` | — |
 | `backGuard` | `Boolean` | `true` | — |
 | `draggable` | `Boolean` | `false` | — |
+| `bodyFill` | `Boolean` | `false` | — |
 
 **События**
 
@@ -220,6 +265,8 @@ export default () => (
 | `header` | `Option<Element>` | `None` | Header slot body rendered inside `hk-modal-subheader`. |
 | `header_lead` | `Option<Element>` | `None` | Header lead slot (inline-start of the title bar). |
 | `header_actions` | `Option<Element>` | `None` | Header actions slot (inline-end, before the close button). |
+| `header_meta` | `Option<Element>` | `None` | Header metadata slot (Vue `headerMeta`): chips that qualify the title (a file's type and size), rendered right after the title as the title cluster's inline-end edge; the header wears `hk-modal-header--meta` while it is present. |
+| `body_fill` | `bool` | `false` | Let the body FILL its height instead of sizing to its content (Vue `bodyFill`, default false): the frame is marked `data-body-fill=""` and the mirrored sheet turns the body's scroller and inner into flex columns, so a child with `flex: 1 1 auto; min-height: <floor>` takes the room the body has. |
 | `footer` | `Option<Element>` | `None` | Custom footer content (wins over `footer_actions`). |
 | `footer_lead` | `Option<Element>` | `None` | Footer lead slot (inline-start of the footer row). |
 | `on_close` | `Option<EventHandler<MouseEvent>>` | `None` | Fired when the user asks to close (✕ / overlay click / Esc). |

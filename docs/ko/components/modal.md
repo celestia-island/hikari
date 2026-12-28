@@ -68,6 +68,8 @@ rsx! {
 
 `padding`은 **본문**만 다시 조정합니다. 공유 `--hk-pad` 토큰(`none` / `xs` / `sm` / `md` / `lg`)을 쓰며, 시트의 1.5rem 본문 패딩보다 우선합니다. Rust 쪽에서 prop은 `Some(HkPad::Sm)`이고 타입은 따로 임포트합니다(위 참고). 아래 예제는 펜스를 prelude 안에 유지하려고 그것을 뺐습니다. 제목 표시줄과 바닥은 자체 테마 토큰을 유지하므로, 호스트가 본문을 조여 헤더를 실수로 무너뜨릴 수 없습니다.
 
+`bodyFill`은 본문 높이의 의미를 바꿉니다. 끄면(기본값) 본문은 콘텐츠에 맞춰 크기를 정하고 `max-height: 70vh`를 넘으면 스크롤합니다. 켜면 본문의 높이는 **콘텐츠가 나누는 예산**이 됩니다. 스크롤 컨테이너와 안쪽이 flex 열이 되므로, `flex: 1 1 auto; min-height: <floor>`를 가진 자식은 본문이 가진 공간을 모두 차지했다가 창이 낮아지면 되돌려줍니다—— 본문은 모든 자식이 하한에 닿은 뒤에야 스크롤합니다. 이는 콘텐츠가 뷰포트 크기의 표면(이미지 뷰어, 에디터)이면서 그 표면이 아직 줄어들 수 있는 동안에는 스크롤하면 안 되는 창을 위한 것입니다. 다른 모든 창은 콘텐츠 크기의 본문을 유지합니다. `windowed`는 이것과 함께 동작합니다—— 행 래퍼는 자기 높이를 유지하고 본문이 스크롤합니다. 채우는 본문은 flex 열이며, 거기서는 마진이 절대 겹쳐지지 않습니다. 단순 스택 리듬(`> * + *` 마진 규칙)은 그대로 적용되고, 형제 사이 마진을 스스로 정하는 소비자는 그것이 이 리듬에 더해지는 것을 보게 됩니다(보통 채우는 본문은 하나의 표면입니다).
+
 바닥은 우선순위 순으로 네 가지 중 하나입니다. `footer` 슬롯이 있으면 그대로 렌더링하고, 없으면 `footerActions`가 주어진 순서대로 작은 버튼으로 렌더링하며, `footerLead` 슬롯은 같은 행의 인라인 시작에 놓이고 동작들은 인라인 끝에 고정됩니다. 어느 것도 없으면 바닥 띠가 아예 없습니다(테두리만 있는 빈 띠가 아님). 바닥 동작의 `variant`은 `secondary`가 기본값이며 `primary` / `danger` / `ghost` / `outline`을 받고, 자체 `loading`과 `disabled`를 가집니다.
 
 ```hikari tsx
@@ -107,6 +109,47 @@ rsx! {
         footer_actions: Some(actions),
         footer_lead: Some(rsx! { span { "3 of 40 selected" } }),
         "The destination keeps the current folder structure."
+    }
+}
+```
+
+## 헤더: 줄어드는 제목, 그 메타데이터, 액션
+
+제목은 결코 무엇인가를 헤더 밖으로 밀어내지 않습니다. 제목은 `min-width: 0`인 flex 항목이므로, 긴 이름은 줄어들어 말줄임표로 끝나고 액션과 ✕는 인라인 끝에 고정된 채로 있습니다. `headerMeta`는 제목을 한정하는 칩——파일의 종류와 크기——을 제목 바로 뒤에, 제목 무리의 인라인 끝 가장자리로 놓아 무리가 하나의 단위로 읽히게 합니다(`title [image/png] [4.7 MiB] …… [actions] [✕]`). `headerActions`(아이콘 버튼, 상태 필)는 닫기 버튼 바로 앞의 인라인 끝에 머물고, `headerLead`는 제목 앞에 앉습니다. 헤더는 `title`, `closable` 또는 `headerActions`을 제외한 헤더 슬롯 중 하나가 채울 때만 렌더링됩니다(`headerActions`는 이미 표시된 헤더를 꾸미는 것입니다).
+
+```hikari tsx
+import { HkModal, HkTag } from "@celestia-island/hikari";
+
+export default () => (
+  <HkModal
+    modelValue
+    title="橘子洲头.png"
+    v-slots={{
+      headerMeta: () => (
+        <>
+          <HkTag variant="default" size="sm">image/png</HkTag>
+          <HkTag variant="default" size="sm">4.7 MiB</HkTag>
+        </>
+      ),
+    }}
+    onUpdate:modelValue={() => {}}
+  >
+    <p>A window whose body sizes to this sentence.</p>
+  </HkModal>
+);
+```
+
+```hikari rust
+rsx! {
+    Modal {
+        open: true,
+        title: Some("橘子洲头.png".to_string()),
+        header_meta: Some(rsx! {
+            Tag { "image/png" }
+            Tag { "4.7 MiB" }
+        }),
+        body_fill: true,
+        div { style: "flex: 1 1 auto; min-height: 18rem", "A surface that fills the body" }
     }
 }
 ```
@@ -198,6 +241,7 @@ export default () => (
 | `autoFollow` | `Boolean` | `false` | — |
 | `backGuard` | `Boolean` | `true` | — |
 | `draggable` | `Boolean` | `false` | — |
+| `bodyFill` | `Boolean` | `false` | — |
 
 **이벤트**
 
@@ -224,6 +268,8 @@ export default () => (
 | `header` | `Option<Element>` | `None` | Header slot body rendered inside `hk-modal-subheader`. |
 | `header_lead` | `Option<Element>` | `None` | Header lead slot (inline-start of the title bar). |
 | `header_actions` | `Option<Element>` | `None` | Header actions slot (inline-end, before the close button). |
+| `header_meta` | `Option<Element>` | `None` | Header metadata slot (Vue `headerMeta`): chips that qualify the title (a file's type and size), rendered right after the title as the title cluster's inline-end edge; the header wears `hk-modal-header--meta` while it is present. |
+| `body_fill` | `bool` | `false` | Let the body FILL its height instead of sizing to its content (Vue `bodyFill`, default false): the frame is marked `data-body-fill=""` and the mirrored sheet turns the body's scroller and inner into flex columns, so a child with `flex: 1 1 auto; min-height: <floor>` takes the room the body has. |
 | `footer` | `Option<Element>` | `None` | Custom footer content (wins over `footer_actions`). |
 | `footer_lead` | `Option<Element>` | `None` | Footer lead slot (inline-start of the footer row). |
 | `on_close` | `Option<EventHandler<MouseEvent>>` | `None` | Fired when the user asks to close (✕ / overlay click / Esc). |

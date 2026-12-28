@@ -75,7 +75,7 @@ Un elemento ocupa un mosaico multimedia cuando su `mediaType` empieza por `image
 
 - El mosaico multimedia es un marco de 72 por 48 píxeles, borde redondeado y desbordamiento recortado. Las imágenes se dibujan como `<img>`; los vídeos como `<video muted playsinline preload="metadata">` bajo un velo negro centrado del 25 % con un glifo de reproducción de 16px.
 - El chip de archivo es una fila en línea: el nombre (recortado a 140px) y el tamaño formateado en mono. Su altura mínima de 24px es justo lo que el escalón de icono de 16px necesita para su anillo de foco.
-- Los tamaños vienen del auxiliar compartido `formatBytes`, así que un chip se lee `1.5KB`, `2.5MB`, `3.0GB` igual que el resto del kit de chat.
+- Los tamaños vienen del auxiliar compartido `formatBytes`, así que un chip se lee `1.5 KiB`, `2.5 MiB`, `3.0 GiB` igual que el resto del kit de chat.
 
 ## Progreso y estado listo
 
@@ -140,7 +140,7 @@ Diferencias con Vue (documentadas, no accidentales):
 
 - `[D]` SIN MÁQUINA DE FIJADO NI DE HOVER. Vue posee `revealedId`, el escuchador de clic del documento y la coreografía de clic/clic exterior, y deja que el CSS revele la fila al pasar el ratón y al enfocar. El espejo no tiene estado por instancia: renderiza en reposo o con `force_revealed`; un anfitrión que quiera la fila interactiva dirige su propio estado.
 - `[D]` EL GLIFO DEL OJO ES MARCADO INTERNO. hikari-icons no tiene miembro Eye; el espejo monta el mismo marcado lucide de ojo mediante `dangerous_inner_html` dentro del slot del botón de icono (el precedente de HkPasswordSurface).
-- `[D]` LOS TAMAÑOS DE ARCHIVO siguen las cadenas `formatBytes` de Vue; el formateo de Rust redondea los empates decimales al par, mientras que `toFixed` de JavaScript redondea lejos de cero (mismo texto en toda entrada no dudosa).
+- `[D]` LOS TAMAÑOS DE ARCHIVO siguen las cadenas `formatBytes` de Vue, empates decimales incluidos: el espejo redondea un empate lejos de cero como el `toFixed` de JavaScript (el `{:.1}` propio de Rust lo redondearía al par).
 - `[D]` SIN CONTROL DE ELEMENTOS DE MEDIOS. El espejo escribe el marcado `<img>` y `<video>` y nunca se suscribe a eventos de carga o metadatos: el anfitrión posee las fuentes y la subida.
 
 ## Accesibilidad

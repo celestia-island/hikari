@@ -68,6 +68,8 @@ Ambas tarjetas muestran el marco abierto de forma estática: una instantánea nu
 
 `padding` reajusta solo el **cuerpo**: escribe el token compartido `--hk-pad` (`none` / `xs` / `sm` / `md` / `lg`), que supera al relleno de cuerpo de 1.5rem de la hoja. En el lado de Rust la prop es `Some(HkPad::Sm)` y el tipo se importa por separado (véase arriba); el ejemplo de abajo lo omite para que el fence se quede dentro del prelude. La barra de título y el pie conservan sus propios tokens de tema, así que un host no puede colapsar la cabecera por accidente al apretar el cuerpo.
 
+`bodyFill` cambia lo que significa la altura del cuerpo. Apagado (el predeterminado), el cuerpo se dimensiona según su contenido y se desplaza una vez supera `max-height: 70vh`. Encendido, la altura del cuerpo es un **presupuesto que el contenido se reparte**: el contenedor de desplazamiento y el interior pasan a ser columnas flex, de modo que un hijo con `flex: 1 1 auto; min-height: <floor>` toma todo el espacio que tenga el cuerpo y lo devuelve cuando la ventana se acorta — el cuerpo solo se desplaza cuando todos los hijos han llegado a su mínimo. Es para una ventana cuyo contenido es una superficie del tamaño del viewport (un visor de imágenes, un editor) que no debe desplazarse mientras la superficie aún pueda encoger; cualquier otra ventana conserva el cuerpo dimensionado al contenido. `windowed` se compone con él — los envoltorios de fila conservan su propia altura y el cuerpo se desplaza. Un cuerpo que rellena es una columna flex, donde los márgenes nunca colapsan: el ritmo de pila simple (la regla de margen `> * + *`) sigue aplicándose, y un consumidor que fija sus propios márgenes entre hermanos los ve sumarse a él (el cuerpo que rellena habitual es una sola superficie).
+
 El pie es una de cuatro cosas, por orden de precedencia: el slot `footer` se renderiza tal cual; si no, `footerActions` se renderiza como botones pequeños en el orden dado; un slot `footerLead` se sitúa en el borde inicial de esa misma fila, con las acciones fijadas al borde final; con ninguno de ellos no hay ninguna banda de pie (no una franja vacía con borde). La `variant` de una acción de pie vale `secondary` por defecto y acepta `primary` / `danger` / `ghost` / `outline`, más su propio `loading` y `disabled`.
 
 ```hikari tsx
@@ -107,6 +109,47 @@ rsx! {
         footer_actions: Some(actions),
         footer_lead: Some(rsx! { span { "3 of 40 selected" } }),
         "The destination keeps the current folder structure."
+    }
+}
+```
+
+## La cabecera: un título que se encoge, sus metadatos y las acciones
+
+El título nunca empuja nada fuera de la cabecera: es un elemento flex con `min-width: 0`, así que un nombre largo se encoge y termina en puntos suspensivos mientras las acciones y la ✕ siguen fijadas al borde final. `headerMeta` aparca justo después del título los chips que lo cualifican —el tipo y el tamaño de un archivo—, como borde final del grupo del título, de modo que el grupo se lee como una sola unidad (`title [image/png] [4.7 MiB] …… [actions] [✕]`). `headerActions` (botones de icono, píldoras de estado) se queda en el borde final justo antes del botón de cerrar, y `headerLead` se sitúa antes del título. La cabecera solo se renderiza cuando algo la llena: un `title`, `closable` o cualquiera de los slots de cabecera salvo `headerActions` (que decora una cabecera que ya se muestra).
+
+```hikari tsx
+import { HkModal, HkTag } from "@celestia-island/hikari";
+
+export default () => (
+  <HkModal
+    modelValue
+    title="橘子洲头.png"
+    v-slots={{
+      headerMeta: () => (
+        <>
+          <HkTag variant="default" size="sm">image/png</HkTag>
+          <HkTag variant="default" size="sm">4.7 MiB</HkTag>
+        </>
+      ),
+    }}
+    onUpdate:modelValue={() => {}}
+  >
+    <p>A window whose body sizes to this sentence.</p>
+  </HkModal>
+);
+```
+
+```hikari rust
+rsx! {
+    Modal {
+        open: true,
+        title: Some("橘子洲头.png".to_string()),
+        header_meta: Some(rsx! {
+            Tag { "image/png" }
+            Tag { "4.7 MiB" }
+        }),
+        body_fill: true,
+        div { style: "flex: 1 1 auto; min-height: 18rem", "A surface that fills the body" }
     }
 }
 ```
@@ -198,6 +241,7 @@ export default () => (
 | `autoFollow` | `Boolean` | `false` | — |
 | `backGuard` | `Boolean` | `true` | — |
 | `draggable` | `Boolean` | `false` | — |
+| `bodyFill` | `Boolean` | `false` | — |
 
 **Eventos**
 
@@ -224,6 +268,8 @@ export default () => (
 | `header` | `Option<Element>` | `None` | Header slot body rendered inside `hk-modal-subheader`. |
 | `header_lead` | `Option<Element>` | `None` | Header lead slot (inline-start of the title bar). |
 | `header_actions` | `Option<Element>` | `None` | Header actions slot (inline-end, before the close button). |
+| `header_meta` | `Option<Element>` | `None` | Header metadata slot (Vue `headerMeta`): chips that qualify the title (a file's type and size), rendered right after the title as the title cluster's inline-end edge; the header wears `hk-modal-header--meta` while it is present. |
+| `body_fill` | `bool` | `false` | Let the body FILL its height instead of sizing to its content (Vue `bodyFill`, default false): the frame is marked `data-body-fill=""` and the mirrored sheet turns the body's scroller and inner into flex columns, so a child with `flex: 1 1 auto; min-height: <floor>` takes the room the body has. |
 | `footer` | `Option<Element>` | `None` | Custom footer content (wins over `footer_actions`). |
 | `footer_lead` | `Option<Element>` | `None` | Footer lead slot (inline-start of the footer row). |
 | `on_close` | `Option<EventHandler<MouseEvent>>` | `None` | Fired when the user asks to close (✕ / overlay click / Esc). |

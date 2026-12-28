@@ -50,13 +50,14 @@ interface Setup {
   img: () => HTMLImageElement;
   overlay: () => HTMLElement | null;
   probe: () => HTMLElement;
+  panZone: () => HTMLElement;
   seen: () => HkImageViewerOverlaySlotProps | undefined;
   transform: (el: HTMLElement) => { tx: number; ty: number; scale: number };
   setSrc: (src: string) => void;
   markLoaded: (w: number, h: number) => Promise<void>;
 }
 
-async function mountViewer(withSlot: boolean): Promise<Setup> {
+async function mountViewer(withSlot: boolean | "pan" = true): Promise<Setup> {
   const container = document.createElement("div");
   document.body.appendChild(container);
   containers.push(container);
@@ -71,7 +72,11 @@ async function mountViewer(withSlot: boolean): Promise<Setup> {
               // A shape that opted into pointers, the way annotator content will.
               overlay: (p: HkImageViewerOverlaySlotProps) => {
                 seen.push({ ...p });
-                return [h("div", { class: "probe", style: "pointer-events: auto" }, "x")];
+                return [
+                  h("div", { class: "probe", style: "pointer-events: auto" }, "x"),
+                  // A region that opts in but hands its drag back to the viewer.
+                  ...(withSlot === "pan" ? [h("div", { class: "pan-zone", "data-hk-viewer-pan": "", style: "pointer-events: auto" }, "pan")] : []),
+                ];
               },
             }
           : undefined);
@@ -111,7 +116,13 @@ async function mountViewer(withSlot: boolean): Promise<Setup> {
     return { tx: parseFloat(m[1]), ty: parseFloat(m[2]), scale: parseFloat(m[3]) };
   };
 
-  return { container: container2, img, overlay, probe, seen: () => seen.at(-1), transform, setSrc: (v) => { src.value = v; }, markLoaded };
+  const panZone = () => {
+    const el = overlay()?.querySelector<HTMLElement>(".pan-zone");
+    if (!el) throw new Error("overlay pan zone not rendered");
+    return el;
+  };
+
+  return { container: container2, img, overlay, probe, panZone, seen: () => seen.at(-1), transform, setSrc: (v) => { src.value = v; }, markLoaded };
 }
 
 function pointer(type: string, id: number, x: number, y: number): PointerEvent {
@@ -387,5 +398,97 @@ describe("HkImageViewer overlay slot", () => {
     expect(s.overlay()!.style.width).toBe("400px");
     expect(s.overlay()!.style.height).toBe("300px");
     expect(s.seen()).toEqual({ width: 400, height: 300, zoom: 1 });
+  });
+
+  // Pass-through (2026-12-28 user direction: the select tool's hand must
+  // really grab the picture): opted-in content marked data-hk-viewer-pan
+  // is treated as the picture — the viewer pans and captures the pointer,
+  // while the consumer still sees the bubbling press.
+  it("a pointer on content marked data-hk-viewer-pan pans the camera and is captured by the viewer", async () => {
+    const s = await mountViewer("pan");
+    await s.markLoaded(800, 600);
+    const c = s.container();
+    const zone = s.panZone();
+    const zoneCapture = spyCapture(zone);
+    const imgCapture = spyCapture(s.img());
+    let presses = 0;
+    zone.addEventListener("pointerdown", () => { presses += 1; });
+    const before = s.transform(s.img());
+
+    zone.dispatchEvent(pointer("pointerdown", 1, 100, 100));
+    c.dispatchEvent(pointer("pointermove", 1, 140, 160));
+    await nextTick();
+
+    // MUT:passthrough-pan (drop the handsPanBack exemption) reddens the
+    // transform line: the hand would slide over a still picture.
+    const after = s.transform(s.img());
+    expect(after.tx).toBeCloseTo(before.tx + 40, 5);
+    expect(after.ty).toBeCloseTo(before.ty + 60, 5);
+    expect(zoneCapture, "the viewer captures on the handed region").toHaveBeenCalledTimes(1);
+    expect(zoneCapture).toHaveBeenCalledWith(1);
+    expect(imgCapture).not.toHaveBeenCalled();
+    expect(presses, "the consumer still sees the press bubble").toBe(1);
+  });
+
+  it("a handed region outside the overlay is not a pass-through", async () => {
+    // The mark is only honoured INSIDE the overlay wrapper: an ancestor
+    // of the whole viewer carrying it must not turn opted-in content into
+    // a pan surface (MUT:passthrough-scope — drop the overlay.contains
+    // check — reddens this case).
+    const s = await mountViewer(true);
+    await s.markLoaded(800, 600);
+    const c = s.container();
+    c.setAttribute("data-hk-viewer-pan", "");
+    const probeCapture = spyCapture(s.probe());
+    const before = s.transform(s.img());
+    s.probe().dispatchEvent(pointer("pointerdown", 1, 100, 100));
+    c.dispatchEvent(pointer("pointermove", 1, 140, 160));
+    await nextTick();
+    expect(s.transform(s.img())).toEqual(before);
+    expect(probeCapture).not.toHaveBeenCalled();
+  });
+
+  it("the overlay wrapper wears the picture's cursor (zoom-in at fit, grab zoomed, grabbing while panning)", async () => {
+    // MUT:overlay-cursor (drop the cursor from the wrapper's style)
+    // reddens all three lines: the handed region would show the
+    // annotator's old flat default instead of the hand.
+    const s = await mountViewer("pan");
+    await s.markLoaded(800, 600);
+    const c = s.container();
+    const o = s.overlay()!;
+    expect(o.style.cursor).toBe("zoom-in");
+    expect(o.style.cursor).toBe(s.img().style.cursor);
+
+    const wheel = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -1 });
+    Object.defineProperty(wheel, "clientX", { value: 0 });
+    Object.defineProperty(wheel, "clientY", { value: 0 });
+    s.panZone().dispatchEvent(wheel);
+    await nextTick();
+    expect(o.style.cursor).toBe("grab");
+
+    s.panZone().dispatchEvent(pointer("pointerdown", 1, 100, 100));
+    await nextTick();
+    expect(o.style.cursor).toBe("grabbing");
+    c.dispatchEvent(pointer("pointerup", 1, 100, 100));
+    await nextTick();
+    expect(o.style.cursor).toBe("grab");
+  });
+
+  it("the minimap draws the picture across the card (no overpan for an image navigator)", async () => {
+    // 800×600 into the 200×110 card: height-limited, scale 110/600 — the
+    // picture spans 146.7 of the 200 units. The historical 50% overpan
+    // drew a 1600×1200 map and a 73-unit thumbnail (a quarter of the
+    // card, 2026-12-28 user report). MUT:viewer-minimap-overpan (drop the
+    // `overpan={0}`) reddens the width line.
+    const s = await mountViewer(false);
+    await s.markLoaded(800, 600);
+    const wheel = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -1 });
+    Object.defineProperty(wheel, "clientX", { value: 0 });
+    Object.defineProperty(wheel, "clientY", { value: 0 });
+    s.container().dispatchEvent(wheel);
+    await nextTick();
+    const image = s.container().querySelector(".hk-minimap-svg image");
+    expect(image).not.toBeNull();
+    expect(parseFloat(image!.getAttribute("width")!)).toBeCloseTo((800 * 110) / 600, 3);
   });
 });

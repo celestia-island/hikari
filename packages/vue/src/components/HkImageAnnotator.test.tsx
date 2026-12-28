@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -290,6 +290,48 @@ describe("HkImageAnnotator drawing", () => {
     expect(ro.annot().canUndo).toBe(false);
     expect(ro.svg().querySelector("[data-handle]")).toBeNull();
     expect(ro.svg().hasAttribute("tabindex")).toBe(false);
+  });
+});
+
+describe("HkImageAnnotator select tool and the viewer pass-through", () => {
+  it("hands the empty picture back to the viewer under the select tool only", async () => {
+    const sel = mountAnnotator({ tool: "select" });
+    const hit = sel.svg().querySelector(".hk-image-annotator-hit")!;
+    expect(hit.hasAttribute("data-hk-viewer-pan")).toBe(true);
+    // The press is left to the viewer: not cancelled, not captured —
+    // MUT:hit-pan-capture (capture or preventDefault on the empty press)
+    // reddens both lines and the picture stops following the hand.
+    const capture = vi.fn();
+    Object.defineProperty(sel.svg(), "setPointerCapture", { configurable: true, value: capture });
+    const press = pEvent("pointerdown", 1, 200, 150);
+    hit.dispatchEvent(press);
+    await nextTick();
+    expect(press.defaultPrevented).toBe(false);
+    expect(capture).not.toHaveBeenCalled();
+
+    // A drawing tool owns the whole surface instead — MUT:hit-pan-draw
+    // (mark the hit rect under `rect` too) reddens this line: the viewer
+    // would pan under every stroke.
+    const draw = mountAnnotator({ tool: "rect" });
+    expect(draw.svg().querySelector(".hk-image-annotator-hit")!.hasAttribute("data-hk-viewer-pan")).toBe(false);
+    // So does a readonly overlay, which offers no pointer at all.
+    const ro = mountAnnotator({ tool: "select", readonly: true });
+    expect(ro.svg().querySelector(".hk-image-annotator-hit")!.hasAttribute("data-hk-viewer-pan")).toBe(false);
+  });
+
+  it("lets the select cursor come from the viewer (inherit), never a flat default", () => {
+    // MUT:hit-select-cursor — reverting the select rule to `cursor: default`
+    // reddens this sheet pin: the hand over empty space must read as the
+    // viewer's own grab / grabbing / zoom-in.
+    const sheet = readFileSync(join(here, "HkImageAnnotator.scss"), "utf-8");
+    const selectBlock = sheet.match(/&\.is-select\s*{[\s\S]*?\n  \}/)?.[0] ?? "";
+    expect(selectBlock).toContain("cursor: inherit;");
+    expect(selectBlock).not.toContain("cursor: default;");
+    // A shape is the consumer's gesture (it moves, it never pans), so it
+    // says `move` over the inherited hand — MUT:hit-shape-cursor (drop
+    // the shape rule) reddens this pin: the hand would read over a shape.
+    const shapeBlock = sheet.match(/&\.is-select \.hk-image-annotator-shape\s*{[^}]*}/)?.[0] ?? "";
+    expect(shapeBlock).toContain("cursor: move;");
   });
 });
 

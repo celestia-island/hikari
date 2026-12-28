@@ -156,7 +156,15 @@ pub const MINIMAP_SVG_H: f64 = 110.0;
 /// (`Math.max(contentBounds.w * 0.5, viewportWidth * 0.3)`).
 pub const MINIMAP_OVERPAN_CONTENT_RATIO: f64 = 0.5;
 
-/// Vue's overpan floor for the viewport's extent.
+/// Vue's `overpan` prop default (the historical map, see
+/// [`minimap_overpan_with`]).
+pub const MINIMAP_DEFAULT_OVERPAN: f64 = MINIMAP_OVERPAN_CONTENT_RATIO;
+
+/// The viewport floor of the overpan at the DEFAULT fraction — Vue's
+/// historical `Math.max(content * 0.5, viewport * 0.3)`. Under the
+/// `overpan` prop the floor scales with the fraction (`viewport * 0.6 *
+/// overpan`, see [`minimap_overpan_with`]); this constant is that line's
+/// point at 0.5 and is kept as the documented shape of the default map.
 pub const MINIMAP_OVERPAN_VIEWPORT_RATIO: f64 = 0.3;
 
 /// Vue's float slack on both step guards (`max - 1e-9` / `min + 1e-9`) and on
@@ -363,8 +371,21 @@ const AXIS_3D_BODY: &str = r#"<path d="M13.5 10.5 15 9"/><path d="M4 4v15a1 1 0 
 
 /// Vue's overpan for one axis: `Math.max(content * 0.5, viewport * 0.3)`.
 pub fn minimap_overpan(content_extent: f64, viewport_extent: f64) -> f64 {
-    (content_extent * MINIMAP_OVERPAN_CONTENT_RATIO)
-        .max(viewport_extent * MINIMAP_OVERPAN_VIEWPORT_RATIO)
+    minimap_overpan_with(content_extent, viewport_extent, MINIMAP_DEFAULT_OVERPAN)
+}
+
+/// Vue's overpan for one axis under the `overpan` prop (a fraction of the
+/// content's extent; the viewport floor scales with it, so 0 removes the
+/// overpan entirely and the default 0.5 is `max(content * 0.5, viewport *
+/// 0.3)`): `Math.max(content * k, viewport * 0.6 * k)`. A non-finite or
+/// non-positive fraction is none, like Vue's `overpanK`.
+pub fn minimap_overpan_with(content_extent: f64, viewport_extent: f64, overpan: f64) -> f64 {
+    let k = if overpan.is_finite() && overpan > 0.0 {
+        overpan
+    } else {
+        0.0
+    };
+    (content_extent * k).max(viewport_extent * 0.6 * k)
 }
 
 /// The world rect the map draws: the content inflated by the overpan on all
@@ -374,8 +395,23 @@ pub fn minimap_map_rect(
     viewport_width: f64,
     viewport_height: f64,
 ) -> MinimapRect {
-    let overpan_w = minimap_overpan(content.w, viewport_width);
-    let overpan_h = minimap_overpan(content.h, viewport_height);
+    minimap_map_rect_with(
+        content,
+        viewport_width,
+        viewport_height,
+        MINIMAP_DEFAULT_OVERPAN,
+    )
+}
+
+/// [`minimap_map_rect`] under an explicit `overpan` fraction (Vue's prop).
+pub fn minimap_map_rect_with(
+    content: MinimapRect,
+    viewport_width: f64,
+    viewport_height: f64,
+    overpan: f64,
+) -> MinimapRect {
+    let overpan_w = minimap_overpan_with(content.w, viewport_width, overpan);
+    let overpan_h = minimap_overpan_with(content.h, viewport_height, overpan);
     MinimapRect {
         x: content.x - overpan_w,
         y: content.y - overpan_h,
@@ -412,7 +448,22 @@ pub fn minimap_projection(
     viewport_width: f64,
     viewport_height: f64,
 ) -> MinimapProjection {
-    let map = minimap_map_rect(content, viewport_width, viewport_height);
+    minimap_projection_with(
+        content,
+        viewport_width,
+        viewport_height,
+        MINIMAP_DEFAULT_OVERPAN,
+    )
+}
+
+/// [`minimap_projection`] under an explicit `overpan` fraction (Vue's prop).
+pub fn minimap_projection_with(
+    content: MinimapRect,
+    viewport_width: f64,
+    viewport_height: f64,
+    overpan: f64,
+) -> MinimapProjection {
+    let map = minimap_map_rect_with(content, viewport_width, viewport_height, overpan);
     let scale = minimap_map_scale(&map);
     let (offset_x, offset_y) = minimap_map_offset(&map, scale);
     MinimapProjection {
@@ -970,6 +1021,14 @@ pub struct MinimapProps {
     #[default(MINIMAP_DEFAULT_CONTENT_BOUNDS)]
     pub content_bounds: MinimapRect,
 
+    /// Overpan around the content on every side, as a fraction of the
+    /// content's extent (Vue: `overpan`, default 0.5 — half the content
+    /// again on each side, floored at 60% of the viewport's extent times
+    /// the same fraction, i.e. 30% at the default). An image navigator
+    /// passes 0 so the picture fills the card.
+    #[default(MINIMAP_DEFAULT_OVERPAN)]
+    pub overpan: f64,
+
     /// The zoom bar's current percent (Vue: `zoomPercent`).
     #[default(MINIMAP_DEFAULT_ZOOM_PERCENT)]
     pub zoom_percent: f64,
@@ -1086,7 +1145,12 @@ pub fn Minimap(props: MinimapProps) -> Element {
     let slider_open = props.slider_open;
     let toolbar_only = props.toolbar_only;
 
-    let projection = minimap_projection(props.content_bounds, viewport_width, viewport_height);
+    let projection = minimap_projection_with(
+        props.content_bounds,
+        viewport_width,
+        viewport_height,
+        props.overpan,
+    );
     let viewport = minimap_viewport_rect(
         &projection,
         zoom,
@@ -1588,6 +1652,44 @@ mod tests {
                 h: 800.0
             }),
             0.0
+        );
+    }
+
+    #[test]
+    fn minimap_overpan_prop_scales_both_floors_and_zero_removes_them() {
+        // MUT:overpan-rust-zero — a floor that ignores the fraction (or
+        // clamps it back to the default) reddens the zero-overpan arm;
+        // the default arm pins the historical map for every other host.
+        // content 1200x800, viewport 800x600, overpan 0.25:
+        //   overpan = max(300, 120) x max(200, 90) = 300 x 200
+        //   mapRect = (-300, -200) 1800x1200
+        let quarter = minimap_projection_with(MINIMAP_DEFAULT_CONTENT_BOUNDS, 800.0, 600.0, 0.25);
+        assert_eq!(
+            quarter.map,
+            MinimapRect {
+                x: -300.0,
+                y: -200.0,
+                w: 1800.0,
+                h: 1200.0,
+            }
+        );
+        // overpan 0: the map is the content itself, filling the card.
+        let none = minimap_projection_with(MINIMAP_DEFAULT_CONTENT_BOUNDS, 800.0, 600.0, 0.0);
+        assert_eq!(none.map, MINIMAP_DEFAULT_CONTENT_BOUNDS);
+        approx(none.scale, 110.0 / 800.0);
+        // The bare helpers keep the historical default; a non-finite
+        // fraction is none, like Vue's `overpanK`.
+        assert_eq!(minimap_overpan(1200.0, 800.0), 600.0);
+        assert_eq!(minimap_overpan_with(1200.0, 800.0, f64::NAN), 0.0);
+        assert_eq!(
+            minimap_projection(MINIMAP_DEFAULT_CONTENT_BOUNDS, 800.0, 600.0).map,
+            // The historical map from the test above: overpan 600 x 400.
+            MinimapRect {
+                x: -600.0,
+                y: -400.0,
+                w: 2400.0,
+                h: 1600.0,
+            }
         );
     }
 

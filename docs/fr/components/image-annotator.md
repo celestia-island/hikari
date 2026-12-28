@@ -66,6 +66,8 @@ export default {
 };
 ```
 
+Sous l'outil `select`, l'image vide est la propre surface de préhension de la visionneuse : le rectangle de contact porte `data-hk-viewer-pan` (voir [ImageViewer](./image-viewer.md)), si bien qu'un glissement sur l'espace vide panne l'image avec le curseur main de la visionneuse (`grab` avec zoom, `grabbing` pendant le pan) et désélectionne tout de même à la pression, tandis que les formes et les poignées gardent leurs propres gestes. Les outils de dessin possèdent au contraire toute la surface (un trait ne panne jamais), et un calque `readonly` n'offre aucune prise.
+
 ## Exporter l'image annotée
 
 L'exporteur partage les aides géométriques de la surcouche vive, donc l'écran et le bitmap concordent. Les options couvrent la couleur et la largeur de repli, le rayon et les couleurs du badge de numéro, et `crossOrigin` pour les sources distantes.

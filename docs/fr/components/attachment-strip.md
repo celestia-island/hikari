@@ -75,7 +75,7 @@ Un élément prend une tuile multimédia quand son `mediaType` commence par `ima
 
 - La tuile multimédia est un cadre de 72 par 48 pixels, bord arrondi et débordement coupé. Les images sont rendues en `<img>` ; les vidéos en `<video muted playsinline preload="metadata">` sous un voile noir centré de 25 % portant un glyphe de lecture de 16px.
 - La puce de fichier est une ligne en interne : le nom (tronqué à 140px) puis la taille formatée en police à chasse fixe. Sa hauteur minimale de 24px est exactement ce dont le palier d’icône 16px a besoin pour son anneau de focus.
-- Les tailles viennent de l’utilitaire partagé `formatBytes` : une puce affiche `1.5KB`, `2.5MB`, `3.0GB` comme le reste du kit de discussion.
+- Les tailles viennent de l’utilitaire partagé `formatBytes` : une puce affiche `1.5 KiB`, `2.5 MiB`, `3.0 GiB` comme le reste du kit de discussion.
 
 ## Progression et état prêt
 
@@ -140,7 +140,7 @@ rsx! {
 
 - `[D]` PAS DE MACHINE D’ÉPINGLAGE NI DE SURVOL. Vue possède `revealedId`, l’écouteur de clic sur le document et la chorégraphie clic/clic extérieur, et laisse le CSS révéler la rangée au survol et au focus. Le miroir n’a pas d’état par instance : il rend au repos ou avec `force_revealed` ; un hôte qui veut la rangée interactive pilote son propre état.
 - `[D]` LE GLYPHE DE L’ŒIL EST UN BALISAGE INTERNE. hikari-icons n’a pas de membre Eye ; le miroir monte le même balisage lucide d’œil via `dangerous_inner_html` dans le slot du bouton d’icône (le précédent HkPasswordSurface).
-- `[D]` LES TAILLES DE FICHIER suivent les chaînes `formatBytes` de Vue ; le formatage Rust arrondit les égalités décimales au pair, tandis que `toFixed` JavaScript arrondit loin de zéro (même texte pour toute entrée non litigieuse).
+- `[D]` LES TAILLES DE FICHIER suivent les chaînes `formatBytes` de Vue, égalités décimales comprises : le miroir arrondit une égalité loin de zéro comme le `toFixed` de JavaScript (le `{:.1}` natif de Rust l'arrondirait au pair).
 - `[D]` AUCUN PILOTAGE D’ÉLÉMENT MÉDIA. Le miroir écrit le balisage `<img>` et `<video>` sans jamais s’abonner aux événements de chargement ou de métadonnées : l’hôte possède les sources et l’envoi.
 
 ## Accessibilité

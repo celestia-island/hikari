@@ -194,6 +194,18 @@ export default defineComponent({
      * drags. Reopening resets the shift.
      */
     draggable: { type: Boolean, default: false },
+    /**
+     * Let the body FILL its height instead of sizing to its content: the
+     * scroll container and the inner become flex columns, so a child with
+     * `flex: 1 1 auto; min-height: <floor>` takes whatever room the body
+     * has (up to its max-height) and the body scrolls only past that
+     * floor. For a window whose content is a viewport-sized surface (an
+     * image viewer, an editor) that must never scroll while the surface
+     * could still shrink (2026-12-28 user report: the attachment window's
+     * edit mode grew a scrollbar beside a 60vh viewer). Off by default:
+     * a content-sized body is what every other window expects.
+     */
+    bodyFill: { type: Boolean, default: false },
   },
   emits: {
     "update:modelValue": (_value: boolean) => true,
@@ -1127,7 +1139,7 @@ export default defineComponent({
     return () => {
       if (!machine.mounted.value) return null;
 
-      const headerShown = props.title || props.closable || slots.header || slots.headerLead;
+      const headerShown = props.title || props.closable || slots.header || slots.headerLead || slots.headerMeta;
 
       const windowSurface = (
         <Teleport to={ensureOverlayRoot()}>
@@ -1155,6 +1167,7 @@ export default defineComponent({
                   // artwork — with a material on the frame, the padding is
                   // part of the material, not a different surface.
                   data-backdrop={slots.backdrop ? "" : undefined}
+                  data-body-fill={props.bodyFill ? "" : undefined}
                   style={{
                     maxWidth: resolvedWidth.value,
                     zIndex: contentZ.value,
@@ -1187,6 +1200,7 @@ export default defineComponent({
                         class={[
                           "hk-modal-header",
                           slots.headerLead ? "hk-modal-header--lead" : "",
+                          slots.headerMeta ? "hk-modal-header--meta" : "",
                         ]}
                         onPointerdown={onHeaderPointerDown}
                         onPointermove={onHeaderPointerMove}
@@ -1199,6 +1213,14 @@ export default defineComponent({
                         <h2 class="hk-modal-title">
                           {slots.header ? (props.title ?? "") : (props.title ?? "")}
                         </h2>
+                        {slots.headerMeta && (
+                          // Caller's title metadata (type / size chips): the
+                          // title cluster's inline-end edge, before the
+                          // actions. The title shrinks (min-width: 0, its
+                          // ellipsis) so a long name never pushes the chips
+                          // or the actions out of the header.
+                          <div class="hk-modal-header-meta">{slots.headerMeta()}</div>
+                        )}
                         {slots.headerActions && (
                           // Caller's header actions (icon buttons, status
                           // pills) — parked at inline-end, just before the
@@ -1312,7 +1334,11 @@ export default defineComponent({
         <div
           key={i}
           data-hk-windowed={String(i)}
-          style={{ minHeight: "1px" }}
+          // `flex: none` keeps every row wrapper at its own height under a
+          // filling body (`bodyFill`): the wrappers are flex items there,
+          // and a shrinkable 1px-minimum wrapper would collapse its rows
+          // into each other instead of letting the body scroll.
+          style={{ minHeight: "1px", flex: "0 0 auto" }}
         >
           {visibleIndices.value.has(i) || i === 0 || i === arr.length - 1
             ? child

@@ -263,24 +263,75 @@ pub fn sort_entries(entries: &[RemoteFileEntry]) -> Vec<RemoteFileEntry> {
     sorted
 }
 
-/// Vue's `formatSize`: the picker's B / KB / MB / GB scale, `""` when the
-/// size is unknown.
+/// JavaScript's `toFixed(1)` for a non-negative finite `value`: the nearest
+/// tenth of the exact binary value, an exact half going to the larger
+/// tenth (the ECMAScript rule), and the exponential `ToString` form at
+/// `1e21` and above (where `toFixed` hands back `ToString`).
+///
+/// `(value * 10.0).round()` is not that: the scaled product itself rounds
+/// in f64, so a value just below a half-tenth can land on the half
+/// (`1177.6 / 1024` → "1.2" where JS prints "1.1"). This scales the exact
+/// mantissa instead: `value * 10 = mantissa * 5 * 2^(exponent + 1)`.
+fn js_to_fixed_1(value: f64) -> String {
+    if value >= 1e21 {
+        let exponential = format!("{:e}", value);
+        if let Some((mantissa, exponent)) = exponential.split_once('e') {
+            if !exponent.starts_with('-') {
+                return format!("{mantissa}e+{exponent}");
+            }
+        }
+        return exponential;
+    }
+    let bits = value.to_bits();
+    let exponent_bits = ((bits >> 52) & 0x7ff) as i32;
+    let fraction = bits & ((1u64 << 52) - 1);
+    let (mantissa, exp2) = if exponent_bits == 0 {
+        (fraction, -1074)
+    } else {
+        (fraction | (1u64 << 52), exponent_bits - 1075)
+    };
+    let scaled = mantissa as u128 * 5;
+    let shift = exp2 + 1;
+    let tenths = if shift >= 0 {
+        scaled << shift as u32
+    } else {
+        let down = (-shift) as u32;
+        if down >= 128 {
+            0
+        } else {
+            let floor = scaled >> down;
+            let remainder = scaled & ((1u128 << down) - 1);
+            if remainder >= 1u128 << (down - 1) {
+                floor + 1
+            } else {
+                floor
+            }
+        }
+    };
+    format!("{}.{}", tenths / 10, tenths % 10)
+}
+/// Vue's picker size column: the shared `formatBytes` strings (the IEC
+/// names for the 1024 scale, `""` when the size is unknown) — the mirror
+/// of `formatBytes` as the picker's Vue half prints it.
 pub fn format_size(size: Option<u64>) -> String {
     let Some(size) = size else {
         return String::new();
     };
-    const KB: f64 = 1024.0;
-    const MB: f64 = 1024.0 * 1024.0;
-    const GB: f64 = 1024.0 * 1024.0 * 1024.0;
+    // Vue's picker hands the shared `formatBytes` (the IEC names for the
+    // 1024 scale, 2026-12-28 user direction); the mirror prints the same
+    // strings so both halves of the picker agree.
+    const KIB: f64 = 1024.0;
+    const MIB: f64 = 1024.0 * 1024.0;
+    const GIB: f64 = 1024.0 * 1024.0 * 1024.0;
     let bytes = size as f64;
-    if bytes < KB {
+    if bytes < KIB {
         format!("{size} B")
-    } else if bytes < MB {
-        format!("{:.1} KB", bytes / KB)
-    } else if bytes < GB {
-        format!("{:.1} MB", bytes / MB)
+    } else if bytes < MIB {
+        format!("{} KiB", js_to_fixed_1(bytes / KIB))
+    } else if bytes < GIB {
+        format!("{} MiB", js_to_fixed_1(bytes / MIB))
     } else {
-        format!("{:.1} GB", bytes / GB)
+        format!("{} GiB", js_to_fixed_1(bytes / GIB))
     }
 }
 
@@ -1274,15 +1325,29 @@ mod tests {
         assert_eq!(names, vec!["alpha", "zeta", "a.txt", "b.txt"]);
     }
 
+    // MUT:rust-picker-iec — the picker's Rust half prints the shared
+    // MUT: `formatBytes` strings (IEC names, spaced); a revert to the old
+    // MUT: "1.5 KB" scale reddens the eight 1024-and-up lines here, the two
+    // MUT: tile_meta pins and the row html pin.
     #[test]
     fn file_browser_dialog_format_size_uses_the_picker_scale() {
         assert_eq!(format_size(None), "");
         assert_eq!(format_size(Some(0)), "0 B");
         assert_eq!(format_size(Some(1023)), "1023 B");
-        assert_eq!(format_size(Some(1024)), "1.0 KB");
-        assert_eq!(format_size(Some(1536)), "1.5 KB");
-        assert_eq!(format_size(Some(1024 * 1024)), "1.0 MB");
-        assert_eq!(format_size(Some(1024 * 1024 * 1024)), "1.0 GB");
+        assert_eq!(format_size(Some(1024)), "1.0 KiB");
+        assert_eq!(format_size(Some(1536)), "1.5 KiB");
+        // A decimal tie rounds away from zero like JavaScript's toFixed
+        // (Rust's `{:.1}` would print 1.2 / 2.2) — MUT:rust-picker-tie.
+        assert_eq!(format_size(Some(1280)), "1.3 KiB");
+        assert_eq!(format_size(Some(2304)), "2.3 KiB");
+        assert_eq!(format_size(Some(1024 * 1024)), "1.0 MiB");
+        assert_eq!(format_size(Some(1024 * 1024 * 1024)), "1.0 GiB");
+        // Near-ties past 1.6 PiB: the scaled product itself rounds in f64,
+        // while JS `toFixed` judges the exact binary value — the first
+        // integer-byte mismatch (1801440334132019 → "1677722.1 GiB" when
+        // scaled first). MUT:rust-picker-scale.
+        assert_eq!(format_size(Some(1_801_440_334_132_019)), "1677722.0 GiB");
+        assert_eq!(format_size(Some(4_503_599_681_057_587)), "4194304.0 GiB");
     }
 
     #[test]
@@ -1292,13 +1357,13 @@ mod tests {
             format_modified(Some("2026-01-02 03:04")),
             "2026-01-02 03:04"
         );
-        assert_eq!(tile_meta(&file("a", 2048)), "2.0 KB");
+        assert_eq!(tile_meta(&file("a", 2048)), "2.0 KiB");
         assert_eq!(
             tile_meta(&RemoteFileEntry {
                 modified_at: Some("2026-01-02".to_string()),
                 ..file("a", 2048)
             }),
-            "2.0 KB · 2026-01-02"
+            "2.0 KiB · 2026-01-02"
         );
         // A directory carries no size in the meta line.
         assert_eq!(tile_meta(&entry("dir", RemoteEntryKind::Dir)), "");
@@ -1467,7 +1532,7 @@ mod tests {
         // Vue's width lands on the frame's max-width cap.
         assert!(html.contains("max-width:min(56rem"), "{html}");
         // The confirmed size column uses the picker scale.
-        assert!(html.contains("2.0 KB"), "{html}");
+        assert!(html.contains("2.0 KiB"), "{html}");
     }
 
     #[test]

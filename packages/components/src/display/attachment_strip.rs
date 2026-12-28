@@ -52,9 +52,9 @@
 //     same lucide eye markup through `dangerous_inner_html` inside the icon
 //     button slot (the HkPasswordSurface precedent for this exact glyph). The
 //     button box, rung and label are still the shared IconButton.
-//   * [D] FILE SIZE PARSING follows Vue `formatBytes`; Rust formatting rounds
-//     decimal ties half-to-even where JavaScript `toFixed` rounds away from
-//     zero (same string in all non-tie inputs). See
+//   * [D] FILE SIZE PARSING follows the Vue `formatBytes` strings in every
+//     case, JavaScript's `toFixed(1)` included (the exact binary value, a
+//     tie going to the larger tenth, `ToString` at 1e21 and above). See
 //     [`attachment_strip_format_bytes`].
 //   * [D] NO MEDIA ELEMENT DRIVING: the mirror writes the `<img>` / `<video>`
 //     markup and never subscribes to load/metadata events — the host owns the
@@ -180,21 +180,70 @@ pub fn attachment_strip_item_is_ready(item: &AttachmentStripItem) -> bool {
     item.progress.unwrap_or(100.0) >= 100.0
 }
 
-/// Vue `formatBytes`: "512B", "1.5KB", "2.5MB", "3.0GB".
+/// JavaScript's `toFixed(1)` for a non-negative finite `value`: the nearest
+/// tenth of the exact binary value, an exact half going to the larger
+/// tenth (the ECMAScript rule), and the exponential `ToString` form at
+/// `1e21` and above (where `toFixed` hands back `ToString`).
+///
+/// `(value * 10.0).round()` is not that: the scaled product itself rounds
+/// in f64, so a value just below a half-tenth can land on the half
+/// (`1177.6 / 1024` → "1.2" where JS prints "1.1"). This scales the exact
+/// mantissa instead: `value * 10 = mantissa * 5 * 2^(exponent + 1)`.
+fn js_to_fixed_1(value: f64) -> String {
+    if value >= 1e21 {
+        let exponential = format!("{:e}", value);
+        if let Some((mantissa, exponent)) = exponential.split_once('e') {
+            if !exponent.starts_with('-') {
+                return format!("{mantissa}e+{exponent}");
+            }
+        }
+        return exponential;
+    }
+    let bits = value.to_bits();
+    let exponent_bits = ((bits >> 52) & 0x7ff) as i32;
+    let fraction = bits & ((1u64 << 52) - 1);
+    let (mantissa, exp2) = if exponent_bits == 0 {
+        (fraction, -1074)
+    } else {
+        (fraction | (1u64 << 52), exponent_bits - 1075)
+    };
+    let scaled = mantissa as u128 * 5;
+    let shift = exp2 + 1;
+    let tenths = if shift >= 0 {
+        scaled << shift as u32
+    } else {
+        let down = (-shift) as u32;
+        if down >= 128 {
+            0
+        } else {
+            let floor = scaled >> down;
+            let remainder = scaled & ((1u128 << down) - 1);
+            if remainder >= 1u128 << (down - 1) {
+                floor + 1
+            } else {
+                floor
+            }
+        }
+    };
+    format!("{}.{}", tenths / 10, tenths % 10)
+}
+
+/// Vue `formatBytes`: "512 B", "1.5 KiB", "2.5 MiB", "3.0 GiB" (the IEC
+/// names for the 1024 divisors — 2026-12-28 user direction).
 pub fn attachment_strip_format_bytes(bytes: f64) -> String {
     if !bytes.is_finite() || bytes <= 0.0 {
-        return "0B".to_string();
+        return "0 B".to_string();
     }
     if bytes < 1024.0 {
-        return format!("{}B", bytes.floor() as i64);
+        return format!("{} B", bytes.floor() as i64);
     }
     if bytes < 1024.0 * 1024.0 {
-        return format!("{:.1}KB", bytes / 1024.0);
+        return format!("{} KiB", js_to_fixed_1(bytes / 1024.0));
     }
     if bytes < 1024.0 * 1024.0 * 1024.0 {
-        return format!("{:.1}MB", bytes / (1024.0 * 1024.0));
+        return format!("{} MiB", js_to_fixed_1(bytes / (1024.0 * 1024.0)));
     }
-    format!("{:.1}GB", bytes / (1024.0 * 1024.0 * 1024.0))
+    format!("{} GiB", js_to_fixed_1(bytes / (1024.0 * 1024.0 * 1024.0)))
 }
 
 /// Root class list: `hk-attachment-strip` plus the host class.
@@ -495,13 +544,36 @@ mod tests {
 
     #[test]
     fn bytes_match_the_vue_formatter() {
-        assert_eq!(attachment_strip_format_bytes(0.0), "0B");
-        assert_eq!(attachment_strip_format_bytes(-4.0), "0B");
-        assert_eq!(attachment_strip_format_bytes(f64::NAN), "0B");
-        assert_eq!(attachment_strip_format_bytes(512.0), "512B");
-        assert_eq!(attachment_strip_format_bytes(1536.0), "1.5KB");
-        assert_eq!(attachment_strip_format_bytes(2621440.0), "2.5MB");
-        assert_eq!(attachment_strip_format_bytes(3221225472.0), "3.0GB");
+        // MUT:rust-iec — the IEC names (and the space before them) are the
+        // contract; a revert to "512B" / "1.5KB" reddens every line here.
+        assert_eq!(attachment_strip_format_bytes(0.0), "0 B");
+        assert_eq!(attachment_strip_format_bytes(-4.0), "0 B");
+        assert_eq!(attachment_strip_format_bytes(f64::NAN), "0 B");
+        assert_eq!(attachment_strip_format_bytes(512.0), "512 B");
+        assert_eq!(attachment_strip_format_bytes(1536.0), "1.5 KiB");
+        assert_eq!(attachment_strip_format_bytes(2621440.0), "2.5 MiB");
+        assert_eq!(attachment_strip_format_bytes(3221225472.0), "3.0 GiB");
+        // A decimal tie rounds away from zero like JavaScript's toFixed
+        // (Rust's `{:.1}` would print 1.2) — MUT:rust-strip-tie.
+        assert_eq!(attachment_strip_format_bytes(1310720.0), "1.3 MiB");
+        // 1177.6 / 1024 is just below a half-tenth as a binary value; the
+        // f64 product rounds to the half first and prints "1.2". JS judges
+        // the exact value — MUT:rust-strip-scale.
+        assert_eq!(attachment_strip_format_bytes(1177.6), "1.1 KiB");
+        // At 1e21 and above `toFixed` returns `ToString` (exponential).
+        assert_eq!(
+            attachment_strip_format_bytes(1.2e30),
+            "1.1175870895385742e+21 GiB"
+        );
+        assert_eq!(
+            attachment_strip_format_bytes(1024.0 * 1024.0 * 1024.0 * 1e21),
+            "1e+21 GiB"
+        );
+        // Just below the limit the plain decimal form stays (9e20).
+        assert_eq!(
+            attachment_strip_format_bytes(1024.0 * 1024.0 * 1024.0 * 9e20),
+            "900000000000000000000.0 GiB"
+        );
     }
 
     #[test]
@@ -544,7 +616,7 @@ mod tests {
             "hk-icon-button-24",
             "hk-icon-button-16",
             "photo.png",
-            "3.0GB",
+            "3.0 GiB",
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }

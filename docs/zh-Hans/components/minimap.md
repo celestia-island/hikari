@@ -31,7 +31,7 @@ Rust 形态是一个普通函数 `Minimap(MinimapProps { … })`。Vue 里盒子
 
 ## 地图、盒子与视口矩形
 
-画出的地图是固定的 200×110 viewBox。它展示的世界矩形是内容在每轴上外扩 `max(content * 0.5, viewport * 0.3)` 的过度平移量，用 `min(sx, sy)` 拟合，并在较短轴上居中——那个过度平移正是让视口矩形能走过内容边缘而不离开地图的东西。每个盒子是它自己颜色、28% 不透明度的圆角矩形；枢纽是一个带投影的小实心圆；视口是 85% 不透明度的虚线空心矩形，由相机推导（`left = -panX / zoom`，然后投影）。
+画出的地图是固定的 200×110 viewBox。它展示的世界矩形是内容在每轴上外扩 `max(content * 0.5, viewport * 0.3)` 的过度平移量，用 `min(sx, sy)` 拟合，并在较短轴上居中——那个过度平移正是让视口矩形能走过内容边缘而不离开地图的东西。`overpan` 就是这个外扩量，以内容尺寸的比例表示：默认 `0.5`，`0` 则只显示内容本身，这正是图片导航器想要的（它的视口矩形离不开图片，于是图片会填满卡片而不是只占四分之一）；视口下限随该比例缩放——视口的 60% 乘以 `overpan`，默认时为 30%。每个盒子是它自己颜色、28% 不透明度的圆角矩形；枢纽是一个带投影的小实心圆；视口是 85% 不透明度的虚线空心矩形，由相机推导（`left = -panX / zoom`，然后投影）。
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";
@@ -234,6 +234,7 @@ rsx! {
 | `viewportWidth` | `Number` | `800` | — |
 | `viewportHeight` | `Number` | `600` | — |
 | `contentBounds` | `Object as PropType<MinimapRect>` | `() => ({ x: 0, y: 0, w: 1200, h: 800 })` | — |
+| `overpan` | `Number` | `0.5` | — |
 | `zoomPercent` | `Number` | `100` | — |
 | `canZoomIn` | `Boolean` | `true` | — |
 | `canZoomOut` | `Boolean` | `true` | — |
@@ -273,6 +274,7 @@ rsx! {
 | `viewport_width` | `f64` | `800.0` | The viewport's width in px (Vue measures it; the host passes it). |
 | `viewport_height` | `f64` | `600.0` | The viewport's height in px. |
 | `content_bounds` | `MinimapRect` | `MINIMAP_DEFAULT_CONTENT_BOUNDS (MinimapRect { x: 0.0, y: 0.0, w: 1200.0, h: 800.0, })` | The pannable content's world rect (Vue: `contentBounds`). |
+| `overpan` | `f64` | `MINIMAP_DEFAULT_OVERPAN (MINIMAP_OVERPAN_CONTENT_RATIO)` | Overpan around the content on every side, as a fraction of the content's extent (Vue: `overpan`, default 0.5 — half the content again on each side, floored at 60% of the viewport's extent times the same fraction, i.e. 30% at the default). |
 | `zoom_percent` | `f64` | `MINIMAP_DEFAULT_ZOOM_PERCENT (100.0)` | The zoom bar's current percent (Vue: `zoomPercent`). |
 | `can_zoom_in` | `bool` | `true` | Extra zoom-in allowance (Vue: `canZoomIn`). |
 | `can_zoom_out` | `bool` | `true` | Extra zoom-out allowance (Vue: `canZoomOut`). |

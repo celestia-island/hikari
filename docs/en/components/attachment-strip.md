@@ -75,7 +75,7 @@ An item rides a media tile when its `mediaType` starts with `image/` or `video/`
 
 - The media tile is a 72 by 48 pixel frame with a rounded border and clipped overflow. Images render as `<img>`; videos render as `<video muted playsinline preload="metadata">` under a centered 25% black dim carrying a 16px Play glyph.
 - The file chip is an inline row: the name (ellipsized at 140px) plus the formatted size in mono. Its 24px minimum height is what the 16px icon rung needs for its focus ring.
-- Sizes come from the shared `formatBytes` helper, so a chip reads `1.5KB`, `2.5MB`, `3.0GB` exactly like the rest of the chat kit.
+- Sizes come from the shared `formatBytes` helper, so a chip reads `1.5 KiB`, `2.5 MiB`, `3.0 GiB` exactly like the rest of the chat kit.
 
 ## Progress and readiness
 
@@ -140,7 +140,7 @@ Deltas vs Vue (documented, not accidental):
 
 - `[D]` NO TILE PIN OR HOVER STATE MACHINE. Vue owns `revealedId`, the document click listener and the click/outside-click choreography, and lets CSS reveal the row on hover and focus. The mirror has no per-instance component state, so it renders resting or `force_revealed`; a host that wants the interactive row drives its own state.
 - `[D]` THE EYE GLYPH IS INNER MARKUP. hikari-icons has no Eye member; the mirror mounts the same lucide eye markup through `dangerous_inner_html` inside the icon button slot (the HkPasswordSurface precedent).
-- `[D]` FILE SIZES follow the Vue `formatBytes` strings; Rust formatting rounds decimal ties half-to-even where JavaScript `toFixed` rounds away from zero (the same text in all non-tie inputs).
+- `[D]` FILE SIZES follow the Vue `formatBytes` strings, decimal ties included: the mirror rounds a tie away from zero like JavaScript's `toFixed` (Rust's own `{:.1}` would round it to even).
 - `[D]` NO MEDIA ELEMENT DRIVING. The mirror writes the `<img>` and `<video>` markup and never subscribes to load or metadata events -- the host owns the sources and the upload.
 
 ## Accessibility

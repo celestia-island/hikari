@@ -571,6 +571,12 @@ export default defineComponent({
         >
           <rect
             class="hk-image-annotator-hit"
+            // Under the select tool the empty picture hands its drag back
+            // to the viewer (HkImageViewer's pass-through contract): the
+            // hand pans the picture; shapes and handles keep their own
+            // gestures above this rect. Drawing tools own the whole
+            // surface instead, and a readonly overlay never offers a grab.
+            data-hk-viewer-pan={props.tool === "select" && !props.readonly ? "" : undefined}
             x={0}
             y={0}
             width={width}

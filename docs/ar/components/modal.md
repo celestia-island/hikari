@@ -68,6 +68,8 @@ rsx! {
 
 و`padding` تعيد ضبط **المتن** وحده: فتكتب رمز `--hk-pad` المشترك (`none` / `xs` / `sm` / `md` / `lg`)، وهو يتجاوز تباعد المتن 1.5rem في الورقة. وعلى جانب Rust تكون الخاصية `Some(HkPad::Sm)` والنوع يُستورد منفصلاً (انظر أعلاه)؛ والمثال أدناه يُغفلها ليبقى السياج داخل الـ prelude. ويحتفظ شريط العنوان والتذييل برموز سمتهما، فلا يستطيع المضيف إسقاط الترويسة مصادفةً بتضييق المتن.
 
+`bodyFill` يغيّر معنى ارتفاع المتن. وهو مطفأ (الافتراضي) يتحدّد حجم المتن بمحتواه ويتمرّر بعد تجاوز `max-height: 70vh`. وعند تشغيله يصبح ارتفاع المتن **ميزانية يتقاسمها المحتوى**: تتحوّل حاوية التمرير والداخلية إلى عمودين flex، فيأخذ ابن يحمل `flex: 1 1 auto; min-height: <floor>` كل متّسع للمتن ويعيده حين يقصر الإطار — ولا يتمرّر المتن إلا بعد جلوس كل ابن على حدّه الأدنى. والغرض منه نافذة محتواها سطح بحجم منفذ العرض (عارض صور، محرّر) لا يجب أن يتمرّر ما دام السطح ما يزال قابلاً للانكماش؛ وكل نافذة أخرى تحتفظ بمتن بحجم المحتوى. ويتكامل `windowed` معه — فأغلفة الصفوف تحتفظ بارتفاعها والمتن هو الذي يتمرّر. المتن المملوء عمود flex، حيث لا تُدمج الهوامش أبدًا: إيقاع التكديس العاري (قاعدة الهامش `> * + *`) لا يزال ينطبق، والمستهلك الذي يضع هوامش خاصة بين الأشقاء يراها تُضاف إليه (المتن المملوء المعتاد سطح واحد).
+
 والتذييل أحد أربعة أشياء، بترتيب أسبقية: ففتحة `footer` تُرسم حرفياً؛ وإلا `footerActions` تُرسم أزراراً صغيرة بالترتيب المعطى؛ وفتحة `footerLead` تجلس عند البداية السطرية للصف نفسه، والإجراءات مثبَّتة عند النهاية السطرية؛ وبلا أي منها لا نطاق تذييل إطلاقاً (لا شريطاً فارغاً مؤطَّراً). و`variant` لإجراء التذييل ترجع إلى `secondary` وتقبل `primary` / `danger` / `ghost` / `outline`، بالإضافة إلى `loading` و`disabled` الخاصين به.
 
 ```hikari tsx
@@ -107,6 +109,47 @@ rsx! {
         footer_actions: Some(actions),
         footer_lead: Some(rsx! { span { "3 of 40 selected" } }),
         "The destination keeps the current folder structure."
+    }
+}
+```
+
+## الترويسة: عنوان يتقلّص، وبياناته الوصفية، والإجراءات
+
+العنوان لا يدفع شيئًا خارج الترويسة أبدًا: فهو عنصر flex يحمل `min-width: 0`، فيتقلّص الاسم الطويل وينتهي بعلامة حذف بينما يبقى الإجراء و✕ مثبّتين عند النهاية السطرية. وتُوقف `headerMeta` الحبوب التي تصف العنوان — نوع الملف وحجمه — ملاصقة له، كحافة النهاية السطرية لمجموعة العنوان، فتُقرأ المجموعة كوحدة واحدة (`title [image/png] [4.7 MiB] …… [actions] [✕]`). وتبقى `headerActions` (أزرار أيقونة، حبوب الحالة) عند النهاية السطرية قبل زر الإغلاق مباشرة، وتجلس `headerLead` قبل العنوان. ولا تُرسم الترويسة إلا حين يملأها شيء: `title` أو `closable` أو أي من فتحات الترويسة ما عدا `headerActions` (فهي تزيّن ترويسة معروضة أصلًا).
+
+```hikari tsx
+import { HkModal, HkTag } from "@celestia-island/hikari";
+
+export default () => (
+  <HkModal
+    modelValue
+    title="橘子洲头.png"
+    v-slots={{
+      headerMeta: () => (
+        <>
+          <HkTag variant="default" size="sm">image/png</HkTag>
+          <HkTag variant="default" size="sm">4.7 MiB</HkTag>
+        </>
+      ),
+    }}
+    onUpdate:modelValue={() => {}}
+  >
+    <p>A window whose body sizes to this sentence.</p>
+  </HkModal>
+);
+```
+
+```hikari rust
+rsx! {
+    Modal {
+        open: true,
+        title: Some("橘子洲头.png".to_string()),
+        header_meta: Some(rsx! {
+            Tag { "image/png" }
+            Tag { "4.7 MiB" }
+        }),
+        body_fill: true,
+        div { style: "flex: 1 1 auto; min-height: 18rem", "A surface that fills the body" }
     }
 }
 ```
@@ -197,6 +240,7 @@ export default () => (
 | `autoFollow` | `Boolean` | `false` | — |
 | `backGuard` | `Boolean` | `true` | — |
 | `draggable` | `Boolean` | `false` | — |
+| `bodyFill` | `Boolean` | `false` | — |
 
 **الأحداث**
 
@@ -223,6 +267,8 @@ export default () => (
 | `header` | `Option<Element>` | `None` | Header slot body rendered inside `hk-modal-subheader`. |
 | `header_lead` | `Option<Element>` | `None` | Header lead slot (inline-start of the title bar). |
 | `header_actions` | `Option<Element>` | `None` | Header actions slot (inline-end, before the close button). |
+| `header_meta` | `Option<Element>` | `None` | Header metadata slot (Vue `headerMeta`): chips that qualify the title (a file's type and size), rendered right after the title as the title cluster's inline-end edge; the header wears `hk-modal-header--meta` while it is present. |
+| `body_fill` | `bool` | `false` | Let the body FILL its height instead of sizing to its content (Vue `bodyFill`, default false): the frame is marked `data-body-fill=""` and the mirrored sheet turns the body's scroller and inner into flex columns, so a child with `flex: 1 1 auto; min-height: <floor>` takes the room the body has. |
 | `footer` | `Option<Element>` | `None` | Custom footer content (wins over `footer_actions`). |
 | `footer_lead` | `Option<Element>` | `None` | Footer lead slot (inline-start of the footer row). |
 | `on_close` | `Option<EventHandler<MouseEvent>>` | `None` | Fired when the user asks to close (✕ / overlay click / Esc). |

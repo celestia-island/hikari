@@ -31,7 +31,7 @@ Rust 형태는 평범한 함수 `Minimap(MinimapProps { … })`입니다. Vue에
 
 ## 지도, 박스, 뷰포트 사각형
 
-그려지는 지도는 고정된 200×110 viewBox입니다. 지도가 보여 주는 세계 사각형은 콘텐츠를 축마다 `max(content * 0.5, viewport * 0.3)`만큼의 오버팬으로 부풀린 영역이며, `min(sx, sy)`로 맞추고 짧은 축에 중심을 둡니다 — 이 오버팬 덕분에 뷰포트 사각형이 지도 밖으로 나가지 않고 콘텐츠 가장자리를 넘어갈 수 있습니다. 각 박스는 자기 색의 28% 불투명도 둥근 사각형이고, 중심점은 드롭 섀도가 있는 작은 채워진 원이며, 뷰포트는 85% 불투명도의 점선이고 채우지 않은 사각형으로, 카메라에서 도출합니다(`left = -panX / zoom` 후 투영).
+그려지는 지도는 고정된 200×110 viewBox입니다. 지도가 보여 주는 세계 사각형은 콘텐츠를 축마다 `max(content * 0.5, viewport * 0.3)`만큼의 오버팬으로 부풀린 영역이며, `min(sx, sy)`로 맞추고 짧은 축에 중심을 둡니다 — 이 오버팬 덕분에 뷰포트 사각형이 지도 밖으로 나가지 않고 콘텐츠 가장자리를 넘어갈 수 있습니다. `overpan`은 이 부풀림을 콘텐츠 범위에 대한 비율로 나타낸 것입니다. 기본값은 `0.5`이고, `0`은 콘텐츠만 보여 주는데, 이것이 바로 이미지 내비게이터가 원하는 것입니다(뷰포트 사각형이 이미지를 벗어날 수 없으므로, 이미지는 카드의 4분의 1이 아니라 카드 전체를 채웁니다); 뷰포트 쪽 하한은 이 비율에 따라 늘고 줄어듭니다—— 뷰포트의 60%에 `overpan`을 곱한 값이며 기본값에서는 30%입니다. 각 박스는 자기 색의 28% 불투명도 둥근 사각형이고, 중심점은 드롭 섀도가 있는 작은 채워진 원이며, 뷰포트는 85% 불투명도의 점선이고 채우지 않은 사각형으로, 카메라에서 도출합니다(`left = -panX / zoom` 후 투영).
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";
@@ -234,6 +234,7 @@ rsx! {
 | `viewportWidth` | `Number` | `800` | — |
 | `viewportHeight` | `Number` | `600` | — |
 | `contentBounds` | `Object as PropType<MinimapRect>` | `() => ({ x: 0, y: 0, w: 1200, h: 800 })` | — |
+| `overpan` | `Number` | `0.5` | — |
 | `zoomPercent` | `Number` | `100` | — |
 | `canZoomIn` | `Boolean` | `true` | — |
 | `canZoomOut` | `Boolean` | `true` | — |
@@ -273,6 +274,7 @@ rsx! {
 | `viewport_width` | `f64` | `800.0` | The viewport's width in px (Vue measures it; the host passes it). |
 | `viewport_height` | `f64` | `600.0` | The viewport's height in px. |
 | `content_bounds` | `MinimapRect` | `MINIMAP_DEFAULT_CONTENT_BOUNDS (MinimapRect { x: 0.0, y: 0.0, w: 1200.0, h: 800.0, })` | The pannable content's world rect (Vue: `contentBounds`). |
+| `overpan` | `f64` | `MINIMAP_DEFAULT_OVERPAN (MINIMAP_OVERPAN_CONTENT_RATIO)` | Overpan around the content on every side, as a fraction of the content's extent (Vue: `overpan`, default 0.5 — half the content again on each side, floored at 60% of the viewport's extent times the same fraction, i.e. 30% at the default). |
 | `zoom_percent` | `f64` | `MINIMAP_DEFAULT_ZOOM_PERCENT (100.0)` | The zoom bar's current percent (Vue: `zoomPercent`). |
 | `can_zoom_in` | `bool` | `true` | Extra zoom-in allowance (Vue: `canZoomIn`). |
 | `can_zoom_out` | `bool` | `true` | Extra zoom-out allowance (Vue: `canZoomOut`). |

@@ -9,16 +9,25 @@ import type { HkImageAnnotationShape } from './imageAnnotationGeometry'
  *  - a zoom change asks the open popover to re-position instead of remounting
  *    it — MUT:marker-zoom-reanchor (drop the reposition call) reddens it.
  */
-const spy = vi.hoisted(() => ({ anchors: [] as Array<Element | null>, repositionCalls: 0 }))
+const spy = vi.hoisted(() => ({
+  anchors: [] as Array<Element | null>,
+  repositionCalls: 0,
+  paddings: [] as Array<string | undefined>,
+}))
 vi.mock('./HkPopover', async () => {
   const { defineComponent, h, watchEffect } = await import('vue')
   return {
     default: defineComponent({
       name: 'HkPopoverStub',
       inheritAttrs: false,
-      props: { modelValue: { type: Boolean, default: false }, anchorRef: { type: Object, default: null } },
+      props: {
+        modelValue: { type: Boolean, default: false },
+        anchorRef: { type: Object, default: null },
+        padding: { type: String, default: undefined },
+      },
       setup(props, { slots, expose }) {
         watchEffect(() => { spy.anchors.push(props.anchorRef as Element | null) })
+        watchEffect(() => { spy.paddings.push(props.padding) })
         expose({ reposition: () => { spy.repositionCalls += 1 } })
         return () => (props.modelValue ? h('div', { class: 'stub-popover' }, slots.default?.()) : null)
       },
@@ -94,5 +103,17 @@ describe('HkImageMarkerLayer popover anchor and zoom', () => {
     s.zoom.value = 3
     await nextTick()
     expect(spy.repositionCalls).toBe(1)
+  })
+})
+
+describe('HkImageMarkerLayer popover inset', () => {
+  it('gives the note popover a content inset, not the 4px menu inset', async () => {
+    // MUT:marker-popover-inset — dropping the `padding` prop reddens this
+    // line: the bordered editor box then rides 4px from the panel edge
+    // (2026-12-28 user report).
+    const s = mountLayer()
+    s.layer().open('a')
+    await nextTick()
+    expect(spy.paddings.at(-1)).toBe('md')
   })
 })

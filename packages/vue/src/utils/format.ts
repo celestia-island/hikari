@@ -21,13 +21,18 @@ export function formatNumber(n: number): string {
   return String(n);
 }
 
-/** "512" -> "512B", "1536" -> "1.5KB", "2621440" -> "2.5MB", "3221225472" -> "3.0GB". */
+/**
+ * The family's one byte scale (2026-12-28 user direction: the divisors
+ * were always 1024, so the names are the IEC ones — "KB" had promised
+ * 1000 while dividing by 1024). "512" -> "512 B", "1536" -> "1.5 KiB",
+ * "2621440" -> "2.5 MiB", "3221225472" -> "3.0 GiB".
+ */
 export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0B";
-  if (bytes < 1024) return `${Math.floor(bytes)}B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)}GB`;
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  if (bytes < 1024) return `${Math.floor(bytes)} B`;
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KiB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
+  return `${(bytes / 1024 ** 3).toFixed(1)} GiB`;
 }
 
 

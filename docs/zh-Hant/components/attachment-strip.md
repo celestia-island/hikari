@@ -75,7 +75,7 @@ export default {
 
 - 媒體圖塊是 72×48 像素的圓角邊框框體，內容溢出裁剪。圖片渲染為 `<img>`；影片渲染為 `<video muted playsinline preload="metadata">`，上面覆蓋一層 25% 黑色置中壓暗與 16px 播放字形。
 - 檔案晶片是一條內聯列：檔名（最長 140px 省略）加等寬字體的格式化大小。24px 最小高度正好容納 16px 圖示檔位的焦點環。
-- 大小來自共用的 `formatBytes` 輔助函式，因此晶片讀出 `1.5KB`、`2.5MB`、`3.0GB`，與聊天套件其他部分一致。
+- 大小來自共用的 `formatBytes` 輔助函式，因此晶片讀出 `1.5 KiB`、`2.5 MiB`、`3.0 GiB`，與聊天套件其他部分一致。
 
 ## 進度與就緒
 
@@ -140,7 +140,7 @@ rsx! {
 
 - `[D]` 沒有圖塊固定或懸停狀態機。Vue 擁有 `revealedId`、文件點擊監聽以及點擊/外部點擊的編排，並讓 CSS 在懸停與聚焦時顯現動作列。鏡像沒有逐實例元件狀態，因此只渲染靜息或 `force_revealed`；需要互動列狀態的宿主自行驅動。
 - `[D]` 眼睛字形是內聯標記。hikari-icons 沒有 Eye 成員；鏡像在圖示按鈕插槽裡透過 `dangerous_inner_html` 掛載同一份 lucide 眼睛標記（沿用 HkPasswordSurface 的先例）。
-- `[D]` 檔案大小遵循 Vue `formatBytes` 的字串；十進位恰好一半時 Rust 格式化為偶數捨入，而 JavaScript `toFixed` 遠離零捨入（所有非臨界輸入文字相同）。
+- `[D]` 檔案大小遵循 Vue `formatBytes` 的字串，十進位恰好一半的情形也包括在內：鏡像像 JavaScript 的 `toFixed` 一樣遠離零捨入（Rust 自帶的 `{:.1}` 會捨入到偶數）。
 - `[D]` 不驅動媒體元素。鏡像只寫出 `<img>` 與 `<video>` 標記，從不訂閱載入或中繼資料事件——素材與上傳都歸宿主。
 
 ## 無障礙

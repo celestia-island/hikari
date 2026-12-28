@@ -20,7 +20,7 @@ import {
   TextCursorInput,
 } from "lucide-vue-next";
 
-import { formatDateTime } from "../utils/format";
+import { formatBytes, formatDateTime } from "../utils/format";
 import { useI18n } from "../i18n/context";
 import { useClipboardWithToast } from "../runtime/useClipboard";
 import { useToast } from "../runtime/useToast";
@@ -76,13 +76,11 @@ function compareEntries(a: RemoteFileEntry, b: RemoteFileEntry): number {
   return a.name.localeCompare(b.name);
 }
 
-/** Human-readable byte size on the picker's B/KB/MB/GB display scale. */
+/** Human-readable byte size on the shared `formatBytes` scale; an unknown
+ *  size renders empty (the cell shows nothing rather than a fake zero). */
 function formatSize(size: number | undefined): string {
   if (size === undefined || size === null || Number.isNaN(size)) return "";
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
-  if (size < 1024 * 1024 * 1024) return `${(size / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(size / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  return formatBytes(size);
 }
 
 /** Best-effort modified timestamp: epoch millis render as locale strings. */

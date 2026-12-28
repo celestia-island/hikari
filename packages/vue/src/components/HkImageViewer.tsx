@@ -26,8 +26,12 @@ import "./HkImageViewer.scss";
  * the armed glide. Pointer contract: the wrapper is pointer-transparent;
  * slot content opts in with `pointer-events: auto`, and a pointer landing
  * on opted-in content never pans the viewer nor is captured by it — the
- * consumer owns that gesture — while wheel / double-click zoom and the
  * two-finger pinch keep working from anywhere.
+ * consumer owns that gesture — unless the content hands the region back
+ * with `data-hk-viewer-pan` (see `handsPanBack`), in which case it pans
+ * and is captured like the picture while the press still bubbles to the
+ * consumer; wheel / double-click zoom and the two-finger pinch keep
+ * working from anywhere.
  *
  * Opted-in pointers are tracked in the CAPTURE phase on the wrapper, so a
  * consumer may stop propagation on its own content without tearing the
@@ -243,6 +247,20 @@ export default defineComponent({
       return !!overlay && target instanceof Element && overlay.contains(target);
     }
 
+    /** Opted-in content may hand a region BACK to the viewer: an element
+     *  (or an ancestor up to the wrapper) carrying `data-hk-viewer-pan`. A
+     *  pointer landing there pans and is captured by the viewer exactly as
+     *  if it had landed on the picture, while the consumer still sees the
+     *  bubbling events (it may deselect on the press). The annotator's
+     *  select tool marks its empty space this way: the hand grabs the
+     *  picture, shapes still move (2026-12-28 user direction). */
+    function handsPanBack(target: EventTarget | null): boolean {
+      const overlay = overlayRef.value;
+      if (!overlay || !(target instanceof Element)) return false;
+      const handed = target.closest("[data-hk-viewer-pan]");
+      return handed !== null && handed !== overlay && overlay.contains(handed);
+    }
+
     /** Each pointerdown EVENT is handled once, whichever path brought it.
      *  An opted-in pointer reaches the wrapper's capture listener and, when
      *  the consumer lets it bubble, the container again. Re-recording it
@@ -255,7 +273,7 @@ export default defineComponent({
       if (!loaded.value) return;
       if (handledPointerdowns.has(e)) return;
       handledPointerdowns.add(e);
-      const onOverlay = isOverlayTarget(e.target);
+      const onOverlay = isOverlayTarget(e.target) && !handsPanBack(e.target);
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, overlay: onOverlay });
       // Capture is the viewer's own gesture plumbing: a pointer the
       // consumer owns keeps its capture to itself.
@@ -474,11 +492,20 @@ export default defineComponent({
       cursor: isZoomed.value ? (dragging.value ? "grabbing" : "grab") : "zoom-in",
     }));
 
-    const overlayStyle = computed(() => ({
+    const overlayStyleBase = computed(() => ({
       width: `${imgW.value}px`,
       height: `${imgH.value}px`,
       transform: cameraTransform.value,
       transformOrigin: "0 0",
+    }));
+
+    // The wrapper takes the picture's own cursor too: a region handed back
+    // with `data-hk-viewer-pan` (or any slot content that lets the cursor
+    // inherit) then reads as the same grab / zoom-in surface as the picture
+    // under it, and flips to grabbing while the pan is live.
+    const overlayStyle = computed(() => ({
+      ...overlayStyleBase.value,
+      cursor: imgStyle.value.cursor,
     }));
 
     const contentBounds = computed(() => ({ x: 0, y: 0, w: imgW.value, h: imgH.value }));
@@ -540,6 +567,9 @@ export default defineComponent({
             maxZoomPercent={Math.round(MAX_ZOOM * 100)}
             showReset
             toolbarOnly={!isZoomed.value}
+            // No overpan for a picture navigator: the pan is clamped to
+            // the picture, so the map needs no room beyond its bounds.
+            overpan={0}
             onZoomTo={(percent: number) => setZoom(percent / 100)}
             onReset={resetView}
             onPanDelta={onPanDelta}

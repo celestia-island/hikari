@@ -287,10 +287,46 @@
   }
 }
 
+// -----
+// Title metadata (caller-provided `headerMeta` slot)
+// -----
+
+// Chips that qualify the title (a file's type and size). They close the
+// title cluster: the header's free space goes after THEM, so the actions
+// and the close button stay pinned at inline-end. The two auto margins the
+// header otherwise leans on (the lead mode's title, the actions cell) are
+// handed to this cell while it is present — two auto margins on one line
+// would split the free space and park the chips mid-header. Declared after
+// the lead rule so the equal-specificity override wins by source order.
+.hk-modal-header-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6, 0.375rem);
+  flex-shrink: 0;
+  margin-inline-start: var(--space-8, 0.5rem);
+  margin-inline-end: auto;
+}
+
+.hk-modal-header--meta .hk-modal-title {
+  margin-inline-end: 0;
+}
+
+.hk-modal-header--meta .hk-modal-header-actions {
+  // No auto margin any more (the meta cell owns the slack), but keep the
+  // family gap: with a long title the meta's auto margin resolves to 0
+  // and the chips would otherwise abut the first action (review R1 S3).
+  margin-inline-start: var(--space-8, 0.5rem);
+}
+
 .hk-modal-title {
   font-size: var(--hk-modal-title-font-size, 1.125rem);
   font-weight: var(--hk-modal-title-font-weight, 700);
   margin: 0;
+  // A flex item's automatic minimum is its content width, which for a
+  // nowrap title is the whole name — without this floor the ellipsis
+  // never engaged and a long title pushed the actions off the header
+  // (2026-12-28 user report on the attachment window).
+  min-width: 0;
   color: var(--hk-modal-title-color, var(--hi-color-text-primary, #1e1e1e));
   white-space: nowrap;
   overflow: hidden;
@@ -434,6 +470,17 @@
 }
 
 .hk-modal-body-scroll {
+  // `bodyFill` (the frame's data-body-fill mark): the body's height is a
+  // budget the content shares out instead of a height the content
+  // dictates — this scroller and the inner below become flex columns, so
+  // a child that may shrink (`flex: 1 1 auto; min-height: <floor>`) gives
+  // the room back and the body scrolls only once every child sits at its
+  // floor.
+  .hk-modal-content[data-body-fill] & {
+    display: flex;
+    flex-direction: column;
+  }
+
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -451,6 +498,18 @@
 .hk-modal-body-inner {
   padding: var(--hk-scroll-pad-top, 1.5rem) var(--hk-scroll-pad-right, 1.5rem)
     var(--hk-scroll-pad-bottom, 1.5rem) var(--hk-scroll-pad-left, 1.5rem);
+
+  .hk-modal-content[data-body-fill] & {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  // Margins never collapse in this flex column: the `> * + *` rhythm
+  // below still applies, and a consumer that sets its own sibling
+  // margins sees them ADDED to it (no collapsing into the larger one, as
+  // a block body would). The usual filling body is a single surface.
 
   // Default vertical rhythm between bare stacked children (user direction
   // 2026-09-08: window bodies keep a little distance between their elements

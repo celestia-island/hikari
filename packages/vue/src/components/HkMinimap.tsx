@@ -74,6 +74,17 @@ export default defineComponent({
       type: Object as PropType<MinimapRect>,
       default: () => ({ x: 0, y: 0, w: 1200, h: 800 }),
     },
+    /**
+     * Overpan around the content on every side, as a fraction of the
+     * content's own extent (floored at 60% of the viewport's extent, same
+     * fraction). The default 0.5 is the historical map: half the content
+     * again on each side, so boxes dragged past the edge stay visible.
+     * An image navigator passes 0 — the viewer clamps its pan to the
+     * picture, so the viewport rectangle never leaves it, and the picture
+     * fills the card instead of a quarter of it (2026-12-28 user report:
+     * the minimap's margin dwarfed its thumbnail).
+     */
+    overpan: { type: Number, default: 0.5 },
     zoomPercent: { type: Number, default: 100 },
     canZoomIn: { type: Boolean, default: true },
     canZoomOut: { type: Boolean, default: true },
@@ -144,8 +155,11 @@ export default defineComponent({
     const dragStart = ref({ x: 0, y: 0 });
 
     const cb = computed(() => props.contentBounds);
-    const overpanW = computed(() => Math.max(props.contentBounds.w * 0.5, props.viewportWidth * 0.3));
-    const overpanH = computed(() => Math.max(props.contentBounds.h * 0.5, props.viewportHeight * 0.3));
+    const overpanK = computed(() => (Number.isFinite(props.overpan) && props.overpan > 0 ? props.overpan : 0));
+    // The two floors scale together, so 0 removes the overpan entirely and
+    // the default reproduces the historical `content * 0.5` / `viewport * 0.3`.
+    const overpanW = computed(() => Math.max(props.contentBounds.w * overpanK.value, props.viewportWidth * 0.6 * overpanK.value));
+    const overpanH = computed(() => Math.max(props.contentBounds.h * overpanK.value, props.viewportHeight * 0.6 * overpanK.value));
 
     const mapRect = computed(() => ({
       x: cb.value.x - overpanW.value,

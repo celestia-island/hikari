@@ -167,7 +167,7 @@ describe("HkFileBrowserDialog listing", () => {
     );
     expect(
       csvRow?.querySelector(".hk-file-picker-col-size")?.textContent,
-    ).toContain("2.0 KB");
+    ).toContain("2.0 KiB");
   });
 });
 

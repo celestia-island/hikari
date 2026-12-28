@@ -13,7 +13,10 @@ Run:  python3 -m unittest discover -s scripts/tests -p 'docs_fences_test.py'
   - `check-rust`, where cargo and a prepared registry exist, with the real
     build (a fence that does not compile, a program that panics).  [comment-gate-ok: 说明该用例为何存在——负对照证明门禁能拒绝坏输入]
 *  - `check-prose` over a fixture tree (a vertical tab splitlines would
-    swallow, a repeated sentence under the length cap, the exemptions).
+    swallow, a repeated sentence under the length cap, the exemptions);
+  - `check-prose-parity` over a fixture tree (non-component pages in scope,
+    `--files` expanding to siblings, a deleted/truncated paragraph red, the
+    baseline ratchet and `--tighten`).
 
 Set `HIKARI_DOCS_SKIP_HEAVY=1` to skip the two compiler-backed controls.
 """
@@ -99,6 +102,12 @@ class Tree:
 
     def write(self, locale: str, slug: str, text: str) -> Path:
         path = self.root / "docs" / locale / "components" / f"{slug}.md"
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def write_rel(self, locale: str, rel: str, text: str) -> Path:
+        path = self.root / "docs" / locale / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         return path
 
@@ -357,7 +366,165 @@ class ProseGate(unittest.TestCase):
         err = io.StringIO()
         with redirect_stdout(out), redirect_stderr(err), self.assertRaises(SystemExit):
             df.main(["check-parity", "--selftest", "--root", "/nonexistent/docs-root"])
-        self.assertIn("check-prose only", err.getvalue())
+        self.assertIn("check-prose / check-prose-parity only", err.getvalue())
+
+
+PARITY_PAGE = {
+    "en": "# Demo\n\n## Shape\n\nA sentence.\n\nAnother sentence.\n",
+    "zh-Hans": "# 演示\n\n## 形状\n\n一句话。\n\n另一句话。\n",
+    "ja": "# デモ\n\n## 形\n\n一文です。\n\nもう一文です。\n",
+}
+
+
+class ProseParityGate(unittest.TestCase):
+    """`check-prose-parity` over a fixture tree: the default scope is every
+    paired page (not only components/), `--files` expands a copy to its
+    language siblings, a deleted or truncated paragraph goes red, and the
+    baseline ratchet allows the known gap while a new one fails.  [comment-gate-ok: 文件遍历半边的负对照——证明门禁在真页面上会因删段/截断而红并点名条目]"""
+
+    def _write_page(self, tree: Tree, rel: str, texts: dict[str, str] | None = None) -> None:
+        for locale, text in (texts or PARITY_PAGE).items():
+            tree.write_rel(locale, rel, text)
+
+    def test_default_scope_covers_non_component_pages_and_files_expands_siblings(self) -> None:
+        tree = Tree()
+        try:
+            self._write_page(tree, "design/guide.md")
+            self._write_page(tree, "components/demo.md")
+            baseline = tree.root / "baseline.json"
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            code, out = tree.run("check-prose-parity", "--all", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            self.assertIn("2 paired path(s) / 6 file(s) compared", out)
+            self.assertIn("scope: every docs/<locale>/<path> present in 2+ languages", out)
+            # A violation on a design page fails the default gate: the
+            # component-page default of the other gates would never see it.
+            tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"].replace("一句话。\n\n", ""))
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/guide.md [zh-Hans]: blocks[2]:got=1,want=2", out)
+            # --files accepts the en copy and still compares the zh-Hans sibling.
+            code, out = tree.run(
+                "check-prose-parity", "--files", str(tree.root / "docs/en/design/guide.md"), "--baseline", str(baseline)
+            )
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/guide.md [zh-Hans]: blocks[2]:got=1,want=2", out)
+            self.assertIn("--files selection expanded to every language copy", out)
+            # A clean selection passes while a violation on another page waits.
+            tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"])
+            tree.write_rel("ja", "components/demo.md", PARITY_PAGE["ja"].replace("一文です。\n\n", ""))
+            code, out = tree.run(
+                "check-prose-parity", "--files", str(tree.root / "docs/en/design/guide.md"), "--baseline", str(baseline)
+            )
+            self.assertEqual(code, 0, out)
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ components/demo.md [ja]: blocks[2]:got=1,want=2", out)
+        finally:
+            tree.close()
+
+    def test_negative_control_red_and_baseline_ratchet(self) -> None:
+        tree = Tree()
+        try:
+            self._write_page(tree, "design/guide.md")
+            baseline = tree.root / "baseline.json"
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            # A missing baseline is a gate that cannot run (exit 2), not a pass.
+            code, out = tree.run("check-prose-parity", "--baseline", str(tree.root / "missing.json"))
+            self.assertEqual(code, 2, out)
+            self.assertIn("no prose parity baseline", out)
+            # A deleted paragraph: red, and the exact entry is named.
+            tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"].replace("一句话。\n\n", ""))
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/guide.md [zh-Hans]: blocks[2]:got=1,want=2", out)
+            # Tighten refuses to widen an existing baseline without --allow-widen.
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("tighten REFUSED", out)
+            code, out = tree.run("check-prose-parity", "--tighten", "--allow-widen", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            # The baselined gap is now green...
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            self.assertIn("1 page(s) with a known gap (1 entry(s))", out)
+            # ...but truncating another paragraph in the same dirty page is a new entry.
+            tree.write_rel("zh-Hans", "design/guide.md", "# 演示\n\n## 形状\n\n一句话\n\n另一句话。\n")
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/guide.md [zh-Hans]: punct[2.0]:'话'", out)
+            # Restoring closes the gap: the ratchet names it and the BLIND
+            # check refuses a non-empty baseline over zero gaps, so the human
+            # must tighten; the tightened empty baseline is green.
+            tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"])
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("ratchet: design/guide.md [zh-Hans]: blocks[2]:got=1,want=2 可收紧", out)
+            self.assertIn("BLIND", out)
+            # Tighten shrinks the baseline back to empty.
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            self.assertEqual(df.load_prose_parity_baseline(baseline), {})
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            # --files cannot tighten: it would drop the other pages from the baseline.
+            code, out = tree.run(
+                "check-prose-parity", "--tighten", "--files", str(tree.root / "docs/en/design/guide.md"), "--baseline", str(baseline)
+            )
+            self.assertEqual(code, 2, out)
+            self.assertIn("--files would drop the other pages", out)
+        finally:
+            tree.close()
+
+    def test_heading_and_punctuation_entries_are_named_red(self) -> None:
+        tree = Tree()
+        try:
+            self._write_page(tree, "design/guide.md")
+            baseline = tree.root / "baseline.json"
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            tree.write_rel("zh-Hans", "design/guide.md", "# 演示\n\n一句话。\n\n另一句话。\n")
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/guide.md [zh-Hans]: headings[2]:got=none,want=2", out)
+            tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"].replace("一句话。", "一句话."))
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/guide.md [zh-Hans]: punct[2.0]:'.'", out)
+        finally:
+            tree.close()
+
+    def test_files_scope_ignores_baseline_entries_of_other_pages(self) -> None:
+        tree = Tree()
+        try:
+            self._write_page(tree, "design/guide.md")
+            self._write_page(tree, "components/demo.md")
+            baseline = tree.root / "baseline.json"
+            tree.write_rel("zh-Hans", "components/demo.md", PARITY_PAGE["zh-Hans"].replace("一句话。\n\n", ""))
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            code, out = tree.run(
+                "check-prose-parity", "--files", str(tree.root / "docs/en/design/guide.md"), "--baseline", str(baseline)
+            )
+            self.assertEqual(code, 0, out)
+            self.assertIn("0 page(s) with a known gap (0 entry(s))", out)
+            self.assertNotIn("BLIND", out)
+            self.assertNotIn("ratchet:", out)
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            self.assertIn("1 page(s) with a known gap (1 entry(s))", out)
+        finally:
+            tree.close()
+
+    def test_selftest_runs_before_the_tree_is_read(self) -> None:
+        out = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = df.main(["check-prose-parity", "--selftest", "--root", "/nonexistent/docs-root"])
+        self.assertEqual(code, 0, out.getvalue() + err.getvalue())
+        self.assertIn("check-prose-parity selftest OK", out.getvalue())
 
 
 class Scope(unittest.TestCase):

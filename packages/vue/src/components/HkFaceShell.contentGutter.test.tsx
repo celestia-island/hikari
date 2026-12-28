@@ -290,11 +290,17 @@ describe("HkFaceShell content gutters", () => {
     // The seam lane's two holes: a NON-OWNER must neither end nor commit
     // the owner's IN-FLIGHT drag. (a) Its buttons-less HOVER-MOVE over
     // the rail is ignored outright...
-    right.dispatchEvent(new PE("pointermove", { clientX: 10, pointerId: 2, buttons: 0 }));
+    left.dispatchEvent(new PE("pointermove", { clientX: 10, pointerId: 2, buttons: 0 })); // non-owner, SAME rail
     await nextTick();
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("44px");
     // ...and (b) its RELEASE commits nothing; the owner still owns it.
-    right.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 2 }));
+    // Both non-owner events aim at the OWNER'S OWN rail: the ownership
+    // logic only gates same-rail events (a different rail is refused by
+    // the side guard before the owner check, in every version), so the
+    // pins must attack the path the fix actually added (the mut lane's
+    // full pre-seam revert survived the right-rail aiming).
+    left.dispatchEvent(new PE("pointermove", { clientX: 10, pointerId: 2, buttons: 0 }));
+    left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 2 }));
     await nextTick();
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("44px");
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();

@@ -22,7 +22,7 @@ import { globalWindow, normalizeRange, rangeCovers, type HkDataField, type HkDat
  * `range-cols-no-strip` (cols mode renders no row head),
  * `range-keyboard-focus` (a press focuses the anchor so keys arrive),
  * `visible-range-empty` (an empty window reports nothing),
- * `range-pointerleave-ends` (leaving the table ends the drag),
+ * `range-pointerleave-ends` (leaving the table suspends the drag),
  * `range-controlled-null` (a controlled empty range never lights up),
  * `range-anchor-at-r1c1` (the focus anchor is the range's first cell),
  * `range-col-index-bare` (a cell's data column is its field index),
@@ -31,8 +31,13 @@ import { globalWindow, normalizeRange, rangeCovers, type HkDataField, type HkDat
  * `range-header-wrapper-off` (no wrapper while range selection is off),
  * `range-keyboard-turns-page` (a move past the page turns it),
  * `range-keyboard-scrolls-window` (a move past the window scrolls to it),
- * `range-pick-clears-at-pointerup` (the pick disarms when the gesture ends),
- * `range-pick-leave-returns` (a held pick survives a leave-and-return).
+ * `range-pick-clears-at-pointerup` (the pick disarms one task after the
+ * release, not before its own click), `range-pick-detail-gate` (a keyboard
+ * activation of a header always sorts), `range-pick-leave-returns` (a held
+ * pick survives a leave-and-return), `range-pick-release-outside` (a
+ * release off the table ends the pick), `range-drag-resume` (a drag taken
+ * off the table resumes on return), `range-keyboard-scrolls-grouped` (a
+ * grouped viewport scrolls to the walked row), `range-pointercancel-ends`.
  */
 
 vi.mock("../composables/useFormula", () => ({
@@ -326,10 +331,10 @@ describe("HkDataTable range selection", () => {
     const t = mountTable();
     const header = t.container.querySelector<HTMLElement>('[data-range-col="1"]')!;
     header.dispatchEvent(pointer("pointerdown", { shiftKey: true }));
-    // The gesture ends with pointerup and then the click on the same button:
-    // the sort must not run — MUT:range-header-pick-no-sort (toggle the sort on
-    // that click) and MUT:range-pick-detail-gate (drop the detail > 0 gate)
-    // redden this; the keyboard-activation half below pins the gate alone.
+    // The gesture ends with pointerup and then the click on the same button,
+    // in one task sequence: the sort must not run — MUT:range-header-pick-no-sort
+    // (toggle the sort on that click) and MUT:range-pick-clears-at-pointerup
+    // (disarm synchronously at the release, before the click lands) redden this.
     header.dispatchEvent(pointer("pointerup"));
     header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
     await flush();
@@ -341,15 +346,16 @@ describe("HkDataTable range selection", () => {
     header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
     await flush();
     expect(header.classList.contains("hk-data-table__sort-active")).toBe(true);
-    // A keyboard activation (Enter: detail 0) always sorts, even with a pick
-    // armed by an earlier Shift+press — MUT:range-pick-detail-gate (drop the
-    // detail > 0 gate) reddens this half.
-    header.dispatchEvent(pointer("pointerdown", { shiftKey: true }));
-    header.dispatchEvent(pointer("pointerup"));
+    // A keyboard activation (Enter: detail 0) always sorts, even while a pick
+    // is armed — here it still is: no task has run since its release. Another
+    // column, so the toggle is visible.
+    // MUT:range-pick-detail-gate (drop the detail > 0 gate) reddens this half.
+    const other = t.container.querySelector<HTMLElement>('[data-range-col="0"]')!;
+    other.dispatchEvent(pointer("pointerdown", { shiftKey: true }));
+    other.dispatchEvent(pointer("pointerup"));
+    other.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 }));
     await flush();
-    header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 }));
-    await flush();
-    expect(header.classList.contains("hk-data-table__sort-active")).toBe(true);
+    expect(other.classList.contains("hk-data-table__sort-active")).toBe(true);
   });
 
   it("keeps the column pick through a consumer header slot", async () => {
@@ -402,9 +408,11 @@ describe("HkDataTable range selection", () => {
     cell(t.container, 0, 0).dispatchEvent(pointer("pointerdown"));
     await nextTick();
     const table = cell(t.container, 0, 0).closest<HTMLElement>(".hk-table-host")!;
-    table.dispatchEvent(pointer("pointerleave"));
+    // Held, off the table: the drag suspends — nothing extends until the
+    // pointer returns (the resume test below).
+    table.dispatchEvent(pointer("pointerleave", { buttons: 1 }));
     await nextTick();
-    cell(t.container, 2, 2).dispatchEvent(pointer("pointermove"));
+    cell(t.container, 2, 2).dispatchEvent(pointer("pointermove", { buttons: 1 }));
     await flush();
     // MUT:range-pointerleave-ends (no leave handler) reddens this.
     expect(t.last()).toEqual({ r1: 0, c1: 0, r2: 0, c2: 0, kind: "cells" });
@@ -440,23 +448,24 @@ describe("HkDataTable range selection", () => {
     expect(t.container.querySelector<HTMLElement>("[data-range-row]")!.closest("td")!.dataset.colIndex).toBe("0");
   });
 
-  it("does not let a column pick whose click never came eat the next sort", async () => {
+  it("ends a held pick released outside the table, so the next header click sorts", async () => {
     const t = mountTable();
     const header = t.container.querySelector<HTMLElement>('[data-range-col="1"]')!;
-    // Shift+press, then the pointer leaves the header before releasing: no
-    // click lands on the button.
     header.dispatchEvent(pointer("pointerdown", { shiftKey: true }));
     await nextTick();
-    t.container.querySelector<HTMLElement>(".hk-table-host")!.dispatchEvent(pointer("pointerleave"));
-    header.dispatchEvent(pointer("pointerup"));
-    await nextTick();
-    // The next plain gesture: pointerdown, then click — must sort —
-    // MUT:range-pick-not-sticky (never disarm the pick) reddens this.
-    header.dispatchEvent(pointer("pointerdown"));
-    await nextTick();
-    header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    // Shift+press, then the pointer is dragged off the table and released
+    // THERE: the table sees no pointerup (nothing captures the pointer), so
+    // the release is heard on the window instead.
+    t.container.querySelector<HTMLElement>(".hk-table-host")!.dispatchEvent(pointer("pointerleave", { buttons: 1 }));
+    document.body.dispatchEvent(pointer("pointerup"));
     await flush();
-    // MUT:range-pick-not-sticky (never disarm on a new gesture) reddens this.
+    // The next plain gesture: pointerdown, then click — must sort —
+    // MUT:range-pick-release-outside (no window listener) and
+    // MUT:range-pick-not-sticky (never disarm the pick) redden this.
+    header.dispatchEvent(pointer("pointerdown"));
+    header.dispatchEvent(pointer("pointerup"));
+    header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    await flush();
     expect(header.classList.contains("hk-data-table__sort-active")).toBe(true);
   });
 
@@ -517,17 +526,86 @@ describe("HkDataTable range selection", () => {
     header.dispatchEvent(pointer("pointerdown", { shiftKey: true }));
     await nextTick();
     // The pointer slips off the table by a pixel and returns — the button is
-    // still held, so the release on the header is still the pick's own click.
+    // still held, so the release on the header is still the pick's own click
+    // — MUT:range-pick-leave-returns (end the gesture on pointerleave)
+    // reddens this: the pick would be disarmed before the release's click.
     table.dispatchEvent(pointer("pointerleave", { buttons: 1 }));
-    // Back on the header the operator releases: pointerup, then the click. A
-    // browser delivers these as separate tasks, so a leave that had armed the
-    // disarm (one task) has already fired by the time the click lands.
     await flush();
+    table.dispatchEvent(pointer("pointerenter", { buttons: 1 }));
+    // Back on the header the operator releases: pointerup, then the click. A
+    // browser delivers these as separate tasks, so a leave that had ended
+    // the gesture (one task) would already have disarmed the pick.
     header.dispatchEvent(pointer("pointerup"));
     header.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
     await flush();
-    // MUT:range-pick-leave-returns (end the pick on pointerleave) reddens this.
     expect(header.classList.contains("hk-data-table__sort-active")).toBe(false);
+  });
+
+  it("resumes a drag the pointer took off the table and brought back", async () => {
+    const t = mountTable();
+    const table = t.container.querySelector<HTMLElement>(".hk-table-host")!;
+    cell(t.container, 0, 0).dispatchEvent(pointer("pointerdown"));
+    await nextTick();
+    table.dispatchEvent(pointer("pointerleave", { buttons: 1 }));
+    await nextTick();
+    // Off the table nothing extends: the drag is suspended, not live.
+    cell(t.container, 2, 2).dispatchEvent(pointer("pointermove", { buttons: 1 }));
+    await nextTick();
+    expect(t.last()).toEqual({ r1: 0, c1: 0, r2: 0, c2: 0, kind: "cells" });
+    // Back on the table the same drag continues to the cell under the
+    // pointer — MUT:range-drag-resume (no resume on return) reddens this.
+    table.dispatchEvent(pointer("pointerenter", { buttons: 1 }));
+    cell(t.container, 2, 2).dispatchEvent(pointer("pointermove", { buttons: 1 }));
+    await nextTick();
+    expect(t.last()).toEqual({ r1: 0, c1: 0, r2: 2, c2: 2, kind: "cells" });
+  });
+
+  it("ends the drag on pointercancel", async () => {
+    const t = mountTable();
+    cell(t.container, 0, 0).dispatchEvent(pointer("pointerdown"));
+    await nextTick();
+    cell(t.container, 0, 0).closest<HTMLElement>(".hk-table-host")!.dispatchEvent(pointer("pointercancel"));
+    await nextTick();
+    cell(t.container, 2, 2).dispatchEvent(pointer("pointermove"));
+    await flush();
+    // MUT:range-pointercancel-ends (no cancel handler) reddens this.
+    expect(t.last()).toEqual({ r1: 0, c1: 0, r2: 0, c2: 0, kind: "cells" });
+  });
+
+  it("scrolls a grouped viewport to the row the keyboard walks to", async () => {
+    const many: HkDataRecord[] = Array.from({ length: 40 }, (_, i) => ({ id: `g${i}`, cells: { name: `row ${i}`, size: i % 3, ok: true } }));
+    // A grouped table keeps every row in its viewport, in bands of no fixed
+    // height: the row is brought into view by MEASURING the rendered cell.
+    // happy-dom has no layout, so the boxes come from the flat row index and
+    // the viewport's scroll offset, under a sticky header 33px tall.
+    const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const flat = { left: 0, right: 0, width: 0, x: 0, y: 0, toJSON: () => ({}) };
+      if (this.tagName === "THEAD") return { ...flat, top: 0, bottom: 33, height: 33 };
+      if (this.classList.contains("hk-data-table__viewport")) return { ...flat, top: 0, bottom: 60, height: 60 };
+      const offset = this.closest<HTMLElement>(".hk-data-table__viewport")?.scrollTop ?? 0;
+      const idx = this.dataset.rowIndex;
+      const top = idx === undefined ? 0 : Number(idx) * 20 - offset;
+      return { ...flat, top, bottom: top + 20, height: 20 };
+    });
+    try {
+      const container = mount(() =>
+        h(HkDataTable as never, { fields: FIELDS, records: many, groupBy: "size", virtual: { height: 60, rowHeight: 20 }, rangeSelect: { mode: "cells" } }),
+      );
+      await flush();
+      const viewport = container.querySelector<HTMLElement>(".hk-data-table__viewport")!;
+      await drag(container, { r: 0, c: 1 }, { r: 0, c: 1 });
+      for (let i = 0; i < 15; i++) {
+        container.querySelector<HTMLElement>(".hk-data-table__cell-anchor")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+        await flush();
+      }
+      // Row 15 ends up below the sticky header, fully in view: its top is
+      // 300 − 260 = 40. MUT:range-keyboard-scrolls-grouped (no measured
+      // scroll: the row stays wherever the bands put it) reddens this.
+      expect(viewport.scrollTop).toBe(260);
+      expect(document.activeElement?.classList.contains("hk-data-table__cell-anchor")).toBe(true);
+    } finally {
+      box.mockRestore();
+    }
   });
 
   it("disarms the column pick when the gesture ends", async () => {
@@ -535,12 +613,12 @@ describe("HkDataTable range selection", () => {
     const header = t.container.querySelector<HTMLElement>('[data-range-col="1"]')!;
     header.dispatchEvent(pointer("pointerdown", { shiftKey: true }));
     await nextTick();
+    // The pointer is moved off the button before releasing (still inside the
+    // table): the click lands elsewhere, so the pick has no click to disarm
+    // it — one task after the release it disarms itself, and the next plain
+    // click sorts. MUT:range-pick-not-sticky (never disarm) reddens this.
+    t.container.querySelector<HTMLElement>(".hk-table-host")!.dispatchEvent(pointer("pointermove"));
     header.dispatchEvent(pointer("pointerup"));
-    // The pick's click never came (the pointer was moved off before releasing):
-    // one task later the pick is disarmed. The next plain click must sort —
-    // MUT:range-pick-clears-at-pointerup (disarm synchronously at pointerup,
-    // before the pick's own click can land) reddens this; the earlier
-    // "never came" test pins MUT:range-pick-not-sticky (no disarm at all).
     await flush();
     header.dispatchEvent(pointer("pointerdown"));
     header.dispatchEvent(pointer("pointerup"));

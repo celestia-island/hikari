@@ -4,6 +4,7 @@ import {
   computed,
   defineComponent,
   h,
+  onBeforeUnmount,
   nextTick,
   provide,
   ref,
@@ -623,28 +624,69 @@ export default defineComponent({
       const cell = cellFromEvent(event.target);
       if (cell && cell.col >= 0) extendTo(cell.row, cell.col);
     }
-    /** The gesture ended (the button was released): a drag ends here, and a
-     *  pick disarms one task later — its own click lands in that window, and
-     *  a click that never comes must not eat a later plain header click. */
-    function onTablePointerup(event: PointerEvent) {
-      // Leaving the table with the button still held ends the drag (the
-      // range stops extending) but not the gesture: the pick stays armed
-      // for the release that follows, wherever it lands.
-      if (event.type === "pointerleave" && event.buttons !== 0) {
-        dragAnchor.value = null;
-        return;
-      }
+    /** A drag the pointer suspended by leaving the table with the button
+     *  still held: it resumes when the pointer comes back before the
+     *  release. Nothing captures the pointer, so that release may land
+     *  anywhere — outside the table the component sees no pointerup of its
+     *  own, so a leave arms a one-shot window listener to end the gesture
+     *  wherever the release lands; a return disarms it again. */
+    let suspendedDrag: typeof dragAnchor.value = null;
+    let disarmRelease: (() => void) | null = null;
+    function armRelease() {
+      disarmRelease?.();
+      const release = () => endGesture();
+      window.addEventListener("pointerup", release, true);
+      window.addEventListener("pointercancel", release, true);
+      disarmRelease = () => {
+        window.removeEventListener("pointerup", release, true);
+        window.removeEventListener("pointercancel", release, true);
+      };
+    }
+    /** The gesture ended — the button was released, the pointer was
+     *  cancelled, or it left the table with no button held (only a stale
+     *  gesture can be in flight then): the drag ends, and a pick disarms one
+     *  task later — its own click lands in that window; a click that never
+     *  comes must not eat a later plain header click, pointer or keyboard. */
+    function endGesture() {
+      suspendedDrag = null;
+      disarmRelease?.();
+      disarmRelease = null;
       dragAnchor.value = null;
       if (headerPick.value) {
         const pick = headerPick;
         setTimeout(() => { pick.value = false; }, 0);
       }
     }
+    function onTablePointerup() {
+      endGesture();
+    }
+    function onTablePointerleave(event: PointerEvent) {
+      if (event.buttons === 0) {
+        endGesture();
+        return;
+      }
+      // Held: the drag only suspends (it resumes on return), and the
+      // release may land anywhere.
+      suspendedDrag = dragAnchor.value;
+      dragAnchor.value = null;
+      armRelease();
+    }
+    function onTablePointerenter(event: PointerEvent) {
+      disarmRelease?.();
+      disarmRelease = null;
+      if (event.buttons !== 0 && suspendedDrag) {
+        dragAnchor.value = suspendedDrag;
+        suspendedDrag = null;
+      }
+    }
+    onBeforeUnmount(() => disarmRelease?.());
     /** Bring a display row into the VISIBLE viewport: on a paginated table
      *  the page that holds it (v-model:page — the host owns the page and
-     *  must apply it for the anchor to render), on a windowed one scroll the
-     *  viewport until the row is on screen. A row already on screen is left
-     *  alone (a row merely rendered in the overscan is still scrolled to). */
+     *  must apply it for the anchor to render); on a windowed one scroll by
+     *  arithmetic first (the row may not be rendered yet); then measure the
+     *  rendered cell and scroll it into view — under a sticky header too,
+     *  and for the full-render viewports (grouped bands, the scroll dock)
+     *  whose rows have no fixed height. */
     function revealRow(row: number) {
       if (props.pageSize > 0) {
         const page = Math.floor(row / props.pageSize) + 1;
@@ -653,16 +695,29 @@ export default defineComponent({
       }
       const el = viewportRef.value;
       const virtual = props.virtual;
-      // A grouped table keeps every row rendered inside its viewport (the
-      // anchor is always in the DOM); its bands have no fixed height, so the
-      // row arithmetic below does not apply — leave it to the browser's own
-      // focus scroll.
-      if (!el || !virtual || virtual.rowHeight <= 0 || props.groupBy) return;
-      const top = row * virtual.rowHeight;
-      if (top < el.scrollTop || top + virtual.rowHeight > el.scrollTop + el.clientHeight) {
-        el.scrollTop = Math.max(0, top - virtual.rowHeight);
-        scrollTop.value = el.scrollTop;
+      if (!el || !virtual || virtual.height <= 0) return;
+      if (windowOn.value && virtual.rowHeight > 0) {
+        const top = row * virtual.rowHeight;
+        if (top < el.scrollTop || top + virtual.rowHeight > el.scrollTop + el.clientHeight) {
+          el.scrollTop = Math.max(0, top - virtual.rowHeight);
+          scrollTop.value = el.scrollTop;
+        }
       }
+      void nextTick(() => {
+        const win = virtualWindow.value;
+        const start = win && props.virtual ? windowStartOf(win.padTop, props.virtual.rowHeight) : 0;
+        const cell = tableRef.value?.root()?.querySelector<HTMLElement>(`[data-row-index="${row - start}"]`);
+        if (!cell || !el.contains(cell)) return;
+        const box = el.getBoundingClientRect();
+        const head = el.querySelector("thead")?.getBoundingClientRect();
+        // The sticky header sits inside the scrollport: a row is on screen
+        // only below it.
+        const top = head && head.bottom > box.top ? head.bottom : box.top;
+        const cellBox = cell.getBoundingClientRect();
+        if (cellBox.top < top) el.scrollTop -= top - cellBox.top;
+        else if (cellBox.bottom > box.bottom) el.scrollTop += cellBox.bottom - box.bottom;
+        scrollTop.value = el.scrollTop;
+      });
     }
     /** Focus the anchor cell once the DOM reflects the new selection: a
      *  press (preventDefault keeps the browser from moving focus) and a
@@ -1202,7 +1257,9 @@ export default defineComponent({
                 onPointerdown: onTablePointerdown,
                 onPointermove: onTablePointermove,
                 onPointerup: onTablePointerup,
-                onPointerleave: onTablePointerup,
+                onPointerleave: onTablePointerleave,
+                onPointerenter: onTablePointerenter,
+                onPointercancel: endGesture,
                 onKeydown: onTableKeydown,
               }
             : {}),

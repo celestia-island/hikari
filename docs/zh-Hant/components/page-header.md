@@ -11,7 +11,7 @@ component:
 
 # PageHeader 頁頭
 
-`HkPageHeader` 是管理與後台頁面共用的頁內外殼頁頭：左邊是大 `h1` 標題，帶選填圖示、副標題、前導與標題附加項，右邊是 `actions` 插槽裡靠右對齊的工具列。**動作歸頁面**——頂部應用列只帶身分與導覽，而這條帶帶頁面自己的工具。
+`HkPageHeader` 是管理與後台頁面共用的頁內外殼頁頭：左邊是大 `h1` 標題，帶選填副標題、前導與標題附加項，右邊是 `actions` 插槽裡靠右對齊的工具列。**動作歸頁面**——頂部應用列只帶身分與導覽，而這條帶帶頁面自己的工具。頁頭不帶前導圖示：圖示屬於 `SectionCard` 與分節標題，不屬於頁標題。
 
 - 在每個管理子頁面頂端用它，好讓解剖在主控台各處一致：一個標題、一個選填副標題、一簇工具。
 - `dense` 變體是給內容上方已有大量外觀的頁面用的緊湊形態。
@@ -30,9 +30,9 @@ use hikari_components::prelude::*; // PageHeaderProps, rsx!, VNode
 
 Rust 形態是普通函式 `PageHeader(PageHeaderProps { … })`。`title` 在 Vue 是必填 prop，在 Rust 是普通 `String`（預設 `""`），因為 props 巨集讓每個欄位全定義；在 `rsx!` 裡其他每個 prop 都可以省略。
 
-## 標題、圖示、副標題與 `dense` 變體
+## 標題、副標題與 `dense` 變體
 
-標題是真正的 `h1.hk-page-header-title`，在 `span.hk-page-header-title-text` 裡持有標題文字，周圍兩項選填裝飾：`icon`（Vue 是元件，Rust 是預先建好的節點）落在 `span.hk-page-header-icon`，一個 1.75rem 淨盒，字形坐在裡面（刻意不墊底色磚，字形的主題色本身就是全部強調）；而 `lead` 插槽騎在圖示**之前**（通常是返回可負擔性），同時留在標題內，好讓標題語意存活。
+標題是真正的 `h1.hk-page-header-title`，在 `span.hk-page-header-title-text` 裡持有標題文字，而 `lead` 插槽騎在標題文字**之前**（通常是返回可負擔性），同時留在標題內，好讓標題語意存活。一個頁面的開頭只有標題與選填副標題：圖示屬於分節標題，永不屬於頁標題。
 
 `subtitle` 是標題下方的 `p`，只在非空時渲染。`dense` 附加 `hk-page-header-dense`——較小的標題與更緊的間距——也是唯一的變體。
 
@@ -53,7 +53,6 @@ rsx! {
         PageHeader {
             title: "Members".to_string(),
             subtitle: Some("Everyone with access to this workspace".to_string()),
-            icon: None,
             dense: false,
             class: String::new(),
             lead: None,
@@ -63,7 +62,6 @@ rsx! {
         PageHeader {
             title: "Members".to_string(),
             subtitle: Some("Everyone with access to this workspace".to_string()),
-            icon: None,
             dense: true,
             class: String::new(),
             lead: None,
@@ -113,7 +111,6 @@ rsx! {
         PageHeader {
             title: "edge-proxy".to_string(),
             subtitle: Some("Deployment · edge-eu".to_string()),
-            icon: None,
             dense: false,
             class: String::new(),
             lead: Some(rsx! { IconButton { icon: Some(MdiIcon::ChevronLeft), aria_label: Some("Back to services".to_string()) } }),
@@ -129,24 +126,18 @@ rsx! {
 }
 ```
 
-## 圖示節點與穿透類別
-
-`icon` 是型別真正不同的那個 prop：Vue 取 `Component` 並對它呼叫 `h()`，而 Rust 取已建好的 `Element` 並丟進同樣的 `span.hk-page-header-icon` 盒。那個盒子——它的 1.75rem 淨盒、刻意不墊淡染——屬於樣式表而不屬於字形，所以只要字形尺寸合理，兩種形態看起來相同。
-
-兩套圖示系統也不同：Vue 頁面用 lucide 元件，Rust 頁面用 `Icon { icon: MdiIcon::… }`。請在兩側挑意義相同的字形（本頁的配對使用手寫 SVG／lucide 對應件），而不是鏡像一個不存在的名字。
+## 穿透類
 
 Rust 一側的 `class` 接在**最後**，在基礎類別與 dense 修飾類之後——Vue 自己合併穿透類別。那是把某個頁頭的間距改得不同而不必分叉樣式表的逃生口。
 
 ```hikari tsx
 import { HkPageHeader } from "@celestia-island/hikari";
-import { Users } from "lucide-vue-next";
 
 export default () => (
   <div style={{ width: "640px" }}>
     <HkPageHeader
       title="Members"
       subtitle="18 active"
-      icon={Users}
       v-slots={{
         actions: () => <button type="button">Invite</button>,
       }}
@@ -161,9 +152,8 @@ rsx! {
         PageHeader {
             title: "Members".to_string(),
             subtitle: Some("18 active".to_string()),
-            icon: Some(rsx! { Icon { icon: MdiIcon::AccountGroup, size: 16 } }),
             dense: false,
-            class: String::new(),
+            class: "members-header".to_string(),
             lead: None,
             title_extra: None,
             actions: Some(rsx! { Button { variant: ButtonVariant::Primary, "Invite" } }),
@@ -183,7 +173,6 @@ rsx! {
 | --- | --- | --- | --- |
 | `title` | `String` | — | ✓ |
 | `subtitle` | `String` | `undefined` | — |
-| `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `dense` | `Boolean` | `false` | — |
 
 ### Rust
@@ -194,10 +183,9 @@ rsx! {
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | The page title (`h1.hk-page-header-title`; Vue: required). |
 | `subtitle` | `Option<String>` | `None` | Secondary line under the title (`p.hk-page-header-subtitle`). |
-| `icon` | `Option<Element>` | `None` | Leading glyph node rendered inside `span.hk-page-header-icon` (Vue: the `icon` Component prop). |
 | `dense` | `bool` | `false` | Compact variant for dense pages (smaller title, tighter spacing). |
 | `class` | `String` | `""` | Extra class appended to the root. |
-| `lead` | `Option<Element>` | `None` | A back affordance (or any leading control) riding BEFORE the icon inside the `h1` box, keeping the heading semantics intact (Vue: the `lead` slot). |
+| `lead` | `Option<Element>` | `None` | A back affordance (or any leading control) riding at the start of the `h1` box, keeping the heading semantics intact (Vue: the `lead` slot). |
 | `title_extra` | `Option<Element>` | `None` | Inline chips (status badges, mono ids) after the title text (Vue: the `titleExtra` slot). |
 | `actions` | `Option<Element>` | `None` | The right-aligned tool row (Vue: the `actions` slot). |
 
@@ -207,7 +195,6 @@ rsx! {
 
 - 標題是真正的 `h1`，所以每個掛載這個頁頭的頁面正好有一個頂層標題——那是元件主要的無障礙貢獻，也是 Vue 裡 `title` 必填的原因。
 - `lead` 與 `titleExtra` 坐在 `h1` **裡面**，所以放在 `lead` 的返回按鈕會成為標題文字內容的一部分。請給那個控制項 `aria-label`（如範例所做），並讓它的可見文字遠離標題流。
-- 圖示方磚是裝飾：字形原樣渲染而沒有 `aria-hidden`，所以渲染無名 `svg` 的圖示元件什麼都不加；渲染文字的元件則會在標題內被播報。
 - `actions` 包裝只在插槽有內容時渲染，所以空工具列永不產生無標籤區域或散落的 Tab 停靠點。
 - `subtitle` 是 `p`，不是第二個標題——需要在標題下方加 `h2` 的頁面，請在內容體裡寫它。
 

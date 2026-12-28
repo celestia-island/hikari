@@ -1,4 +1,4 @@
-import { defineComponent, type Component, type PropType } from "vue";
+import { defineComponent, type PropType } from "vue";
 import { HAlert, HCard, HEmptyState, HSpinner, HTable, useI18n } from "@celestia-island/hikari";
 import HkCrossfade from "./HkCrossfade";
 import HkScrollProgressDock from "./HkScrollProgressDock";
@@ -41,8 +41,6 @@ export const HkAdminTablePage = defineComponent({
     title: { type: String, default: "" },
     /** Forwarded to the page header. */
     subtitle: { type: String, default: undefined },
-    /** Forwarded to the page header. */
-    icon: { type: [Object, Function] as PropType<Component>, default: undefined },
     /** Compact page header variant. */
     dense: { type: Boolean, default: false },
     loading: { type: Boolean, default: false },
@@ -149,7 +147,7 @@ export const HkAdminTablePage = defineComponent({
       return (
         <div>
           {props.title ? (
-            <HkPageHeader title={props.title} subtitle={props.subtitle} icon={props.icon} dense={props.dense}>
+            <HkPageHeader title={props.title} subtitle={props.subtitle} dense={props.dense}>
               {{ actions: actionsSlot }}
             </HkPageHeader>
           ) : actionsSlot ? (

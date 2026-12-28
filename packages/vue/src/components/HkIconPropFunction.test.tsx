@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h } from "vue";
 
 import { HkIconChip } from "./HkIconChip";
-import { HkPageHeader } from "./HkPageHeader";
 import { HkSectionHeader } from "./HkSectionHeader";
 import { HkStatCard } from "./HkStatCard";
 
@@ -38,7 +37,6 @@ describe("icon props accept functional components", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     mount(h(HkIconChip, { icon: FnIconComponent as never }));
     mount(h(HkStatCard, { variant: "chip", value: 1, label: "L", icon: FnIconComponent as never }));
-    mount(h(HkPageHeader, { title: "T", icon: FnIconComponent as never }));
     mount(h(HkSectionHeader, { title: "T", icon: FnIconComponent as never }));
     const invalid = warn.mock.calls.filter((c) => String(c[0]).includes("Invalid prop"));
     expect(invalid).toEqual([]);

@@ -64,15 +64,25 @@ describe("HkPageHeader", () => {
       "hk-page-header-dense",
     );
   });
-  it("renders the lead slot before the title icon", () => {
-    const c = mountHeader({ title: "T" }, { lead: () => h("button", { class: "probe-back" }, "Back") });
+  it("renders the lead slot before the title text and no icon box", () => {
+    // User ruling 2026-12-28: the page-header leading icon is retired — the
+    // icon belongs to HkSectionCard/section headers. An `icon` slot passed in
+    // here is ignored: no `.hk-page-header-icon` box and no probe appear.
+    // MUT:page-header-icon-retired — restoring the render branch reddens this.
+    const c = mountHeader(
+      { title: "T" },
+      {
+        lead: () => h("button", { class: "probe-back" }, "Back"),
+        icon: () => h("svg", { class: "probe-icon" }),
+      },
+    );
     const title = c.querySelector(".hk-page-header-title")!;
     expect(title.querySelector(".hk-page-header-lead .probe-back")).toBeTruthy();
     const lead = c.querySelector(".hk-page-header-lead")!;
-    const icon = c.querySelector(".hk-page-header-icon");
-    if (icon) {
-      expect(lead.compareDocumentPosition(icon) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    }
+    const text = c.querySelector(".hk-page-header-title-text")!;
+    expect(lead.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(c.querySelector(".hk-page-header-icon")).toBeNull();
+    expect(c.querySelector(".probe-icon")).toBeNull();
   });
 
   it("renders titleExtra inline after the title text", () => {

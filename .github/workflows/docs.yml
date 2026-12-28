@@ -58,14 +58,14 @@ jobs:
         with:
           node-version: 22
 
-      # This repo commits no lockfile on the lagrange side: the resolution is
-      # whatever the dependency spec plus the release-age gate and its
-      # same-day pins produce NOW. pnpm keeps an existing install (and its
-      # virtual-store lock) when the spec is unchanged, so a stale runner
-      # work dir would pin the deploy to the PREVIOUS pickup — the same
-      # silent-staleness class this workflow exists to catch. Clean install.
-      - run: rm -rf lagrange/packages/webui/node_modules lagrange/packages/webui/pnpm-lock.yaml
-      - run: pnpm --dir lagrange/packages/webui install --no-frozen-lockfile
+      # lagrange commits its webui lockfile now (#266/#275): the deploy
+      # installs EXACTLY the tested pair the tag shipped — the release-age
+      # gate and its same-day exclude pins decide the version at THAT repo,
+      # in a reviewable PR. The runner's registry-metadata cache cannot drift
+      # the pickup the way an unfrozen resolution could (2026-12-29: an
+      # unfrozen install resolved 0.55.633 from stale cache metadata while
+      # the tag's lock said 0.55.639).
+      - run: pnpm --dir lagrange/packages/webui install --frozen-lockfile
       - run: pnpm --dir lagrange/packages/webui build:docs:all
         env:
           LAGRANGE_DOCS_SRC: ${{ github.workspace }}/docs

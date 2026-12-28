@@ -292,6 +292,17 @@ describe("HkFaceShell content gutters", () => {
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("");
     expect(railOf(c, "left")).toBeNull();
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
+    // Crossing BACK above the breakpoint: the drag state must NOT have
+    // survived the teardown — a stale live value would show on the
+    // remounted rail (instead of the formula) and COMMIT on the release
+    // (the mut lane's residual probe, delta round 2).
+    setWidth(2000);
+    await nextTick();
+    const remounted = railOf(c, "left")!;
+    expect(remounted.getAttribute("aria-valuenow")).toBe("80");
+    remounted.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
+    await nextTick();
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
   });
 
   it("HkAdminShell forwards the adjustable-gutter gate (default on, opt-out strips)", async () => {

@@ -156,7 +156,7 @@ export default () => (
 - 대화 상자는 미러링된 `Modal` 프레임입니다. `role="dialog"`, `aria-modal="true"`가 붙고, 접근 가능한 이름은 `title`에서 지역화된 "Browse files" / "Browse folders"로 대체됩니다. Vue는 추가로 Tab을 가두고, 열릴 때 포커스를 옮기며 닫힐 때 복원합니다. `[D]` Rust 프레임은 포커스 관리를 제공하지 않으므로 호스트가 직접 포커스를 배치하고 복원해야 합니다.
 - 경로 막대는 `<nav aria-label="Current path">`이고, 그 조상은 버튼이며 현재 구간은 `<span data-current>`입니다. 복사 경로 버튼의 이름은 "Copy path"입니다.
 - 모든 파일 행은 `aria-pressed`를 가진 실제 버튼이므로 스크린 리더가 선택 상태를 알립니다. 열 머리는 `aria-hidden="true"`이고, 값은 각 행과 함께 전달됩니다.
-- Vue에서는 툴바 동작이 `aria-label`이 붙은 버튼(`title`은 마우스 사용자를 위해 이름을 그대로 반영)이고, 레이아웃 토글은 아이콘 전용 `role="radiogroup"`으로, 각 항목은 `aria-checked`를 가지며 호버 툴팁으로 이름을 알립니다. `[D]` Rust 툴바는 Refresh만 담고 있으며, 유형 필터는 "All"이라는 레이블이 붙은 네이티브 `<select>`입니다. `HkSelect` 대신 평범한 폼 컨트롤입니다.
+- Vue에서는 툴바 동작과 레이아웃 토글 모두 표준 아이콘 그룹 스트립을 탑니다——모든 항목은 `aria-label`을 가지고, 활성 레이아웃 항목은 `aria-checked`를 더하며, 호버 문구는 `title`이 아닌 툴팁이 담당합니다. `[D]` Rust 툴바는 Refresh만 담고 있으며, 유형 필터는 "All"이라는 레이블이 붙은 네이티브 `<select>`입니다. `HkSelect` 대신 평범한 폼 컨트롤입니다.
 - 이름 바꾸기 프롬프트는 Enter와 Escape를 삼켜 모달의 Escape 닫기까지 도달하지 않게 합니다. 그 프롬프트가 있는 것은 Vue뿐입니다. Rust 대화 상자는 파일 관리 동작을 미러링하지 않기 때문입니다.
 - 로드 실패는 Retry 버튼이 있는 `role="alert"` 띠입니다. 대화 상자가 포커스 이동 없이 스스로를 알리는 유일한 지점입니다.
 

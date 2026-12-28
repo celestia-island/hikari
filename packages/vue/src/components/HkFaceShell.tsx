@@ -1075,7 +1075,7 @@ export const HkFaceShell = defineComponent({
                         color="rgb(var(--color-primary) / 20%)"
                       />
                     </div>
-                    {/* The drag rail: a 14px hit strip centered on the
+                    {/* The drag rail: a 24px hit strip centered on the
                         content edge, a separator with a live value so the
                         resize is reachable from the keyboard (arrows move
                         the rail, Shift steps wider, double-click resets

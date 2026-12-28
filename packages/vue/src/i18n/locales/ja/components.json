@@ -12,6 +12,7 @@
     "hikari::adminHeader.signingIn": "サインイン中…",
     "hikari::adminHeader.toggleTheme": "テーマ切替",
     "hikari::adminShell.navTitle": "ナビゲーション",
+    "hikari::faceShell.contentMargin": "コンテンツの余白",
     "hikari::alert.close": "閉じる",
     "hikari::authHandoff.redirecting": "ログインへリダイレクト中",
     "hikari::authHandoff.completing": "ログインを完了しています",

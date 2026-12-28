@@ -12,6 +12,7 @@
     "hikari::adminHeader.signingIn": "Anmeldung läuft…",
     "hikari::adminHeader.toggleTheme": "Design wechseln",
     "hikari::adminShell.navTitle": "Navigation",
+    "hikari::faceShell.contentMargin": "Inhaltsrand",
     "hikari::alert.close": "Schließen",
     "hikari::authHandoff.redirecting": "Weiterleitung zur Anmeldung",
     "hikari::authHandoff.completing": "Anmeldung wird abgeschlossen",

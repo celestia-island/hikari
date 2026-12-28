@@ -186,6 +186,12 @@ rsx! { div { {mobile_face()} } }
 
 設了 `mobile_open` 的 390px 視窗區就是手機形狀：桌機側欄不見了，而抽屜（標題「Navigation」）承載導覽。旗標是受控的，所以在抽屜裡想要關閉它的按壓，會以 `on_mobile_open_change(false)` 回來。
 
+## 響應式內容邊距
+
+不傳 `contentPadding` 的殼渲染自己的響應式幾何：上下留白 `1.5rem`，左右內容邊距跟隨視口——`clamp(16px, 4vw, 128px)`，從手機的 16px 下限增長到大螢幕的 128px。每條內容邊緣還帶一根拖拽軌：拖動它即為這台裝置設定手動寬度，即時鉗制在 `[16px, min(128px, 10vw)]`（寬螢幕上儲存的值隨視口變窄而收縮），按側持久化進主題儲存，雙擊軌道即恢復公式預設。軌道是真正的 separator：方向鍵移動它（Shift 步進更大），目前寬度就是 separator 的值。
+
+懸停軌道——拖動時亦然——會點亮共用的 [EdgeGlow](./edge-glow.md) 畫師，在內容邊緣內側暈出一道淡淡的內發光。軌道與發光只存在於桌面文件版面：手機保留公式的 16px 下限、不帶任何 chrome；舞台（stage）面完全自有幾何；傳了顯式 `contentPadding` 的殼按字面採納、永不渲染軌道——顯式 padding 是宿主的裁決。`contentPaddingAdjustable`（預設開）供想要響應式 padding 但不要拖拽 chrome 的宿主關閉。Delta [D]：Rust 鏡像渲染同一響應式 padding 公式，但拖拽軌、手動寬度與內發光是 Vue 執行期 chrome，鏡像不再現。
+
 <!-- api:start -->
 ## API
 
@@ -208,7 +214,8 @@ rsx! { div { {mobile_face()} } }
 | `drawerPanelClass` | `String` | `undefined` | — |
 | `contentMode` | <code>String as PropType&lt;"document" &#124; "stage"&gt;</code> | `"document"` | — |
 | `scrollProgress` | `Boolean` | `true` | — |
-| `contentPadding` | `String` | `"1.5rem"` | — |
+| `contentPadding` | `String` | `undefined` | — |
+| `contentPaddingAdjustable` | `Boolean` | `true` | — |
 | `contentKey` | <code>[String, Number] as PropType&lt;string &#124; number &#124; null&gt;</code> | `null` | — |
 | `contentBleedOnMobile` | `Boolean` | `false` | — |
 
@@ -238,7 +245,8 @@ rsx! { div { {mobile_face()} } }
 | `nav_title` | `Option<String>` | `None` | Accessible name for the mobile nav drawer — NOT a visible title; `None` falls back to the i18n default label. |
 | `drawer_panel_class` | `Option<String>` | `None` | Extra class for the mobile nav drawer's panel. |
 | `content_mode` | `FaceShellContentMode` | `FaceShellContentMode::Document` | Content host mode (document &#124;&#124; stage). |
-| `content_padding` | `String` | `"1.5rem".to_string()` | Content-area padding, applied INSIDE the scroll viewport (Vue default `"1.5rem"`). |
+| `content_padding` | `Option<String>` | `None` | Content-area padding, applied INSIDE the scroll viewport. |
+| `content_padding_adjustable` | `bool` | `true` | The responsive gutter is drag-adjustable in the Vue runtime (the drag rails, the manual per-side widths and the inner glow are runtime chrome the mirror does not render — delta &#91;D&#93; in the component doc). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage: `Some(key)` swaps pages through the family crossfade, `None` renders the slot bare. |
 | `content_bleed_on_mobile` | `bool` | `false` | Whether the content on screen is a CANVAS that must span the full phone width (opt-in, per page — never a shell-wide rule). |
 | `mobile_open` | `bool` | `false` | CONTROLLED mobile drawer state (Vue: `sidebarOpen`). |

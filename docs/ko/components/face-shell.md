@@ -186,6 +186,12 @@ rsx! { div { {mobile_face()} } }
 
 `mobile_open`이 설정된 390px 뷰포트가 휴대폰 형태입니다: 데스크톱 사이드바는 사라지고 서랍("내비게이션" 제목)이 내비를 담당합니다. 플래그가 제어 되므로 서랍 안에서 닫으려는 누름은 `on_mobile_open_change(false)`로 돌아옵니다.
 
+## 반응형 콘텐츠 여백
+
+`contentPadding`을 넘기지 않는 셸은 자체 반응형 지오메트리를 렌더링합니다: 위아래 여백은 `1.5rem`, 좌우 콘텐츠 여백은 뷰포트를 따릅니다 — `clamp(16px, 4vw, 128px)`, 휴대폰의 16px 하한에서 대형 화면의 128px까지. 각 콘텐츠 가장자리에는 드래그 레일이 붙습니다: 드래그하면 이 기기 전용 수동 폭을 설정하고 `[16px, min(128px, 10vw)]`로 실시간 클램프하며(넓은 화면에서 저장한 값은 뷰포트가 좁아지면 함께 줄어듭니다), 테마 저장소에 측별로 영속화되고 레일을 두 번 클릭하면 공식으로 돌아갑니다. 레일은 실제 separator입니다: 화살표 키로 움직이고(Shift는 더 넓게 한 걸음), 현재 폭이 separator의 값입니다.
+
+레일에 포인터를 올리면——드래그 중에도——공유 [EdgeGlow](./edge-glow.md) 페인터가 켜져 콘텐츠 가장자리 안쪽에 옅은 내부 발광을 그립니다. 레일과 발광은 데스크톱 문서 레이아웃에만 존재합니다: 휴대폰은 공식의 16px 하한을 유지하고 chrome은 전혀 없으며, 스테이지 페이스는 완전히 자체 지오메트리를 가지고, 명시적 `contentPadding`을 넘긴 셸은 그것을 문자 그대로 받아들여 레일을 절대 렌더링하지 않습니다 — 명시적 padding은 호스트의 판단입니다. `contentPaddingAdjustable`(기본 켜짐)은 반응형 padding은 원하지만 드래그 chrome은 원치 않는 호스트를 위한 옵트아웃입니다. Delta [D]: Rust 미러는 같은 반응형 padding 공식을 렌더링하지만 드래그 레일·수동 폭·내부 발광은 Vue 런타임 chrome이라 미러는 재현하지 않습니다.
+
 <!-- api:start -->
 ## API
 
@@ -208,7 +214,8 @@ rsx! { div { {mobile_face()} } }
 | `drawerPanelClass` | `String` | `undefined` | — |
 | `contentMode` | <code>String as PropType&lt;"document" &#124; "stage"&gt;</code> | `"document"` | — |
 | `scrollProgress` | `Boolean` | `true` | — |
-| `contentPadding` | `String` | `"1.5rem"` | — |
+| `contentPadding` | `String` | `undefined` | — |
+| `contentPaddingAdjustable` | `Boolean` | `true` | — |
 | `contentKey` | <code>[String, Number] as PropType&lt;string &#124; number &#124; null&gt;</code> | `null` | — |
 | `contentBleedOnMobile` | `Boolean` | `false` | — |
 
@@ -238,7 +245,8 @@ rsx! { div { {mobile_face()} } }
 | `nav_title` | `Option<String>` | `None` | Accessible name for the mobile nav drawer — NOT a visible title; `None` falls back to the i18n default label. |
 | `drawer_panel_class` | `Option<String>` | `None` | Extra class for the mobile nav drawer's panel. |
 | `content_mode` | `FaceShellContentMode` | `FaceShellContentMode::Document` | Content host mode (document &#124;&#124; stage). |
-| `content_padding` | `String` | `"1.5rem".to_string()` | Content-area padding, applied INSIDE the scroll viewport (Vue default `"1.5rem"`). |
+| `content_padding` | `Option<String>` | `None` | Content-area padding, applied INSIDE the scroll viewport. |
+| `content_padding_adjustable` | `bool` | `true` | The responsive gutter is drag-adjustable in the Vue runtime (the drag rails, the manual per-side widths and the inner glow are runtime chrome the mirror does not render — delta &#91;D&#93; in the component doc). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage: `Some(key)` swaps pages through the family crossfade, `None` renders the slot bare. |
 | `content_bleed_on_mobile` | `bool` | `false` | Whether the content on screen is a CANVAS that must span the full phone width (opt-in, per page — never a shell-wide rule). |
 | `mobile_open` | `bool` | `false` | CONTROLLED mobile drawer state (Vue: `sidebarOpen`). |

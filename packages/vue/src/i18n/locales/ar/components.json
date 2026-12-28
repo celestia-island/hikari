@@ -12,6 +12,7 @@
     "hikari::adminHeader.signingIn": "جارٍ تسجيل الدخول…",
     "hikari::adminHeader.toggleTheme": "تبديل السمة",
     "hikari::adminShell.navTitle": "التنقل",
+    "hikari::faceShell.contentMargin": "هامش المحتوى",
     "hikari::alert.close": "إغلاق",
     "hikari::authHandoff.redirecting": "جارٍ التحويل إلى تسجيل الدخول",
     "hikari::authHandoff.completing": "جارٍ إكمال تسجيل الدخول",

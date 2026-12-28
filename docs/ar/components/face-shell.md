@@ -183,6 +183,12 @@ fn mobile_face() -> VNode {
 }
 rsx! { div { {mobile_face()} } }
 ```
+## هامش المحتوى المتجاوب
+
+الصدفة التي لا تمرر `contentPadding` ترسم هندستها المتجاوبة الخاصة: `1.5rem` من الخلوص العمودي وهامش محتوى على كل جانب يتبع نافذة العرض — `clamp(16px, 4vw, 128px)`، من أرضية 16px للهاتف حتى 128px على شاشة حائط. كل حافة محتوى تحمل حينها سكة سحب: سحبها يضبط عرضا يدويا لهذا الجهاز، مقيّدا حيا ضمن `[16px, min(128px, 10vw)]` (قيمة محفوظة على شاشة عريضة تتقلص كلما ضاقت نافذة العرض)، محفوظة لكل جانب في تخزين السمة، وتعود إلى الصيغة بنقرة مزدوجة على السكة. السكة separator حقيقي: الأسهم تحركها (Shift يوسع الخطوة)، وعرضها الحالي هو قيمة الـseparator.
+
+التحويم على سكة — وسحبها كذلك — يشعل الرسام المشترك [EdgeGlow](./edge-glow.md) كتوهج داخلي خافت على طول حافة المحتوى. السكك والتوهج موجودان في تخطيط المستند المكتبي فقط: الهاتف يحتفظ بأرضية الصيغة 16px بلا أي chrome، ووجه المسرح يملك هندسته كليا، والصدفة التي تمرر `contentPadding` صريحا تأخذه حرفيا ولا ترسم السكك ابدا — الـpadding الصريح هو حكم المضيف. `contentPaddingAdjustable` (مفعل افتراضيا) هو الخيار لمن يريد الـpadding المتجاوب دون chrome السحب. Delta [D]: مرآة Rust ترسم نفس صيغة الـpadding المتجاوب، لكن السكك والأعراض اليدوية والتوهج chrome زمن تشغيل Vue لا تعيد انتاجه.
+
 <!-- api:start -->
 ## API
 
@@ -205,7 +211,8 @@ rsx! { div { {mobile_face()} } }
 | `drawerPanelClass` | `String` | `undefined` | — |
 | `contentMode` | <code>String as PropType&lt;"document" &#124; "stage"&gt;</code> | `"document"` | — |
 | `scrollProgress` | `Boolean` | `true` | — |
-| `contentPadding` | `String` | `"1.5rem"` | — |
+| `contentPadding` | `String` | `undefined` | — |
+| `contentPaddingAdjustable` | `Boolean` | `true` | — |
 | `contentKey` | <code>[String, Number] as PropType&lt;string &#124; number &#124; null&gt;</code> | `null` | — |
 | `contentBleedOnMobile` | `Boolean` | `false` | — |
 
@@ -235,7 +242,8 @@ rsx! { div { {mobile_face()} } }
 | `nav_title` | `Option<String>` | `None` | Accessible name for the mobile nav drawer — NOT a visible title; `None` falls back to the i18n default label. |
 | `drawer_panel_class` | `Option<String>` | `None` | Extra class for the mobile nav drawer's panel. |
 | `content_mode` | `FaceShellContentMode` | `FaceShellContentMode::Document` | Content host mode (document &#124;&#124; stage). |
-| `content_padding` | `String` | `"1.5rem".to_string()` | Content-area padding, applied INSIDE the scroll viewport (Vue default `"1.5rem"`). |
+| `content_padding` | `Option<String>` | `None` | Content-area padding, applied INSIDE the scroll viewport. |
+| `content_padding_adjustable` | `bool` | `true` | The responsive gutter is drag-adjustable in the Vue runtime (the drag rails, the manual per-side widths and the inner glow are runtime chrome the mirror does not render — delta &#91;D&#93; in the component doc). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage: `Some(key)` swaps pages through the family crossfade, `None` renders the slot bare. |
 | `content_bleed_on_mobile` | `bool` | `false` | Whether the content on screen is a CANVAS that must span the full phone width (opt-in, per page — never a shell-wide rule). |
 | `mobile_open` | `bool` | `false` | CONTROLLED mobile drawer state (Vue: `sidebarOpen`). |

@@ -1,4 +1,4 @@
-import { computed, defineComponent, onMounted, provide, ref, watch, type PropType, type SlotsType, type VNode } from "vue";
+import { computed, defineComponent, Fragment, onMounted, provide, ref, watch, type PropType, type SlotsType, type VNode } from "vue";
 // Relative module paths, deliberately NOT the package barrel: the barrel
 // statically reaches the mermaid wasm graph (src/mermaid/wasmEngine.ts →
 // ../wasm/mermaid/…), so every module that imports the barrel presupposes
@@ -10,7 +10,18 @@ import { computed, defineComponent, onMounted, provide, ref, watch, type PropTyp
 // HkDrawer.tsx / HkScrollContainer.tsx.
 import HkCrossfade from "./HkCrossfade";
 import HkDrawer from "./HkDrawer";
+import HkEdgeGlow from "./HkEdgeGlow";
 import HkScrollContainer from "./HkScrollContainer";
+import {
+  CONTENT_GUTTER_FORMULA_CSS,
+  clampGutter,
+  defaultContentPadding,
+  formulaGutterPx,
+  maxGutterPx,
+  readManualGutters,
+  writeManualGutters,
+  type ContentGutters,
+} from "./contentGutter";
 import { provideScrollScope } from "../composables/useScrollScope";
 import { useBreakpoint } from "../runtime/useBreakpoint";
 import { useI18n } from "../i18n/context";
@@ -393,8 +404,31 @@ export const HkFaceShell = defineComponent({
      *  an inner wrapper rather than the scroll container so card
      *  box-shadows are never clipped at the viewport edges. Applied
      *  verbatim at every width unless the page opts into
-     *  `contentBleedOnMobile`. */
-    contentPadding: { type: String, default: "1.5rem" },
+     *  `contentBleedOnMobile`.
+     *
+     *  UNSET (the default, 2026-12-28 user direction) the shell renders
+     *  its own responsive geometry: 1.5rem of vertical clearance and the
+     *  responsive content gutter on both sides —
+     *  `clamp(16px, 4vw, 128px)`, small on a phone, up to 128px on a
+     *  wall screen — which the operator can DRAG per side (see
+     *  `contentPaddingAdjustable`). A shell that passes an explicit
+     *  padding keeps it verbatim and never mounts the drag rails: an
+     *  explicit padding is the host's geometry verdict (the auth funnel,
+     *  a canvas-only face). */
+    contentPadding: { type: String, default: undefined },
+    /** The responsive content gutter is drag-adjustable (2026-12-28 user
+     *  direction): each content edge carries a rail the operator drags to
+     *  set a manual width for THIS device — clamped live into
+     *  `[16px, min(128px, 10vw)]` so a value saved on a wide screen
+     *  shrinks as the viewport narrows, persisted per side in the theme
+     *  storage, and reset to the formula by a double-click. Hovering a
+     *  rail (and dragging it) lights the shared `HkEdgeGlow` painter as
+     *  a faint inner glow along the content edge. Takes effect ONLY when
+     *  `contentPadding` is unset and the face is a desktop document —
+     *  an explicit padding wins, phones keep the formula's 16px floor
+     *  with no rails, and a stage face owns its own geometry entirely.
+     *  Default on. */
+    contentPaddingAdjustable: { type: Boolean, default: true },
     /** Identity of the content page on stage (task-4, 2026-10-24):
      *  pass the current view/route key and the content area swaps pages
      *  through the family crossfade — the library owns the page-slot
@@ -473,6 +507,143 @@ export const HkFaceShell = defineComponent({
     const isDesktop = computed(
       () => !mounted.value || viewportWidth.value >= props.mobileBreakpoint,
     );
+
+    // ── responsive, drag-adjustable content gutters (2026-12-28) ─────
+    // A shell that did not override `contentPadding` renders the
+    // responsive formula (clamp(16px, 4vw, 128px)) on both sides and
+    // mounts a drag rail on each content edge: the operator sets a
+    // manual width for THIS device (clamped to [16px, min(128px, 10vw)],
+    // the user's ceiling), persisted per side in the theme storage; a
+    // double-click returns one side to the formula. Hovering a rail and
+    // dragging it light the shared HkEdgeGlow painter as a faint inner
+    // glow along the content edge — ambient chrome, not a state hint.
+    const adjustableGutters = computed(
+      () =>
+        props.contentPadding === undefined &&
+        props.contentPaddingAdjustable &&
+        props.contentMode === "document",
+    );
+    /** Manual per-side widths for THIS device. Hydrated after mount —
+     *  SSR renders the formula and the browser folds its saved values
+     *  in, the same mounted-gate that keeps `isDesktop`'s first passes
+     *  equal (the SSR-blind-breakpoint precedent). */
+    const manualGutters = ref<ContentGutters>({});
+    /** The side under an active pointer drag, and its live px value. */
+    const draggingGutter = ref<"left" | "right" | null>(null);
+    const liveGutterPx = ref<number | null>(null);
+    /** The side whose rail the pointer rests on (the faint edge glow). */
+    const hoverGutter = ref<"left" | "right" | null>(null);
+    const mainHostRef = ref<HTMLElement>();
+    onMounted(() => {
+      if (!adjustableGutters.value) return;
+      manualGutters.value = readManualGutters();
+    });
+    /** The resolved px for one side: the live drag value, the manual
+     *  value clamped against THIS viewport, or null = the formula. */
+    const resolvedGutterPx = (side: "left" | "right"): number | null => {
+      if (draggingGutter.value === side && liveGutterPx.value != null) return liveGutterPx.value;
+      const manual = manualGutters.value[side];
+      return manual === undefined ? null : clampGutter(manual, viewportWidth.value);
+    };
+    const gutterCss = (side: "left" | "right"): string => {
+      const px = resolvedGutterPx(side);
+      return px === null ? CONTENT_GUTTER_FORMULA_CSS : px + "px";
+    };
+    /** The two custom properties ride the MAIN region — not the padded
+     *  wrapper — so the drag rails, the glow strips and the wrapper's
+     *  padding all resolve the same value from one writer. */
+    const mainGutterStyle = computed(() => {
+      if (!adjustableGutters.value || !isDesktop.value) return undefined;
+      return {
+        "--s-content-gutter-l": gutterCss("left"),
+        "--s-content-gutter-r": gutterCss("right"),
+      };
+    });
+    /** Which side (if any) wears the inner glow: the drag wins over the
+     *  hover, and a side that is merely lit keeps a fainter dress via
+     *  the same marker (the sheet reads data-lit, not the source). */
+    const litGutter = computed(() => draggingGutter.value ?? hoverGutter.value);
+    const gutterAriaMax = computed(() => Math.round(maxGutterPx(viewportWidth.value)));
+
+    function onGutterPointerdown(side: "left" | "right", e: PointerEvent) {
+      if (e.button !== 0 || !mainHostRef.value) return;
+      const rect = mainHostRef.value.getBoundingClientRect();
+      // Capture routes every later pointermove to the rail even when the
+      // pointer leaves the strip — a progressive enhancement, not a
+      // precondition: engines without it (happy-dom's tests, old WebViews)
+      // still drag while the pointer stays on the rail, which is what the
+      // tests exercise.
+      try {
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      } catch {
+        /* no capture support: the on-rail drag still works */
+      }
+      draggingGutter.value = side;
+      liveGutterPx.value = clampGutter(
+        side === "left" ? e.clientX - rect.left : rect.right - e.clientX,
+        viewportWidth.value,
+      );
+      e.preventDefault();
+    }
+    function onGutterPointermove(side: "left" | "right", e: PointerEvent) {
+      if (draggingGutter.value !== side || !mainHostRef.value) return;
+      const rect = mainHostRef.value.getBoundingClientRect();
+      liveGutterPx.value = clampGutter(
+        side === "left" ? e.clientX - rect.left : rect.right - e.clientX,
+        viewportWidth.value,
+      );
+    }
+    /** Commit the dragged width for the side (persisted for this device)
+     *  and release the drag. A drag that ends without a live value (a
+     *  pointercancel before the first move) writes nothing. */
+    function endGutterDrag(side: "left" | "right") {
+      if (draggingGutter.value !== side) return;
+      const px = liveGutterPx.value;
+      if (px !== null) {
+        manualGutters.value = { ...manualGutters.value, [side]: px };
+        writeManualGutters(manualGutters.value);
+      }
+      draggingGutter.value = null;
+      liveGutterPx.value = null;
+    }
+    /** Double-click resets ONE side to the responsive formula and drops
+     *  its stored value. */
+    function resetGutter(side: "left" | "right") {
+      if (manualGutters.value[side] === undefined) return;
+      const next = { ...manualGutters.value };
+      delete next[side];
+      manualGutters.value = next;
+      writeManualGutters(next);
+    }
+    /** Keyboard resize on the focused rail (the rail is a separator).
+     *  The rail MOVES with the value: ArrowRight widens the LEFT gutter
+     *  and narrows the right one — the drag metaphor, per side. Shift
+     *  steps by 16 instead of 8. */
+    function onGutterKeydown(side: "left" | "right", e: KeyboardEvent) {
+      // Only the two arrows are resize intents — and the side decides the
+      // direction (the rail MOVES with the value). Guard on the arrow FIRST:
+      // a compound `widen === …` pair reads true for BOTH widen and narrow
+      // on any non-arrow key (the End-key variant the behavior suite
+      // caught), which would let PageUp-style keys resize the gutter.
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const step = e.shiftKey ? 16 : 8;
+      const widen = (side === "left") === (e.key === "ArrowRight");
+      e.preventDefault();
+      const current = resolvedGutterPx(side) ?? formulaGutterPx(viewportWidth.value);
+      const next = clampGutter(current + (widen ? step : -step), viewportWidth.value);
+      manualGutters.value = { ...manualGutters.value, [side]: next };
+      writeManualGutters(manualGutters.value);
+    }
+    // Crossing under the breakpoint unmounts the rails — an in-flight
+    // drag must not survive into the drawer layout (the peek precedent:
+    // a state that belongs to the desktop layout dies with it).
+    watch(isDesktop, (desktop) => {
+      if (!desktop) {
+        draggingGutter.value = null;
+        liveGutterPx.value = null;
+        hoverGutter.value = null;
+      }
+    });
     const sidebarOpen = ref(false);
     /** The mobile drawer instance — reached for `abandonBackGuard()` when
      *  a drawer row starts a navigation (see `navigateFromDrawer`). */
@@ -598,11 +769,25 @@ export const HkFaceShell = defineComponent({
       rail.endPinning();
     };
 
-    const contentStyle = computed(() => ({
-      padding: isDesktop.value || !props.contentBleedOnMobile
-        ? props.contentPadding
-        : mobileSideGutterFree(props.contentPadding),
-    }));
+    const contentStyle = computed(() => {
+      if (props.contentPadding !== undefined) {
+        return {
+          padding: isDesktop.value || !props.contentBleedOnMobile
+            ? props.contentPadding
+            : mobileSideGutterFree(props.contentPadding),
+        };
+      }
+      // The default shell: 1.5rem of vertical clearance and the
+      // responsive gutter on both sides (the two custom properties the
+      // main region publishes; the CSS fallbacks keep SSR and the Rust
+      // mirror equal without any JS). Below the breakpoint a canvas
+      // page that declared contentBleedOnMobile loses the side gutters
+      // entirely — the manual values included. The string itself is
+      // pure and unit-pinned in contentGutter.test.ts: happy-dom drops
+      // a var()/clamp() padding declaration whole, so the DOM here is
+      // only loosely assertable (see this file's behavior suite).
+      return { padding: defaultContentPadding(props.contentBleedOnMobile, isDesktop.value) };
+    });
 
     // The status-bar band exists only when the shell renders one (the
     // footer slot) or the host pins its own bar and says so via the prop
@@ -779,7 +964,12 @@ export const HkFaceShell = defineComponent({
               </aside>
             )
           )}
-          <main class="s-admin-shell-main" data-content-mode={props.contentMode}>
+          <main
+            ref={mainHostRef}
+            class="s-admin-shell-main"
+            data-content-mode={props.contentMode}
+            style={mainGutterStyle.value}
+          >
             {props.contentMode === "stage" ? (
               renderContentStage()
             ) : (
@@ -800,6 +990,63 @@ export const HkFaceShell = defineComponent({
                   <div style={contentStyle.value}>{renderContentStage()}</div>
                 </HkScrollProgressDock>
               </HkScrollContainer>
+            )}
+            {adjustableGutters.value && isDesktop.value && (
+              <div class="s-content-gutters">
+                {(["left", "right"] as const).map((side) => (
+                  <Fragment key={side}>
+                    {/* The glow strip: a zero-hit overlay whose inner edge
+                        rides the SAME gutter variable the wrapper's padding
+                        resolves, so the faint inner band (HkEdgeGlow, the
+                        scroll container's own painter) hugs the content
+                        edge and follows it while the rail drags. Lit on
+                        hover AND during the drag (2026-12-28 user
+                        direction); opacity fades, geometry never moves. */}
+                    <div
+                      class="s-content-gutter-fx"
+                      data-side={side}
+                      data-lit={litGutter.value === side ? "true" : undefined}
+                      aria-hidden="true"
+                    >
+                      <HkEdgeGlow
+                        edges={[side]}
+                        size="var(--s-content-gutter-glow, 44px)"
+                        feather="36px"
+                        color="rgb(var(--color-primary) / 20%)"
+                      />
+                    </div>
+                    {/* The drag rail: a 14px hit strip centered on the
+                        content edge, a separator with a live value so the
+                        resize is reachable from the keyboard (arrows move
+                        the rail, Shift steps wider, double-click resets
+                        one side to the formula). */}
+                    <div
+                      class="s-content-gutter-rail"
+                      data-side={side}
+                      data-lit={litGutter.value === side ? "true" : undefined}
+                      role="separator"
+                      aria-orientation="vertical"
+                      aria-label={t("hikari::faceShell.contentMargin", "Content margin")}
+                      aria-valuenow={resolvedGutterPx(side) ?? formulaGutterPx(viewportWidth.value)}
+                      aria-valuemin={16}
+                      aria-valuemax={gutterAriaMax.value}
+                      tabindex={0}
+                      onPointerdown={(e: PointerEvent) => onGutterPointerdown(side, e)}
+                      onPointermove={(e: PointerEvent) => onGutterPointermove(side, e)}
+                      onPointerup={() => endGutterDrag(side)}
+                      onPointercancel={() => endGutterDrag(side)}
+                      onPointerenter={() => (hoverGutter.value = side)}
+                      onPointerleave={() => {
+                        if (hoverGutter.value === side) hoverGutter.value = null;
+                      }}
+                      onDblclick={() => resetGutter(side)}
+                      onKeydown={(e: KeyboardEvent) => onGutterKeydown(side, e)}
+                    >
+                      <span class="s-content-gutter-handle" aria-hidden="true" />
+                    </div>
+                  </Fragment>
+                ))}
+              </div>
             )}
           </main>
 

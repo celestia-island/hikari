@@ -140,10 +140,16 @@ pub struct AdminShellProps {
     /// Extra class for the mobile nav drawer's panel.
     pub drawer_panel_class: Option<String>,
 
-    /// Content-area padding inside the scroll viewport (Vue default
-    /// `"1.5rem"`).
-    #[default("1.5rem".to_string())]
-    pub content_padding: String,
+    /// Content-area padding inside the scroll viewport. `None` (the
+    /// default) is the inner shell's responsive, drag-adjustable content
+    /// gutter — see [`FaceShellProps::content_padding`].
+    #[default]
+    pub content_padding: Option<String>,
+
+    /// The responsive gutter's drag rails (Vue-runtime chrome; declared
+    /// for prop parity — see [`FaceShellProps::content_padding_adjustable`]).
+    #[default(true)]
+    pub content_padding_adjustable: bool,
 
     /// Identity of the content page on stage (`Some` runs the crossfade).
     pub content_key: Option<String>,
@@ -213,6 +219,7 @@ pub fn admin_shell_face_props(props: &AdminShellProps) -> FaceShellProps {
         drawer_panel_class: props.drawer_panel_class.clone(),
         content_mode: FaceShellContentMode::Document,
         content_padding: props.content_padding.clone(),
+        content_padding_adjustable: props.content_padding_adjustable,
         content_key: props.content_key.clone(),
         content_bleed_on_mobile: props.content_bleed_on_mobile,
         mobile_open: props.mobile_open,
@@ -269,7 +276,8 @@ mod tests {
         assert!(props.footer_height.is_none());
         assert!(props.nav_title.is_none());
         assert!(props.drawer_panel_class.is_none());
-        assert_eq!(props.content_padding, "1.5rem");
+        assert_eq!(props.content_padding, None);
+        assert!(props.content_padding_adjustable);
         assert!(props.content_key.is_none());
         assert!(!props.content_bleed_on_mobile);
         assert!(!props.mobile_open);
@@ -300,7 +308,8 @@ mod tests {
             footer_height: Some("var(--s-footer-height)".to_string()),
             nav_title: Some("Menu".to_string()),
             drawer_panel_class: Some("flush".to_string()),
-            content_padding: "2rem".to_string(),
+            content_padding: Some("2rem".to_string()),
+            content_padding_adjustable: false,
             content_key: Some("providers".to_string()),
             content_bleed_on_mobile: true,
             mobile_open: true,
@@ -332,7 +341,8 @@ mod tests {
         );
         assert_eq!(face.nav_title.as_deref(), Some("Menu"));
         assert_eq!(face.drawer_panel_class.as_deref(), Some("flush"));
-        assert_eq!(face.content_padding, "2rem");
+        assert_eq!(face.content_padding.as_deref(), Some("2rem"));
+        assert!(!face.content_padding_adjustable);
         assert_eq!(face.content_key.as_deref(), Some("providers"));
         assert!(face.content_bleed_on_mobile);
         assert!(face.mobile_open);

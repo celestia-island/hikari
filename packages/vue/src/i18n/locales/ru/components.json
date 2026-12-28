@@ -12,6 +12,7 @@
     "hikari::adminHeader.signingIn": "Вход…",
     "hikari::adminHeader.toggleTheme": "Переключить тему",
     "hikari::adminShell.navTitle": "Навигация",
+    "hikari::faceShell.contentMargin": "Поля содержимого",
     "hikari::alert.close": "Закрыть",
     "hikari::authHandoff.redirecting": "Переход к входу",
     "hikari::authHandoff.completing": "Завершаем вход",

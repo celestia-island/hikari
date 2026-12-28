@@ -148,6 +148,8 @@ rsx! { div { {document_shell()} } }
 
 The card opts a canvas-ish page into the phone bleed and explicitly reserves the footer band's height, which is the "host pins its own fixed bar outside the frame" case the prop exists for. Without a footer slot and without the prop, nothing is reserved.
 
+An UNSET `contentPadding` hands the geometry to the inner shell's responsive content gutter — viewport-following side margins with a drag rail on each edge; see [FaceShell](./face-shell.md). An explicit `contentPadding` stays the host's verbatim verdict and mounts no chrome; the paragraphs above describe the explicit form.
+
 <!-- api:start -->
 ## API
 
@@ -168,7 +170,8 @@ The card opts a canvas-ish page into the phone bleed and explicitly reserves the
 | `footerHeight` | `String` | `undefined` | — |
 | `navTitle` | `String` | `undefined` | — |
 | `drawerPanelClass` | `String` | `undefined` | — |
-| `contentPadding` | `String` | `"1.5rem"` | — |
+| `contentPadding` | `String` | `undefined` | — |
+| `contentPaddingAdjustable` | `Boolean` | `true` | — |
 | `contentKey` | <code>[String, Number] as PropType&lt;string &#124; number &#124; null&gt;</code> | `null` | — |
 | `contentBleedOnMobile` | `Boolean` | `false` | — |
 | `contentMode` | <code>String as PropType&lt;"document" &#124; "stage"&gt;</code> | `"document"` | — |
@@ -192,7 +195,8 @@ The card opts a canvas-ish page into the phone bleed and explicitly reserves the
 | `footer_height` | `Option<String>` | `None` | Height reserved under the scroll body for a fixed status-bar band (injection-driven, see `FaceShellProps::footer_height`). |
 | `nav_title` | `Option<String>` | `None` | Accessible name for the mobile nav drawer (NOT a visible title — the drawer renders headerless; this feeds `aria-label` and the back-stack breadcrumb, mirroring HkFaceShell's `nav_title`). |
 | `drawer_panel_class` | `Option<String>` | `None` | Extra class for the mobile nav drawer's panel. |
-| `content_padding` | `String` | `"1.5rem".to_string()` | Content-area padding inside the scroll viewport (Vue default `"1.5rem"`). |
+| `content_padding` | `Option<String>` | `None` | Content-area padding inside the scroll viewport. |
+| `content_padding_adjustable` | `bool` | `true` | The responsive gutter's drag rails (Vue-runtime chrome; declared for prop parity — see `FaceShellProps::content_padding_adjustable`). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage (`Some` runs the crossfade). |
 | `content_bleed_on_mobile` | `bool` | `false` | Canvas page opt-in: drop the phone side gutters (see FaceShell). |
 | `mobile_open` | `bool` | `false` | CONTROLLED mobile drawer state. |

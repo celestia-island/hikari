@@ -186,6 +186,12 @@ rsx! { div { {mobile_face()} } }
 
 Une fenêtre de 390 px avec `mobile_open` posé est la forme téléphone : la barre latérale de bureau a disparu et le tiroir (titré « Navigation ») porte la navigation. Le drapeau est contrôlé, donc une pression dans le tiroir qui veut le fermer revient comme `on_mobile_open_change(false)`.
 
+## La gouttière de contenu responsive
+
+Un shell qui ne passe pas `contentPadding` rend sa propre géométrie responsive : `1.5rem` de dégagement vertical et une gouttière de contenu de chaque côté qui suit le viewport — `clamp(16px, 4vw, 128px)`, du plancher 16px d'un téléphone jusqu'aux 128px d'un écran mural. Chaque bord du contenu porte alors un rail de glissement : le faire glisser fixe une largeur manuelle pour CET appareil, bornée en direct dans `[16px, min(128px, 10vw)]` (une valeur enregistrée sur un grand écran rétrécit quand le viewport se resserre), persistée par côté dans le stockage du thème, et ramenée à la formule par un double-clic sur le rail. Le rail est un vrai separator : les flèches le déplacent (Shift élargit le pas), et sa largeur courante est la valeur du separator.
+
+Survoler un rail — et le faire glisser — allume le peintre [EdgeGlow](./edge-glow.md) partagé en une lueur intérieure discrète le long du bord du contenu. Rails et lueur n'existent que sur la mise en page document de bureau : un téléphone garde le plancher 16px de la formule sans aucun chrome, une face stage possède entièrement sa propre géométrie, et un shell qui passe un `contentPadding` explicite le garde verbatim et ne rend jamais les rails — un padding explicite est le verdict de l'hôte. `contentPaddingAdjustable` (activé par défaut) est l'opt-out pour les hôtes qui veulent le padding responsive sans le chrome de glissement. Delta [D] : le miroir Rust rend la même formule de padding responsive, mais les rails, les largeurs manuelles et la lueur sont du chrome d'exécution Vue qu'il ne reproduit pas.
+
 <!-- api:start -->
 ## API
 
@@ -208,7 +214,8 @@ Une fenêtre de 390 px avec `mobile_open` posé est la forme téléphone : la ba
 | `drawerPanelClass` | `String` | `undefined` | — |
 | `contentMode` | <code>String as PropType&lt;"document" &#124; "stage"&gt;</code> | `"document"` | — |
 | `scrollProgress` | `Boolean` | `true` | — |
-| `contentPadding` | `String` | `"1.5rem"` | — |
+| `contentPadding` | `String` | `undefined` | — |
+| `contentPaddingAdjustable` | `Boolean` | `true` | — |
 | `contentKey` | <code>[String, Number] as PropType&lt;string &#124; number &#124; null&gt;</code> | `null` | — |
 | `contentBleedOnMobile` | `Boolean` | `false` | — |
 
@@ -238,7 +245,8 @@ Une fenêtre de 390 px avec `mobile_open` posé est la forme téléphone : la ba
 | `nav_title` | `Option<String>` | `None` | Accessible name for the mobile nav drawer — NOT a visible title; `None` falls back to the i18n default label. |
 | `drawer_panel_class` | `Option<String>` | `None` | Extra class for the mobile nav drawer's panel. |
 | `content_mode` | `FaceShellContentMode` | `FaceShellContentMode::Document` | Content host mode (document &#124;&#124; stage). |
-| `content_padding` | `String` | `"1.5rem".to_string()` | Content-area padding, applied INSIDE the scroll viewport (Vue default `"1.5rem"`). |
+| `content_padding` | `Option<String>` | `None` | Content-area padding, applied INSIDE the scroll viewport. |
+| `content_padding_adjustable` | `bool` | `true` | The responsive gutter is drag-adjustable in the Vue runtime (the drag rails, the manual per-side widths and the inner glow are runtime chrome the mirror does not render — delta &#91;D&#93; in the component doc). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage: `Some(key)` swaps pages through the family crossfade, `None` renders the slot bare. |
 | `content_bleed_on_mobile` | `bool` | `false` | Whether the content on screen is a CANVAS that must span the full phone width (opt-in, per page — never a shell-wide rule). |
 | `mobile_open` | `bool` | `false` | CONTROLLED mobile drawer state (Vue: `sidebarOpen`). |

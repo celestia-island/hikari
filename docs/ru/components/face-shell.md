@@ -186,6 +186,12 @@ rsx! { div { {mobile_face()} } }
 
 Вьюпорт в 390px с заданным `mobile_open` — это телефонная форма: десктопная боковая панель исчезает, а выдвижная панель (с заголовком "Navigation") несёт навигацию. Флаг управляемый, поэтому нажатие внутри выдвижной панели, которое хочет её закрыть, возвращается как `on_mobile_open_change(false)`.
 
+## Адаптивный отступ содержимого
+
+Оболочка, которой не передан `contentPadding`, рисует собственную адаптивную геометрию: `1.5rem` вертикального зазора и отступ содержимого с каждой стороны, следующий за окном — `clamp(16px, 4vw, 128px)`, от пола в 16px на телефоне до 128px на стенном экране. На каждом крае содержимого появляется рейка перетаскивания: перетащите её — и для ЭТОГО устройства задаётся ручная ширина, живьём ограниченная диапазоном `[16px, min(128px, 10vw)]` (значение, сохранённое на широком экране, сжимается вместе с окном), сохраняемая по сторонам в хранилище темы и возвращаемая к формуле двойным щелчком по рейке. Рейка — настоящий separator: стрелки двигают её (Shift шагает шире), а её текущая ширина и есть значение separator.
+
+Наведение на рейку — и перетаскивание — зажигает общий художник [EdgeGlow](./edge-glow.md) слабым внутренним свечением вдоль края содержимого. Рейки и свечение существуют только в настольной документной раскладке: телефон хранит формульный пол в 16px без всякого chrome, сцена (stage) владеет своей геометрией целиком, а оболочка с явным `contentPadding` принимает его дословно и никогда не рисует рейки — явный padding есть вердикт хоста. `contentPaddingAdjustable` (включён по умолчанию) — отказ для хостов, которым нужен адаптивный padding без перетаскиваемого chrome. Delta [D]: зеркало Rust рисует ту же адаптивную формулу padding, но рейки, ручные ширины и свечение — рантаймный chrome Vue, который оно не воспроизводит.
+
 <!-- api:start -->
 ## API
 
@@ -208,7 +214,8 @@ rsx! { div { {mobile_face()} } }
 | `drawerPanelClass` | `String` | `undefined` | — |
 | `contentMode` | <code>String as PropType&lt;"document" &#124; "stage"&gt;</code> | `"document"` | — |
 | `scrollProgress` | `Boolean` | `true` | — |
-| `contentPadding` | `String` | `"1.5rem"` | — |
+| `contentPadding` | `String` | `undefined` | — |
+| `contentPaddingAdjustable` | `Boolean` | `true` | — |
 | `contentKey` | <code>[String, Number] as PropType&lt;string &#124; number &#124; null&gt;</code> | `null` | — |
 | `contentBleedOnMobile` | `Boolean` | `false` | — |
 
@@ -238,7 +245,8 @@ rsx! { div { {mobile_face()} } }
 | `nav_title` | `Option<String>` | `None` | Accessible name for the mobile nav drawer — NOT a visible title; `None` falls back to the i18n default label. |
 | `drawer_panel_class` | `Option<String>` | `None` | Extra class for the mobile nav drawer's panel. |
 | `content_mode` | `FaceShellContentMode` | `FaceShellContentMode::Document` | Content host mode (document &#124;&#124; stage). |
-| `content_padding` | `String` | `"1.5rem".to_string()` | Content-area padding, applied INSIDE the scroll viewport (Vue default `"1.5rem"`). |
+| `content_padding` | `Option<String>` | `None` | Content-area padding, applied INSIDE the scroll viewport. |
+| `content_padding_adjustable` | `bool` | `true` | The responsive gutter is drag-adjustable in the Vue runtime (the drag rails, the manual per-side widths and the inner glow are runtime chrome the mirror does not render — delta &#91;D&#93; in the component doc). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage: `Some(key)` swaps pages through the family crossfade, `None` renders the slot bare. |
 | `content_bleed_on_mobile` | `bool` | `false` | Whether the content on screen is a CANVAS that must span the full phone width (opt-in, per page — never a shell-wide rule). |
 | `mobile_open` | `bool` | `false` | CONTROLLED mobile drawer state (Vue: `sidebarOpen`). |

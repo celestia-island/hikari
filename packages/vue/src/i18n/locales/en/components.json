@@ -12,6 +12,7 @@
     "hikari::adminHeader.signingIn": "Signing in…",
     "hikari::adminHeader.toggleTheme": "Toggle theme",
     "hikari::adminShell.navTitle": "Navigation",
+    "hikari::faceShell.contentMargin": "Content margin",
     "hikari::alert.close": "Close",
     "hikari::authHandoff.redirecting": "Redirecting to sign-in",
     "hikari::authHandoff.completing": "Completing sign-in",

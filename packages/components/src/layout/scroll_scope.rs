@@ -162,6 +162,11 @@ pub type ScrollerId = u64;
 
 /// The three geometry numbers the arbiter and planner read off one scroller
 /// (Vue: `el.scrollTop`, `el.scrollHeight`, `el.clientHeight`).
+///
+/// FINITE INPUT PREMISE: these are CSSOM layout values, finite by construction.
+/// Rust's `f64::min`/`max` drop a NaN operand while JavaScript's `Math.min`/`max`
+/// propagate it, so a NaN geometry has no Vue-equivalent answer; none is
+/// reachable from the DOM half and none is promised here.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ScrollGeometry {
     /// `el.scrollTop` — how far the scroller is already scrolled.
@@ -234,6 +239,10 @@ impl<'a> RegistrySnapshot<'a> {
 /// minus `composedPath()`, which the pure half takes as the separate `path`
 /// argument). `delta_mode`: 0 pixels, 1 lines, 2 pages (3 viewport passes
 /// through like 0) — `tairitsu_vdom::WheelEvent.delta_mode`'s spelling.
+///
+/// FINITE INPUT PREMISE: `delta_x`/`delta_y` are finite browser-converted
+/// numbers; a NaN delta has no Vue-equivalent answer under Rust's `min`/`max`
+/// rules and is neither reachable nor promised here.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct WheelInput {
     /// Horizontal delta, in `delta_mode`'s unit.
@@ -417,7 +426,9 @@ pub fn arbitrate_wheel(
 /// `Scroll` branch — and `panel` is the deepest registered panel the verdict was
 /// arbitrated from (its id is `verdict.first` when the panel leads, and the
 /// primary's id is `verdict.second` when the residual rides over). A verdict
-/// naming an id neither scroller carries yields `None`.
+/// naming an id neither scroller carries yields `None`: both ids are resolved up
+/// front, so an unknown relay id fails the whole plan even when the residual is
+/// zero.
 ///
 /// The shell calls `event.preventDefault()` exactly when this returns `Some`
 /// (Vue: `preventDefault` sits on the scroll branch only — a native decision
@@ -445,7 +456,15 @@ pub fn plan_scroll(
         down,
     ));
     let residual = requested - applied;
-    let second = second.and_then(|id| {
+    // Resolve the relay id BEFORE any residual check: a verdict naming an id
+    // neither scroller carries yields `None` whole, not a plan with its relay
+    // silently dropped — so an unknown second id fails the plan even when the
+    // residual is empty.
+    let second_geometry = match second {
+        Some(id) => Some((id, scroller_geometry(id, primary, panel)?)),
+        None => None,
+    };
+    let second = second_geometry.and_then(|(id, geometry)| {
         if residual <= 0.0 {
             return None;
         }
@@ -454,7 +473,7 @@ pub fn plan_scroll(
         // ancestors, which this ruling has no reach into — a direction the relay
         // cannot travel simply drops the residual. The ≤ ε floor keeps the
         // deterministic no-op `scrollBy` off the wire.
-        let second_room = remaining_scroll_range(scroller_geometry(id, primary, panel)?, down);
+        let second_room = remaining_scroll_range(geometry, down);
         let second_share = residual.min(second_room);
         if second_share > EXHAUSTED_EPSILON_PX {
             Some((id, signed(second_share, down)))
@@ -624,6 +643,33 @@ mod tests {
         };
         assert_eq!(
             wheel_delta_pixels(&event, 0.0),
+            WheelPixels { x: 0.0, y: 1.0 }
+        );
+    }
+
+    #[test]
+    fn wheel_delta_pixels_passes_viewport_mode_and_negative_pages_through() {
+        // Vue has no deltaMode 3 branch: a viewport-mode (3) event falls
+        // through the factor-1 path exactly like mode 0.
+        let viewport = WheelInput {
+            delta_x: 2.0,
+            delta_y: 7.0,
+            delta_mode: 3,
+            ..WheelInput::default()
+        };
+        assert_eq!(
+            wheel_delta_pixels(&viewport, 480.0),
+            WheelPixels { x: 2.0, y: 7.0 }
+        );
+        // A negative page height is not measurable either: mode 2 falls
+        // through untouched, the same as the zero-page path above.
+        let page = WheelInput {
+            delta_y: 1.0,
+            delta_mode: 2,
+            ..WheelInput::default()
+        };
+        assert_eq!(
+            wheel_delta_pixels(&page, -480.0),
             WheelPixels { x: 0.0, y: 1.0 }
         );
     }
@@ -1573,6 +1619,36 @@ mod tests {
         assert_eq!(
             plan_scroll(
                 stray,
+                &wheel(100.0),
+                &primary_scroller(),
+                &panel_scroller(PANEL_MID),
+            ),
+            None
+        );
+        // An unknown SECOND id is a malformed verdict too: the whole plan is
+        // `None` rather than a plan whose relay was silently dropped — on the
+        // panel-first path with a relayable residual AND when the residual is
+        // empty.
+        let stray_relay = WheelArbitration::Scroll {
+            first: PANEL_ID,
+            second: Some(99),
+        };
+        assert_eq!(
+            plan_scroll(
+                stray_relay,
+                &wheel(600.0),
+                &primary_scroller(),
+                &panel_scroller(geometry(600.0, 1000.0, 300.0)),
+            ),
+            None
+        );
+        let stray_empty_relay = WheelArbitration::Scroll {
+            first: PRIMARY_ID,
+            second: Some(99),
+        };
+        assert_eq!(
+            plan_scroll(
+                stray_empty_relay,
                 &wheel(100.0),
                 &primary_scroller(),
                 &panel_scroller(PANEL_MID),

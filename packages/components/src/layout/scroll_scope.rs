@@ -1342,7 +1342,8 @@ mod tests {
     }
 
     // MUT:eps-floor — deleting the `second_share > EXHAUSTED_EPSILON_PX` floor
-    // puts a deterministic no-op 0.25px relay on the wire, and this pin reds.
+    // puts deterministic no-op relays on the wire (0.25px below ε, and the
+    // EXACT 0.5px boundary share below), and both pins red.
     #[test]
     fn a_sub_epsilon_residual_is_dropped() {
         // Panel down room = 0.75px (above ε → it owns the gesture); a 1px
@@ -1350,6 +1351,19 @@ mod tests {
         let plan = plan_scroll(
             scroll_first_panel(),
             &wheel(1.0),
+            &primary_scroller(),
+            &panel_scroller(geometry(699.25, 1000.0, 300.0)),
+        )
+        .expect("a scroll plan");
+        assert!((plan.first_delta - 0.75).abs() < 1e-9, "{plan:?}");
+        assert_eq!(plan.second, None);
+        // The EXACT ε boundary: a 0.5px residual (panel room 0.75, gesture
+        // 1.25) is still DROPPED — the floor is strict `>`, not `>=`; a
+        // `>=` mutation puts a 0.5px scrollBy on the wire and reds here
+        // (mut-lane probe B, rv-scrollrust-mut).
+        let plan = plan_scroll(
+            scroll_first_panel(),
+            &wheel(1.25),
             &primary_scroller(),
             &panel_scroller(geometry(699.25, 1000.0, 300.0)),
         )

@@ -140,7 +140,7 @@ Diferencias con Vue (documentadas, no accidentales):
 
 - `[D]` SIN MÁQUINA DE FIJADO NI DE HOVER. Vue posee `revealedId`, el escuchador de clic del documento y la coreografía de clic/clic exterior, y deja que el CSS revele la fila al pasar el ratón y al enfocar. El espejo no tiene estado por instancia: renderiza en reposo o con `force_revealed`; un anfitrión que quiera la fila interactiva dirige su propio estado.
 - `[D]` EL GLIFO DEL OJO ES MARCADO INTERNO. hikari-icons no tiene miembro Eye; el espejo monta el mismo marcado lucide de ojo mediante `dangerous_inner_html` dentro del slot del botón de icono (el precedente de HkPasswordSurface).
-- `[D]` LOS TAMAÑOS DE ARCHIVO siguen las cadenas `formatBytes` de Vue; el formateo de Rust redondea los empates decimales al par, mientras que `toFixed` de JavaScript redondea lejos de cero (mismo texto en toda entrada no dudosa).
+- `[D]` LOS TAMAÑOS DE ARCHIVO siguen las cadenas `formatBytes` de Vue, empates decimales incluidos: el espejo redondea un empate lejos de cero como el `toFixed` de JavaScript (el `{:.1}` propio de Rust lo redondearía al par).
 - `[D]` SIN CONTROL DE ELEMENTOS DE MEDIOS. El espejo escribe el marcado `<img>` y `<video>` y nunca se suscribe a eventos de carga o metadatos: el anfitrión posee las fuentes y la subida.
 
 ## Accesibilidad

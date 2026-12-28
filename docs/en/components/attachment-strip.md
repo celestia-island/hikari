@@ -140,7 +140,7 @@ Deltas vs Vue (documented, not accidental):
 
 - `[D]` NO TILE PIN OR HOVER STATE MACHINE. Vue owns `revealedId`, the document click listener and the click/outside-click choreography, and lets CSS reveal the row on hover and focus. The mirror has no per-instance component state, so it renders resting or `force_revealed`; a host that wants the interactive row drives its own state.
 - `[D]` THE EYE GLYPH IS INNER MARKUP. hikari-icons has no Eye member; the mirror mounts the same lucide eye markup through `dangerous_inner_html` inside the icon button slot (the HkPasswordSurface precedent).
-- `[D]` FILE SIZES follow the Vue `formatBytes` strings; Rust formatting rounds decimal ties half-to-even where JavaScript `toFixed` rounds away from zero (the same text in all non-tie inputs).
+- `[D]` FILE SIZES follow the Vue `formatBytes` strings, decimal ties included: the mirror rounds a tie away from zero like JavaScript's `toFixed` (Rust's own `{:.1}` would round it to even).
 - `[D]` NO MEDIA ELEMENT DRIVING. The mirror writes the `<img>` and `<video>` markup and never subscribes to load or metadata events -- the host owns the sources and the upload.
 
 ## Accessibility

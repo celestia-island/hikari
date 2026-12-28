@@ -263,6 +263,12 @@ pub fn sort_entries(entries: &[RemoteFileEntry]) -> Vec<RemoteFileEntry> {
     sorted
 }
 
+/// One decimal, rounded half AWAY FROM ZERO — JavaScript's `toFixed(1)`
+/// rule. Rust's `{:.1}` rounds a tie to even (1.25 → "1.2" where JS prints
+/// "1.3"), so the tie is settled on the scaled integer first.
+fn tenths(value: f64) -> String {
+    format!("{:.1}", (value * 10.0).round() / 10.0)
+}
 /// Vue's picker size column: the shared `formatBytes` strings (the IEC
 /// names for the 1024 scale, `""` when the size is unknown) — the mirror
 /// of `formatBytes` as the picker's Vue half prints it.
@@ -280,11 +286,11 @@ pub fn format_size(size: Option<u64>) -> String {
     if bytes < KIB {
         format!("{size} B")
     } else if bytes < MIB {
-        format!("{:.1} KiB", bytes / KIB)
+        format!("{} KiB", tenths(bytes / KIB))
     } else if bytes < GIB {
-        format!("{:.1} MiB", bytes / MIB)
+        format!("{} MiB", tenths(bytes / MIB))
     } else {
-        format!("{:.1} GiB", bytes / GIB)
+        format!("{} GiB", tenths(bytes / GIB))
     }
 }
 
@@ -1288,6 +1294,10 @@ mod tests {
         assert_eq!(format_size(Some(1023)), "1023 B");
         assert_eq!(format_size(Some(1024)), "1.0 KiB");
         assert_eq!(format_size(Some(1536)), "1.5 KiB");
+        // A decimal tie rounds away from zero like JavaScript's toFixed
+        // (Rust's `{:.1}` would print 1.2 / 2.2) — MUT:rust-picker-tie.
+        assert_eq!(format_size(Some(1280)), "1.3 KiB");
+        assert_eq!(format_size(Some(2304)), "2.3 KiB");
         assert_eq!(format_size(Some(1024 * 1024)), "1.0 MiB");
         assert_eq!(format_size(Some(1024 * 1024 * 1024)), "1.0 GiB");
     }

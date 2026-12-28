@@ -140,7 +140,7 @@ rsx! {
 
 - `[D]` PAS DE MACHINE D’ÉPINGLAGE NI DE SURVOL. Vue possède `revealedId`, l’écouteur de clic sur le document et la chorégraphie clic/clic extérieur, et laisse le CSS révéler la rangée au survol et au focus. Le miroir n’a pas d’état par instance : il rend au repos ou avec `force_revealed` ; un hôte qui veut la rangée interactive pilote son propre état.
 - `[D]` LE GLYPHE DE L’ŒIL EST UN BALISAGE INTERNE. hikari-icons n’a pas de membre Eye ; le miroir monte le même balisage lucide d’œil via `dangerous_inner_html` dans le slot du bouton d’icône (le précédent HkPasswordSurface).
-- `[D]` LES TAILLES DE FICHIER suivent les chaînes `formatBytes` de Vue ; le formatage Rust arrondit les égalités décimales au pair, tandis que `toFixed` JavaScript arrondit loin de zéro (même texte pour toute entrée non litigieuse).
+- `[D]` LES TAILLES DE FICHIER suivent les chaînes `formatBytes` de Vue, égalités décimales comprises : le miroir arrondit une égalité loin de zéro comme le `toFixed` de JavaScript (le `{:.1}` natif de Rust l'arrondirait au pair).
 - `[D]` AUCUN PILOTAGE D’ÉLÉMENT MÉDIA. Le miroir écrit le balisage `<img>` et `<video>` sans jamais s’abonner aux événements de chargement ou de métadonnées : l’hôte possède les sources et l’envoi.
 
 ## Accessibilité

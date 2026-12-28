@@ -180,6 +180,13 @@ pub fn attachment_strip_item_is_ready(item: &AttachmentStripItem) -> bool {
     item.progress.unwrap_or(100.0) >= 100.0
 }
 
+/// One decimal, rounded half AWAY FROM ZERO — JavaScript's `toFixed(1)`
+/// rule. Rust's `{:.1}` rounds a tie to even (1.25 → "1.2" where JS prints
+/// "1.3"), so the tie is settled on the scaled integer first.
+fn tenths(value: f64) -> String {
+    format!("{:.1}", (value * 10.0).round() / 10.0)
+}
+
 /// Vue `formatBytes`: "512 B", "1.5 KiB", "2.5 MiB", "3.0 GiB" (the IEC
 /// names for the 1024 divisors — 2026-12-28 user direction).
 pub fn attachment_strip_format_bytes(bytes: f64) -> String {
@@ -190,12 +197,12 @@ pub fn attachment_strip_format_bytes(bytes: f64) -> String {
         return format!("{} B", bytes.floor() as i64);
     }
     if bytes < 1024.0 * 1024.0 {
-        return format!("{:.1} KiB", bytes / 1024.0);
+        return format!("{} KiB", tenths(bytes / 1024.0));
     }
     if bytes < 1024.0 * 1024.0 * 1024.0 {
-        return format!("{:.1} MiB", bytes / (1024.0 * 1024.0));
+        return format!("{} MiB", tenths(bytes / (1024.0 * 1024.0)));
     }
-    format!("{:.1} GiB", bytes / (1024.0 * 1024.0 * 1024.0))
+    format!("{} GiB", tenths(bytes / (1024.0 * 1024.0 * 1024.0)))
 }
 
 /// Root class list: `hk-attachment-strip` plus the host class.
@@ -505,6 +512,9 @@ mod tests {
         assert_eq!(attachment_strip_format_bytes(1536.0), "1.5 KiB");
         assert_eq!(attachment_strip_format_bytes(2621440.0), "2.5 MiB");
         assert_eq!(attachment_strip_format_bytes(3221225472.0), "3.0 GiB");
+        // A decimal tie rounds away from zero like JavaScript's toFixed
+        // (Rust's `{:.1}` would print 1.2) — MUT:rust-strip-tie.
+        assert_eq!(attachment_strip_format_bytes(1310720.0), "1.3 MiB");
     }
 
     #[test]

@@ -140,7 +140,7 @@ rsx! {
 
 - `[D]` 没有图块固定或悬停状态机。Vue 拥有 `revealedId`、文档点击监听以及点击/外部点击的编排，并让 CSS 在悬停与聚焦时显现动作行。镜像没有逐实例组件状态，因此只渲染静息或 `force_revealed`；需要交互行状态的宿主自行驱动。
 - `[D]` 眼睛字形是内联标记。hikari-icons 没有 Eye 成员；镜像在图标按钮插槽里通过 `dangerous_inner_html` 挂载同一份 lucide 眼睛标记（沿用 HkPasswordSurface 的先例）。
-- `[D]` 文件大小遵循 Vue `formatBytes` 的字符串；十进制恰好一半时 Rust 格式化为偶数舍入，而 JavaScript `toFixed` 远离零舍入（所有非临界输入文本相同）。
+- `[D]` 文件大小遵循 Vue `formatBytes` 的字符串，十进制恰好一半的情形也包括在内：镜像像 JavaScript 的 `toFixed` 一样远离零舍入（Rust 自带的 `{:.1}` 会舍入到偶数）。
 - `[D]` 不驱动媒体元素。镜像只写出 `<img>` 与 `<video>` 标记，从不订阅加载或元数据事件——素材与上传都归宿主。
 
 ## 无障碍

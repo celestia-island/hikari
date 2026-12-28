@@ -12,3 +12,11 @@ order = ["en", "zh-Hans", "zh-Hant", "ja", "ko", "fr", "es", "ru", "ar"]
 # The component section lists 280+ pages: open only the chain of the current
 # page, collapse every other group (the docs shell honours the choice).
 sidebar_expand = "auto"
+
+[[redirects]]
+from = "design/clipboard-context.html"
+to = "context/clipboard.html"
+
+[[redirects]]
+from = "design/soft-navigation.html"
+to = "context/soft-navigation.html"

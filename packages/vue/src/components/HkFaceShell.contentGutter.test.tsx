@@ -183,6 +183,18 @@ describe("HkFaceShell content gutters", () => {
     expect(fxOf(c, "left")).toBeNull();
   });
 
+  it("a phone never publishes the gutter variables — saved values included (M13 pin)", async () => {
+    // The mutation-hygiene hole the mut lane reported: rails/fx absence on
+    // a phone IS pinned, but the PUBLISHED variables were not — dropping
+    // the isDesktop gate from mainGutterStyle left 25/25 green while a
+    // phone with a saved desktop value would resolve the manual width.
+    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ left: 96 }));
+    const c = await mountShell({ contentBleedOnMobile: false }, 390);
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("");
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("");
+    expect(railOf(c, "left")).toBeNull();
+  });
+
   it("a phone carries no rails; the bleed opt-in drops the side gutters with them", async () => {
     const c = await mountShell({ contentBleedOnMobile: true }, 390);
     expect(railOf(c, "left")).toBeNull();
@@ -313,6 +325,24 @@ describe("HkFaceShell content gutters", () => {
     await nextTick();
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 106 }));
     // MUT:gutter-live-reclamp — a stale 120 commit reds the storage pin.
+    // The OTHER disarm call site — the breakpoint crossing — must hold
+    // too: a fresh drag held across a below->above round trip shows the
+    // formula on the remounted rail (80 @2000px, never the stale live
+    // value) and a late release commits nothing (the mut lane's residual
+    // probe; the flip pins above exercise only the adjustable watch).
+    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 50, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    setWidth(700);
+    await nextTick();
+    setWidth(2000);
+    await nextTick();
+    const remounted = railOf(c, "left")!;
+    // The committed 106 is the device's manual width — the remounted rail
+    // reads IT, never the stale in-flight 50.
+    expect(remounted.getAttribute("aria-valuenow")).toBe("106");
+    remounted.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
+    await nextTick();
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 106 }));
   });
 
   it("the committed value hydrates on the next mount — per-device persistence", async () => {
@@ -446,6 +476,19 @@ describe("HkFaceShell content gutters", () => {
       CONTENT_GUTTER_FORMULA_CSS,
     );
     expect(railOf(container, "left")!.getAttribute("data-lit")).toBeNull();
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
+    // The OTHER disarm call site — the breakpoint crossing — must also
+    // hold after a below->above round trip: the remounted rail reads the
+    // formula (80 @2000px), never the stale live value, and a late
+    // release commits nothing (the mut lane's residual probe, round 2).
+    setWidth(700);
+    await nextTick();
+    setWidth(2000);
+    await nextTick();
+    const remounted = railOf(container, "left")!;
+    expect(remounted.getAttribute("aria-valuenow")).toBe("80");
+    remounted.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
+    await nextTick();
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
     // MUT:gutter-flip-disarm — keeping the stale state reds all three.
   });

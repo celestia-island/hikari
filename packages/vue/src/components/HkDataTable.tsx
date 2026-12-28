@@ -4,6 +4,7 @@ import {
   computed,
   defineComponent,
   h,
+  onBeforeUnmount,
   nextTick,
   provide,
   ref,
@@ -33,9 +34,15 @@ import {
   type HkDataField,
   type HkDataFieldType,
   type HkDataFilter,
+  type HkDataRange,
   type HkDataRecord,
   type HkDataSort,
   type HkDataSummaryMode,
+  globalWindow,
+  normalizeRange,
+  pageOffsetOf,
+  rangeCovers,
+  windowStartOf,
 } from "./HkDataTable.ops";
 import "./HkDataTable.scss";
 
@@ -171,6 +178,22 @@ export default defineComponent({
      *  The dock explicitly takes over this bounded viewport, so the
      *  document shell's page-level fallback dock cannot stand it down. */
     scrollDock: { type: Boolean, default: false },
+    /** Cell range selection (the 2026-12-26 report-media ruling's T1b).
+     *  Off: nothing changes. On: a press on a cell anchors a rectangle a
+     *  drag extends; Shift+press on a header picks whole columns (a plain
+     *  header press still sorts); a press on the row-head strip picks whole
+     *  rows. The selection is reported through `update:range` (v-model)
+     *  in the DISPLAY index space — rows over every page in the sorted,
+     *  filtered order, columns in `fields` order — so a host maps it back
+     *  to its own coordinates (a sheet's A1 range) without caring how the
+     *  table paged or windowed the data. `mode` narrows what may be
+     *  picked. */
+    rangeSelect: {
+      type: Object as PropType<{ mode: "cells" | "rows" | "cols" | "any" }>,
+      default: undefined,
+    },
+    /** The selection (v-model:range); `null` = nothing selected. */
+    range: { type: Object as PropType<HkDataRange | null>, default: undefined },
   },
   emits: {
     "update:records": (_records: HkDataRecord[]) => true,
@@ -188,6 +211,12 @@ export default defineComponent({
     "update:collapsedSections": (_keys: string[]) => true,
     /** A section band's disclosure control was pressed. */
     "section-toggle": (_payload: { key: string; collapsed: boolean }) => true,
+    /** The selection changed (v-model:range). */
+    "update:range": (_range: HkDataRange | null) => true,
+    /** The windowed rows as GLOBAL display indices (`r1..r2`, inclusive),
+     *  re-emitted whenever the window moves — a host fetching a large
+     *  sheet on demand prefetches the band it names. */
+    "visible-range": (_window: { r1: number; r2: number }) => true,
   },
   setup(props, { emit, slots }) {
     /** The UNCONTROLLED sort stack (priority first). A `defaultSort` seeds
@@ -383,14 +412,18 @@ export default defineComponent({
 
     // Field geometry (width / align) is HkTable's column model; the typed
     // field only carries it when the call site wants one.
-    const columns = computed(() =>
-      props.fields.map((field) => ({
+    const columns = computed(() => [
+      ...(rowHeadColumn.value ? [rowHeadColumn.value] : []),
+      ...props.fields.map((field) => ({
         key: field.key,
         title: field.label ?? field.key,
         width: field.width,
         align: field.align,
       })),
-    );
+    ]);
+    /** The row-head cell: a plain strip the press reads. Rendered through
+     *  the column's own cell slot so HkTable needs to know nothing about it. */
+    const ROW_HEAD_SLOT = "cell-__range_row_head";
 
     /** The page count for the pager (1 when pagination is off). */
     const pageCount = computed(() =>
@@ -446,6 +479,350 @@ export default defineComponent({
       virtualWindow.value ? virtualWindow.value.rows : pagedRecords.value,
     );
 
+    // ── Range selection (T1b) ────────────────────────────────────────────
+    /** The live selection. Controlled while `range` is passed (the host
+     *  owns it); otherwise this ref is the state and `update:range` still
+     *  reports every change. */
+    const internalRange = ref<HkDataRange | null>(props.range ?? null);
+    const currentRange = computed<HkDataRange | null>(() =>
+      props.range !== undefined ? props.range : internalRange.value,
+    );
+    const rangeOn = computed(() => Boolean(props.rangeSelect));
+    watch(
+      () => props.rangeSelect,
+      (next) => {
+        if (!next) setRange(null);
+      },
+    );
+
+    function setRange(next: HkDataRange | null) {
+      internalRange.value = next;
+      emit("update:range", next);
+    }
+
+    /** A drag in progress: the anchor cell (display indices) and the
+     *  kind the press started (a header press = columns, a row-head press
+     *  = rows, a cell press = cells). */
+    const dragAnchor = ref<{ r: number; c: number; kind: HkDataRange["kind"] } | null>(null);
+    /** A header press that started a column pick: the click that ends the
+     *  same gesture must not toggle the sort (`preventDefault` on the
+     *  pointerdown does not stop a click — measured in Chrome). */
+    const headerPick = ref(false);
+    /** The page's offset into the filtered set: a windowed table's DOM
+     *  row index is page-local, the selection is global. */
+    const pageOffset = computed(() => pageOffsetOf(props.page, props.pageSize));
+    /** The DOM row index -> global display row. In a windowed table the
+     *  DOM holds only the window, so the window's first row shifts it. */
+    const domRowToGlobal = (domRow: number): number => {
+      const win = virtualWindow.value;
+      const start = win && props.virtual ? windowStartOf(win.padTop, props.virtual.rowHeight) : 0;
+      return pageOffset.value + start + domRow;
+    };
+    /** The window as GLOBAL display indices, for `visible-range`. */
+    const globalVisibleWindow = computed(() => {
+      const win = virtualWindow.value;
+      if (!win) return null;
+      // The window's first row is page-local; `globalWindow` adds the page.
+      const start = win && props.virtual ? windowStartOf(win.padTop, props.virtual.rowHeight) : 0;
+      return globalWindow(props.page, props.pageSize, start, start + win.rows.length - 1);
+    });
+    const rowCount = computed(() => visibleRecords.value.length);
+    const colCount = computed(() => props.fields.length);
+    const clampRow = (r: number) => Math.max(0, Math.min(rowCount.value - 1, r));
+    const clampCol = (c: number) => Math.max(0, Math.min(colCount.value - 1, c));
+
+    function extendTo(domRow: number, col: number) {
+      const anchor = dragAnchor.value;
+      if (!anchor) return;
+      const r = domRowToGlobal(domRow);
+      const kind = anchor.kind;
+      // A column pick spans every record; a row pick every column.
+      const r1 = kind === "cols" ? 0 : anchor.r;
+      const r2 = kind === "cols" ? Math.max(0, rowCount.value - 1) : r;
+      const c1 = kind === "rows" ? 0 : anchor.c;
+      const c2 = kind === "rows" ? Math.max(0, colCount.value - 1) : col;
+      setRange(normalizeRange(r1, c1, r2, c2, kind));
+    }
+
+    function cellFromEvent(target: EventTarget | null): { row: number; col: number } | null {
+      const cell = (target as HTMLElement | null)?.closest<HTMLElement>("[data-row-index]");
+      if (!cell) return null;
+      const row = Number(cell.dataset.rowIndex);
+      const domCol = Number(cell.dataset.colIndex);
+      if (!Number.isInteger(row) || !Number.isInteger(domCol)) return null;
+      return { row, col: domColToField(domCol) };
+    }
+
+    /** Pointerdown on the table: a cell press anchors a rectangle (or
+     *  extends an existing one when Shift is held), a header press with
+     *  Shift anchors whole columns, a row-head press anchors whole rows.
+     *  Dragging and the final pointerup extend through the cell under the
+     *  pointer. The editable cell's double-click keeps its own meaning: the
+     *  drag never opens the editor, and a press without a move selects but
+     *  does not edit. */
+    function onTablePointerdown(event: PointerEvent) {
+      if (!rangeOn.value || event.button !== 0) return;
+      const mode = props.rangeSelect!.mode;
+      const header = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-range-col]");
+      if (header) {
+        if (mode === "cells" || mode === "rows") return;
+        // A plain header press sorts (HkTable's own click); Shift picks.
+        if (!event.shiftKey) return;
+        event.preventDefault();
+        headerPick.value = true;
+        const col = Number(header.dataset.rangeCol);
+        dragAnchor.value = { r: 0, c: col, kind: "cols" };
+        extendTo(0, col);
+        return;
+      }
+      // The strip's own <td> carries the FLAT display index (HkTable's cell
+      // slot payload index is section-LOCAL, which would name the wrong
+      // row under groupBy); read the row off the cell, never the strip.
+      const head = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-range-row]");
+      if (head) {
+        if (mode === "cells" || mode === "cols") return;
+        event.preventDefault();
+        const domRow = cellFromEvent(head.closest("[data-row-index]"))?.row;
+        if (domRow === undefined) return;
+        dragAnchor.value = { r: domRowToGlobal(domRow), c: 0, kind: "rows" };
+        extendTo(domRow, 0);
+        return;
+      }
+      const cell = cellFromEvent(event.target);
+      if (!cell || cell.col < 0) return;
+      if (mode === "rows" || mode === "cols") return;
+      const here = { r: domRowToGlobal(cell.row), c: cell.col };
+      const previous = currentRange.value;
+      if (event.shiftKey && previous && previous.kind === "cells") {
+        // Shift+press extends from the existing anchor.
+        dragAnchor.value = { r: previous.r1, c: previous.c1, kind: "cells" };
+      } else {
+        dragAnchor.value = { ...here, kind: "cells" };
+      }
+      event.preventDefault();
+      extendTo(cell.row, cell.col);
+      // preventDefault keeps the browser from moving focus, so the anchor
+      // gets it by hand — the keyboard path hangs off it.
+      focusAnchor();
+    }
+    function onTablePointermove(event: PointerEvent) {
+      const anchor = dragAnchor.value;
+      if (!anchor) return;
+      // A header or row-head drag extends through the header / strip cell
+      // under the pointer; a cell drag through the cell.
+      const header = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-range-col]");
+      if (header && anchor.kind === "cols") {
+        extendTo(0, Number(header.dataset.rangeCol));
+        return;
+      }
+      const head = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-range-row]");
+      const headRow = head ? cellFromEvent(head.closest("[data-row-index]"))?.row : undefined;
+      if (headRow !== undefined && anchor.kind === "rows") {
+        extendTo(headRow, 0);
+        return;
+      }
+      const cell = cellFromEvent(event.target);
+      if (cell && cell.col >= 0) extendTo(cell.row, cell.col);
+    }
+    /** A drag the pointer suspended by leaving the table with the button
+     *  still held: it resumes when the pointer comes back before the
+     *  release. Nothing captures the pointer, so that release may land
+     *  anywhere — outside the table the component sees no pointerup of its
+     *  own, so a leave arms a one-shot window listener to end the gesture
+     *  wherever the release lands; a return disarms it again. */
+    let suspendedDrag: typeof dragAnchor.value = null;
+    let disarmRelease: (() => void) | null = null;
+    function armRelease() {
+      disarmRelease?.();
+      const release = () => endGesture();
+      window.addEventListener("pointerup", release, true);
+      window.addEventListener("pointercancel", release, true);
+      disarmRelease = () => {
+        window.removeEventListener("pointerup", release, true);
+        window.removeEventListener("pointercancel", release, true);
+      };
+    }
+    /** The gesture ended — the button was released, the pointer was
+     *  cancelled, or it left the table with no button held (only a stale
+     *  gesture can be in flight then): the drag ends, and a pick disarms one
+     *  task later — its own click lands in that window; a click that never
+     *  comes must not eat a later plain header click, pointer or keyboard. */
+    function endGesture() {
+      suspendedDrag = null;
+      disarmRelease?.();
+      disarmRelease = null;
+      dragAnchor.value = null;
+      if (headerPick.value) {
+        const pick = headerPick;
+        setTimeout(() => { pick.value = false; }, 0);
+      }
+    }
+    function onTablePointerup() {
+      endGesture();
+    }
+    function onTablePointerleave(event: PointerEvent) {
+      if (event.buttons === 0) {
+        endGesture();
+        return;
+      }
+      // Held: the drag only suspends (it resumes on return), and the
+      // release may land anywhere.
+      suspendedDrag = dragAnchor.value;
+      dragAnchor.value = null;
+      armRelease();
+    }
+    function onTablePointerenter(event: PointerEvent) {
+      // No button held: whatever was suspended is stale (a release the page
+      // never saw) — end it here, or a later return with a button would
+      // resume a drag from an anchor nobody pressed.
+      if (event.buttons === 0) {
+        endGesture();
+        return;
+      }
+      disarmRelease?.();
+      disarmRelease = null;
+      if (suspendedDrag) {
+        dragAnchor.value = suspendedDrag;
+        suspendedDrag = null;
+      }
+    }
+    onBeforeUnmount(() => disarmRelease?.());
+    /** Bring a display row into the VISIBLE viewport: on a paginated table
+     *  the page that holds it (v-model:page — the host owns the page and
+     *  must apply it for the anchor to render); on a windowed one scroll by
+     *  arithmetic first (the row may not be rendered yet); then measure the
+     *  rendered cell and scroll it into view — under a sticky header too,
+     *  and for the full-render viewports (grouped bands, the scroll dock)
+     *  whose rows have no fixed height. */
+    function revealRow(row: number) {
+      if (props.pageSize > 0) {
+        const page = Math.floor(row / props.pageSize) + 1;
+        if (page !== props.page) emit("update:page", page);
+        return;
+      }
+      const el = viewportRef.value;
+      const virtual = props.virtual;
+      if (!el || !virtual || virtual.height <= 0) return;
+      if (windowOn.value && virtual.rowHeight > 0) {
+        const top = row * virtual.rowHeight;
+        if (top < el.scrollTop || top + virtual.rowHeight > el.scrollTop + el.clientHeight) {
+          el.scrollTop = Math.max(0, top - virtual.rowHeight);
+          scrollTop.value = el.scrollTop;
+        }
+      }
+      void nextTick(() => {
+        const win = virtualWindow.value;
+        const start = win && props.virtual ? windowStartOf(win.padTop, props.virtual.rowHeight) : 0;
+        const cell = tableRef.value?.root()?.querySelector<HTMLElement>(`[data-row-index="${row - start}"]`);
+        if (!cell || !el.contains(cell)) return;
+        const box = el.getBoundingClientRect();
+        // The sticky header is pinned on the header CELLS (HkTable.scss:
+        // `thead th { position: sticky }`), while `thead` itself stays in
+        // the flow and scrolls away — measure the cells: a row is on screen
+        // only below them. MUT:range-sticky-measures-thead reddens the
+        // grouped-viewport test (an in-flow thead is gone once scrolled).
+        const head = el.querySelector("thead tr:last-child th")?.getBoundingClientRect();
+        const top = head && head.bottom > box.top ? head.bottom : box.top;
+        const cellBox = cell.getBoundingClientRect();
+        if (cellBox.top < top) el.scrollTop -= top - cellBox.top;
+        else if (cellBox.bottom > box.bottom) el.scrollTop += cellBox.bottom - box.bottom;
+        scrollTop.value = el.scrollTop;
+      });
+    }
+    /** Focus the anchor cell once the DOM reflects the new selection: a
+     *  press (preventDefault keeps the browser from moving focus) and a
+     *  keyboard move (the old cell loses its tabindex, and a browser then
+     *  drops focus to the body) both hand focus to the anchor here. */
+    function focusAnchor() {
+      void nextTick(() => {
+        tableRef.value?.root()?.querySelector<HTMLElement>(".hk-data-table__cell-anchor")?.focus({ preventScroll: true });
+      });
+    }
+    function onTableKeydown(event: KeyboardEvent) {
+      if (!rangeOn.value) return;
+      // A text entry inside the table (the editable cell's editor) keeps
+      // its own arrow keys and Escape: the range never steals them.
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable]")) return;
+      const current = currentRange.value;
+      if (event.key === "Escape" && current) {
+        event.preventDefault();
+        event.stopPropagation();
+        setRange(null);
+        return;
+      }
+      if (!current || current.kind !== "cells") return;
+      const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      if (event.shiftKey) {
+        // Extend the focus edge of the rectangle. The anchor stays, so the
+        // focused cell keeps its tabindex.
+        const [dr, dc] = step;
+        setRange(
+          normalizeRange(current.r1, current.c1, clampRow(current.r2 + dr), clampCol(current.c2 + dc), "cells"),
+        );
+      } else {
+        // Move the anchor: a single cell at the new place. The old cell loses
+        // its tabindex, and a browser then drops focus to the body — the new
+        // anchor takes it back after the render, or the next key goes nowhere.
+        const [dr, dc] = step;
+        const r = clampRow(current.r1 + dr);
+        const c = clampCol(current.c1 + dc);
+        setRange(normalizeRange(r, c, r, c, "cells"));
+        // The display rows may span pages or a window: a move past the
+        // rendered subset turns the page (the host owns it) or scrolls the
+        // window, so the new anchor is on screen to take focus after the
+        // render that follows.
+        revealRow(r);
+        focusAnchor();
+      }
+    }
+    /** The cell decoration HkTable applies: the selected class, and the
+     *  anchor marker for the focus ring. */
+    const cellState = (domRow: number, domCol: number) => {
+      const range = currentRange.value;
+      if (!range) return null;
+      const col = domColToField(domCol);
+      if (col < 0) return null;
+      const row = domRowToGlobal(domRow);
+      if (!rangeCovers(range, row, col)) return null;
+      const isAnchor = row === range.r1 && col === range.c1;
+      const data: Record<string, string> = {};
+      if (isAnchor) data.tabindex = "0";
+      return {
+        class: ["hk-data-table__cell-selected", isAnchor ? "hk-data-table__cell-anchor" : ""].filter(Boolean),
+        // The anchor takes focus (a press focuses it below), so the arrow
+        // keys and Escape reach the table's handler from it. Without a
+        // selection nothing is focusable: the table's own surface is
+        // pointer-first, as before.
+        data,
+      };
+    };
+    /** DOM column -> field index (the row-head column, when present, is
+     *  DOM column 0 and never a field). `cellState` and the press handler
+     *  both go through here, so the shift lives in one place. */
+    const domColToField = (domCol: number): number => (rowHeadColumn.value ? domCol - 1 : domCol);
+    /** The row-head strip cell: present only while range selection is on
+     *  and rows may be picked; it carries the DOM row index the press reads. */
+    const rowHeadColumn = computed(() =>
+      rangeOn.value && props.rangeSelect!.mode !== "cells" && props.rangeSelect!.mode !== "cols"
+        ? { key: "__range_row_head", title: "", width: "28px", headerLabel: "" }
+        : null,
+    );
+
+    // The window moved: name the band it shows in GLOBAL display indices so
+    // a host fetching a large sheet on demand prefetches it. Only a
+    // windowed table reports (an unwindowed one shows every row it has).
+    watch(globalVisibleWindow, (next, previous) => {
+      // Only a NEW band is reported: a scroll that stays inside the same
+      // rows is not a move the host needs to hear about.
+      if (next && (!previous || previous.r1 !== next.r1 || previous.r2 !== next.r2)) emit("visible-range", next);
+      // (An empty window reports nothing: the host hears no band.)
+    }, { immediate: true });
+
+    /** HkTable's instance — its exposed root is where the anchor is looked up. */
+    const tableRef = ref<{ root: () => HTMLElement | null } | null>(null);
     /** The scrolling viewport element (fixed-height mode only). */
     const viewportRef = ref<HTMLElement | null>(null);
     /** The positioned host the range pill teleports to (dock mode only). */
@@ -730,7 +1107,19 @@ export default defineComponent({
         if (consumerSection) out[`section-${field.key}`] = consumerSection as unknown as Slot;
         const consumerHeader = slots[`header-${field.key}`];
         out[`header-${field.key}`] = (consumerHeader
-          ? () => consumerHeader(headerPayload(field, colIndex))
+          ? // A consumer header keeps its own label; while range selection is
+            // on, the column-pick marker rides on a layout-neutral wrapper so
+            // the Shift+press path survives every customisation. Off, the
+            // slot renders bare — nothing changes for a table that never
+            // selected.
+            () =>
+              rangeOn.value ? (
+                <span data-range-col={colIndex} class="hk-data-table__header-pick">
+                  {consumerHeader(headerPayload(field, colIndex))}
+                </span>
+              ) : (
+                consumerHeader(headerPayload(field, colIndex))
+              )
           : (payload: { col: { key: string; title?: string } }) => {
              void payload;
               const index = sortIndexFor(field.key);
@@ -744,7 +1133,24 @@ export default defineComponent({
                   type="button"
                   class={["hk-data-table__sort", active ? "hk-data-table__sort-active" : ""]}
                   aria-label={sortLabel(field)}
-                  onClick={() => toggleSort(field.key)}
+                  // A Shift+press on the header picks the column for range
+                  // selection; the plain press keeps sorting. `colIndex`
+                  // here is the FIELD index (the slot table walks fields),
+                  // which is the selection's column space.
+                  data-range-col={rangeOn.value ? colIndex : undefined}
+                  onClick={(event: MouseEvent) => {
+                    // A column pick's click: not a sort. Only a pointer click
+                    // (detail > 0) can be one — a keyboard activation (Enter)
+                    // always sorts, even with a stale pick armed.
+                    if (headerPick.value && event.detail > 0) {
+                      headerPick.value = false;
+                      event.preventDefault();
+                      event.stopPropagation();
+                      return;
+                    }
+                    headerPick.value = false;
+                    toggleSort(field.key);
+                  }}
                 >
                   <span class="hk-data-table__type" aria-hidden="true">{TYPE_GLYPH[field.type]}</span>
                   <span class="hk-data-table__label">{field.label ?? field.key}</span>
@@ -836,6 +1242,16 @@ export default defineComponent({
             h("span", { class: "hk-data-table__summary" }, footerText)) as unknown as Slot;
         }
       });
+      if (rowHeadColumn.value) {
+        // The row-head strip. HkTable calls a cell slot with ONE positional
+        // payload object ({ row, value, index }); index is the row's flat
+        // display index — the DOM row the press maps to a global row.
+        // The strip is a plain lane: the press reads the row off the <td>
+        // it sits in (`data-row-index`, the flat display index).
+        out[ROW_HEAD_SLOT] = (() => (
+          <span class="hk-data-table__row-head" data-range-row aria-hidden="true" />
+        )) as unknown as Slot;
+      }
       return out;
     };
 
@@ -843,7 +1259,20 @@ export default defineComponent({
       const table = h(
         HkTable,
         {
+          ref: tableRef,
           columns: columns.value,
+          cellState,
+          ...(rangeOn.value
+            ? {
+                onPointerdown: onTablePointerdown,
+                onPointermove: onTablePointermove,
+                onPointerup: onTablePointerup,
+                onPointerleave: onTablePointerleave,
+                onPointerenter: onTablePointerenter,
+                onPointercancel: endGesture,
+                onKeydown: onTableKeydown,
+              }
+            : {}),
           rows: rows.value,
           sections: sections.value,
           rowKey: "__id",

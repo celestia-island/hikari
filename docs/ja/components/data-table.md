@@ -104,6 +104,8 @@ export default {
 };
 ```
 
+`visible-range`（`{ r1, r2 }`、グローバル表示行）は、仮想ウィンドウが**新しい**行帯を表示したときに発火します。同じ帯内のスクロールでは発火せず、空ウィンドウでも発火しません。`rangeSelect` とは無関係で、大きなシートを必要に応じて取得するホストがその帯を先読みするために使います。
+
 ## 数式
 
 `formula` フィールドは hikari-wasm-formula エンジンの式テキストを持ち、`useFormula` 経由で評価します。レコードは `evalFormulaBatch` でまとめて計算し、`toFormulaCells` でエンジンの値域に投影します（配列はカンマ結合、オブジェクトは空白）。エンジンエラーはセルを警告色にし、`code` / `detail` を title に載せます。
@@ -151,6 +153,10 @@ rsx! {
 
 完全に **制御された** コンポーネントです。セルをダブルクリック（またはフォーカスして Enter / F2）、Enter または blur で確定、Escape でキャンセル。エディタは開いた瞬間にフォーカスを取得します。Enter と Escape はエディタが消費するため、テーブルを囲むホストのフォームは送信されず、外側のダイアログも閉じません。コンポーネントは `update:records`（新しい配列）と `cell-change` を発し、ホストの配列を決して変更しません — `update:records` を無視するホストは古い値を保持します。コピーは浅いです：変更されたレコードとその `cells` は新しいオブジェクト、他のレコードは参照のまま、ネストされた配列は共有されます。
 
+## 範囲選択
+
+`rangeSelect` はグリッドを範囲ピッカーに変え、宿主が選択を自分の座標（例：`Sheet1!B2:D5` の表メモ）へ写像できるようにします。`{ mode }` を渡し、`mode` は `cells` / `rows` / `cols` / `any`。選択は `v-model:range` から `HkDataRange`（`{ r1, c1, r2, c2, kind }`、0 基・両端を含む・正規化済み）として**表示インデックス空間**で報告されます。行はソートとフィルタ後の全ページにわたる順序、列は `fields` の順序です。セルを押すと矩形が固定され、ドラッグで広がります（テーブルから外れてもポインタが戻ればドラッグは続き、どこで離してもジェスチャーは終わります）。Shift+ヘッダー押下で列全体（通常のヘッダー押下はソートで、列選択のクリックは決してソートしません）、行頭ストリップを押すと行全体を選択します。Shift+セル押下は既存のアンカーから広がります。アンカーセルにフォーカスが移るので、矢印キーで移動し、Shift+矢印でセル矩形を広げ、Escape で解除します。行と列はポインタで選択します。編集可能セルのダブルクリックは元の意味のままです。自身でソートやフィルタを行う宿主は選択をクリアしてください。 ページ分割またはウィンドウ表示のテーブルでは、キー操作が描画済み行を越えると、アンカーがフォーカスを得る前にページをめくり（`update:page` — ホストが適用）、ウィンドウをスクロールします。`update:page` を無視するホストでは、選択は対象行に移りますがアンカーが描画されず、以後の矢印キーはテーブルに届きません。
+
 ## スロットとペイロード
 
 利用側の `header-<key>` スロットは既定のソート制御を置き換え、`{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }` を受け取ります — これは **このテーブル** のライブなソート状態です（ここでは HkTable 自身のソートを決して有効にしません）。`sortKey` / `sortDirection` はその列自身の状態を語り、`sorts` は優先順スタック全体、`sortIndex` はその 0 始まりの位置です（その列が無効なら -1）。利用側の `cell-<key>` スロットは HkTable の `{ row, value, index }` を受け取ります。`row` はレコードの cells に内部キー `__id`（行の識別）を加えたものです。したがって `__id` という名前のフィールドは予約され、上書きされます。レコード id は一意かつ空であってはなりません — それらが行キーです。`colIndex` は `fields` 内のインデックスです。 利用側の `footer-<key>` スロットは 1 つの集計セルを上書きします（ペイロード `{ col, colIndex }`）。HkTable と同様、**いずれか**のフッタースロットがあればフッター行は描画されます（`summaries` の有無によらず）。
@@ -194,6 +200,8 @@ rsx! {
 | `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `scrollDock` | `Boolean` | `false` | — |
+| `rangeSelect` | <code>Object as PropType&lt;{ mode: "cells" &#124; "rows" &#124; "cols" &#124; "any" }&gt;</code> | `undefined` | — |
+| `range` | <code>Object as PropType&lt;HkDataRange &#124; null&gt;</code> | `undefined` | — |
 
 **イベント**
 
@@ -207,6 +215,8 @@ rsx! {
 | `update:page` | `number` |
 | `update:collapsedSections` | `string[]` |
 | `section-toggle` | `{ key: string; collapsed: boolean }` |
+| `update:range` | <code>HkDataRange &#124; null</code> |
+| `visible-range` | `{ r1: number; r2: number }` |
 
 ### Rust
 

@@ -74,6 +74,59 @@ export interface HkDataRecord {
  *  empty value is ignored. */
 export type HkDataFilter = Record<string, string>;
 
+/** A cell range in the DISPLAY index space: rows over every page in the
+ *  sorted, filtered order; columns in `fields` order. 0-based and inclusive
+ *  on both ends. `kind` says what was picked: a rectangle of cells, whole
+ *  rows (the columns then span the table), or whole columns (the rows span
+ *  every record). */
+export interface HkDataRange {
+  r1: number;
+  c1: number;
+  r2: number;
+  c2: number;
+  kind: "cells" | "rows" | "cols";
+}
+
+/** Normalised so r1 <= r2 and c1 <= c2 (a drag that went up or left). */
+export function normalizeRange(r1: number, c1: number, r2: number, c2: number, kind: HkDataRange["kind"]): HkDataRange {
+  return {
+    r1: Math.min(r1, r2),
+    c1: Math.min(c1, c2),
+    r2: Math.max(r1, r2),
+    c2: Math.max(c1, c2),
+    kind,
+  };
+}
+
+/** Does the range cover the cell at (row, col)? A row pick covers every
+ *  column, a column pick every row. */
+export function rangeCovers(range: HkDataRange, row: number, col: number): boolean {
+  if (range.kind === "rows") return row >= range.r1 && row <= range.r2;
+  if (range.kind === "cols") return col >= range.c1 && col <= range.c2;
+  return row >= range.r1 && row <= range.r2 && col >= range.c1 && col <= range.c2;
+}
+
+/** The page's offset into the filtered set (`0` without pagination). */
+export function pageOffsetOf(page: number, pageSize: number): number {
+  return pageSize > 0 ? (page - 1) * pageSize : 0;
+}
+
+/** A virtual window's first row, derived from the window's own pad — the
+ *  same arithmetic `virtualizeRecords` used, so the two can never disagree. */
+export function windowStartOf(padTop: number, rowHeight: number): number {
+  return Math.round(padTop / Math.max(1, rowHeight));
+}
+
+/** The visible row window as GLOBAL display indices: the window's first
+ *  row plus the page's offset into the filtered set. */
+export function globalWindow(page: number, pageSize: number, windowStart: number, windowEnd: number): { r1: number; r2: number } | null {
+  // An empty window (no records, or a page past the last one) is no band:
+  // its end would sit before its start.
+  if (windowEnd < windowStart) return null;
+  const offset = pageOffsetOf(page, pageSize);
+  return { r1: offset + windowStart, r2: offset + windowEnd };
+}
+
 export type HkDataSummaryMode = "sum" | "avg" | "count" | "min" | "max";
 
 /** One entry of a table's sort STACK: the field plus its direction. The

@@ -104,6 +104,8 @@ export default {
 };
 ```
 
+`visible-range` (`{ r1, r2 }`, lignes globales) est émis quand une fenêtre virtuelle montre une NOUVELLE bande de lignes ; un défilement qui reste dans la même bande n'émet rien, une fenêtre vide non plus. Indépendant de `rangeSelect` : il sert un hôte qui charge une grande feuille à la demande et précharge la bande nommée.
+
 ## Formules
 
 Un champ `formula` porte l'expression évaluée par le moteur hikari-wasm-formula via `useFormula`. Les enregistrements sont traités par lots via `evalFormulaBatch`, projetés sur le domaine de valeurs du moteur par `toFormulaCells` (les tableaux joignent par virgule, les objets lisent comme vide). Une erreur du moteur colore la cellule en avertissement et met `code` / `detail` dans son titre.
@@ -151,6 +153,10 @@ Une cellule de relation ne stocke que le(s) id(s) de l'enregistrement cible. Le 
 
 Entièrement **contrôlé** : double-cliquez une cellule (ou focalisez-la et pressez Entrée / F2), Entrée ou blur valide, Échap annule. L'éditeur prend le focus dès qu'il s'ouvre. Entrée et Échap sont consommés par l'éditeur — un formulaire hôte autour du tableau ne se soumet pas et une boîte de dialogue englobante ne se ferme pas. Le composant émet `update:records` (un nouveau tableau) et `cell-change` et ne modifie jamais le tableau de l'hôte — un hôte qui ignore `update:records` garde l'ancienne valeur. Les copies sont superficielles : l'enregistrement modifié et ses `cells` sont de nouveaux objets, les autres gardent leur référence, les tableaux imbriqués sont partagés.
 
+## Sélection par plage
+
+`rangeSelect` transforme la grille en sélecteur de plage pour qu'un hôte remappe la sélection dans ses propres coordonnées (une note de tableau sur `Sheet1!B2:D5`, par exemple). Passez `{ mode }` où `mode` vaut `cells`, `rows`, `cols` ou `any` ; la sélection est rendue par `v-model:range` sous forme d'un `HkDataRange` — `{ r1, c1, r2, c2, kind }`, inclusif et normalisé, dans l'**espace d'index affiché** : lignes sur toutes les pages dans l'ordre trié et filtré, colonnes dans l'ordre des `fields`. Un appui sur une cellule ancre un rectangle qu'un glissement étend — un glissement qui quitte la table reprend quand le pointeur revient, et un relâchement n'importe où termine le geste ; Shift+appui sur un en-tête choisit des colonnes entières (un appui simple trie, un choix de colonne ne trie jamais) ; un appui sur la bande d'en-tête de ligne — présente quand les lignes sont sélectionnables — choisit des lignes entières. Shift+appui sur une cellule étend depuis l'ancre. La cellule ancre prend le focus : les flèches la déplacent, Shift+flèches étendent le rectangle, Escape efface ; lignes et colonnes se choisissent au pointeur. Le double-clic d'une cellule éditable garde son sens. Un hôte qui trie ou filtre par lui-même efface la sélection. Sur une table paginée ou fenêtrée, un déplacement clavier au-delà des lignes rendues tourne la page (`update:page` — l'hôte l'applique) ou fait défiler la fenêtre avant que l'ancre ne prenne le focus ; un hôte qui ignore `update:page` garde la sélection mais laisse l'ancre non rendue.
+
 ## Slots et charge utile
 
 Un slot `header-<key>` du consommateur remplace le contrôle de tri par défaut et reçoit `{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }` — l'état de tri **vivant de CE tableau** (le tri propre de HkTable n'est jamais activé ici) : `sortKey`/`sortDirection` parlent pour cette colonne, tandis que `sorts` est la pile de priorité entière et `sortIndex` sa position à partir de 0 (-1 quand la colonne est inactive). Un slot `cell-<key>` reçoit le `{ row, value, index }` de HkTable, où `row` est les cellules de l'enregistrement plus une clé interne `__id` (l'identité de la ligne) ; un champ littéralement nommé `__id` est donc réservé et écrasé. Les ids d'enregistrement doivent être uniques et non vides — ce sont les clés de ligne. `colIndex` est l'indice dans `fields`. Un slot `footer-<key>` du consommateur remplace une cellule de résumé (charge utile `{ col, colIndex }`) et — comme sur HkTable — une ligne de pied est rendue dès qu'UN slot de pied existe, avec ou sans `summaries`.
@@ -194,6 +200,8 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `scrollDock` | `Boolean` | `false` | — |
+| `rangeSelect` | <code>Object as PropType&lt;{ mode: "cells" &#124; "rows" &#124; "cols" &#124; "any" }&gt;</code> | `undefined` | — |
+| `range` | <code>Object as PropType&lt;HkDataRange &#124; null&gt;</code> | `undefined` | — |
 
 **Événements**
 
@@ -207,6 +215,8 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `update:page` | `number` |
 | `update:collapsedSections` | `string[]` |
 | `section-toggle` | `{ key: string; collapsed: boolean }` |
+| `update:range` | <code>HkDataRange &#124; null</code> |
+| `visible-range` | `{ r1: number; r2: number }` |
 
 ### Rust
 

@@ -104,6 +104,8 @@ export default {
 };
 ```
 
+`visible-range` (`{ r1, r2 }`, filas globales) se emite cuando una ventana virtual muestra una NUEVA banda de filas; un desplazamiento que se queda en la misma banda no emite nada, ni tampoco una ventana vacía. Es independiente de `rangeSelect`: sirve a un anfitrión que carga una hoja grande bajo demanda y precarga la banda nombrada.
+
 ## Fórmulas
 
 Un campo `formula` lleva el texto de la expresión evaluada por el motor hikari-wasm-formula mediante `useFormula`. Los registros se procesan por lotes con `evalFormulaBatch`, proyectados al dominio de valores del motor por `toFormulaCells` (los arreglos se unen con comas, los objetos se leen como vacío). Un error del motor pinta la celda de color de advertencia y pone `code` / `detail` en su title.
@@ -151,6 +153,10 @@ Una celda de relación solo almacena el/los id(s) del registro objetivo. El comp
 
 Totalmente **controlado**: doble clic en una celda (o enfóquela y pulse Intro / F2), Intro o blur confirma, Escape cancela. El editor toma el foco en cuanto se abre. Intro y Escape los consume el editor, así que un formulario anfitrión alrededor de la tabla no se envía y un diálogo envolvente no se cierra. El componente emite `update:records` (un arreglo nuevo) y `cell-change` y nunca muta el arreglo del anfitrión — un anfitrión que ignore `update:records` conserva el valor anterior. Las copias son superficiales: el registro modificado y sus `cells` son objetos nuevos, los demás conservan su referencia y los arreglos anidados se comparten.
 
+## Selección por rango
+
+`rangeSelect` convierte la rejilla en un selector de rango para que un anfitrión devuelva la selección a sus propias coordenadas (una nota de tabla sobre `Sheet1!B2:D5`, por ejemplo). Pase `{ mode }` donde `mode` es `cells`, `rows`, `cols` o `any`; la selección se informa mediante `v-model:range` como un `HkDataRange` — `{ r1, c1, r2, c2, kind }`, inclusivo y normalizado, en el **espacio de índices mostrado**: filas de todas las páginas en el orden ordenado y filtrado, columnas en el orden de `fields`. Una pulsación en una celda ancla un rectángulo que un arrastre extiende — un arrastre que sale de la tabla se reanuda cuando el puntero vuelve, y soltar en cualquier parte termina el gesto; Mayús+pulsación en una cabecera elige columnas enteras (una pulsación simple ordena, una elección de columna nunca ordena); una pulsación en la franja de cabecera de fila — presente cuando se pueden elegir filas — elige filas enteras. Mayús+pulsación en una celda extiende desde el ancla. La celda ancla recibe el foco: las flechas la mueven, Mayús+flechas extienden el rectángulo, Escape limpia; filas y columnas se eligen con el puntero. El doble clic de una celda editable conserva su sentido. Un anfitrión que ordena o filtra por sí mismo limpia la selección. En una tabla paginada o con ventana, un desplazamiento por teclado más allá de las filas renderizadas cambia de página (`update:page` — el anfitrión lo aplica) o desplaza la ventana antes de que el ancla reciba el foco; un anfitrión que ignora `update:page` mantiene la selección pero deja el ancla sin renderizar.
+
 ## Slots y carga útil
 
 Un slot `header-<key>` del consumidor sustituye el control de orden por defecto y recibe `{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }` — el estado de orden **vivo de ESTA tabla** (el orden propio de HkTable nunca se activa aquí): `sortKey`/`sortDirection` hablan de esa columna, mientras que `sorts` es la pila de prioridad completa y `sortIndex` su posición desde 0 (-1 cuando la columna está inactiva). Un slot `cell-<key>` recibe el `{ row, value, index }` de HkTable, donde `row` son las celdas del registro más una clave interna `__id` (la identidad de la fila); un campo llamado literalmente `__id` queda reservado y se sobrescribe. Los ids de registro deben ser únicos y no vacíos — son las claves de fila. `colIndex` es el índice dentro de `fields`. Un slot `footer-<key>` del consumidor sustituye una celda de resumen (carga útil `{ col, colIndex }`) y — igual que en HkTable — se renderiza una fila de pie en cuanto existe CUALQUIER slot de pie, con o sin `summaries`.
@@ -194,6 +200,8 @@ El nombre del control de orden está localizado y refleja su estado (orden ascen
 | `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `scrollDock` | `Boolean` | `false` | — |
+| `rangeSelect` | <code>Object as PropType&lt;{ mode: "cells" &#124; "rows" &#124; "cols" &#124; "any" }&gt;</code> | `undefined` | — |
+| `range` | <code>Object as PropType&lt;HkDataRange &#124; null&gt;</code> | `undefined` | — |
 
 **Eventos**
 
@@ -207,6 +215,8 @@ El nombre del control de orden está localizado y refleja su estado (orden ascen
 | `update:page` | `number` |
 | `update:collapsedSections` | `string[]` |
 | `section-toggle` | `{ key: string; collapsed: boolean }` |
+| `update:range` | <code>HkDataRange &#124; null</code> |
+| `visible-range` | `{ r1: number; r2: number }` |
 
 ### Rust
 

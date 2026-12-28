@@ -1405,6 +1405,7 @@ export type {
   HkDataFieldType,
   HkDataFilter,
   HkDataRecord,
+  HkDataRange,
   HkDataRelationConfig,
   HkDataSort,
   HkDataSummaryMode,

@@ -102,6 +102,8 @@
     "multiSort",
     "page",
     "pageSize",
+    "range",
+    "rangeSelect",
     "relationDisplay",
     "scrollDock",
     "search",
@@ -301,6 +303,7 @@
     "modelValue"
   ],
   "table": [
+    "cellState",
     "collapsedSections",
     "collapsibleSections",
     "defaultCollapsedSections",

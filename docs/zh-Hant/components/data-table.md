@@ -104,6 +104,8 @@ export default {
 };
 ```
 
+`visible-range`（`{ r1, r2 }`，全域顯示列）在虛擬視窗顯示**新**一列帶時發出——停在同一帶內的捲動不發，空視窗不發。它與 `rangeSelect` 無關：服務於按需拉取大表的宿主預取它點名的列帶。
+
 ## 公式
 
 `formula` 欄位攜帶運算式文字，由 hikari-wasm-formula 引擎經 `useFormula` 求值。記錄按批經 `evalFormulaBatch` 計算，由 `toFormulaCells` 投影到引擎的值域（陣列按逗號連接，物件讀作空白）。引擎錯誤把該格染成警示色，並把 `code` / `detail` 放在 title 裡。
@@ -151,6 +153,10 @@ rsx! {
 
 完全**受控**：雙擊儲存格（或聚焦後按 Enter / F2），Enter 或失焦提交，Escape 取消。編輯器一打開就取得焦點。Enter 與 Escape 被編輯器消費——表格外的宿主表單不會提交，外層對話框也不會關閉。元件發出 `update:records`（新陣列）與 `cell-change`，從不改動宿主的陣列——忽略 `update:records` 的宿主保持舊值。複本是淺的：被改的記錄及其 `cells` 是新物件，其餘記錄保持參照，巢狀陣列共享。
 
+## 區域選取
+
+`rangeSelect` 把網格變成區域拾取器，供宿主把選區映射回自己的座標（例如 `Sheet1!B2:D5` 上的表格備註）。傳 `{ mode }`，`mode` 為 `cells` / `rows` / `cols` / `any`；選區經 `v-model:range` 以 `HkDataRange` 回報——`{ r1, c1, r2, c2, kind }`，0 基、兩端含、已歸一，位於**顯示索引空間**：列是排序、篩選後跨所有頁的順序，欄依 `fields` 順序；宿主據此映射到 sheet 範圍或記錄 id 清單，不必關心表格如何分頁或開窗。按下儲存格錨定一個矩形，拖曳延伸（拖出表格後指標回來可繼續拖，在任何地方鬆手都結束手勢）；Shift+點表頭選整欄（一般點擊表頭排序，選欄的點擊絕不排序）；按下列頭條（允許選列時出現）選整列；Shift+點儲存格從既有錨點延伸。錨點儲存格取得焦點，方向鍵走錨點、Shift+方向鍵擴儲存格矩形、Esc 清除；整列與整欄用指標選取。可編輯儲存格的雙擊保持原義：拖曳不會打開編輯器，只按不拖只選取不編輯。自行排序或篩選的宿主應清除選區——此後顯示索引指向的是別的列。 分頁或開窗的表上，鍵盤走到已渲染列之外時會先翻頁（`update:page`，由宿主套用）或捲動視窗，再聚焦錨點；忽略 `update:page` 的宿主：選區會落到目標列，但錨點不渲染，方向鍵也就到不了表格。
+
 ## 插槽與載荷
 
 消費方的 `header-<key>` 插槽取代預設排序控制項，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, sortIndex, sorts, toggleSort }`——這是**本表**的活排序狀態（這裡從不開啟 HkTable 自己的排序）：`sortKey`/`sortDirection` 說的是該欄自己的狀態，`sorts` 是整個優先序堆疊，`sortIndex` 是它的 0 起位置（該欄未啟用時為 -1）。消費方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是記錄的 cells 加一個內部 `__id` 鍵（列識別）；因此名為 `__id` 的欄位是保留的、會被覆寫。記錄 id 必須唯一且非空——它們就是列鍵。`colIndex` 是它在 `fields` 中的索引。 消費方的 `footer-<key>` 插槽可覆蓋單一彙總儲存格（載荷 `{ col, colIndex }`）；與 HkTable 一樣，只要有**任一** footer 插槽，頁尾列就會渲染——有沒有 `summaries` 都一樣。
@@ -194,6 +200,8 @@ rsx! {
 | `multiSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `defaultSort` | `Array as PropType<HkDataSort[]>` | `undefined` | — |
 | `scrollDock` | `Boolean` | `false` | — |
+| `rangeSelect` | <code>Object as PropType&lt;{ mode: "cells" &#124; "rows" &#124; "cols" &#124; "any" }&gt;</code> | `undefined` | — |
+| `range` | <code>Object as PropType&lt;HkDataRange &#124; null&gt;</code> | `undefined` | — |
 
 **事件**
 
@@ -207,6 +215,8 @@ rsx! {
 | `update:page` | `number` |
 | `update:collapsedSections` | `string[]` |
 | `section-toggle` | `{ key: string; collapsed: boolean }` |
+| `update:range` | <code>HkDataRange &#124; null</code> |
+| `visible-range` | `{ r1: number; r2: number }` |
 
 ### Rust
 

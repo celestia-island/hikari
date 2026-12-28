@@ -449,6 +449,7 @@ The slot replaces the label's inline wrapper: a block-level root can push the ta
 | `selectable` | `Boolean` | `false` | — |
 | `draggable` | `Boolean` | `false` | — |
 | `copyCells` | `Boolean` | `true` | — |
+| `cellState` | <code>Function as PropType&lt;(rowIndex: number, colIndex: number) =&gt; { class?: string[]; data?: Record&lt;string, string&gt; } &#124; null&gt;</code> | `undefined` | — |
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |

@@ -130,8 +130,10 @@ export default defineComponent({
      *  overlay engine's attach so this viewport joins the nearest scroll
      *  scope under that role. Omitted = "overlay" — registered, never
      *  arbitrated, byte-identical to the pre-scope behaviour. The shell
-     *  passes "primary" for its document-mode content viewport (the
-     *  arbiter's redirect target). Not the ARIA `scrollRole` above. */
+     *  passes "primary" for its document-mode content viewport — the
+     *  scroller the arbiter feeds once the pointer's panel is exhausted
+     *  toward the gesture, or relays the panel's residual into. Not the ARIA
+     *  `scrollRole` above. */
     scopeRole: { type: String as PropType<ScrollRole>, default: undefined },
     /** Accessible name for the viewport (announced with the role). */
     scrollLabel: { type: String, default: undefined },
@@ -501,8 +503,8 @@ export default defineComponent({
     // free strings from every template, and "primary"/"panel"/"overlay"
     // are plausible ARIA words. A host that means the scope role but
     // types the ARIA prop would silently degrade twice: an invalid ARIA
-    // role attribute on the viewport AND a viewport that never becomes
-    // the arbiter's redirect target. Warn once per instance in dev when
+    // role attribute on the viewport AND a viewport that never joins the
+    // scope as the arbiter's primary. Warn once per instance in dev when
     // the ARIA prop carries a scope-only value the scopeRole slot left
     // empty (contract-pinned in useScrollScope.test.ts).
     if (

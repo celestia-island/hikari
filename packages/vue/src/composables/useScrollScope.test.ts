@@ -36,25 +36,28 @@ import HkModal from "../components/HkModal";
  *      through, 1 (Firefox lines) scales by the shared 40px/line constant,
  *      2 (pages) scales by the page height with a pass-through fallback
  *      when no page is measurable.
- *   2. THE PURE DECISION TABLE (`arbitrateWheel`) — every "native" branch
- *      (zoom chord, horizontal intent, unregistered target, non-panel
- *      role, missing/unscrollable primary) and the exhaustion fallback
- *      (≤ 0.5px of remaining range — NOT the retired ±1px window that
- *      swallowed the viewport's last pixel), plus the redirect verdict
- *      carrying the deepest hit panel. Runs on plain objects — no DOM
- *      event synthesis.
+ *   2. THE PURE DECISION TABLE (`arbitrateWheel`) — the 2026-12-28
+ *      pointer-surface-first ruling: the PANEL under the pointer takes a
+ *      vertical gesture while it has range toward it and names the primary
+ *      as its relay ({action:"scroll", first: panel, second: primary}); a
+ *      panel EXHAUSTED toward the gesture (≤ 0.5px of remaining range — NOT
+ *      the retired ±1px window) hands the whole gesture to the primary
+ *      ({first: primary, second: null}); both sides need MORE THAN ε of
+ *      range or the verdict is native; every other "native" branch (zoom
+ *      chord, horizontal intent, unregistered target, non-panel role) is
+ *      unchanged. Runs on plain objects — no DOM event synthesis.
  *   3. THE REGISTRY LIFECYCLE — manual unregister (idempotent), in-place
  *      role update, effect-scope death, component unmount through the
  *      REAL production path (attachOverlayScrollbars called from
  *      onMounted — the inject must resolve there), and the primary ref
  *      auto-derivation.
- *   4. THE DOM SHELL (`installScrollScopeArbitration`) — the redirect is
- *      CLAMPED to the primary's remaining range and the residual flows
- *      into the same panel within the SAME event, itself clamped to the
- *      panel's own range (a rested direction drops the residual — no
- *      no-op calls); every native case leaves both scrollers and the
- *      event untouched; the uninstaller removes the listener; the
- *      provider's root getter keeps the listener on the CURRENT root.
+ *   4. THE DOM SHELL (`installScrollScopeArbitration`) — the FIRST scroller
+ *      is clamped to its own remaining range and the residual flows into
+ *      the SECOND within the SAME event, itself clamped to that scroller's
+ *      remaining range (the ≤ ε floor keeps a no-op call off the wire); every
+ *      native case leaves both scrollers and the event untouched; the
+ *      uninstaller removes the listener; the provider's root getter keeps
+ *      the listener on the CURRENT root.
  */
 
 // ── pure-function fakes ──────────────────────────────────────────────────
@@ -117,11 +120,16 @@ describe("wheelDeltaPixels (deltaMode conversion)", () => {
 });
 
 describe("arbitrateWheel — the pure decision table", () => {
+  /** A mid-range scrollable panel: a 300px window over 1000px content,
+   *  parked mid-way — 200px of upward range, 500px of downward range. */
+  const PANEL_MID = { scrollTop: 200, scrollHeight: 1000, clientHeight: 300 };
+
   /** A panel and a registry that REGISTER that same instance — the
    *  registry is keyed by object identity, so the helper hands both sides
-   *  of the lookup out together. */
-  function table(): { registry: Registry; panel: HTMLElement } {
-    const panel = fakeEl();
+   *  of the lookup out together. Geometry defaults to all-zero, which is an
+   *  exhausted panel (zero remaining range). */
+  function table(panelGeom: Parameters<typeof fakeEl>[0] = {}): { registry: Registry; panel: HTMLElement } {
+    const panel = fakeEl(panelGeom);
     return { registry: reg([[panel, "panel"]]), panel };
   }
 
@@ -132,73 +140,103 @@ describe("arbitrateWheel — the pure decision table", () => {
   const primary = () => fakeEl(SCROLLABLE);
 
   const NATIVE: WheelArbitration = { action: "native" };
-  const redirect = (panel: HTMLElement): WheelArbitration => ({ action: "redirect", panel });
-
-  it("redirects a vertical gesture over a panel toward a scrollable primary, carrying the panel", () => {
-    const { registry, panel } = table();
-    expect(arbitrateWheel(registry, primary(), wheelOver(panel, { deltaY: 100 }))).toEqual(redirect(panel));
-    expect(arbitrateWheel(registry, primary(), wheelOver(panel, { deltaY: -100 }))).toEqual(redirect(panel));
+  const scroll = (first: HTMLElement, second: HTMLElement | null): WheelArbitration => ({
+    action: "scroll",
+    first,
+    second,
   });
 
-  it("falls back to native at the primary's TOP edge on an up gesture", () => {
-    const { registry, panel } = table();
-    const atTop = fakeEl({ ...SCROLLABLE, scrollTop: 0 });
-    expect(arbitrateWheel(registry, atTop, wheelOver(panel, { deltaY: -100 }))).toEqual(NATIVE);
+  // MUT:panel-first — the #1791 primary-first table returned {action:"redirect"}
+  // for this gesture; only the 2026-12-28 pointer-surface-first table names the
+  // panel as `first` with the primary as its relay, so restoring the old
+  // decision table reds this test.
+  it("the pointer's panel takes a gesture it can travel, naming the primary as the relay", () => {
+    const { registry, panel } = table(PANEL_MID);
+    const prim = primary();
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaY: 100 }))).toEqual(scroll(panel, prim));
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaY: -100 }))).toEqual(scroll(panel, prim));
   });
 
-  it("falls back to native at the primary's BOTTOM edge on a down gesture", () => {
+  // MUT:exhausted-panel-takes-primary — the #1791 table redirected a panel
+  // gesture to the primary without ever looking at the panel's range, and only
+  // while the primary had range; the new table hands an EXHAUSTED panel's
+  // gesture to the primary with NO relay, so restoring the old table reds this
+  // test in both directions.
+  it("an exhausted panel hands the whole gesture to the primary — first=primary, no relay", () => {
     const { registry, panel } = table();
-    const atBottom = fakeEl({ scrollTop: 500, scrollHeight: 1000, clientHeight: 500 });
-    expect(arbitrateWheel(registry, atBottom, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
+    const prim = primary();
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaY: 100 }))).toEqual(scroll(prim, null));
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaY: -100 }))).toEqual(scroll(prim, null));
   });
 
-  it("keeps the fallback direction-specific: bottom edge + UP gesture still redirects", () => {
-    const { registry, panel } = table();
-    const atBottom = fakeEl({ scrollTop: 500, scrollHeight: 1000, clientHeight: 500 });
-    expect(arbitrateWheel(registry, atBottom, wheelOver(panel, { deltaY: -100 }))).toEqual(redirect(panel));
+  it("the panel's edge is direction-specific: bottom edge + UP still scrolls the panel first", () => {
+    const { registry, panel } = table({ scrollTop: 700, scrollHeight: 1000, clientHeight: 300 });
+    const prim = primary();
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaY: -100 }))).toEqual(scroll(panel, prim));
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaY: 100 }))).toEqual(scroll(prim, null));
   });
 
-  it("exhaustion is ≤ 0.5px of remaining range — NOT the old ±1px window", () => {
-    const { registry, panel } = table();
-    // 0.5px left is the epsilon boundary itself: exhausted → panel.
-    const half = fakeEl({ scrollTop: 499.5, scrollHeight: 1000, clientHeight: 500 });
-    expect(arbitrateWheel(registry, half, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
-    // A fraction below it: still exhausted.
-    const crumbs = fakeEl({ scrollTop: 499.8, scrollHeight: 1000, clientHeight: 500 });
-    expect(arbitrateWheel(registry, crumbs, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
-    // 1px left IS travelable range (the R1 fix: the old ±1px window read
-    // this as at-edge and swallowed the viewport's last pixel).
-    const oneLeft = fakeEl({ scrollTop: 499, scrollHeight: 1000, clientHeight: 500 });
-    expect(arbitrateWheel(registry, oneLeft, wheelOver(panel, { deltaY: 100 }))).toEqual(redirect(panel));
-    // Mirror on the top edge: 1px below the top still redirects upward.
-    const nearlyTop = fakeEl({ ...SCROLLABLE, scrollTop: 1 });
-    expect(arbitrateWheel(registry, nearlyTop, wheelOver(panel, { deltaY: -100 }))).toEqual(redirect(panel));
+  it("a panel with range and no usable primary stays native — nobody can take the relay", () => {
+    const { registry, panel } = table(PANEL_MID);
+    expect(arbitrateWheel(registry, null, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
+    const exhaustedPrimary = fakeEl({ scrollTop: 500, scrollHeight: 1000, clientHeight: 500 });
+    expect(arbitrateWheel(registry, exhaustedPrimary, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
+    // Direction-specific: the same bottom-edge primary has room UP, so an
+    // upward gesture still has its relay partner.
+    expect(arbitrateWheel(registry, exhaustedPrimary, wheelOver(panel, { deltaY: -100 }))).toEqual(
+      scroll(panel, exhaustedPrimary),
+    );
   });
 
-  it("the exhaustion criterion covers an UNSCROLLABLE primary (former step 5 was its subset)", () => {
-    const { registry, panel } = table();
-    // Zero range: remaining = 0 ≤ ε → native. (R2-c: the former separate
-    // "not scrollable" criterion is deleted — M13-proven zero behavior
-    // difference, since exhaustion already covers it.)
-    const fits = fakeEl({ scrollTop: 0, scrollHeight: 500, clientHeight: 500 });
-    expect(arbitrateWheel(registry, fits, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
-    // 0.5px of total range is the ε boundary — exhausted → native.
-    const halfRange = fakeEl({ scrollTop: 0, scrollHeight: 500.5, clientHeight: 500 });
-    expect(arbitrateWheel(registry, halfRange, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
-  });
-
-  it("1px of remaining range still redirects (the retired +1 ruler wrongly refused it)", () => {
-    const { registry, panel } = table();
-    const oneRange = fakeEl({ scrollTop: 0, scrollHeight: 501, clientHeight: 500 });
-    expect(arbitrateWheel(registry, oneRange, wheelOver(panel, { deltaY: 100 }))).toEqual(redirect(panel));
-    // And 0.6px — above ε, below the old +1 window — travels too.
-    const crumbsRange = fakeEl({ scrollTop: 0, scrollHeight: 500.6, clientHeight: 500 });
-    expect(arbitrateWheel(registry, crumbsRange, wheelOver(panel, { deltaY: 100 }))).toEqual(redirect(panel));
-  });
-
-  it("leaves the panel alone when the scope has no primary", () => {
+  it("an exhausted panel with no usable primary is native (the panel keeps the event)", () => {
     const { registry, panel } = table();
     expect(arbitrateWheel(registry, null, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
+    const atBottom = fakeEl({ scrollTop: 500, scrollHeight: 1000, clientHeight: 500 });
+    expect(arbitrateWheel(registry, atBottom, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
+    // An UNSCROLLABLE primary (zero range) lands on the same criterion.
+    const fits = fakeEl({ scrollTop: 0, scrollHeight: 500, clientHeight: 500 });
+    expect(arbitrateWheel(registry, fits, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
+  });
+
+  it("ε on the PANEL side: ≤ 0.5px left is exhausted (primary takes over), 0.6px/1px is still the panel's", () => {
+    const prim = primary();
+    // Panel down room = 0.5px: the ε boundary itself → exhausted → primary first.
+    const half = table({ scrollTop: 699.5, scrollHeight: 1000, clientHeight: 300 });
+    expect(arbitrateWheel(half.registry, prim, wheelOver(half.panel, { deltaY: 100 }))).toEqual(scroll(prim, null));
+    // 0.6px and 1px are travelable range → the panel goes first with its relay.
+    const crumbs = table({ scrollTop: 699.4, scrollHeight: 1000, clientHeight: 300 });
+    expect(arbitrateWheel(crumbs.registry, prim, wheelOver(crumbs.panel, { deltaY: 100 }))).toEqual(
+      scroll(crumbs.panel, prim),
+    );
+    const oneLeft = table({ scrollTop: 699, scrollHeight: 1000, clientHeight: 300 });
+    expect(arbitrateWheel(oneLeft.registry, prim, wheelOver(oneLeft.panel, { deltaY: 100 }))).toEqual(
+      scroll(oneLeft.panel, prim),
+    );
+    // Top-edge mirror: 1px below the top still owns an upward gesture…
+    const nearlyTop = table({ ...PANEL_MID, scrollTop: 1 });
+    expect(arbitrateWheel(nearlyTop.registry, prim, wheelOver(nearlyTop.panel, { deltaY: -100 }))).toEqual(
+      scroll(nearlyTop.panel, prim),
+    );
+    // …while 0px is exhausted upward → primary first.
+    const top = table({ ...PANEL_MID, scrollTop: 0 });
+    expect(arbitrateWheel(top.registry, prim, wheelOver(top.panel, { deltaY: -100 }))).toEqual(scroll(prim, null));
+  });
+
+  it("ε on the PRIMARY side: a 0.5px primary is no relay partner (native), 0.6px is", () => {
+    const { registry, panel } = table(PANEL_MID);
+    const half = fakeEl({ scrollTop: 499.5, scrollHeight: 1000, clientHeight: 500 });
+    expect(arbitrateWheel(registry, half, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
+    const crumbs = fakeEl({ scrollTop: 499.4, scrollHeight: 1000, clientHeight: 500 });
+    expect(arbitrateWheel(registry, crumbs, wheelOver(panel, { deltaY: 100 }))).toEqual(scroll(panel, crumbs));
+    // The same criterion governs the taker of an exhausted panel's gesture.
+    const exhaustedPanel = table();
+    expect(arbitrateWheel(exhaustedPanel.registry, half, wheelOver(exhaustedPanel.panel, { deltaY: 100 }))).toEqual(NATIVE);
+    expect(arbitrateWheel(exhaustedPanel.registry, crumbs, wheelOver(exhaustedPanel.panel, { deltaY: 100 }))).toEqual(
+      scroll(crumbs, null),
+    );
+    // Top-edge mirror: 0.6px below the top is travelable upward.
+    const nearTop = fakeEl({ scrollTop: 0.6, scrollHeight: 1000, clientHeight: 500 });
+    expect(arbitrateWheel(registry, nearTop, wheelOver(panel, { deltaY: -100 }))).toEqual(scroll(panel, nearTop));
   });
 
   it("never arbitrates overlay- or primary-role elements", () => {
@@ -208,61 +246,71 @@ describe("arbitrateWheel — the pure decision table", () => {
   });
 
   it("passes wheel events over unregistered subtrees through", () => {
-    const { registry } = table();
+    const { registry } = table(PANEL_MID);
     const stranger = fakeEl();
     expect(arbitrateWheel(registry, primary(), fakeWheel({ path: [stranger], deltaY: 100 }))).toEqual(NATIVE);
     expect(arbitrateWheel(new Map(), primary(), fakeWheel({ path: [stranger], deltaY: 100 }))).toEqual(NATIVE);
   });
 
   it("passes horizontal-dominant gestures through", () => {
-    const { registry, panel } = table();
-    expect(arbitrateWheel(registry, primary(), wheelOver(panel, { deltaX: 120, deltaY: 100 }))).toEqual(NATIVE);
-    expect(arbitrateWheel(registry, primary(), wheelOver(panel, { deltaX: 100, deltaY: 0 }))).toEqual(NATIVE);
+    const { registry, panel } = table(PANEL_MID);
+    const prim = primary();
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaX: 120, deltaY: 100 }))).toEqual(NATIVE);
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaX: 100, deltaY: 0 }))).toEqual(NATIVE);
   });
 
   it("treats an exact diagonal as vertical intent (a tie is not horizontal-dominant)", () => {
-    const { registry, panel } = table();
-    expect(arbitrateWheel(registry, primary(), wheelOver(panel, { deltaX: 100, deltaY: 100 }))).toEqual(redirect(panel));
+    const { registry, panel } = table(PANEL_MID);
+    const prim = primary();
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaX: 100, deltaY: 100 }))).toEqual(scroll(panel, prim));
   });
 
   it("ignores a zero vertical delta", () => {
-    const { registry, panel } = table();
-    expect(arbitrateWheel(registry, primary(), wheelOver(panel, { deltaY: 0 }))).toEqual(NATIVE);
+    const { registry, panel } = table(PANEL_MID);
+    const prim = primary();
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaY: 0 }))).toEqual(NATIVE);
   });
 
   it("never touches the zoom chords (ctrl / meta)", () => {
-    const { registry, panel } = table();
-    expect(arbitrateWheel(registry, primary(), wheelOver(panel, { deltaY: 100, ctrlKey: true }))).toEqual(NATIVE);
-    expect(arbitrateWheel(registry, primary(), wheelOver(panel, { deltaY: 100, metaKey: true }))).toEqual(NATIVE);
+    const { registry, panel } = table(PANEL_MID);
+    const prim = primary();
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaY: 100, ctrlKey: true }))).toEqual(NATIVE);
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaY: 100, metaKey: true }))).toEqual(NATIVE);
   });
 
   it("decides identically in line mode — delta scaling is per-event, so dominance is scale-invariant", () => {
-    const { registry, panel } = table();
-    expect(arbitrateWheel(registry, primary(), wheelOver(panel, { deltaY: 3, deltaMode: 1 }))).toEqual(redirect(panel));
-    expect(
-      arbitrateWheel(registry, fakeEl({ ...SCROLLABLE, scrollTop: 0 }), wheelOver(panel, { deltaY: -3, deltaMode: 1 })),
-    ).toEqual(NATIVE);
+    const { registry, panel } = table(PANEL_MID);
+    const prim = primary();
+    expect(arbitrateWheel(registry, prim, wheelOver(panel, { deltaY: 3, deltaMode: 1 }))).toEqual(scroll(panel, prim));
+    // Line mode changes no decision: exhausted panel + exhausted primary → native.
+    const top = table({ ...PANEL_MID, scrollTop: 0 });
+    const primTop = fakeEl({ ...SCROLLABLE, scrollTop: 0 });
+    expect(arbitrateWheel(top.registry, primTop, wheelOver(top.panel, { deltaY: -3, deltaMode: 1 }))).toEqual(NATIVE);
   });
 
   it("hears the DEEPEST registered element: inner panel beats outer overlay, inner overlay beats outer panel", () => {
     const outerHost = fakeEl();
-    const innerPanel = fakeEl();
+    const innerPanel = fakeEl(PANEL_MID);
     const innerOverlay = fakeEl();
-    // Inner panel registered alongside an outer overlay → the panel's
-    // gesture arbitrates, and the verdict names the INNER panel (the
-    // residual's recipient).
+    const prim = primary();
+    // Inner panel registered alongside an outer overlay → the panel's gesture
+    // arbitrates, and the verdict names the INNER panel as the first scroller.
     const mixed = reg([[outerHost, "overlay"], [innerPanel, "panel"]]);
-    expect(arbitrateWheel(mixed, primary(), fakeWheel({ path: [innerPanel, outerHost], deltaY: 100 }))).toEqual(redirect(innerPanel));
+    expect(arbitrateWheel(mixed, prim, fakeWheel({ path: [innerPanel, outerHost], deltaY: 100 }))).toEqual(
+      scroll(innerPanel, prim),
+    );
     // Inner overlay registered alongside an outer panel → the popup wins.
     const inverted = reg([[outerHost, "panel"], [innerOverlay, "overlay"]]);
-    expect(arbitrateWheel(inverted, primary(), fakeWheel({ path: [innerOverlay, outerHost], deltaY: 100 }))).toEqual(NATIVE);
+    expect(arbitrateWheel(inverted, prim, fakeWheel({ path: [innerOverlay, outerHost], deltaY: 100 }))).toEqual(NATIVE);
   });
 
   it("re-registers the same element in place (the role follows the LAST registration)", () => {
-    const el = fakeEl();
+    const el = fakeEl(PANEL_MID);
     const registry = reg([[el, "overlay"]]);
+    const prim = primary();
+    expect(arbitrateWheel(registry, prim, fakeWheel({ path: [el], deltaY: 100 }))).toEqual(NATIVE);
     registry.set(el, "panel");
-    expect(arbitrateWheel(registry, primary(), fakeWheel({ path: [el], deltaY: 100 }))).toEqual(redirect(el));
+    expect(arbitrateWheel(registry, prim, fakeWheel({ path: [el], deltaY: 100 }))).toEqual(scroll(el, prim));
   });
 });
 
@@ -448,7 +496,7 @@ describe("HkScrollContainer scopeRole forwarding", () => {
     const viewport = container.querySelector(".hk-scroll-container-viewport")!;
     expect(captured.scope!.debugState().counts.overlay).toBe(1);
     expect(captured.scope!.debugState().primary).toBeNull();
-    // …and a gesture over the overlay viewport never drives the primary.
+    // …and a gesture over the overlay viewport stays native (never scrolled).
     const onWheel = fakeWheel({ path: [viewport], deltaY: 100 });
     expect(arbitrateWheel(captured.scope!.registry, captured.scope!.primary.value, onWheel)).toEqual({ action: "native" });
   });
@@ -456,8 +504,8 @@ describe("HkScrollContainer scopeRole forwarding", () => {
   it("passing a scope value through the ARIA scrollRole warns in dev AND silently does not register (the documented trap)", () => {
     // R2-c: `scrollRole="primary"` is a one-character misfire of
     // `scopeRole="primary"` — the ARIA prop accepts the string, the ARIA
-    // role becomes invalid, and the viewport never becomes the redirect
-    // target. The dev guard warns; the degradation itself is pinned here
+    // role becomes invalid, and the viewport never becomes the scope's
+    // primary. The dev guard warns; the degradation itself is pinned here
     // as the documented behaviour a host would observe.
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { captured, container } = mountHarness(
@@ -470,7 +518,7 @@ describe("HkScrollContainer scopeRole forwarding", () => {
       expect(warnSpy).toHaveBeenCalledWith(
         expect.stringContaining("scrollRole is the ARIA attribute; did you mean scopeRole?"),
       );
-      // The silent degradation, pinned: never the redirect target…
+      // The silent degradation, pinned: never the scope's primary…
       expect(captured.scope!.debugState().primary).toBeNull();
       // …and registered only as a never-arbitrated overlay.
       expect(captured.scope!.debugState().counts).toEqual({ primary: 0, panel: 0, overlay: 1 });
@@ -548,7 +596,9 @@ function dispatchWheel(target: HTMLElement, init: { deltaX?: number; deltaY?: nu
 
 describe("installScrollScopeArbitration (the capture-phase shell)", () => {
   /** A real DOM view: root > primary + panel > row + overlay, a REAL
-   *  provided scope, and the shell installed on the root. */
+   *  provided scope, and the shell installed on the root. The panel starts
+   *  with 500px of downward room and 200px upward (a 300px window parked
+   *  mid-way over 1000px of content); the primary has 400px down / 100px up. */
   function buildView() {
     const root = document.createElement("div");
     const primary = document.createElement("div");
@@ -572,6 +622,7 @@ describe("installScrollScopeArbitration (the capture-phase shell)", () => {
     scope.register(panel, "panel");
     scope.register(overlay, "overlay");
     pinGeometry(primary, { scrollTop: 100, scrollHeight: 1000, clientHeight: 500 });
+    pinGeometry(panel, { scrollTop: 200, scrollHeight: 1000, clientHeight: 300 });
     const scrollBy = vi.fn();
     (primary as { scrollBy?: unknown }).scrollBy = scrollBy;
     const panelScrollBy = vi.fn();
@@ -594,110 +645,150 @@ describe("installScrollScopeArbitration (the capture-phase shell)", () => {
     };
   }
 
-  it("redirects: preventDefault + primary.scrollBy by the converted pixel distance", () => {
+  // MUT:shell-panel-first — under the #1791 primary-first table this gesture
+  // landed on the primary with the panel untouched; only the 2026-12-28 table
+  // drives the pointer's panel, so restoring the old table reds this test.
+  it("drives the pointer's panel first: preventDefault + panel.scrollBy by the converted pixels", () => {
     const view = buildView();
     try {
-      // remaining = 400 > the 120px gesture: the primary absorbs it all
-      // and the panel gets no residual.
+      // The panel's downward room is 500 > the 120px gesture: the panel
+      // absorbs it all, and the primary gets no residual.
       const event = dispatchWheel(view.row, { deltaY: 120 });
       expect(event.defaultPrevented).toBe(true);
-      expect(view.scrollBy).toHaveBeenCalledWith({ top: 120, behavior: "auto" });
-      expect(view.panelScrollBy).not.toHaveBeenCalled();
+      expect(view.panelScrollBy).toHaveBeenCalledWith({ top: 120, behavior: "auto" });
+      expect(view.scrollBy).not.toHaveBeenCalled();
     } finally {
       view.cleanup();
     }
   });
 
-  it("ONE gesture crosses the boundary: clamp to the primary's remaining range, feed the panel the residual", () => {
+  it("ONE gesture crosses the boundary: clamp to the panel's room, feed the primary the residual", () => {
     const view = buildView();
     try {
-      // The panel has room below (its own range 500): the residual lands.
-      pinGeometry(view.panel, { scrollTop: 0, scrollHeight: 1000, clientHeight: 500 });
-      // remaining (down) = 1000 − 500 − 100 = 400; the gesture wants 600.
+      // Panel down room = 1000 − 300 − 420 = 280; the gesture wants 600:
+      // the panel gets its exact 280, the primary's relay swallows the 320.
+      pinGeometry(view.panel, { scrollTop: 420, scrollHeight: 1000, clientHeight: 300 });
       const event = dispatchWheel(view.row, { deltaY: 600 });
       expect(event.defaultPrevented).toBe(true);
-      expect(view.scrollBy).toHaveBeenCalledWith({ top: 400, behavior: "auto" });
-      expect(view.panelScrollBy).toHaveBeenCalledWith({ top: 200, behavior: "auto" });
+      expect(view.panelScrollBy).toHaveBeenCalledWith({ top: 280, behavior: "auto" });
+      expect(view.scrollBy).toHaveBeenCalledWith({ top: 320, behavior: "auto" });
     } finally {
       view.cleanup();
     }
   });
 
-  it("the upward crossing mirrors: clamp to scrollTop, residual flows up into the panel", () => {
+  it("the upward crossing mirrors: clamp to the panel's scrollTop, residual flows up into the primary", () => {
     const view = buildView();
     try {
-      // The panel has room above (scrollTop 600): the residual lands whole.
-      pinGeometry(view.panel, { scrollTop: 600, scrollHeight: 1000, clientHeight: 500 });
-      // remaining (up) = scrollTop = 100; the gesture wants 600 up.
+      // Panel up room = scrollTop 500 (max 700); the gesture wants 600 up:
+      // the panel gets 500, the primary relay its 100.
+      pinGeometry(view.panel, { scrollTop: 500, scrollHeight: 1000, clientHeight: 300 });
       const event = dispatchWheel(view.row, { deltaY: -600 });
       expect(event.defaultPrevented).toBe(true);
-      expect(view.scrollBy).toHaveBeenCalledWith({ top: -100, behavior: "auto" });
       expect(view.panelScrollBy).toHaveBeenCalledWith({ top: -500, behavior: "auto" });
-    } finally {
-      view.cleanup();
-    }
-  });
-
-  it("the panel's OWN range clamps the residual (a rested direction drops it, no no-op call)", () => {
-    const view = buildView();
-    try {
-      // Panel at scrollTop 0: room below exists (down), but this gesture
-      // flows UP — the panel cannot travel up from rest, so the residual
-      // drops and no scrollBy fires on it.
-      pinGeometry(view.panel, { scrollTop: 0, scrollHeight: 1000, clientHeight: 500 });
-      const event = dispatchWheel(view.row, { deltaY: -600 });
-      expect(event.defaultPrevented, "the primary's share still applies").toBe(true);
       expect(view.scrollBy).toHaveBeenCalledWith({ top: -100, behavior: "auto" });
-      expect(view.panelScrollBy).not.toHaveBeenCalled();
     } finally {
       view.cleanup();
     }
   });
 
-  it("a partial panel room splits the residual (80px left → panel gets exactly 80)", () => {
+  it("a partial panel room splits the gesture exactly (80px left → the panel gets 80)", () => {
     const view = buildView();
     try {
-      // Panel room below = 1000 − 500 − 420 = 80; residual 200 clamps to 80.
-      pinGeometry(view.panel, { scrollTop: 420, scrollHeight: 1000, clientHeight: 500 });
-      dispatchWheel(view.row, { deltaY: 600 });
-      expect(view.scrollBy).toHaveBeenCalledWith({ top: 400, behavior: "auto" });
+      // Panel down room = 1000 − 300 − 620 = 80; gesture 300 → panel 80, primary 220.
+      pinGeometry(view.panel, { scrollTop: 620, scrollHeight: 1000, clientHeight: 300 });
+      dispatchWheel(view.row, { deltaY: 300 });
       expect(view.panelScrollBy).toHaveBeenCalledWith({ top: 80, behavior: "auto" });
+      expect(view.scrollBy).toHaveBeenCalledWith({ top: 220, behavior: "auto" });
     } finally {
       view.cleanup();
     }
   });
 
-  it("0.5px of panel room is no room at all — the residual call is clamped away", () => {
+  it("the relay's own range clamps the residual (80px of primary room takes exactly 80, the rest is dropped)", () => {
     const view = buildView();
     try {
-      // Panel room below = 0.5px (the ε boundary): the feed is dropped.
-      pinGeometry(view.panel, { scrollTop: 499.5, scrollHeight: 1000, clientHeight: 500 });
-      dispatchWheel(view.row, { deltaY: 600 });
+      // Panel down room = 500 (scrollTop 200, max 700): gesture 600 → panel
+      // takes 500, residual 100. Primary down room = 500 − 420 = 80.
+      pinGeometry(view.primary, { scrollTop: 420, scrollHeight: 1000, clientHeight: 500 });
+      const event = dispatchWheel(view.row, { deltaY: 600 });
+      expect(event.defaultPrevented).toBe(true);
+      expect(view.panelScrollBy).toHaveBeenCalledWith({ top: 500, behavior: "auto" });
+      expect(view.scrollBy).toHaveBeenCalledWith({ top: 80, behavior: "auto" });
+    } finally {
+      view.cleanup();
+    }
+  });
+
+  it("a sub-ε residual is dropped (the ε floor keeps a no-op scrollBy off the wire)", () => {
+    const view = buildView();
+    try {
+      // Panel down room = 0.75px (above ε → it owns the gesture); a 1px
+      // gesture leaves a 0.25px residual — below ε → no primary call.
+      pinGeometry(view.panel, { scrollTop: 699.25, scrollHeight: 1000, clientHeight: 300 });
+      const event = dispatchWheel(view.row, { deltaY: 1 });
+      expect(event.defaultPrevented).toBe(true);
+      expect(view.panelScrollBy).toHaveBeenCalledWith({ top: 0.75, behavior: "auto" });
+      expect(view.scrollBy).not.toHaveBeenCalled();
+    } finally {
+      view.cleanup();
+    }
+  });
+
+  it("0.5px of panel room is exhausted: the primary takes the WHOLE gesture, the panel is untouched", () => {
+    const view = buildView();
+    try {
+      // Panel down room = 0.5px (the ε boundary) → exhausted → the primary
+      // takes the whole converted 600px clamped to its own 400px room; a
+      // remainder past the primary's end is discarded (second = null).
+      pinGeometry(view.panel, { scrollTop: 699.5, scrollHeight: 1000, clientHeight: 300 });
+      const event = dispatchWheel(view.row, { deltaY: 600 });
+      expect(event.defaultPrevented).toBe(true);
+      expect(view.panelScrollBy).not.toHaveBeenCalled();
       expect(view.scrollBy).toHaveBeenCalledWith({ top: 400, behavior: "auto" });
+    } finally {
+      view.cleanup();
+    }
+  });
+
+  it("a fully exhausted panel hands the gesture to the primary (nothing goes back to the panel)", () => {
+    const view = buildView();
+    try {
+      pinGeometry(view.panel, { scrollTop: 700, scrollHeight: 1000, clientHeight: 300 });
+      const event = dispatchWheel(view.row, { deltaY: 100 });
+      expect(event.defaultPrevented).toBe(true);
+      expect(view.scrollBy).toHaveBeenCalledWith({ top: 100, behavior: "auto" });
       expect(view.panelScrollBy).not.toHaveBeenCalled();
     } finally {
       view.cleanup();
     }
   });
 
-  it("the ε boundary: 0.5px of remaining range is exhausted — the panel keeps the event whole", () => {
+  it("a primary that cannot travel in the gesture's direction turns a roomy panel native", () => {
     const view = buildView();
     try {
+      // Primary at its bottom: 0.5px down is the ε boundary (no relay), and
+      // the panel has range DOWN — nobody can take the residual → native.
       pinGeometry(view.primary, { scrollTop: 499.5, scrollHeight: 1000, clientHeight: 500 });
       const event = dispatchWheel(view.row, { deltaY: 100 });
       expect(event.defaultPrevented).toBe(false);
-      expect(view.scrollBy).not.toHaveBeenCalled();
       expect(view.panelScrollBy).not.toHaveBeenCalled();
+      expect(view.scrollBy).not.toHaveBeenCalled();
+      // 1px of primary room makes the relay exist again: panel first, relay last.
+      pinGeometry(view.primary, { scrollTop: 499, scrollHeight: 1000, clientHeight: 500 });
+      const relay = dispatchWheel(view.row, { deltaY: 600 });
+      expect(relay.defaultPrevented).toBe(true);
+      expect(view.panelScrollBy).toHaveBeenCalledWith({ top: 500, behavior: "auto" });
+      expect(view.scrollBy).toHaveBeenCalledWith({ top: 1, behavior: "auto" });
     } finally {
       view.cleanup();
     }
   });
 
-  it("a fully exhausted primary leaves the event and both scrollers untouched", () => {
+  it("a gesture over the primary itself stays native (only a panel is ever arbitrated)", () => {
     const view = buildView();
     try {
-      pinGeometry(view.primary, { scrollTop: 500, scrollHeight: 1000, clientHeight: 500 });
-      const event = dispatchWheel(view.row, { deltaY: 100 });
+      const event = dispatchWheel(view.primary, { deltaY: 100 });
       expect(event.defaultPrevented).toBe(false);
       expect(view.scrollBy).not.toHaveBeenCalled();
       expect(view.panelScrollBy).not.toHaveBeenCalled();
@@ -706,12 +797,23 @@ describe("installScrollScopeArbitration (the capture-phase shell)", () => {
     }
   });
 
-  it("converts line mode on the way in (3 lines × 40px = 120)", () => {
+  it("converts line mode against the panel (3 lines × 40px = 120)", () => {
     const view = buildView();
     try {
       dispatchWheel(view.row, { deltaY: 3, deltaMode: 1 });
-      expect(view.scrollBy).toHaveBeenCalledWith({ top: 120, behavior: "auto" });
-      expect(view.panelScrollBy).not.toHaveBeenCalled();
+      expect(view.panelScrollBy).toHaveBeenCalledWith({ top: 120, behavior: "auto" });
+      expect(view.scrollBy).not.toHaveBeenCalled();
+    } finally {
+      view.cleanup();
+    }
+  });
+
+  it("converts page mode against the FIRST scroller's height (one page = the panel's 300px)", () => {
+    const view = buildView();
+    try {
+      dispatchWheel(view.row, { deltaY: 1, deltaMode: 2 });
+      expect(view.panelScrollBy).toHaveBeenCalledWith({ top: 300, behavior: "auto" });
+      expect(view.scrollBy).not.toHaveBeenCalled();
     } finally {
       view.cleanup();
     }

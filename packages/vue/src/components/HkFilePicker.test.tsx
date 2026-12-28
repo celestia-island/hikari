@@ -411,6 +411,8 @@ describe("HkFilePicker popover lifecycle", () => {
     // control got its focus yanked back to the ⋯ a leave-transition
     // later. The reclaim owns only an UNFOCUSED state (the house rule:
     // HkTemplateField's editorFocusReclaimable).
+    // MUT:reclaim-unowned-dropped - dropping the unowned guard reds this
+    // test (mut-delta's M1 experiment, reported verbatim).
     mountPicker(makeAdapter());
     await flush();
     gridMoreAction().click();

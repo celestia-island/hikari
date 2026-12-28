@@ -18,8 +18,10 @@ import { provideScrollScope, type ScrollScope } from "../composables/useScrollSc
  * own surface goes first with a same-event hand-off — vertical intent over
  * the sidebar scrolls the sidebar while it has range, and the residual (or,
  * once the sidebar is at its edge, the whole gesture) rides into the
- * scope's primary (the content viewport) within the same event. For that
- * arbitration to hear the sidebar at all, its scrolling body must be
+ * scope's primary (the content viewport) within the same event — pinned by
+ * the contract and runtime tests in this file (MUT:sidebar-panel-first-contract:
+ * restoring the #1791 primary-first table reds the runtime hand-off tests).
+ * For that arbitration to hear the sidebar at all, its scrolling body must be
  * registered as the scope's "panel" — that registration rides the shared
  * overlay engine's attach, so the pin is on the attach call's
  * `scopeRole: "panel"`. A standalone HkSidebar (no scope above) must keep

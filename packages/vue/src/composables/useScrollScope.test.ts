@@ -497,7 +497,8 @@ describe("HkScrollContainer scopeRole forwarding", () => {
     const viewport = container.querySelector(".hk-scroll-container-viewport")!;
     expect(captured.scope!.debugState().counts.overlay).toBe(1);
     expect(captured.scope!.debugState().primary).toBeNull();
-    // …and a gesture over the overlay viewport stays native (never scrolled).
+    // …and a gesture over the overlay viewport stays native (never scrolled)
+    // (MUT:overlay-role-native: deleting the deepest-hit role check reds this).
     const onWheel = fakeWheel({ path: [viewport], deltaY: 100 });
     expect(arbitrateWheel(captured.scope!.registry, captured.scope!.primary.value, onWheel)).toEqual({ action: "native" });
   });
@@ -506,8 +507,10 @@ describe("HkScrollContainer scopeRole forwarding", () => {
     // R2-c: `scrollRole="primary"` is a one-character misfire of
     // `scopeRole="primary"` — the ARIA prop accepts the string, the ARIA
     // role becomes invalid, and the viewport never becomes the scope's
-    // primary. The dev guard warns; the degradation itself is pinned here
-    // as the documented behaviour a host would observe.
+    // primary (MUT:scrollrole-trap-no-primary: a registration that ignored
+    // the prop distinction reds the assertions below). The dev guard
+    // warns; the degradation itself is pinned here as the documented
+    // behaviour a host would observe.
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { captured, container } = mountHarness(
       (cap) => {
@@ -520,6 +523,7 @@ describe("HkScrollContainer scopeRole forwarding", () => {
         expect.stringContaining("scrollRole is the ARIA attribute; did you mean scopeRole?"),
       );
       // The silent degradation, pinned: never the scope's primary…
+      // (MUT:scrollrole-trap-overlay-only)
       expect(captured.scope!.debugState().primary).toBeNull();
       // …and registered only as a never-arbitrated overlay.
       expect(captured.scope!.debugState().counts).toEqual({ primary: 0, panel: 0, overlay: 1 });

@@ -1286,7 +1286,8 @@ mod tests {
 
     // MUT:rust-picker-iec — the picker's Rust half prints the shared
     // MUT: `formatBytes` strings (IEC names, spaced); a revert to the old
-    // MUT: "1.5 KB" scale reddens every line here and the two tile pins.
+    // MUT: "1.5 KB" scale reddens the six 1024-and-up lines here, the two
+    // MUT: tile_meta pins and the row html pin.
     #[test]
     fn file_browser_dialog_format_size_uses_the_picker_scale() {
         assert_eq!(format_size(None), "");

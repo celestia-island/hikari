@@ -31,7 +31,8 @@
 
   // A shape moves under the select tool (its press is the consumer's
   // gesture, never a pan), so it says `move` over the inherited hand;
-  // the handles below carry their own resize cursors.
+  // the handles below carry their own cursors: `grab` on an arrow's
+  // `start`/`end` endpoints, resize on a box's corners.
   &.is-select .hk-image-annotator-shape {
     cursor: move;
   }

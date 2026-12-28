@@ -1005,18 +1005,36 @@ mod tests {
             ..Default::default()
         })
         .render_to_html();
-        assert!(html.contains("hk-modal-header-meta"), "meta renders: {html}");
-        assert!(html.contains("hk-modal-header--meta"), "header modifier: {html}");
-        assert!(html.contains(r#"data-body-fill="""#), "frame marker: {html}");
+        assert!(
+            html.contains("hk-modal-header-meta"),
+            "meta renders: {html}"
+        );
+        assert!(
+            html.contains("hk-modal-header--meta"),
+            "header modifier: {html}"
+        );
+        assert!(
+            html.contains(r#"data-body-fill="""#),
+            "frame marker: {html}"
+        );
         let title = html.find("hk-modal-title").expect("title");
         let meta = html.find("hk-modal-header-meta").expect("meta");
         let close = html.find("hk-modal-close").expect("close");
         assert!(title < meta && meta < close, "title | meta | close: {html}");
 
         let plain = titled(ModalProps::default()).render_to_html();
-        assert!(!plain.contains("hk-modal-header-meta"), "no slot, no meta: {plain}");
-        assert!(!plain.contains("hk-modal-header--meta"), "no slot, no modifier: {plain}");
-        assert!(!plain.contains("data-body-fill"), "default: no marker: {plain}");
+        assert!(
+            !plain.contains("hk-modal-header-meta"),
+            "no slot, no meta: {plain}"
+        );
+        assert!(
+            !plain.contains("hk-modal-header--meta"),
+            "no slot, no modifier: {plain}"
+        );
+        assert!(
+            !plain.contains("data-body-fill"),
+            "default: no marker: {plain}"
+        );
     }
 
     /// Vue's `onHeaderPointerDown` gates on `draggable` and `button === 0`,

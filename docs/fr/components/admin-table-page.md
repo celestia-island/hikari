@@ -32,7 +32,7 @@ use hikari_components::prelude::*; // AdminTablePageProps, rsx!, VNode
 
 ## La bande d'en-tête, le filtre et la lecture de compte
 
-`title` rend un [PageHeader](./page-header.md) avec `subtitle`, `icon` et `dense` transmis. Quand `title` est vide mais que le slot `actions` est rempli, l'en-tête dégénère en une rangée d'actions alignée à droite, pour qu'un échafaudage sans en-tête ait quand même une place pour son bouton de création — et un échafaudage sans ni l'un ni l'autre ne rend aucune bande du tout.
+`title` rend un [PageHeader](./page-header.md) avec `subtitle` et `dense` transmis. Quand `title` est vide mais que le slot `actions` est rempli, l'en-tête dégénère en une rangée d'actions alignée à droite, pour qu'un échafaudage sans en-tête ait quand même une place pour son bouton de création — et un échafaudage sans ni l'un ni l'autre ne rend aucune bande du tout.
 
 `countReadout` (`true` par défaut) met une lecture « N in total » à l'extrémité **la plus à droite** de la rangée d'actions de l'en-tête, après les actions propres à la page. Elle préfère `total` (le compte serveur derrière une liste paginée) et retombe sur le compte de lignes livrées, et elle est **cachée à zéro** pour qu'une liste neuve ne fasse pas clignoter « 0 in total » à côté de son propre état vide. Les pages qui rendent leur compte ailleurs la règlent à `false`.
 
@@ -87,7 +87,6 @@ rsx! {
     AdminTablePage {
         title: "Models".to_string(),
         subtitle: Some("Registered and serving".to_string()),
-        icon: None,
         dense: false,
         loading: false,
         error: None,
@@ -176,7 +175,6 @@ rsx! {
         AdminTablePage {
             title: "Loading, no rows yet".to_string(),
             subtitle: None,
-            icon: None,
             dense: false,
             loading: true,
             error: None,
@@ -199,7 +197,6 @@ rsx! {
         AdminTablePage {
             title: "Refresh failed, data still on screen".to_string(),
             subtitle: None,
-            icon: None,
             dense: false,
             loading: false,
             error: None,
@@ -225,7 +222,6 @@ rsx! {
         AdminTablePage {
             title: "Hard failure".to_string(),
             subtitle: None,
-            icon: None,
             dense: false,
             loading: false,
             error: Some("The roster could not be loaded.".to_string()),
@@ -311,7 +307,6 @@ rsx! {
     AdminTablePage {
         title: "Queues".to_string(),
         subtitle: None,
-        icon: None,
         dense: false,
         loading: false,
         error: None,
@@ -345,7 +340,6 @@ rsx! {
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | — |
 | `subtitle` | `String` | `undefined` | — |
-| `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `dense` | `Boolean` | `false` | — |
 | `loading` | `Boolean` | `false` | — |
 | `error` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
@@ -376,7 +370,6 @@ rsx! {
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | The page title; empty hides the page header (see `AdminTablePageProps::actions`). |
 | `subtitle` | `Option<String>` | `None` | Secondary line under the title (forwarded to `PageHeader`). |
-| `icon` | `Option<Element>` | `None` | Leading glyph node inside `span.hk-page-header-icon` (Vue: the `icon` Component prop). |
 | `dense` | `bool` | `false` | Compact page header (`hk-page-header-dense`). |
 | `loading` | `bool` | `false` | A fetch is in flight. |
 | `error` | `Option<String>` | `None` | The hard failure: replaces the table entirely. |

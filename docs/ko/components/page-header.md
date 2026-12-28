@@ -11,7 +11,7 @@ component:
 
 # PageHeader 페이지 헤더
 
-`HkPageHeader`는 관리자 및 백엔드 페이지를 위한 공유 인페이지 셸 헤더입니다: 선택적 아이콘, 부제, 리드, 타이틀 엑스트라와 함께 왼쪽에 큰 `h1` 제목을 두고, 오른쪽 정렬 도구 행을 `actions` 슬롯에 둡니다. **페이지가 자기 동작을 소유합니다** — 상단 앱 바는 정체성과 내비게이션만 담고, 이 띠가 페이지 자체의 도구를 담습니다.
+`HkPageHeader`는 관리자 및 백엔드 페이지를 위한 공유 인페이지 셸 헤더입니다: 선택적 부제, 리드, 타이틀 엑스트라와 함께 왼쪽에 큰 `h1` 제목을 두고, 오른쪽 정렬 도구 행을 `actions` 슬롯에 둡니다. **페이지가 자기 동작을 소유합니다** — 상단 앱 바는 정체성과 내비게이션만 담고, 이 띠가 페이지 자체의 도구를 담습니다. 페이지 헤더는 앞쪽 아이콘을 갖지 않습니다: 아이콘은 `SectionCard`와 섹션 제목의 것이며, 페이지 제목의 것이 아닙니다.
 
 - 모든 관리자 하위 페이지 상단에 두어 콘솔 전반에서 구성이 같게 유지되도록 하십시오: 제목 하나, 선택적 부제 하나, 도구 클러스터 하나입니다.
 - `dense` 변형은 콘텐츠 위에 이미 크롬이 많은 페이지를 위한 압축 형태입니다.
@@ -30,9 +30,9 @@ use hikari_components::prelude::*; // PageHeaderProps, rsx!, VNode
 
 Rust 형태는 평범한 함수 `PageHeader(PageHeaderProps { … })`입니다. `title`은 Vue에서 필수 prop이고 Rust에서는 평범한 `String`(기본값 `""`)입니다. props 매크로가 모든 필드를 전수형으로 만들기 때문이며, `rsx!` 안에서는 다른 모든 prop을 생략할 수 있습니다.
 
-## 제목, 아이콘, 부제, `dense` 변형
+## 제목, 부제, `dense` 변형
 
-제목은 실제 `h1.hk-page-header-title`이며 제목 텍스트를 `span.hk-page-header-title-text`에 담고, 그 주위에 선택적 장식 두 개를 둡니다: `icon`(Vue에서는 컴포넌트, Rust에서는 미리 만든 노드)은 글리프가 안에 들어가는 1.75rem 순수 박스인 `span.hk-page-header-icon`(색조 판은 의도적으로 없음 — 글리프의 기본 색이 곧 전체 강조)에 들어가고, `lead` 슬롯은 아이콘 **앞**에 오면서(보통 뒤로 가기 어포던스) 제목 의미가 살아남도록 제목 안에 머뭅니다.
+제목은 실제 `h1.hk-page-header-title`이며 제목 텍스트를 `span.hk-page-header-title-text`에 담고, `lead` 슬롯이 텍스트 **앞**에 오면서(보통 뒤로 가기 어포던스) 제목 의미가 살아남도록 제목 안에 머뭅니다. 페이지의 시작은 제목과 선택적 부제뿐입니다: 아이콘은 섹션 제목의 것이며 페이지 제목의 것이 아닙니다.
 
 `subtitle`은 제목 아래의 `p`이며 비어 있지 않을 때만 렌더링됩니다. `dense`는 `hk-page-header-dense`를 덧붙여 — 제목이 작아지고 간격이 좁아집니다 — 유일한 변형입니다.
 
@@ -53,7 +53,6 @@ rsx! {
         PageHeader {
             title: "Members".to_string(),
             subtitle: Some("Everyone with access to this workspace".to_string()),
-            icon: None,
             dense: false,
             class: String::new(),
             lead: None,
@@ -63,7 +62,6 @@ rsx! {
         PageHeader {
             title: "Members".to_string(),
             subtitle: Some("Everyone with access to this workspace".to_string()),
-            icon: None,
             dense: true,
             class: String::new(),
             lead: None,
@@ -113,7 +111,6 @@ rsx! {
         PageHeader {
             title: "edge-proxy".to_string(),
             subtitle: Some("Deployment · edge-eu".to_string()),
-            icon: None,
             dense: false,
             class: String::new(),
             lead: Some(rsx! { IconButton { icon: Some(MdiIcon::ChevronLeft), aria_label: Some("Back to services".to_string()) } }),
@@ -129,24 +126,18 @@ rsx! {
 }
 ```
 
-## 아이콘 노드와 폴스루 클래스
-
-`icon`은 타입이 실제로 다른 유일한 prop입니다: Vue는 `Component`를 받아 `h()`를 호출하는 반면, Rust는 이미 만들어진 `Element`를 받아 같은 `span.hk-page-header-icon` 박스에 넣습니다. 그 박스 — 의도적으로 무채의 1.75rem 타일 — 는 글리프가 아니라 시트에 속하므로, 글리프 크기가 적절하기만 하면 두 형태가 같게 보입니다.
-
-두 아이콘 시스템도 다릅니다: Vue 페이지는 lucide 컴포넌트를 쓰고 Rust 페이지는 `Icon { icon: MdiIcon::… }`를 씁니다. 존재하지 않는 이름을 미러링하기보다 양쪽에서 같은 의미의 글리프를 고르십시오(이 페이지의 페어들은 직접 작성한 SVG / lucide 대응물을 사용합니다).
+## 폴스루 클래스
 
 Rust 쪽의 `class`는 기본 클래스와 dense 수정자 **뒤**에 덧붙여집니다 — Vue는 폴스루 클래스를 스스로 병합합니다. 시트를 포크하지 않고 헤더 하나의 간격만 다르게 하는 탈출구입니다.
 
 ```hikari tsx
 import { HkPageHeader } from "@celestia-island/hikari";
-import { Users } from "lucide-vue-next";
 
 export default () => (
   <div style={{ width: "640px" }}>
     <HkPageHeader
       title="Members"
       subtitle="18 active"
-      icon={Users}
       v-slots={{
         actions: () => <button type="button">Invite</button>,
       }}
@@ -161,9 +152,8 @@ rsx! {
         PageHeader {
             title: "Members".to_string(),
             subtitle: Some("18 active".to_string()),
-            icon: Some(rsx! { Icon { icon: MdiIcon::AccountGroup, size: 16 } }),
             dense: false,
-            class: String::new(),
+            class: "members-header".to_string(),
             lead: None,
             title_extra: None,
             actions: Some(rsx! { Button { variant: ButtonVariant::Primary, "Invite" } }),
@@ -183,7 +173,6 @@ rsx! {
 | --- | --- | --- | --- |
 | `title` | `String` | — | ✓ |
 | `subtitle` | `String` | `undefined` | — |
-| `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `dense` | `Boolean` | `false` | — |
 
 ### Rust
@@ -194,10 +183,9 @@ rsx! {
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | The page title (`h1.hk-page-header-title`; Vue: required). |
 | `subtitle` | `Option<String>` | `None` | Secondary line under the title (`p.hk-page-header-subtitle`). |
-| `icon` | `Option<Element>` | `None` | Leading glyph node rendered inside `span.hk-page-header-icon` (Vue: the `icon` Component prop). |
 | `dense` | `bool` | `false` | Compact variant for dense pages (smaller title, tighter spacing). |
 | `class` | `String` | `""` | Extra class appended to the root. |
-| `lead` | `Option<Element>` | `None` | A back affordance (or any leading control) riding BEFORE the icon inside the `h1` box, keeping the heading semantics intact (Vue: the `lead` slot). |
+| `lead` | `Option<Element>` | `None` | A back affordance (or any leading control) riding at the start of the `h1` box, keeping the heading semantics intact (Vue: the `lead` slot). |
 | `title_extra` | `Option<Element>` | `None` | Inline chips (status badges, mono ids) after the title text (Vue: the `titleExtra` slot). |
 | `actions` | `Option<Element>` | `None` | The right-aligned tool row (Vue: the `actions` slot). |
 
@@ -207,7 +195,6 @@ rsx! {
 
 - 제목이 실제 `h1`이므로 이 헤더를 마운트하는 모든 페이지는 최상위 제목을 정확히 하나 갖습니다 — 이것이 컴포넌트의 주요 접근성 기여이며, Vue에서 `title`이 필수인 이유입니다.
 - `lead`와 `titleExtra`는 `h1` **안에** 있으므로, `lead`에 둔 뒤로 가기 버튼은 제목의 텍스트 콘텐츠 일부가 됩니다. 그 컨트롤에 `aria-label`을 주고(예제가 그러듯이) 보이는 텍스트는 제목 흐름에서 빼십시오.
-- 아이콘 타일은 장식입니다: 글리프는 `aria-hidden` 없이 그대로 렌더링되므로, 이름 없는 `svg`를 렌더링하는 아이콘 컴포넌트는 아무것도 더하지 않고, 텍스트를 렌더링하는 컴포넌트는 제목 안에서 안내됩니다.
 - `actions` 래퍼는 슬롯에 콘텐츠가 있을 때만 렌더링되므로, 빈 도구 행이 레이블 없는 영역이나 엉뚱한 Tab 정지점을 만드는 일은 없습니다.
 - `subtitle`은 두 번째 제목이 아니라 `p`입니다 — 제목 아래에 `h2`가 필요한 페이지는 그것을 본문에 씁니다.
 

@@ -32,7 +32,7 @@ use hikari_components::prelude::*; // AdminTablePageProps, rsx!, VNode
 
 ## 헤더 밴드, 필터와 개수 표시
 
-`title`은 `subtitle`, `icon`, `dense`를 전달한 [PageHeader](./page-header.md)를 렌더링합니다. `title`이 비어 있는데 `actions` 슬롯이 채워져 있으면 헤더는 오른쪽 정렬 액션 행으로 격하되므로, 헤더가 없는 스캐폴드에도 생성 버튼 자리가 생깁니다. 둘 다 없으면 밴드는 전혀 렌더링되지 않습니다.
+`title`은 `subtitle`, `dense`를 전달한 [PageHeader](./page-header.md)를 렌더링합니다. `title`이 비어 있는데 `actions` 슬롯이 채워져 있으면 헤더는 오른쪽 정렬 액션 행으로 격하되므로, 헤더가 없는 스캐폴드에도 생성 버튼 자리가 생깁니다. 둘 다 없으면 밴드는 전혀 렌더링되지 않습니다.
 
 `countReadout`(기본값 true)은 헤더 액션 행의 **맨 오른쪽** 끝, 페이지 자체 액션 뒤에 "N in total" 표시를 둡니다. `total`(페이지 매김 목록 뒤의 서버 개수)을 선호하고, 없으면 전달된 행 수로 대체하며, **0에서는 숨겨져** 새 목록이 자체 빈 상태 옆에 "0 in total"을 번쩍이지 않습니다. 개수를 다른 곳에 렌더링하는 페이지는 이를 `false`로 설정합니다.
 
@@ -87,7 +87,6 @@ rsx! {
     AdminTablePage {
         title: "Models".to_string(),
         subtitle: Some("Registered and serving".to_string()),
-        icon: None,
         dense: false,
         loading: false,
         error: None,
@@ -176,7 +175,6 @@ rsx! {
         AdminTablePage {
             title: "Loading, no rows yet".to_string(),
             subtitle: None,
-            icon: None,
             dense: false,
             loading: true,
             error: None,
@@ -199,7 +197,6 @@ rsx! {
         AdminTablePage {
             title: "Refresh failed, data still on screen".to_string(),
             subtitle: None,
-            icon: None,
             dense: false,
             loading: false,
             error: None,
@@ -225,7 +222,6 @@ rsx! {
         AdminTablePage {
             title: "Hard failure".to_string(),
             subtitle: None,
-            icon: None,
             dense: false,
             loading: false,
             error: Some("The roster could not be loaded.".to_string()),
@@ -311,7 +307,6 @@ rsx! {
     AdminTablePage {
         title: "Queues".to_string(),
         subtitle: None,
-        icon: None,
         dense: false,
         loading: false,
         error: None,
@@ -345,7 +340,6 @@ rsx! {
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | — |
 | `subtitle` | `String` | `undefined` | — |
-| `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `dense` | `Boolean` | `false` | — |
 | `loading` | `Boolean` | `false` | — |
 | `error` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
@@ -376,7 +370,6 @@ rsx! {
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | The page title; empty hides the page header (see `AdminTablePageProps::actions`). |
 | `subtitle` | `Option<String>` | `None` | Secondary line under the title (forwarded to `PageHeader`). |
-| `icon` | `Option<Element>` | `None` | Leading glyph node inside `span.hk-page-header-icon` (Vue: the `icon` Component prop). |
 | `dense` | `bool` | `false` | Compact page header (`hk-page-header-dense`). |
 | `loading` | `bool` | `false` | A fetch is in flight. |
 | `error` | `Option<String>` | `None` | The hard failure: replaces the table entirely. |

@@ -68,8 +68,6 @@
 //   * `on_manage` carries the resolved row KEY (Vue: `(row, opener)`), and
 //     `on_reorder` carries the table mirror's [`TableReorder`] payload (Vue:
 //     `(fromIndex, toIndex)`).
-//   * `icon` is an Element (Vue: a `Component`), rendered by the mirrored
-//     `PageHeader` inside `span.hk-page-header-icon`.
 //   * No `HkPlaceholderMarquee`/page transition machinery beyond the mirrored
 //     crossfade: the exchange itself is Vue's (`HkCrossfade`), driven by the
 //     `swap_key` below.
@@ -227,10 +225,6 @@ pub struct AdminTablePageProps {
     /// Secondary line under the title (forwarded to `PageHeader`).
     pub subtitle: Option<String>,
 
-    /// Leading glyph node inside `span.hk-page-header-icon` (Vue: the `icon`
-    /// Component prop).
-    pub icon: Option<Element>,
-
     /// Compact page header (`hk-page-header-dense`).
     #[default]
     pub dense: bool,
@@ -321,7 +315,6 @@ pub fn AdminTablePage(props: AdminTablePageProps) -> Element {
         AdminTablePageHeader::Title => Some(PageHeader(PageHeaderProps {
             title: props.title.clone(),
             subtitle: props.subtitle.clone(),
-            icon: props.icon.clone(),
             dense: props.dense,
             actions: props.actions.clone(),
             ..Default::default()
@@ -441,7 +434,6 @@ mod tests {
         let props = AdminTablePageProps::default();
         assert_eq!(props.title, "");
         assert!(props.subtitle.is_none());
-        assert!(props.icon.is_none());
         assert!(!props.dense);
         assert!(!props.loading);
         assert!(props.error.is_none());
@@ -646,6 +638,7 @@ mod tests {
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
+        assert!(!html.contains("hk-page-header-icon"), "{html}");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 // hi-components/src/layout/page_header.rs
 // PageHeader — mirror of the canonical Vue `HkPageHeader`: the shared in-page
-// shell header (big title + optional icon/subtitle on the left, a right-aligned
+// shell header (big title + optional subtitle on the left, a right-aligned
 // tool row in the `actions` slot).
 //
 // The stylesheet is the SAME sheet the Vue library ships
@@ -14,21 +14,16 @@
 //     div.hk-page-header-main
 //       h1.hk-page-header-title
 //         span.hk-page-header-lead?            (lead slot)
-//         span.hk-page-header-icon?            (icon slot / icon prop)
 //         span.hk-page-header-title-text       (title; title= tooltip — see [D])
 //         span.hk-page-header-title-extra?     (titleExtra slot)
 //       p.hk-page-header-subtitle?             (only for a non-empty subtitle)
 //     div.hk-page-header-actions?              (only when the slot carries content)
 //
-// State: none. Vue reads its four slots (`lead` / `icon` / `titleExtra` /
-// `actions`) and four props and stores nothing, so the mirror is a pure
+// State: none. Vue reads its three slots (`lead` / `titleExtra` /
+// `actions`) and three props and stores nothing, so the mirror is a pure
 // props→DOM function (no signal, no registry, no inline state).
 //
 // Deltas vs Vue (documented, not accidental):
-//   * `icon` is a host `Element` (Vue takes a `Component` and calls `h()`):
-//     tairitsu has no component-passing in props, so the host hands over the
-//     already-built node, which lands in the SAME `span.hk-page-header-icon`
-//     box (the sheet owns its 1.75rem tile and tone wash, not the glyph).
 //   * `lead` / `title_extra` / `actions` are `Option<Element>` controlled
 //     props instead of slots. An empty node (the `Element` default, an empty
 //     fragment or blank text) counts as ABSENT, because a vnode cannot tell
@@ -43,9 +38,9 @@
 //     total, so the mirror's `Default` is the empty string.
 //
 // No `dangerous_inner_html` host appears here: the component renders no SVG
-// (the sheet paints the icon TILE, the host glyph is a node), so no consumer
-// string ever bypasses tairitsu's escaper — the title/subtitle ride ordinary
-// text nodes and the tooltip rides an escaped attribute.
+// and no raw markup, so no consumer string ever bypasses tairitsu's escaper —
+// the title/subtitle ride ordinary text nodes and the tooltip rides an escaped
+// attribute.
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;
@@ -111,10 +106,6 @@ pub struct PageHeaderProps {
     /// Secondary line under the title (`p.hk-page-header-subtitle`).
     pub subtitle: Option<String>,
 
-    /// Leading glyph node rendered inside `span.hk-page-header-icon`
-    /// (Vue: the `icon` Component prop).
-    pub icon: Option<Element>,
-
     /// Compact variant for dense pages (smaller title, tighter spacing).
     #[default]
     pub dense: bool,
@@ -123,9 +114,8 @@ pub struct PageHeaderProps {
     #[default]
     pub class: String,
 
-    /// A back affordance (or any leading control) riding BEFORE the icon
-    /// inside the `h1` box, keeping the heading semantics intact
-    /// (Vue: the `lead` slot).
+    /// A back affordance (or any leading control) riding at the start of the
+    /// `h1` box, keeping the heading semantics intact (Vue: the `lead` slot).
     pub lead: Option<Element>,
 
     /// Inline chips (status badges, mono ids) after the title text
@@ -155,9 +145,6 @@ pub fn PageHeader(props: PageHeaderProps) -> Element {
                 h1 { class: "hk-page-header-title",
                     if let Some(lead) = &props.lead {
                         span { class: "hk-page-header-lead", {lead.clone()} }
-                    }
-                    if let Some(icon) = &props.icon {
-                        span { class: "hk-page-header-icon", {icon.clone()} }
                     }
                     span {
                         class: "hk-page-header-title-text",
@@ -198,7 +185,6 @@ mod tests {
         let props = PageHeaderProps::default();
         assert_eq!(props.title, "");
         assert!(props.subtitle.is_none());
-        assert!(props.icon.is_none());
         assert!(!props.dense);
         assert_eq!(props.class, "");
         assert!(props.lead.is_none());
@@ -276,7 +262,8 @@ mod tests {
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
-        // No icon / lead / titleExtra was passed: those boxes never render.
+        // No lead / titleExtra was passed: those boxes never render, and the
+        // retired icon box does not exist at all.
         assert!(!html.contains("hk-page-header-icon"), "{html}");
         assert!(!html.contains("hk-page-header-lead"), "{html}");
         assert!(!html.contains("hk-page-header-title-extra"), "{html}");
@@ -303,9 +290,6 @@ mod tests {
             lead: Some(rsx! {
                 button { class: "probe-back", "Back" }
             }),
-            icon: Some(rsx! {
-                span { class: "probe-icon", "" }
-            }),
             title_extra: Some(rsx! {
                 span { class: "probe-chip", "stable" }
             }),
@@ -314,14 +298,14 @@ mod tests {
         .render_to_html();
 
         let lead_at = html.find("hk-page-header-lead").expect("lead box");
-        let icon_at = html.find("hk-page-header-icon").expect("icon box");
         let text_at = html.find("hk-page-header-title-text").expect("title text");
         let extra_at = html
             .find("hk-page-header-title-extra")
             .expect("title extra");
-        assert!(lead_at < icon_at, "{html}");
-        assert!(icon_at < text_at, "{html}");
+        assert!(lead_at < text_at, "{html}");
         assert!(text_at < extra_at, "{html}");
+        // The retired icon box is gone: the lead rides straight into the title.
+        assert!(!html.contains("hk-page-header-icon"), "{html}");
     }
 
     #[test]

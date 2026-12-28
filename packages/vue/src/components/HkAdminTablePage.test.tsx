@@ -34,7 +34,21 @@ describe("HkAdminTablePage", () => {
     expect(c.querySelector(".hk-page-header-title-text")?.textContent).toBe("Webhooks");
     expect(c.querySelector(".hk-page-header-subtitle")?.textContent).toBe("Inbound endpoints");
     expect((c.querySelector(".hk-page-header") as HTMLElement).className).toContain("hk-page-header-dense");
+    // User ruling 2026-12-28: the page-header leading icon is retired.
+    expect(c.querySelector(".hk-page-header-icon")).toBeNull();
     expect(c.querySelector("table")).toBeTruthy();
+  });
+
+  it("retires the page-header icon: an icon slot is ignored and no icon box renders", () => {
+    // MUT:page-header-icon-retired — re-forwarding/rendering an icon box
+    // reddens this.
+    const c = mount(
+      h(HkAdminTablePage, { title: "T", rows: [{ name: "a" }], columns: COLS }, {
+        icon: () => h("svg", { class: "probe-icon" }),
+      }),
+    );
+    expect(c.querySelector(".hk-page-header-icon")).toBeNull();
+    expect(c.querySelector(".probe-icon")).toBeNull();
   });
 
   it("renders the filter slot between header and table", () => {

@@ -11,7 +11,7 @@ component:
 
 # PageHeader
 
-`HkPageHeader` は管理画面やバックエンドのページで使う共有のページ内シェルヘッダーです。左側に任意のアイコン、サブタイトル、リード、タイトル補助を伴う大きな `h1` タイトルがあり、`actions` スロットには右寄せのツール行があります。**アクションはページ自身が持ちます**。上部のアプリバーは識別とナビゲーションだけを担い、この帯がそのページ固有のツールを担います。
+`HkPageHeader` は管理画面やバックエンドのページで使う共有のページ内シェルヘッダーです。左側に任意のサブタイトル、リード、タイトル補助を伴う大きな `h1` タイトルがあり、`actions` スロットには右寄せのツール行があります。**アクションはページ自身が持ちます**。上部のアプリバーは識別とナビゲーションだけを担い、この帯がそのページ固有のツールを担います。ページヘッダーは先頭にアイコンを持ちません。アイコンは `SectionCard` とセクション見出しのもので、ページ見出しのものではありません。
 
 - 管理画面のすべての下位ページの先頭に置いて、コンソール全体で構成が同じになるようにしてください。見出しが 1 つ、任意のサブタイトルが 1 つ、ツールのまとまりが 1 つです。
 - `dense` は、コンテンツの上にすでに多くの装飾があるページ向けのコンパクトな形です。
@@ -30,9 +30,9 @@ use hikari_components::prelude::*; // PageHeaderProps, rsx!, VNode
 
 Rust 形式は通常の関数 `PageHeader(PageHeaderProps { … })` です。`title` は Vue では必須のプロップで、Rust では素の `String`（既定は `""`）です。プロップのマクロがすべてのフィールドを総型にするからです。`rsx!` の中では他のどのプロップも省略できます。
 
-## タイトル、アイコン、サブタイトル、`dense` の変種
+## タイトル、サブタイトル、`dense` の変種
 
-見出しは本物の `h1.hk-page-header-title` で、タイトルのテキストを `span.hk-page-header-title-text` に持ち、その周りに任意の装飾が 2 つあります。1 つは `icon`（Vue ではコンポーネント、Rust では組み立て済みのノード）で、グリフが座る 1.75rem の素朴な箱である `span.hk-page-header-icon`（着色のプレートは意図していない — グリフのプライマリ色が唯一のアクセント）に入ります。もう 1 つは `lead` スロットで、アイコンの**前**に来ます（典型的には戻るための手段）が、見出しの意味論が残るよう見出しの内側にとどまります。
+見出しは本物の `h1.hk-page-header-title` で、タイトルのテキストを `span.hk-page-header-title-text` に持ち、`lead` スロットがテキストの**前**に来ます（典型的には戻るための手段）が、見出しの意味論が残るよう見出しの内側にとどまります。ページの冒頭はタイトルと任意のサブタイトルだけです。アイコンはセクション見出しのもので、ページ見出しのものではありません。
 
 `subtitle` は見出しの下の `p` で、空でないときだけ描画されます。`dense` は `hk-page-header-dense` を追加し、タイトルを小さく、間隔を詰めます。変種はこれだけです。
 
@@ -53,7 +53,6 @@ rsx! {
         PageHeader {
             title: "Members".to_string(),
             subtitle: Some("Everyone with access to this workspace".to_string()),
-            icon: None,
             dense: false,
             class: String::new(),
             lead: None,
@@ -63,7 +62,6 @@ rsx! {
         PageHeader {
             title: "Members".to_string(),
             subtitle: Some("Everyone with access to this workspace".to_string()),
-            icon: None,
             dense: true,
             class: String::new(),
             lead: None,
@@ -113,7 +111,6 @@ rsx! {
         PageHeader {
             title: "edge-proxy".to_string(),
             subtitle: Some("Deployment · edge-eu".to_string()),
-            icon: None,
             dense: false,
             class: String::new(),
             lead: Some(rsx! { IconButton { icon: Some(MdiIcon::ChevronLeft), aria_label: Some("Back to services".to_string()) } }),
@@ -129,24 +126,18 @@ rsx! {
 }
 ```
 
-## アイコンのノードとフォールスルーのクラス
-
-`icon` は型が本当に異なる唯一のプロップです。Vue は `Component` を取り、それに対して `h()` を呼びます。Rust は組み立て済みの `Element` を取り、同じ `span.hk-page-header-icon` の箱に入れます。箱（1.75rem の、意図的に無地のタイル）はグリフではなくシートに属するので、グリフのサイズが妥当であればどちらの形式も同じ見た目になります。
-
-アイコンの体系も異なります。Vue のページは lucide のコンポーネントを使い、Rust のページは `Icon { icon: MdiIcon::… }` を使います。存在しない名前をミラーするのではなく、両側で同じ意味のグリフを選んでください（このページの対になる例は自作 SVG と lucide の対応を使っています）。
+## フォールスルーのクラス
 
 Rust 側の `class` は、基底のクラスと dense の修飾子の後に**最後**として追加されます。Vue はフォールスルーのクラスを自分でマージします。シートを分岐させずに 1 つのヘッダーの余白だけを変えるための逃げ道です。
 
 ```hikari tsx
 import { HkPageHeader } from "@celestia-island/hikari";
-import { Users } from "lucide-vue-next";
 
 export default () => (
   <div style={{ width: "640px" }}>
     <HkPageHeader
       title="Members"
       subtitle="18 active"
-      icon={Users}
       v-slots={{
         actions: () => <button type="button">Invite</button>,
       }}
@@ -161,9 +152,8 @@ rsx! {
         PageHeader {
             title: "Members".to_string(),
             subtitle: Some("18 active".to_string()),
-            icon: Some(rsx! { Icon { icon: MdiIcon::AccountGroup, size: 16 } }),
             dense: false,
-            class: String::new(),
+            class: "members-header".to_string(),
             lead: None,
             title_extra: None,
             actions: Some(rsx! { Button { variant: ButtonVariant::Primary, "Invite" } }),
@@ -183,7 +173,6 @@ rsx! {
 | --- | --- | --- | --- |
 | `title` | `String` | — | ✓ |
 | `subtitle` | `String` | `undefined` | — |
-| `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `dense` | `Boolean` | `false` | — |
 
 ### Rust
@@ -194,10 +183,9 @@ rsx! {
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | The page title (`h1.hk-page-header-title`; Vue: required). |
 | `subtitle` | `Option<String>` | `None` | Secondary line under the title (`p.hk-page-header-subtitle`). |
-| `icon` | `Option<Element>` | `None` | Leading glyph node rendered inside `span.hk-page-header-icon` (Vue: the `icon` Component prop). |
 | `dense` | `bool` | `false` | Compact variant for dense pages (smaller title, tighter spacing). |
 | `class` | `String` | `""` | Extra class appended to the root. |
-| `lead` | `Option<Element>` | `None` | A back affordance (or any leading control) riding BEFORE the icon inside the `h1` box, keeping the heading semantics intact (Vue: the `lead` slot). |
+| `lead` | `Option<Element>` | `None` | A back affordance (or any leading control) riding at the start of the `h1` box, keeping the heading semantics intact (Vue: the `lead` slot). |
 | `title_extra` | `Option<Element>` | `None` | Inline chips (status badges, mono ids) after the title text (Vue: the `titleExtra` slot). |
 | `actions` | `Option<Element>` | `None` | The right-aligned tool row (Vue: the `actions` slot). |
 
@@ -207,7 +195,6 @@ rsx! {
 
 - タイトルは本物の `h1` なので、このヘッダーをマウントするすべてのページは最上位の見出しをちょうど 1 つ持ちます。これがこのコンポーネントのアクセシビリティへの主な貢献であり、Vue で `title` が必須な理由です。
 - `lead` と `titleExtra` は `h1` の**内側**に来るので、`lead` に置かれた戻るボタンは見出しのテキスト内容の一部になります。そのコントロールには `aria-label` を与え（例でもそうしています）、可視のテキストは見出しの流れから外しておいてください。
-- アイコンのタイルは装飾です。グリフは `aria-hidden` なしでそのまま描画されるので、名前のない `svg` を描画するアイコンコンポーネントは何も付け加えません。テキストを描画するコンポーネントは見出しの中で読み上げられてしまいます。
 - `actions` のラッパーはスロットに内容があるときだけ描画されるので、空のツール行が名前のない領域や余計なタブの停止点を作ることはありません。
 - `subtitle` は `p` で、2 つ目の見出しではありません。タイトルの下に `h2` が必要なページは、それを本文に書きます。
 

@@ -11,7 +11,7 @@ component:
 
 # PageHeader Cabecera de página
 
-`HkPageHeader` es la cabecera de shell dentro de página compartida para páginas de administración y de backend: un `h1` grande con icono opcional, subtítulo, elemento inicial y extra de título a la izquierda, y una fila de herramientas alineada a la derecha en el slot `actions`. **Las páginas poseen sus acciones**: la barra de aplicación superior solo lleva identidad y navegación, y esta banda lleva las herramientas propias de la página.
+`HkPageHeader` es la cabecera de shell dentro de página compartida para páginas de administración y de backend: un `h1` grande con subtítulo, elemento inicial y extra de título a la izquierda, y una fila de herramientas alineada a la derecha en el slot `actions`. **Las páginas poseen sus acciones**: la barra de aplicación superior solo lleva identidad y navegación, y esta banda lleva las herramientas propias de la página. La cabecera no lleva icono inicial: un icono pertenece a `SectionCard` y a las cabeceras de sección, nunca al encabezado de página.
 
 - Recurra a ella en la parte superior de cada subpágina de administración para que la anatomía siga siendo la misma en toda la consola: un encabezado, un subtítulo opcional, un conjunto de herramientas.
 - La variante `dense` es la forma compacta para páginas que ya tienen mucho cromo sobre el contenido.
@@ -30,9 +30,9 @@ use hikari_components::prelude::*; // PageHeaderProps, rsx!, VNode
 
 La forma en Rust es una función simple, `PageHeader(PageHeaderProps { … })`. `title` es una prop obligatoria en Vue y una `String` simple (valor por defecto `""`) en Rust, porque la macro de props hace total todo campo; dentro de `rsx!` toda otra prop puede omitirse.
 
-## Título, icono, subtítulo y la variante `dense`
+## Título, subtítulo y la variante `dense`
 
-El encabezado es un `h1.hk-page-header-title` real que lleva el texto del título en `span.hk-page-header-title-text`, con dos decoraciones opcionales alrededor: `icon` (un componente en Vue, un nodo ya construido en Rust) va a parar a `span.hk-page-header-icon`, una caja desnuda de 1.75rem (deliberadamente sin placa de tono: el color primario del glifo es todo el acento) dentro del que se sienta el glifo, y un slot `lead` viaja **antes** del icono (típicamente un recurso de volver) sin salir del encabezado, para que la semántica de encabezado sobreviva.
+El encabezado es un `h1.hk-page-header-title` real que lleva el texto del título en `span.hk-page-header-title-text`, y un slot `lead` viaja **antes** del texto (típicamente un mecanismo de volver) sin salir del encabezado, para que la semántica de encabezado sobreviva. La apertura de una página se compone solo de título y subtítulo opcional: un icono pertenece a una cabecera de sección, nunca al encabezado de página.
 
 `subtitle` es un `p` bajo el encabezado, renderizado solo cuando no está vacío. `dense` añade `hk-page-header-dense` —un título más pequeño con espaciado más apretado— y es la única variante.
 
@@ -53,7 +53,6 @@ rsx! {
         PageHeader {
             title: "Members".to_string(),
             subtitle: Some("Everyone with access to this workspace".to_string()),
-            icon: None,
             dense: false,
             class: String::new(),
             lead: None,
@@ -63,7 +62,6 @@ rsx! {
         PageHeader {
             title: "Members".to_string(),
             subtitle: Some("Everyone with access to this workspace".to_string()),
-            icon: None,
             dense: true,
             class: String::new(),
             lead: None,
@@ -113,7 +111,6 @@ rsx! {
         PageHeader {
             title: "edge-proxy".to_string(),
             subtitle: Some("Deployment · edge-eu".to_string()),
-            icon: None,
             dense: false,
             class: String::new(),
             lead: Some(rsx! { IconButton { icon: Some(MdiIcon::ChevronLeft), aria_label: Some("Back to services".to_string()) } }),
@@ -129,24 +126,18 @@ rsx! {
 }
 ```
 
-## El nodo de icono y la clase de caída
-
-`icon` es la única prop cuyo tipo difiere de verdad: Vue toma un `Component` y llama a `h()` sobre él, mientras Rust toma un `Element` ya construido y lo suelta en la misma caja `span.hk-page-header-icon`. La caja —su azulejo de 1.75rem, deliberadamente sin placa de tono— pertenece a la hoja, no al glifo, así que las dos formas se ven igual mientras el glifo esté dimensionado razonablemente.
-
-Los dos sistemas de iconos también son distintos: las páginas de Vue usan componentes lucide, las de Rust usan `Icon { icon: MdiIcon::… }`. Elija un glifo con el mismo significado en ambos lados (los pares de esta página usan los equivalentes SVG propios / lucide) en lugar de espejar un nombre que no existe.
+## La clase de caída
 
 `class` en el lado de Rust se añade **al final**, tras la clase base y el modificador dense: Vue fusiona la clase de caída él mismo. Esa es la vía de escape para espaciar una cabecera distinto sin bifurcar la hoja.
 
 ```hikari tsx
 import { HkPageHeader } from "@celestia-island/hikari";
-import { Users } from "lucide-vue-next";
 
 export default () => (
   <div style={{ width: "640px" }}>
     <HkPageHeader
       title="Members"
       subtitle="18 active"
-      icon={Users}
       v-slots={{
         actions: () => <button type="button">Invite</button>,
       }}
@@ -161,9 +152,8 @@ rsx! {
         PageHeader {
             title: "Members".to_string(),
             subtitle: Some("18 active".to_string()),
-            icon: Some(rsx! { Icon { icon: MdiIcon::AccountGroup, size: 16 } }),
             dense: false,
-            class: String::new(),
+            class: "members-header".to_string(),
             lead: None,
             title_extra: None,
             actions: Some(rsx! { Button { variant: ButtonVariant::Primary, "Invite" } }),
@@ -183,7 +173,6 @@ rsx! {
 | --- | --- | --- | --- |
 | `title` | `String` | — | ✓ |
 | `subtitle` | `String` | `undefined` | — |
-| `icon` | `[Object, Function] as PropType<Component>` | `undefined` | — |
 | `dense` | `Boolean` | `false` | — |
 
 ### Rust
@@ -194,10 +183,9 @@ rsx! {
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | The page title (`h1.hk-page-header-title`; Vue: required). |
 | `subtitle` | `Option<String>` | `None` | Secondary line under the title (`p.hk-page-header-subtitle`). |
-| `icon` | `Option<Element>` | `None` | Leading glyph node rendered inside `span.hk-page-header-icon` (Vue: the `icon` Component prop). |
 | `dense` | `bool` | `false` | Compact variant for dense pages (smaller title, tighter spacing). |
 | `class` | `String` | `""` | Extra class appended to the root. |
-| `lead` | `Option<Element>` | `None` | A back affordance (or any leading control) riding BEFORE the icon inside the `h1` box, keeping the heading semantics intact (Vue: the `lead` slot). |
+| `lead` | `Option<Element>` | `None` | A back affordance (or any leading control) riding at the start of the `h1` box, keeping the heading semantics intact (Vue: the `lead` slot). |
 | `title_extra` | `Option<Element>` | `None` | Inline chips (status badges, mono ids) after the title text (Vue: the `titleExtra` slot). |
 | `actions` | `Option<Element>` | `None` | The right-aligned tool row (Vue: the `actions` slot). |
 
@@ -207,7 +195,6 @@ rsx! {
 
 - El título es un `h1` real, así que toda página que monte esta cabecera tiene exactamente un título de nivel superior: esa es la principal contribución de accesibilidad del componente, y es por lo que `title` es obligatoria en Vue.
 - `lead` y `titleExtra` se sientan **dentro** del `h1`, así que un botón de volver colocado en `lead` pasa a formar parte del contenido textual del encabezado. Dé a ese control un `aria-label` (como hace el ejemplo) y mantenga su texto visible fuera del flujo del encabezado.
-- El azulejo del icono es decoración: el glifo se renderiza tal cual sin `aria-hidden`, así que un componente de icono que renderice un `svg` sin nombre no añade nada; un componente que renderice texto se anunciaría dentro del encabezado.
 - El envoltorio de `actions` solo se renderiza cuando el slot tiene contenido, así que una fila de herramientas vacía nunca crea una región sin etiqueta ni una parada de tabulación perdida.
 - `subtitle` es un `p`, no un segundo encabezado: una página que necesite un `h2` bajo el título lo escribe en el cuerpo.
 

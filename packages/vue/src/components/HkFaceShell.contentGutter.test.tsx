@@ -5,11 +5,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, h, nextTick, reactive, type DefineComponent } from "vue";
 
-import {
-  CONTENT_GUTTER_FORMULA_CSS,
-  CONTENT_GUTTER_STORAGE_KEY,
-  readManualGutters,
-} from "./contentGutter";
+import { CONTENT_GUTTER_FORMULA_CSS, CONTENT_GUTTER_STORAGE_KEY } from "./contentGutter";
 import { HkAdminShell } from "./HkAdminShell";
 import { HkFaceShell } from "./HkFaceShell";
 
@@ -290,12 +286,23 @@ describe("HkFaceShell content gutters", () => {
     left.dispatchEvent(new PE("pointermove", { clientX: 44, pointerId: 1, buttons: 1 }));
     await nextTick();
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("44px");
-    // ...and pointer 1's release commits it (pointer 2 could not end it).
+    // MUT:gutter-single-owner — allowing the steal reds the left pin.
+    // The seam lane's two holes: a NON-OWNER must neither end nor commit
+    // the owner's IN-FLIGHT drag. (a) Its buttons-less HOVER-MOVE over
+    // the rail is ignored outright...
+    right.dispatchEvent(new PE("pointermove", { clientX: 10, pointerId: 2, buttons: 0 }));
+    await nextTick();
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("44px");
+    // ...and (b) its RELEASE commits nothing; the owner still owns it.
+    right.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 2 }));
+    await nextTick();
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("44px");
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
+    // The owner finishes normally afterwards.
     left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
     await nextTick();
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 44 }));
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
-    // MUT:gutter-single-owner — allowing the steal reds the left pin.
   });
 
   it("a drag clamps into [16px, min(128px, 10vw)] live — including across a mid-drag resize", async () => {

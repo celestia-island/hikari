@@ -977,7 +977,7 @@ html[data-hk-window-open] :is(.hk-chrome-band, .hk-titlebar):not([data-hk-band-m
    wrapper's padding, the rails and the glow strips all resolve them, so
    one writer (the drag) moves every reader together.
 
-   The rail is a 14px hit strip whose CENTER sits on the content edge; a
+   The rail is a 24px hit strip whose CENTER sits on the content edge; a
    hairline handle brightens on hover / focus / drag, and the cursor is
    col-resize. The glow strip is a zero-hit overlay whose INNER edge is
    the content edge itself — the shared HkEdgeGlow painter draws the

@@ -628,15 +628,17 @@ export const HkFaceShell = defineComponent({
     }
     function onGutterPointermove(side: "left" | "right", e: PointerEvent) {
       if (draggingGutter.value !== side || !mainHostRef.value) return;
+      // THE OWNER COMES FIRST: a second pointer (a hovering pen, a
+      // resting mouse) emits buttons-less moves over the rail — they
+      // must neither resize nor END the owner's drag.
+      if (dragPointerId.value !== null && e.pointerId !== dragPointerId.value) return;
       // A release that lands OFF the rail (capture lost, OS gesture) is
-      // only observable as a move with no button held: end the drag
-      // instead of resizing from what is now just a hover. A pointer that
-      // is not the owner is ignored outright.
+      // only observable as an owner move with no button held: end the
+      // drag instead of resizing from what is now just a hover.
       if (typeof e.buttons === "number" && (e.buttons & 1) === 0) {
-        endGutterDrag(side);
+        endGutterDrag(side, e);
         return;
       }
-      if (dragPointerId.value !== null && e.pointerId !== dragPointerId.value) return;
       const rect = mainHostRef.value.getBoundingClientRect();
       movedSinceDown = true;
       liveGutterPx.value = clampGutter(
@@ -647,8 +649,17 @@ export const HkFaceShell = defineComponent({
     /** Commit the dragged width for the side (persisted for this device)
      *  and release the drag. A drag that ends without a live value (a
      *  pointercancel before the first move) writes nothing. */
-    function endGutterDrag(side: "left" | "right") {
+    function endGutterDrag(side: "left" | "right", e?: PointerEvent) {
       if (draggingGutter.value !== side) return;
+      // Only the owning pointer's release ends the drag; a synthetic call
+      // without an event (the disarm paths) always runs.
+      if (
+        e &&
+        dragPointerId.value !== null &&
+        typeof e.pointerId === "number" &&
+        e.pointerId !== dragPointerId.value
+      )
+        return;
       const px = liveGutterPx.value;
       if (movedSinceDown && px !== null) {
         manualGutters.value = { ...manualGutters.value, [side]: px };
@@ -1088,8 +1099,8 @@ export const HkFaceShell = defineComponent({
                       tabindex={0}
                       onPointerdown={(e: PointerEvent) => onGutterPointerdown(side, e)}
                       onPointermove={(e: PointerEvent) => onGutterPointermove(side, e)}
-                      onPointerup={() => endGutterDrag(side)}
-                      onPointercancel={() => endGutterDrag(side)}
+                      onPointerup={(e: PointerEvent) => endGutterDrag(side, e)}
+                      onPointercancel={(e: PointerEvent) => endGutterDrag(side, e)}
                       onPointerenter={() => (hoverGutter.value = side)}
                       onPointerleave={() => {
                         if (hoverGutter.value === side) hoverGutter.value = null;

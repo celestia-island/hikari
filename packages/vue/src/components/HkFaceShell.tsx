@@ -653,8 +653,9 @@ export const HkFaceShell = defineComponent({
      *  clamped read, so it always agrees with what the operator saw. */
     function endGutterDrag(side: "left" | "right", e?: PointerEvent) {
       if (draggingGutter.value !== side) return;
-      // Only the owning pointer's release ends the drag; a synthetic call
-      // without an event (the disarm paths) always runs.
+      // Only the owning pointer's release ends the drag; a call without
+      // an event (there are none today) always runs — the disarm paths
+      // clear the state directly instead of calling this.
       if (
         e &&
         dragPointerId.value !== null &&
@@ -1092,8 +1093,8 @@ export const HkFaceShell = defineComponent({
                     {/* The drag rail: a 24px hit strip centered on the
                         content edge, a separator with a live value so the
                         resize is reachable from the keyboard (arrows move
-                        the rail, Shift steps wider, double-click resets
-                        one side to the formula). */}
+                        the rail, Shift steps wider, Delete/Backspace or a
+                        double-click resets one side to the formula). */}
                     <div
                       class="s-content-gutter-rail"
                       data-side={side}

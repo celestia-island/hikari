@@ -14,7 +14,7 @@
     "hikari::adminShell.navTitle": "Navegación",
     "hikari::faceShell.contentMarginLeft": "Margen de contenido izquierdo",
     "hikari::faceShell.contentMarginRight": "Margen de contenido derecho",
-        "hikari::alert.close": "Cerrar",
+    "hikari::alert.close": "Cerrar",
     "hikari::authHandoff.redirecting": "Redirigiendo al inicio de sesión",
     "hikari::authHandoff.completing": "Completando el inicio de sesión",
     "hikari::authHandoff.expired": "La sesión caducó. Inicia sesión para continuar.",

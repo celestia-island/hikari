@@ -14,7 +14,7 @@
     "hikari::adminShell.navTitle": "Навигация",
     "hikari::faceShell.contentMarginLeft": "Левое поле содержимого",
     "hikari::faceShell.contentMarginRight": "Правое поле содержимого",
-        "hikari::alert.close": "Закрыть",
+    "hikari::alert.close": "Закрыть",
     "hikari::authHandoff.redirecting": "Переход к входу",
     "hikari::authHandoff.completing": "Завершаем вход",
     "hikari::authHandoff.expired": "Сессия истекла. Войдите снова.",

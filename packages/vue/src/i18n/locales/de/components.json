@@ -14,7 +14,7 @@
     "hikari::adminShell.navTitle": "Navigation",
     "hikari::faceShell.contentMarginLeft": "Linker Inhaltsrand",
     "hikari::faceShell.contentMarginRight": "Rechter Inhaltsrand",
-        "hikari::alert.close": "Schließen",
+    "hikari::alert.close": "Schließen",
     "hikari::authHandoff.redirecting": "Weiterleitung zur Anmeldung",
     "hikari::authHandoff.completing": "Anmeldung wird abgeschlossen",
     "hikari::authHandoff.expired": "Sitzung abgelaufen. Bitte erneut anmelden.",

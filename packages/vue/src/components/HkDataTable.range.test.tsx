@@ -10,37 +10,37 @@ import { globalWindow, normalizeRange, rangeCovers, type HkDataField, type HkDat
  * whole columns, a press on the row-head strip picks whole rows, and the
  * selection is reported in the DISPLAY index space (rows over every page in
  * the sorted, filtered order). Each claim names the mutation that reddens
- * it: `range-drag-dead`, `range-shift-col-dead`, `range-rowhead-dead`,
- * `range-escape-keeps`, `range-global-index`, `range-window-start`,
- * `range-mode-cells-only`, `range-shift-extends`, `range-keyboard-moves`,
- * `visible-range-page-offset`, `range-drag-move-dead`, `cellstate-unwired`,
- * `range-grouped-rowhead` (the strip's row under groupBy),
- * `range-editor-keys` (the editor keeps its own arrows),
- * `visible-range-deduped` (the same band is not re-reported),
- * `range-header-pick-no-sort` (a Shift+header press does not sort),
- * `range-header-slot-pick` (a consumer header keeps the column pick),
- * `range-cols-no-strip` (cols mode renders no row head),
- * `range-keyboard-focus` (a press focuses the anchor so keys arrive),
- * `visible-range-empty` (an empty window reports nothing),
- * `range-pointerleave-ends` (leaving the table suspends the drag),
- * `range-controlled-null` (a controlled empty range never lights up),
- * `range-anchor-at-r1c1` (the focus anchor is the range's first cell),
- * `range-col-index-bare` (a cell's data column is its field index),
- * `range-pick-not-sticky` (a pick whose click never came does not eat the next sort),
- * `range-keyboard-handoff` (a moved anchor takes focus back),
- * `range-header-wrapper-off` (no wrapper while range selection is off),
- * `range-keyboard-turns-page` (a move past the page turns it),
- * `range-keyboard-scrolls-window` (a move past the window scrolls to it),
- * `range-pick-clears-at-pointerup` (the pick disarms one task after the
- * release, not before its own click), `range-pick-detail-gate` (a keyboard
- * activation of a header always sorts), `range-pick-leave-returns` (a held
- * pick survives a leave-and-return), `range-pick-release-outside` (a
- * release off the table ends the pick), `range-drag-resume` (a drag taken
- * off the table resumes on return), `range-enter-released` (an unarmed
- * return ends a suspended drag), `range-leave-unarmed-keeps` (an unarmed
- * leave ends the gesture), `range-keyboard-scrolls-grouped` (a grouped
+ * it: `MUT:range-drag-dead`, `MUT:range-shift-col-dead`, `MUT:range-rowhead-dead`,
+ * `MUT:range-escape-keeps`, `MUT:range-global-index`, `MUT:range-window-start`,
+ * `MUT:range-mode-cells-only`, `MUT:range-shift-extends`, `MUT:range-keyboard-moves`,
+ * `MUT:visible-range-page-offset`, `MUT:range-drag-move-dead`, `MUT:cellstate-unwired`,
+ * `MUT:range-grouped-rowhead` (the strip's row under groupBy),
+ * `MUT:range-editor-keys` (the editor keeps its own arrows),
+ * `MUT:visible-range-deduped` (the same band is not re-reported),
+ * `MUT:range-header-pick-no-sort` (a Shift+header press does not sort),
+ * `MUT:range-header-slot-pick` (a consumer header keeps the column pick),
+ * `MUT:range-cols-no-strip` (cols mode renders no row head),
+ * `MUT:range-keyboard-focus` (a press focuses the anchor so keys arrive),
+ * `MUT:visible-range-empty` (an empty window reports nothing),
+ * `MUT:range-pointerleave-ends` (leaving the table suspends the drag),
+ * `MUT:range-controlled-null` (a controlled empty range never lights up),
+ * `MUT:range-anchor-at-r1c1` (the focus anchor is the range's first cell),
+ * `MUT:range-col-index-bare` (a cell's data column is its field index),
+ * `MUT:range-pick-not-sticky` (a pick whose click never came does not eat the next sort),
+ * `MUT:range-keyboard-handoff` (a moved anchor takes focus back),
+ * `MUT:range-header-wrapper-off` (no wrapper while range selection is off),
+ * `MUT:range-keyboard-turns-page` (a move past the page turns it),
+ * `MUT:range-keyboard-scrolls-window` (a move past the window scrolls to it),
+ * `MUT:range-pick-clears-at-pointerup` (the pick disarms one task after the
+ * release, not before its own click), `MUT:range-pick-detail-gate` (a keyboard
+ * activation of a header always sorts), `MUT:range-pick-leave-returns` (a held
+ * pick survives a leave-and-return), `MUT:range-pick-release-outside` (a
+ * release off the table ends the pick), `MUT:range-drag-resume` (a drag taken
+ * off the table resumes on return), `MUT:range-enter-released` (an unarmed
+ * return ends a suspended drag), `MUT:range-leave-unarmed-keeps` (an unarmed
+ * leave ends the gesture), `MUT:range-keyboard-scrolls-grouped` (a grouped
  * viewport scrolls to the walked row, both edges, under header CELLS
- * pinned while `thead` scrolls away), `range-pointercancel-ends`.
+ * pinned while `thead` scrolls away), `MUT:range-pointercancel-ends`.
  */
 
 vi.mock("../composables/useFormula", () => ({

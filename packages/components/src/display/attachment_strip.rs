@@ -54,7 +54,7 @@
 //     button box, rung and label are still the shared IconButton.
 //   * [D] FILE SIZE PARSING follows the Vue `formatBytes` strings in every
 //     case, JavaScript's `toFixed(1)` included (the exact binary value, a
-//     tie going to the larger tenth, `ToString` above 1e21). See
+//     tie going to the larger tenth, `ToString` at 1e21 and above). See
 //     [`attachment_strip_format_bytes`].
 //   * [D] NO MEDIA ELEMENT DRIVING: the mirror writes the `<img>` / `<video>`
 //     markup and never subscribes to load/metadata events — the host owns the

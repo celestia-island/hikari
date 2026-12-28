@@ -145,8 +145,8 @@ rsx! {
         open: true,
         title: Some("橘子洲头.png".to_string()),
         header_meta: Some(rsx! {
-            Tag { size: "sm".to_string(), "image/png" }
-            Tag { size: "sm".to_string(), "4.7 MiB" }
+            Tag { "image/png" }
+            Tag { "4.7 MiB" }
         }),
         body_fill: true,
         div { style: "flex: 1 1 auto; min-height: 18rem", "A surface that fills the body" }

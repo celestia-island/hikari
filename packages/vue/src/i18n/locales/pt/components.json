@@ -12,6 +12,8 @@
     "hikari::adminHeader.signingIn": "Entrando…",
     "hikari::adminHeader.toggleTheme": "Alternar tema",
     "hikari::adminShell.navTitle": "Navegação",
+    "hikari::faceShell.contentMarginLeft": "Margem de conteúdo à esquerda",
+    "hikari::faceShell.contentMarginRight": "Margem de conteúdo à direita",
     "hikari::alert.close": "Fechar",
     "hikari::authHandoff.redirecting": "Redirecionando para o login",
     "hikari::authHandoff.completing": "Concluindo o login",

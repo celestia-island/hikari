@@ -135,7 +135,7 @@ rsx! { div { {collapsible_shell()} } }
 fn document_shell() -> VNode {
     let body = tairitsu_vdom::VElement::new("p").child(VNode::Text(VText::new("Members list.")));
     let shell = AdminShell(AdminShellProps {
-        content_padding: "2rem".to_string(),
+        content_padding: Some("2rem".to_string()),
         content_bleed_on_mobile: true,
         footer_height: Some("var(--s-footer-height)".to_string()),
         content: VNode::Element(Box::new(body)),
@@ -147,6 +147,8 @@ rsx! { div { {document_shell()} } }
 ```
 
 카드는 캔버스 쪽에 가까운 페이지를 휴대폰 bleed에 선택하고 푸터 밴드의 높이를 명시적으로 확보합니다. "호스트가 자체 고정 바를 프레임 바깥에 둔다"는 경우이며, prop이 존재하는 이유가 그것입니다. 푸터 슬롯도 prop도 없으면 아무것도 확보되지 않습니다.
+
+`contentPadding`을 넘기지 않으면 지오메트리는 안쪽 셸의 반응형 콘텐츠 여백에 맡겨집니다 — 뷰포트를 따르는 좌우 여백과 각 콘텐츠 가장자리의 드래그 레일. [FaceShell](./face-shell.md) 참조. 명시적 `contentPadding`은 여전히 호스트의 문자 그대로 판단이며 chrome은 렌더링하지 않습니다. 위의 문단들은 명시적 형태를 설명합니다.
 
 <!-- api:start -->
 ## API
@@ -168,7 +170,8 @@ rsx! { div { {document_shell()} } }
 | `footerHeight` | `String` | `undefined` | — |
 | `navTitle` | `String` | `undefined` | — |
 | `drawerPanelClass` | `String` | `undefined` | — |
-| `contentPadding` | `String` | `"1.5rem"` | — |
+| `contentPadding` | `String` | `undefined` | — |
+| `contentPaddingAdjustable` | `Boolean` | `true` | — |
 | `contentKey` | <code>[String, Number] as PropType&lt;string &#124; number &#124; null&gt;</code> | `null` | — |
 | `contentBleedOnMobile` | `Boolean` | `false` | — |
 | `contentMode` | <code>String as PropType&lt;"document" &#124; "stage"&gt;</code> | `"document"` | — |
@@ -192,7 +195,8 @@ rsx! { div { {document_shell()} } }
 | `footer_height` | `Option<String>` | `None` | Height reserved under the scroll body for a fixed status-bar band (injection-driven, see `FaceShellProps::footer_height`). |
 | `nav_title` | `Option<String>` | `None` | Accessible name for the mobile nav drawer (NOT a visible title — the drawer renders headerless; this feeds `aria-label` and the back-stack breadcrumb, mirroring HkFaceShell's `nav_title`). |
 | `drawer_panel_class` | `Option<String>` | `None` | Extra class for the mobile nav drawer's panel. |
-| `content_padding` | `String` | `"1.5rem".to_string()` | Content-area padding inside the scroll viewport (Vue default `"1.5rem"`). |
+| `content_padding` | `Option<String>` | `None` | Content-area padding inside the scroll viewport. |
+| `content_padding_adjustable` | `bool` | `true` | The responsive gutter's drag rails (Vue-runtime chrome; declared for prop parity — see `FaceShellProps::content_padding_adjustable`). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage (`Some` runs the crossfade). |
 | `content_bleed_on_mobile` | `bool` | `false` | Canvas page opt-in: drop the phone side gutters (see FaceShell). |
 | `mobile_open` | `bool` | `false` | CONTROLLED mobile drawer state. |

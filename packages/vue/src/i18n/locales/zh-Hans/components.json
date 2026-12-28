@@ -12,6 +12,8 @@
     "hikari::adminHeader.signingIn": "正在登录…",
     "hikari::adminHeader.toggleTheme": "切换主题",
     "hikari::adminShell.navTitle": "导航",
+    "hikari::faceShell.contentMarginLeft": "左侧内容边距",
+    "hikari::faceShell.contentMarginRight": "右侧内容边距",
     "hikari::alert.close": "关闭",
     "hikari::authHandoff.redirecting": "正在跳转到登录",
     "hikari::authHandoff.completing": "正在完成登录",

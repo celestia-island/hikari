@@ -95,8 +95,14 @@ export const HkAdminShell = defineComponent({
      *  applied to an inner wrapper rather than the scroll container so
      *  card box-shadows are never clipped at the viewport edges. Applied
      *  verbatim at every width unless the page opts into
-     *  `contentBleedOnMobile`. */
-    contentPadding: { type: String, default: "1.5rem" },
+     *  `contentBleedOnMobile`. UNSET (the default) the inner shell
+     *  renders its own responsive, drag-adjustable content gutters — see
+     *  HkFaceShell's `contentPadding` / `contentPaddingAdjustable`. */
+    contentPadding: { type: String, default: undefined },
+    /** Forwarded to HkFaceShell: the drag rails on the responsive
+     *  content gutters (default on; only effective while
+     *  `contentPadding` stays unset). */
+    contentPaddingAdjustable: { type: Boolean, default: true },
     /** Identity of the content page on stage (task-4, 2026-10-24):
      *  pass the current view/route key and the content area swaps pages
      *  through the family crossfade — the library owns the page-slot
@@ -160,6 +166,7 @@ export const HkAdminShell = defineComponent({
         // stray attr from ever reaching the inner shell on its own).
         contentMode: props.contentMode,
         contentPadding: props.contentPadding,
+        contentPaddingAdjustable: props.contentPaddingAdjustable,
         contentKey: props.contentKey,
         contentBleedOnMobile: props.contentBleedOnMobile,
       }, {

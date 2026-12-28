@@ -960,17 +960,115 @@ html[data-hk-window-open] :is(.hk-chrome-band, .hk-titlebar):not([data-hk-band-m
   min-height: 0;
 }
 
+/* position: relative anchors the face shell's responsive content-gutter
+   rails and glow strips (2026-12-28): absolutely positioned children of
+   the main region resolve the same --s-content-gutter-* variables the
+   padded content wrapper does, and stay put while the viewport scrolls. */
 .s-admin-shell-main {
   display: flex;
   flex: 1 1 0%;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  position: relative;
 }
 
 .s-admin-shell-scroll {
   flex: 1 1 0%;
   min-height: 0;
+}
+
+/* ── Face-shell responsive content gutters (2026-12-28) ─────────────
+   The default content shell's side margins follow the viewport
+   (clamp(16px, 4vw, 128px)) and each content edge carries a drag rail
+   that sets a manual width for this device, clamped live into
+   [16px, min(128px, 10vw)]. The geometry lives in TWO custom properties
+   on .s-admin-shell-main (--s-content-gutter-l / -r): the padded
+   wrapper's padding, the rails and the glow strips all resolve them, so
+   one writer (the drag) moves every reader together.
+
+   The rail is a 24px hit strip whose CENTER sits on the content edge; a
+   hairline handle brightens on hover / focus / drag, and the cursor is
+   col-resize. The glow strip is a zero-hit overlay whose INNER edge is
+   the content edge itself — the shared HkEdgeGlow painter draws the
+   faint inner band across it (hover AND drag light the same data-lit
+   marker; only opacity fades, so the band's geometry never moves, and
+   prefers-reduced-motion drops the fade, not the band). Rails and
+   strips mount only on the desktop document layout (the shell renders
+   them conditionally); phones keep the formula's 16px floor with no
+   chrome at all. */
+.s-content-gutters {
+  display: contents;
+}
+
+.s-content-gutter-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* 24px: the WCAG 2.5.8 minimum target size — the hit strip is
+     invisible, so the extra width costs nothing visually. */
+  width: 24px;
+  z-index: 3;
+  cursor: col-resize;
+  /* The drag owns every pointermove: a captured pointer must not
+     start a scroll or a text selection mid-drag. */
+  touch-action: none;
+}
+
+.s-content-gutter-rail[data-side="left"] {
+  left: calc(var(--s-content-gutter-l, 16px) - 12px);
+}
+
+.s-content-gutter-rail[data-side="right"] {
+  right: calc(var(--s-content-gutter-r, 16px) - 12px);
+}
+
+.s-content-gutter-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px; /* the center of the 24px strip */
+  width: 2px;
+  border-radius: 1px;
+  background: rgb(var(--color-border) / 55%);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.s-content-gutter-rail:hover .s-content-gutter-handle,
+.s-content-gutter-rail:focus-visible .s-content-gutter-handle,
+.s-content-gutter-rail[data-lit="true"] .s-content-gutter-handle {
+  opacity: 1;
+}
+
+.s-content-gutter-fx {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--s-content-gutter-glow, 44px);
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.s-content-gutter-fx[data-side="left"] {
+  left: var(--s-content-gutter-l, 16px);
+}
+
+.s-content-gutter-fx[data-side="right"] {
+  right: var(--s-content-gutter-r, 16px);
+}
+
+.s-content-gutter-fx[data-lit="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s-content-gutter-handle,
+  .s-content-gutter-fx {
+    transition: none;
+  }
 }
 
 /* Stage mode + a keyed content stage: the swap wrapper is the ONLY box

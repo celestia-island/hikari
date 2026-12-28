@@ -82,6 +82,13 @@
 // it needs without a fork.
 //
 // Deltas vs Vue (documented, not accidental):
+//   * THE RESPONSIVE CONTENT-GUTTER CHROME IS VUE-RUNTIME ONLY: the drag
+//     rails, the manual per-side widths (persisted through the browser's
+//     storage) and the inner edge glow live in the Vue composable
+//     (components/contentGutter.ts). The mirror renders the same
+//     responsive formula for an UNSET `content_padding` (see
+//     `face_shell_render_padding`) but cannot reproduce operator state —
+//     a Rust host that wants a fixed width passes `Some`.
 //   * NO SIDEBAR-RAIL MACHINE. `useSidebarRail` (dwell/grace timers, pointer
 //     suppression, Escape, width pinning) needs per-instance state plus
 //     timers, which tairitsu 0.5.22 does not expose (L48). The rail GEOMETRY is
@@ -462,6 +469,37 @@ pub fn face_shell_peek_panel_width(
     }
 }
 
+/// The responsive content gutter — the Vue `CONTENT_GUTTER_FORMULA_CSS`
+/// (`contentGutter.ts`): the default content shell's side margins follow
+/// the viewport, floor 16px on a phone, ceiling 128px on a wall screen.
+pub const CONTENT_GUTTER_FORMULA: &str = "clamp(16px, 4vw, 128px)";
+
+/// The padding string the content wrapper renders.
+///
+/// `None` (Vue: unset `contentPadding`) is the responsive shell: 1.5rem of
+/// vertical clearance and the responsive gutter on both sides — or no side
+/// gutter at all when a canvas page bleed below the breakpoint. `Some(pad)`
+/// is the host's verbatim verdict, bled per the opt-in. Delta [D]: the
+/// manual per-side overrides are Vue-runtime state (the drag rails), so the
+/// mirror always renders the formula for the responsive shell — a Rust host
+/// that wants a fixed width passes `Some`.
+pub fn face_shell_render_padding(
+    content_padding: Option<&str>,
+    bleed: bool,
+    is_desktop: bool,
+) -> String {
+    match content_padding {
+        Some(pad) => face_shell_content_padding(pad, bleed, is_desktop),
+        None => {
+            if !is_desktop && bleed {
+                "1.5rem 0px 1.5rem".to_string()
+            } else {
+                format!("1.5rem {CONTENT_GUTTER_FORMULA} 1.5rem")
+            }
+        }
+    }
+}
+
 /// Vue's sidebar gate: `isDesktop && !sidebarCollapsed && slots.sidebar`.
 pub fn face_shell_sidebar_mounted(
     is_desktop: bool,
@@ -540,10 +578,22 @@ pub struct FaceShellProps {
     #[default]
     pub content_mode: FaceShellContentMode,
 
-    /// Content-area padding, applied INSIDE the scroll viewport (Vue default
-    /// `"1.5rem"`). Document mode only.
-    #[default("1.5rem".to_string())]
-    pub content_padding: String,
+    /// Content-area padding, applied INSIDE the scroll viewport.
+    /// `None` (Vue: unset `contentPadding`) is the responsive shell —
+    /// 1.5rem of vertical clearance and the responsive content gutter
+    /// (see [`CONTENT_GUTTER_FORMULA`]) on both sides, bled per the
+    /// opt-in below the breakpoint. `Some(pad)` is the host's verbatim
+    /// verdict. Document mode only.
+    #[default]
+    pub content_padding: Option<String>,
+
+    /// The responsive gutter is drag-adjustable in the Vue runtime (the
+    /// drag rails, the manual per-side widths and the inner glow are
+    /// runtime chrome the mirror does not render — delta [D] in the
+    /// component doc). Declared for prop parity; the mirror's DOM is the
+    /// same responsive padding without the chrome.
+    #[default(true)]
+    pub content_padding_adjustable: bool,
 
     /// Identity of the content page on stage: `Some(key)` swaps pages through
     /// the family crossfade, `None` renders the slot bare.
@@ -603,8 +653,8 @@ pub fn FaceShell(props: FaceShellProps) -> Element {
         face_shell_sidebar_mounted(is_desktop, props.sidebar_collapsed, props.sidebar.is_some());
     let footer_pad =
         face_shell_footer_padding(props.footer_height.as_deref(), props.footer.is_some());
-    let content_padding = face_shell_content_padding(
-        &props.content_padding,
+    let content_padding = face_shell_render_padding(
+        props.content_padding.as_deref(),
         props.content_bleed_on_mobile,
         is_desktop,
     );
@@ -908,6 +958,40 @@ mod tests {
     }
 
     #[test]
+    fn face_shell_render_padding_responsive_default_and_bleed() {
+        // The responsive shell (None): the formula rides both sides on the
+        // desktop, drops to the 16px floor is the FORMULA's business (it is
+        // a clamp), and a bleeding page below the breakpoint loses the side
+        // gutters entirely — the manual values included.
+        assert_eq!(
+            face_shell_render_padding(None, false, true),
+            "1.5rem clamp(16px, 4vw, 128px) 1.5rem"
+        );
+        assert_eq!(
+            face_shell_render_padding(None, false, false),
+            "1.5rem clamp(16px, 4vw, 128px) 1.5rem",
+            "bleed is opt-in: an ordinary page keeps the formula everywhere"
+        );
+        assert_eq!(
+            face_shell_render_padding(None, true, false),
+            "1.5rem 0px 1.5rem",
+            "a bleeding canvas page loses the side gutters below the breakpoint"
+        );
+        assert_eq!(
+            face_shell_render_padding(None, true, true),
+            "1.5rem clamp(16px, 4vw, 128px) 1.5rem",
+            "desktop is never affected by the bleed opt-in"
+        );
+        // An explicit padding is the host's verdict — verbatim, bled per
+        // the opt-in exactly like the old default path.
+        assert_eq!(face_shell_render_padding(Some("2rem"), false, true), "2rem");
+        assert_eq!(
+            face_shell_render_padding(Some("1.5rem 2rem"), true, false),
+            "1.5rem 0 1.5rem"
+        );
+    }
+
+    #[test]
     fn face_shell_content_padding_bleeds_only_on_mobile() {
         assert_eq!(
             face_shell_content_padding("1.5rem", true, true),
@@ -1047,7 +1131,8 @@ mod tests {
         assert!(props.nav_title.is_none());
         assert!(props.drawer_panel_class.is_none());
         assert_eq!(props.content_mode, FaceShellContentMode::Document);
-        assert_eq!(props.content_padding, "1.5rem");
+        assert_eq!(props.content_padding, None);
+        assert!(props.content_padding_adjustable);
         assert!(props.content_key.is_none());
         assert!(!props.content_bleed_on_mobile);
         assert!(!props.mobile_open);
@@ -1078,7 +1163,9 @@ mod tests {
             "class=\"s-admin-shell-main\"",
             "data-content-mode=\"document\"",
             "class=\"s-admin-shell-scroll\"",
-            "padding:1.5rem",
+            // The responsive default, EXACT (the seam lane flagged that a bare
+            // `padding:1.5rem` prefix also matched the old fixed default).
+            "padding:1.5rem clamp(16px, 4vw, 128px) 1.5rem",
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }

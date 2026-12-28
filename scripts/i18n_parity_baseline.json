@@ -410,6 +410,8 @@
     "emptyState.loading",
     "errorBoundary.retry",
     "errorBoundary.title",
+    "faceShell.contentMarginLeft",
+    "faceShell.contentMarginRight",
     "filterBar.apply",
     "filterBar.reset",
     "filterBar.trigger",
@@ -445,6 +447,8 @@
     "localizedInput.chooseLanguage",
     "localizedInput.noMatches",
     "logo.fallbackAlt",
+    "mediaSlider.end",
+    "mediaSlider.start",
     "minimap3d.ball",
     "minimap3d.fov",
     "minimap3d.fovShort",
@@ -669,6 +673,7 @@
   },
   "retired": [
     "board3d.resetView",
+    "faceShell.contentMargin",
     "minimap.reset",
     "minimap3d.resetView"
   ],

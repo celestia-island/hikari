@@ -60,7 +60,7 @@ fn document_face() -> VNode {
     let body = tairitsu_vdom::VElement::new("p").child(VNode::Text(VText::new("Two providers are degraded.")));
     let frame = FaceShell(FaceShellProps {
         content_mode: FaceShellContentMode::Document,
-        content_padding: "1.5rem".to_string(),
+        content_padding: Some("1.5rem".to_string()),
         content_key: Some("overview".to_string()),
         content: VNode::Element(Box::new(body)),
         ..Default::default()
@@ -186,6 +186,12 @@ rsx! { div { {mobile_face()} } }
 
 一个 390px 视口加设了 `mobile_open` 就是手机形状：桌面侧边栏没了，抽屉（标题 "Navigation"）携带导航。标志是受控的，所以抽屉内一次想关闭它的按下会以 `on_mobile_open_change(false)` 回来。
 
+## 响应式内容边距
+
+不传 `contentPadding` 的壳渲染自己的响应式几何：上下留白 `1.5rem`，左右内容边距跟随视口——`clamp(16px, 4vw, 128px)`，从手机的 16px 下限增长到大屏的 128px。每条内容边缘还带一根拖拽轨：拖动它即为这台设备设定手动宽度，实时钳制在 `[16px, min(128px, 10vw)]`（宽屏上保存的值随视口变窄而收缩），按侧持久化进主题存储，双击轨道、或在轨道聚焦时按 Delete/Backspace 即恢复公式默认。轨道是真正的 separator：方向键移动它（Shift 步进更大），当前宽度就是 separator 的值。 轨道按侧命名以便辅助技术读取，separator 的值带 px 单位，聚焦轨道按 Delete/Backspace 即复位该侧。
+
+悬停轨道——拖动时亦然——会点亮共享的 [EdgeGlow](./edge-glow.md) 画师，在内容边缘内侧晕出一道淡淡的内发光。轨道与发光只存在于桌面文档布局：手机保留公式的 16px 下限、不带任何 chrome；舞台（stage）面完全自有几何；传了显式 `contentPadding` 的壳按字面采纳、永不渲染轨道——显式 padding 是宿主的裁决。`contentPaddingAdjustable`（默认开）供想要响应式 padding 但不要拖拽 chrome 的宿主关闭。Delta [D]：Rust 镜像渲染同一响应式 padding 公式，但拖拽轨、手动宽度与内发光是 Vue 运行时 chrome，镜像不复现。
+
 <!-- api:start -->
 ## API
 
@@ -208,7 +214,8 @@ rsx! { div { {mobile_face()} } }
 | `drawerPanelClass` | `String` | `undefined` | — |
 | `contentMode` | <code>String as PropType&lt;"document" &#124; "stage"&gt;</code> | `"document"` | — |
 | `scrollProgress` | `Boolean` | `true` | — |
-| `contentPadding` | `String` | `"1.5rem"` | — |
+| `contentPadding` | `String` | `undefined` | — |
+| `contentPaddingAdjustable` | `Boolean` | `true` | — |
 | `contentKey` | <code>[String, Number] as PropType&lt;string &#124; number &#124; null&gt;</code> | `null` | — |
 | `contentBleedOnMobile` | `Boolean` | `false` | — |
 
@@ -238,7 +245,8 @@ rsx! { div { {mobile_face()} } }
 | `nav_title` | `Option<String>` | `None` | Accessible name for the mobile nav drawer — NOT a visible title; `None` falls back to the i18n default label. |
 | `drawer_panel_class` | `Option<String>` | `None` | Extra class for the mobile nav drawer's panel. |
 | `content_mode` | `FaceShellContentMode` | `FaceShellContentMode::Document` | Content host mode (document &#124;&#124; stage). |
-| `content_padding` | `String` | `"1.5rem".to_string()` | Content-area padding, applied INSIDE the scroll viewport (Vue default `"1.5rem"`). |
+| `content_padding` | `Option<String>` | `None` | Content-area padding, applied INSIDE the scroll viewport. |
+| `content_padding_adjustable` | `bool` | `true` | The responsive gutter is drag-adjustable in the Vue runtime (the drag rails, the manual per-side widths and the inner glow are runtime chrome the mirror does not render — delta &#91;D&#93; in the component doc). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage: `Some(key)` swaps pages through the family crossfade, `None` renders the slot bare. |
 | `content_bleed_on_mobile` | `bool` | `false` | Whether the content on screen is a CANVAS that must span the full phone width (opt-in, per page — never a shell-wide rule). |
 | `mobile_open` | `bool` | `false` | CONTROLLED mobile drawer state (Vue: `sidebarOpen`). |

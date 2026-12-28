@@ -12,6 +12,8 @@
     "hikari::adminHeader.signingIn": "Connexion en cours…",
     "hikari::adminHeader.toggleTheme": "Changer de thème",
     "hikari::adminShell.navTitle": "Navigation",
+    "hikari::faceShell.contentMarginLeft": "Marge de contenu gauche",
+    "hikari::faceShell.contentMarginRight": "Marge de contenu droite",
     "hikari::alert.close": "Fermer",
     "hikari::authHandoff.redirecting": "Redirection vers la connexion",
     "hikari::authHandoff.completing": "Finalisation de la connexion",

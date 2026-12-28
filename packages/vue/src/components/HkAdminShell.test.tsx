@@ -500,7 +500,7 @@ describe("HkAdminShell", () => {
       expect(paddingInner(mobileShell)?.style.paddingTop, `declared at ${width}px`).toBe("2rem");
     }
 
-    // The shell's own default padding (1.5rem) is what a consumer that
+    // The default+bleed mobile form (vertical 1.5rem, sides 0) is what a consumer that
     // passes nothing actually gets — pinned here because this file
     // otherwise only ever exercises explicit values.
     const defaulted = await mountSettled(shellNode(

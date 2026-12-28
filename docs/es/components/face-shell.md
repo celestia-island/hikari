@@ -60,7 +60,7 @@ fn document_face() -> VNode {
     let body = tairitsu_vdom::VElement::new("p").child(VNode::Text(VText::new("Two providers are degraded.")));
     let frame = FaceShell(FaceShellProps {
         content_mode: FaceShellContentMode::Document,
-        content_padding: "1.5rem".to_string(),
+        content_padding: Some("1.5rem".to_string()),
         content_key: Some("overview".to_string()),
         content: VNode::Element(Box::new(body)),
         ..Default::default()
@@ -186,6 +186,12 @@ rsx! { div { {mobile_face()} } }
 
 Una ventana de 390px con `mobile_open` definido es la forma de teléfono: la barra lateral de escritorio desaparece y el cajón (titulado «Navigation») lleva la navegación. La marca es controlada, así que una pulsación dentro del cajón que quiera cerrarlo vuelve como `on_mobile_open_change(false)`.
 
+## El canal de contenido responsive
+
+Un shell que no pasa `contentPadding` renderiza su propia geometría responsive: `1.5rem` de holgura vertical y un canal de contenido a cada lado que sigue al viewport — `clamp(16px, 4vw, 128px)`, desde el mínimo de 16px de un teléfono hasta los 128px de una pantalla de pared. Cada borde del contenido lleva entonces un raíl de arrastre: arrastrarlo fija una anchura manual para ESTE dispositivo, acotada en vivo a `[16px, min(128px, 10vw)]` (un valor guardado en una pantalla grande se encoge cuando el viewport se estrecha), persistido por lado en el almacenamiento del tema y devuelto a la fórmula con una doble pulsación sobre el raíl, o enfocando el raíl y pulsando Delete o Backspace. El raíl es un separator de verdad: las flechas lo mueven (Shift amplía el paso) y su anchura actual es el valor del separator. Los raíles se nombran por lado para las tecnologías de asistencia, el valor del separator lleva su unidad en px, y Delete/Backspace sobre un raíl enfocado reinicia ese lado.
+
+Pasar sobre un raíl — y arrastrarlo — enciende el pintor [EdgeGlow](./edge-glow.md) compartido como un brillo interior tenue a lo largo del borde del contenido. Los raíles y el brillo existen solo en la disposición document de escritorio: un teléfono conserva el mínimo de 16px de la fórmula sin ningún chrome, una cara stage posee enteramente su propia geometría y un shell que pasa un `contentPadding` explícito lo mantiene verbatim y nunca renderiza raíles — un padding explícito es el veredicto del host. `contentPaddingAdjustable` (activado por defecto) es la salida para los hosts que quieren el padding responsive sin el chrome de arrastre. Delta [D]: el espejo Rust renderiza la misma fórmula de padding responsive, pero los raíles, las anchuras manuales y el brillo son chrome del runtime Vue que no reproduce.
+
 <!-- api:start -->
 ## API
 
@@ -208,7 +214,8 @@ Una ventana de 390px con `mobile_open` definido es la forma de teléfono: la bar
 | `drawerPanelClass` | `String` | `undefined` | — |
 | `contentMode` | <code>String as PropType&lt;"document" &#124; "stage"&gt;</code> | `"document"` | — |
 | `scrollProgress` | `Boolean` | `true` | — |
-| `contentPadding` | `String` | `"1.5rem"` | — |
+| `contentPadding` | `String` | `undefined` | — |
+| `contentPaddingAdjustable` | `Boolean` | `true` | — |
 | `contentKey` | <code>[String, Number] as PropType&lt;string &#124; number &#124; null&gt;</code> | `null` | — |
 | `contentBleedOnMobile` | `Boolean` | `false` | — |
 
@@ -238,7 +245,8 @@ Una ventana de 390px con `mobile_open` definido es la forma de teléfono: la bar
 | `nav_title` | `Option<String>` | `None` | Accessible name for the mobile nav drawer — NOT a visible title; `None` falls back to the i18n default label. |
 | `drawer_panel_class` | `Option<String>` | `None` | Extra class for the mobile nav drawer's panel. |
 | `content_mode` | `FaceShellContentMode` | `FaceShellContentMode::Document` | Content host mode (document &#124;&#124; stage). |
-| `content_padding` | `String` | `"1.5rem".to_string()` | Content-area padding, applied INSIDE the scroll viewport (Vue default `"1.5rem"`). |
+| `content_padding` | `Option<String>` | `None` | Content-area padding, applied INSIDE the scroll viewport. |
+| `content_padding_adjustable` | `bool` | `true` | The responsive gutter is drag-adjustable in the Vue runtime (the drag rails, the manual per-side widths and the inner glow are runtime chrome the mirror does not render — delta &#91;D&#93; in the component doc). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage: `Some(key)` swaps pages through the family crossfade, `None` renders the slot bare. |
 | `content_bleed_on_mobile` | `bool` | `false` | Whether the content on screen is a CANVAS that must span the full phone width (opt-in, per page — never a shell-wide rule). |
 | `mobile_open` | `bool` | `false` | CONTROLLED mobile drawer state (Vue: `sidebarOpen`). |

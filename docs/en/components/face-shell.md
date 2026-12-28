@@ -60,7 +60,7 @@ fn document_face() -> VNode {
     let body = tairitsu_vdom::VElement::new("p").child(VNode::Text(VText::new("Two providers are degraded.")));
     let frame = FaceShell(FaceShellProps {
         content_mode: FaceShellContentMode::Document,
-        content_padding: "1.5rem".to_string(),
+        content_padding: Some("1.5rem".to_string()),
         content_key: Some("overview".to_string()),
         content: VNode::Element(Box::new(body)),
         ..Default::default()
@@ -186,6 +186,12 @@ rsx! { div { {mobile_face()} } }
 
 A 390px viewport with `mobile_open` set is the phone shape: the desktop sidebar is gone and the drawer (titled "Navigation") carries the nav. The flag is controlled, so a press inside the drawer that wants to close it comes back as `on_mobile_open_change(false)`.
 
+## The responsive content gutter
+
+A shell that does not pass `contentPadding` renders its own responsive geometry: `1.5rem` of vertical clearance and a content gutter on each side that follows the viewport — `clamp(16px, 4vw, 128px)`, the 16px phone floor growing to 128px on a wall screen. Each content edge then carries a drag rail: dragging it sets a manual width for THIS device, clamped live into `[16px, min(128px, 10vw)]` (a value saved on a wide screen shrinks as the viewport narrows), persisted per side in the theme storage, and returned to the formula by a double-click on the rail, or by focusing the rail and pressing Delete or Backspace. The rail is a real separator: the arrows move it (Shift steps wider), and its live width is the separator's value.
+
+Hovering a rail — and dragging it — lights the shared [EdgeGlow](./edge-glow.md) painter as a faint inner glow along the content edge. The rails and the glow exist only on the desktop document layout: a phone keeps the formula's 16px floor with no chrome at all, a stage face owns its geometry entirely, and a shell that passes an explicit `contentPadding` keeps it verbatim and never renders the rails — an explicit padding is the host's verdict. `contentPaddingAdjustable` (default on) is the opt-out for hosts that want the responsive padding without the drag chrome. Delta [D]: the Rust mirror renders the same responsive padding formula, but the drag rails, the manual widths and the glow are Vue-runtime chrome it does not reproduce.
+
 <!-- api:start -->
 ## API
 
@@ -208,7 +214,8 @@ A 390px viewport with `mobile_open` set is the phone shape: the desktop sidebar 
 | `drawerPanelClass` | `String` | `undefined` | — |
 | `contentMode` | <code>String as PropType&lt;"document" &#124; "stage"&gt;</code> | `"document"` | — |
 | `scrollProgress` | `Boolean` | `true` | — |
-| `contentPadding` | `String` | `"1.5rem"` | — |
+| `contentPadding` | `String` | `undefined` | — |
+| `contentPaddingAdjustable` | `Boolean` | `true` | — |
 | `contentKey` | <code>[String, Number] as PropType&lt;string &#124; number &#124; null&gt;</code> | `null` | — |
 | `contentBleedOnMobile` | `Boolean` | `false` | — |
 
@@ -238,7 +245,8 @@ A 390px viewport with `mobile_open` set is the phone shape: the desktop sidebar 
 | `nav_title` | `Option<String>` | `None` | Accessible name for the mobile nav drawer — NOT a visible title; `None` falls back to the i18n default label. |
 | `drawer_panel_class` | `Option<String>` | `None` | Extra class for the mobile nav drawer's panel. |
 | `content_mode` | `FaceShellContentMode` | `FaceShellContentMode::Document` | Content host mode (document &#124;&#124; stage). |
-| `content_padding` | `String` | `"1.5rem".to_string()` | Content-area padding, applied INSIDE the scroll viewport (Vue default `"1.5rem"`). |
+| `content_padding` | `Option<String>` | `None` | Content-area padding, applied INSIDE the scroll viewport. |
+| `content_padding_adjustable` | `bool` | `true` | The responsive gutter is drag-adjustable in the Vue runtime (the drag rails, the manual per-side widths and the inner glow are runtime chrome the mirror does not render — delta &#91;D&#93; in the component doc). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage: `Some(key)` swaps pages through the family crossfade, `None` renders the slot bare. |
 | `content_bleed_on_mobile` | `bool` | `false` | Whether the content on screen is a CANVAS that must span the full phone width (opt-in, per page — never a shell-wide rule). |
 | `mobile_open` | `bool` | `false` | CONTROLLED mobile drawer state (Vue: `sidebarOpen`). |

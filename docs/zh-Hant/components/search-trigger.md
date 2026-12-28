@@ -120,19 +120,6 @@ rsx! {
 
 觸發器正好有兩個讀者必須分辨的面容：沒有關鍵字，與已提交的關鍵字。關鍵字的*內容*在外觀上什麼都不顯示——圓點是唯一訊號，所以狀態就是要緊的，而快照兩者都能畫。
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",
@@ -149,7 +136,7 @@ rsx! {
 }
 ```
 
-一張卡片若無人打字就無法展示關鍵字提交，所以 Rust 那一欄並排帶兩個狀態：裸觸發器，以及已提交「atlas」且圓點亮起的觸發器。TSX 卡片展示裸的那個；打開它、打字、按 Enter 到達同樣的第二帧。
+一張卡片若無人打字就無法展示關鍵字提交，所以 Rust 那一欄並排帶兩個狀態：裸觸發器，以及已提交「atlas」且圓點亮起的觸發器。上一節的 TSX 卡片展示裸的那個；打開它、打字、按 Enter 到達同樣的第二帧。
 
 ## 停用、定位與頁面的另一個可負擔性
 

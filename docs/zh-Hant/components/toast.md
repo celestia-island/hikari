@@ -105,7 +105,25 @@ rsx! {
 }
 ```
 
-一個槽、兩則訊息、最新那則顯示、計數器讀「2 msgs」。卡片帶行內動作、複製按鈕與 ✕——一列三個控制項。在樣本裡按它們無法作用：文件頁背後沒有掛載 store。
+```hikari tsx
+import { onMounted } from "vue";
+import { HToast, useToast } from "@celestia-island/hikari";
+
+export default () => {
+  const toast = useToast();
+  onMounted(() => {
+    toast.show("Upload failed: 503 from storage", {
+      type: "error",
+      copyable: true,
+      action: { label: "Retry", onClick: () => {} },
+    });
+    toast.show("Upload failed: 504 from storage", { type: "error", copyable: true });
+  });
+  return <HToast />;
+};
+```
+
+一個槽、兩則訊息、最新那則顯示、計數器讀「2 msgs」。卡片帶行內動作、複製按鈕與 ✕——一列三個控制項。Vue 卡片是活的：✕ 從 toast store（文件頁共享的模組級單例）移除該則，複製按鈕寫入剪貼簿，Retry 執行一個空回呼。Rust 卡片是靜止帧——它的控制項不會動作。
 
 ## 計時、輪替與 Rust 差異
 

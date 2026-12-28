@@ -72,19 +72,6 @@ When the stack is wider than the strip, the **leading** layers fold behind a "â€
 
 `hidden_count` is how many leading layers sit behind the trigger, and it is clamped so the tail always keeps at least the current layer. The trigger is a real `<button>` with `aria-haspopup="dialog"` and `aria-expanded` following the menu; the menu it opens lists every layer, topmost first, with full names that the strip's clamp never reaches. Picking a row asks the host to close everything stacked above that layer.
 
-```hikari tsx
-import { HkModalBreadcrumb } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const stage: CSSProperties = { position: "relative", height: "120px", background: "#eef2f7", borderRadius: "12px" };
-
-export default () => (
-  <div style={stage}>
-    <HkModalBreadcrumb />
-  </div>
-);
-```
-
 ```hikari rust
 let layers = vec![
     ModalBreadcrumbLayer::new("settings", "modal", 1000, "Root window"),

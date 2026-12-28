@@ -183,8 +183,6 @@ export default () => {
 };
 ```
 
-Vue 卡片是交互式的那个：悬停、聚焦或点击一根柱，宿主就会写入 `activeIndex`，对比高亮随之跟上。Rust 卡片是同一张图配一个 `Callback` 格式化器——快照从不跑悬停，所以它画出来根本没有对比高亮。
-
 ```hikari rust
 rsx! {
     div { style: "max-width:520px",
@@ -201,6 +199,8 @@ rsx! {
     }
 }
 ```
+
+Vue 卡片是交互式的那个：悬停、聚焦或点击一根柱，宿主就会写入 `activeIndex`，对比高亮随之跟上。Rust 卡片是同一张图配一个 `Callback` 格式化器——快照从不跑悬停，所以它画出来根本没有对比高亮。
 
 <!-- api:start -->
 ## API

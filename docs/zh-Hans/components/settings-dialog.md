@@ -214,6 +214,20 @@ fn pane_content() -> VNode {
 rsx! { div { {pane_content()} } }
 ```
 
+```hikari tsx
+import { HkSettingsGroup, HkSettingsSub, HkSettingsHint } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ width: "360px" }}>
+    <HkSettingsGroup title="Network">
+      <HkSettingsSub title="Proxy">
+        <HkSettingsHint>Applies to every outgoing request.</HkSettingsHint>
+      </HkSettingsSub>
+    </HkSettingsGroup>
+  </div>
+);
+```
+
 这张卡片正是 `children` prop 会带进上面那扇窗口的同一份内容：一个题为 "Network" 的组、一个题为 "Proxy" 的子块，以及它下面的提示。嵌套靠 `VNode::Fragment`，因为三者都接受 `children: Element`，而镜像没有"一串兄弟节点"的插槽语法。
 
 <!-- api:start -->

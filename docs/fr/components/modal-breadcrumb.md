@@ -72,19 +72,6 @@ Quand la pile est plus large que la bande, les couches de **tête** se replient 
 
 `hidden_count` est le nombre de couches de tête derrière le déclencheur, et il est borné pour que la queue garde toujours au moins la couche courante. Le déclencheur est un vrai `<button>` avec `aria-haspopup="dialog"` et un `aria-expanded` suivant le menu ; le menu qu'il ouvre liste chaque couche, la plus haute d'abord, avec les noms entiers que le plafond de la bande n'atteint jamais. Choisir une ligne demande à l'hôte de fermer tout ce qui est empilé au-dessus de cette couche.
 
-```hikari tsx
-import { HkModalBreadcrumb } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const stage: CSSProperties = { position: "relative", height: "120px", background: "#eef2f7", borderRadius: "12px" };
-
-export default () => (
-  <div style={stage}>
-    <HkModalBreadcrumb />
-  </div>
-);
-```
-
 ```hikari rust
 let layers = vec![
     ModalBreadcrumbLayer::new("settings", "modal", 1000, "Root window"),

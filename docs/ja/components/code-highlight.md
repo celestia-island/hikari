@@ -48,9 +48,21 @@ rsx! {
 }
 ```
 
-この単一フェンスのカードがコンポーネントのデフォルトの形のすべてです。描画されたカードは `data-framed="true"`、`data-palette="tokyonight"`、`rust` ラベルと `Copy` ボタンを持つ `.hk-code-highlight-header`、3 行のガター、そしてソースを保持する `pre.hk-code-highlight-code > code.language-rust` を帯びます。
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
 
-同じカードの Vue 版——両側にひとつずつ、同じ形の実例です：
+const code = "fn main() {\n    println!(\"hi\");\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight language="rust" code={code} />
+  </div>
+);
+```
+
+この Rust のカードと Vue 側の半分が合わさって、コンポーネントのデフォルトの形のすべてです。描画されたカードは `data-framed="true"`、`data-palette="tokyonight"`、`rust` ラベルと `Copy` ボタンを持つ `.hk-code-highlight-header`、3 行のガター、そしてソースを保持する `pre.hk-code-highlight-code > code.language-rust` を帯びます。
+
+同じカードで `wrap` を有効にしたもの — 両側にひとつずつ実例です：
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";
@@ -62,6 +74,19 @@ export default () => (
     <HkCodeHighlight language="powershell" label="PowerShell" code={install} wrap />
   </div>
 );
+```
+
+```hikari rust
+rsx! {
+    div { style: "width:520px",
+        CodeHighlight {
+            language: "powershell".to_string(),
+            label: Some("PowerShell".to_string()),
+            code: "iwr -useb https://example.com/install.ps1 | iex".to_string(),
+            wrap: true,
+        }
+    }
+}
 ```
 
 ## ソース、行番号、フレームモード
@@ -88,6 +113,28 @@ rsx! {
         }
     }
 }
+```
+
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const code = "fn main() {\n    let x = 1;\n    let y = 2;\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight
+      language="rs"
+      label="src/main.rs"
+      code={code}
+      maxHeight="12rem"
+      palette="github-light"
+      v-slots={{
+        labelExtra: () => <span style={{ opacity: 0.6 }}>readonly</span>,
+        actions: () => <button type="button">Raw</button>,
+      }}
+    />
+  </div>
+);
 ```
 
 2 枚目のカードはすべてのヘッダースロットを一度に示します。ラベルはファイル名 `src/main.rs`（`rs` トークンを上書きします）、"readonly" の注記は `label_extra` に乗り、ホストの "Raw" ボタンは右クラスターでコピーコントロール**より前**に座り、コンテンツは `12rem` で上限され独自のスクロールを持ち、`palette: CodePalette::GithubLight` が `data-palette` 属性を `github-light` に切り替えます。`language` は可視ラベルがもう示さなくても `language-rs` として `code` 要素に届きます。2 つの役割は独立しています。

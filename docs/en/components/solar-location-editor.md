@@ -63,13 +63,9 @@ Every value is a copy badge: click to copy, hover says so. Technical ids (zone i
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
 
 export default () => (
-  <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
+  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} />
 );
 ```
-
-## The Rust entry
-
-The Rust mirror mounts the same surface from props: `open` is Vue's `modelValue`, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` are the seed refs, and `detected` / `resolved_geo` carry the readouts. Cancel and the modal's ✕ fire `on_close`; Apply fires `on_close` first and then `on_apply` with the drafted strategy — Vue's own order (`update:modelValue(false)` then `applied`).
 
 ```hikari rust
 use hikari_components::layout::{
@@ -127,6 +123,10 @@ rsx! {
 }
 ```
 
+## The Rust entry
+
+The Rust mirror mounts the same surface from props: `open` is Vue's `modelValue`, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` are the seed refs, and `detected` / `resolved_geo` carry the readouts. Cancel and the modal's ✕ fire `on_close`; Apply fires `on_close` first and then `on_apply` with the drafted strategy — Vue's own order (`update:modelValue(false)` then `applied`).
+
 ## The manual pane: globe and hemisphere
 
 The manual rung replaces the readout with the IANA globe picker — 24 equal time-sector wedges on a spinning, borderless world-plates sphere, with an always-on top-centre readout — plus an explicit hemisphere segmented group. The globe loads lazily: the Three.js globe and its board only enter the bundle graph once a host actually opens the manual pane.
@@ -134,14 +134,6 @@ The manual rung replaces the readout with the IANA globe picker — 24 equal tim
 **The hemisphere is never inferred from the zone.** Picking a zone moves the zone only; the hemisphere stays the user's explicit pick, defaulting to the northern value. Under the pair sits a resolved-coordinates line computed by the same resolver the engine feeds the sun clock, so the latitude and longitude the user reads here are the numbers that drive the theme.
 
 Applying calls the engine in a fixed order: the manual location is stored only for the manual rung, then the strategy is set, then `refreshThemeClock()` re-resolves, then the modal closes and `applied` fires. The setters drop the engine's memo but do not re-resolve on their own, which is why the explicit refresh is part of the component rather than the host's job.
-
-```hikari tsx
-import { HkSolarLocationEditor } from "@celestia-island/hikari";
-
-export default () => (
-  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} onApplied={() => {}} />
-);
-```
 
 <!-- api:start -->
 ## API

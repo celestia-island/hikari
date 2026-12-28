@@ -63,13 +63,9 @@ Chaque valeur est une pastille de copie : cliquez pour copier, le survol le dit.
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
 
 export default () => (
-  <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
+  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} />
 );
 ```
-
-## L'entrée Rust
-
-Le miroir Rust monte la même surface depuis les props : `open` est le `modelValue` de Vue, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` sont les refs d'amorçage, et `detected` / `resolved_geo` portent les lectures. Annuler et la ✕ du dialogue modal déclenchent `on_close` ; Appliquer déclenche d'abord `on_close`, puis `on_apply` avec la stratégie ébauchée — l'ordre propre à Vue (`update:modelValue(false)` puis `applied`).
 
 ```hikari rust
 use hikari_components::layout::{
@@ -127,6 +123,10 @@ rsx! {
 }
 ```
 
+## L'entrée Rust
+
+Le miroir Rust monte la même surface depuis les props : `open` est le `modelValue` de Vue, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` sont les refs d'amorçage, et `detected` / `resolved_geo` portent les lectures. Annuler et la ✕ du dialogue modal déclenchent `on_close` ; Appliquer déclenche d'abord `on_close`, puis `on_apply` avec la stratégie ébauchée — l'ordre propre à Vue (`update:modelValue(false)` puis `applied`).
+
 ## Le volet manuel : globe et hémisphère
 
 L'échelon manuel remplace la lecture par le sélecteur de globe IANA — 24 quartiers de secteur horaire égaux sur une sphère de plaques mondiales sans bordure et en rotation, avec une lecture toujours active en haut au centre — plus un groupe segmenté d'hémisphère explicite. Le globe charge paresseusement : le globe Three.js et son plateau n'entrent dans le graphe de bundle qu'une fois qu'un hôte ouvre réellement le volet manuel.
@@ -134,14 +134,6 @@ L'échelon manuel remplace la lecture par le sélecteur de globe IANA — 24 qua
 **L'hémisphère n'est jamais déduit de la zone.** Choisir une zone ne déplace que la zone ; l'hémisphère reste le choix explicite de l'utilisateur, valant par défaut la valeur nord. Sous le couple se trouve une ligne de coordonnées résolues calculée par le même résolveur que le moteur nourrit à l'horloge solaire, si bien que la latitude et la longitude que l'utilisateur lit ici sont les nombres qui pilotent le thème.
 
 Appliquer appelle le moteur dans un ordre fixe : le lieu manuel n'est stocké que pour l'échelon manuel, puis la stratégie est posée, puis `refreshThemeClock()` re-résout, puis le dialogue modal se ferme et `applied` se déclenche. Les setters abandonnent le mémo du moteur mais ne re-résolvent pas d'eux-mêmes, et c'est pourquoi le rafraîchissement explicite fait partie du composant plutôt que du travail de l'hôte.
-
-```hikari tsx
-import { HkSolarLocationEditor } from "@celestia-island/hikari";
-
-export default () => (
-  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} onApplied={() => {}} />
-);
-```
 
 <!-- api:start -->
 ## API

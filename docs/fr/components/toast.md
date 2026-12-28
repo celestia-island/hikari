@@ -105,7 +105,25 @@ rsx! {
 }
 ```
 
-Un emplacement, deux messages, le plus récent affiché, le compteur lisant « 2 msgs ». La carte porte l'action en ligne, le bouton de copie et le ✕ — trois contrôles sur une rangée. Les presser dans un échantillon ne peut rien faire : aucun magasin n'est monté derrière une page de documentation.
+```hikari tsx
+import { onMounted } from "vue";
+import { HToast, useToast } from "@celestia-island/hikari";
+
+export default () => {
+  const toast = useToast();
+  onMounted(() => {
+    toast.show("Upload failed: 503 from storage", {
+      type: "error",
+      copyable: true,
+      action: { label: "Retry", onClick: () => {} },
+    });
+    toast.show("Upload failed: 504 from storage", { type: "error", copyable: true });
+  });
+  return <HToast />;
+};
+```
+
+Un emplacement, deux messages, le plus récent affiché, le compteur lisant « 2 msgs ». La carte porte l'action en ligne, le bouton de copie et le ✕ — trois contrôles sur une rangée. La carte Vue est vivante : le ✕ retire du magasin de toasts — un singleton de module que la page de documentation partage —, le bouton de copie écrit dans le presse-papiers, et Retry exécute un rappel sans effet. La carte Rust est une image fixe — ses contrôles n'agissent pas.
 
 ## Minutage, rotation et écarts Rust
 

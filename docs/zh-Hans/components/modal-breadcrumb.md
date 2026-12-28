@@ -72,19 +72,6 @@ rsx! {
 
 `hidden_count` 是触发器背后藏着多少个前导层，它会被钳制，好让尾部至少保留当前层。触发器是真正的 `<button>`，带 `aria-haspopup="dialog"`，`aria-expanded` 跟随菜单；它打开的菜单列出每一层，最上层在前，名字完整，横带的裁切永远够不到那里。选中一行就是请宿主关掉堆叠在该层之上的一切。
 
-```hikari tsx
-import { HkModalBreadcrumb } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const stage: CSSProperties = { position: "relative", height: "120px", background: "#eef2f7", borderRadius: "12px" };
-
-export default () => (
-  <div style={stage}>
-    <HkModalBreadcrumb />
-  </div>
-);
-```
-
 ```hikari rust
 let layers = vec![
     ModalBreadcrumbLayer::new("settings", "modal", 1000, "Root window"),

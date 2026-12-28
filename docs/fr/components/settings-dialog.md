@@ -214,6 +214,20 @@ fn pane_content() -> VNode {
 rsx! { div { {pane_content()} } }
 ```
 
+```hikari tsx
+import { HkSettingsGroup, HkSettingsSub, HkSettingsHint } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ width: "360px" }}>
+    <HkSettingsGroup title="Network">
+      <HkSettingsSub title="Proxy">
+        <HkSettingsHint>Applies to every outgoing request.</HkSettingsHint>
+      </HkSettingsSub>
+    </HkSettingsGroup>
+  </div>
+);
+```
+
 La carte est exactement le contenu qu'un prop `children` porterait dans la fenêtre ci-dessus : un groupe titré « Network », un sous-bloc titré « Proxy » et l'indication dessous. L'imbrication se fait par `VNode::Fragment`, parce que chacun des trois prend un `children: Element` et que le miroir n'a pas de syntaxe de slot pour une pile de frères.
 
 <!-- api:start -->

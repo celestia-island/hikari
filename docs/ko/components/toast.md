@@ -105,7 +105,25 @@ rsx! {
 }
 ```
 
-슬롯 하나, 메시지 둘, 가장 최근 것이 표시되고 카운터는 "2 msgs"를 읽습니다. 카드에는 인라인 동작, 복사 버튼, ✕가 있어서 한 행에 세 개의 컨트롤이 있습니다. 샘플에서 누르면 동작할 수 없습니다. 문서 페이지 뒤에 마운트된 저장소가 없기 때문입니다.
+```hikari tsx
+import { onMounted } from "vue";
+import { HToast, useToast } from "@celestia-island/hikari";
+
+export default () => {
+  const toast = useToast();
+  onMounted(() => {
+    toast.show("Upload failed: 503 from storage", {
+      type: "error",
+      copyable: true,
+      action: { label: "Retry", onClick: () => {} },
+    });
+    toast.show("Upload failed: 504 from storage", { type: "error", copyable: true });
+  });
+  return <HToast />;
+};
+```
+
+슬롯 하나, 메시지 둘, 가장 최근 것이 표시되고 카운터는 "2 msgs"를 읽습니다. 카드에는 인라인 동작, 복사 버튼, ✕가 있어서 한 행에 세 개의 컨트롤이 있습니다. Vue 카드는 살아 있습니다. ✕는 toast 저장소(문서 페이지가 공유하는 모듈 수준 단일체)에서 그 항목을 제거하고, 복사 버튼은 클립보드에 쓰며, Retry는 아무 일도 하지 않는 콜백을 실행합니다. Rust 카드는 정지 프레임이라 그 컨트롤은 동작하지 않습니다.
 
 ## 타이밍, 순환, Rust 차이
 

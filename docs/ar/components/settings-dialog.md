@@ -213,6 +213,21 @@ fn pane_content() -> VNode {
 }
 rsx! { div { {pane_content()} } }
 ```
+
+```hikari tsx
+import { HkSettingsGroup, HkSettingsSub, HkSettingsHint } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ width: "360px" }}>
+    <HkSettingsGroup title="Network">
+      <HkSettingsSub title="Proxy">
+        <HkSettingsHint>Applies to every outgoing request.</HkSettingsHint>
+      </HkSettingsSub>
+    </HkSettingsGroup>
+  </div>
+);
+```
+
 <!-- api:start -->
 ## API
 

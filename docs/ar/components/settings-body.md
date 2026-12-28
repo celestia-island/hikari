@@ -165,6 +165,24 @@ fn embedded_body() -> VNode {
 }
 rsx! { div { {embedded_body()} } }
 ```
+
+```hikari tsx
+import { HkSettingsBody, type HkSettingsSection } from "@celestia-island/hikari";
+
+const sections: HkSettingsSection[] = [{ key: "general", label: "General" }];
+
+export default () => (
+  <HkSettingsBody
+    sections={sections}
+    section="general"
+    navLabel="Workspace settings"
+    style={{ height: "360px" }}
+  >
+    {{ general: () => <p>Language, theme and density.</p> }}
+  </HkSettingsBody>
+);
+```
+
 <!-- api:start -->
 ## API
 

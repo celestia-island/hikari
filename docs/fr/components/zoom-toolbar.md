@@ -143,6 +143,16 @@ rsx! {
 }
 ```
 
+```hikari tsx
+import { HkZoomToolbar } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ position: "relative", height: "120px", background: "#111418", borderRadius: "8px" }}>
+    <HkZoomToolbar zoom={1.005} canZoomIn canZoomOut isZoomed />
+  </div>
+);
+```
+
 ## Interaction
 
 Les deux formes sont sans état : chaque pression émet une intention et n'écrit rien en retour. Il n'y a pas d'`update:zoom` — un hôte qui ignore un événement voit le libellé rester en place pendant que la caméra bouge, donc câbler les intentions est obligatoire, pas facultatif.

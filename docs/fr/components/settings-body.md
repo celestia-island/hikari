@@ -166,6 +166,23 @@ fn embedded_body() -> VNode {
 rsx! { div { {embedded_body()} } }
 ```
 
+```hikari tsx
+import { HkSettingsBody, type HkSettingsSection } from "@celestia-island/hikari";
+
+const sections: HkSettingsSection[] = [{ key: "general", label: "General" }];
+
+export default () => (
+  <HkSettingsBody
+    sections={sections}
+    section="general"
+    navLabel="Workspace settings"
+    style={{ height: "360px" }}
+  >
+    {{ general: () => <p>Language, theme and density.</p> }}
+  </HkSettingsBody>
+);
+```
+
 La carte intégrée épingle sa propre hauteur par `style:` au lieu du `--hk-settings-height` du dialogue, ce qui est la forme que prend un corps intégré à une page : l'hôte possède la boîte, le corps possède le rail et le volet.
 
 <!-- api:start -->

@@ -214,6 +214,20 @@ fn pane_content() -> VNode {
 rsx! { div { {pane_content()} } }
 ```
 
+```hikari tsx
+import { HkSettingsGroup, HkSettingsSub, HkSettingsHint } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ width: "360px" }}>
+    <HkSettingsGroup title="Network">
+      <HkSettingsSub title="Proxy">
+        <HkSettingsHint>Applies to every outgoing request.</HkSettingsHint>
+      </HkSettingsSub>
+    </HkSettingsGroup>
+  </div>
+);
+```
+
 La tarjeta es exactamente el contenido que una prop `children` llevaría a la ventana de arriba: un grupo titulado «Network», un subbloque titulado «Proxy» y la pista bajo él. El anidamiento es por `VNode::Fragment`, porque los tres toman un `children: Element` y el espejo no tiene sintaxis de slot para una pila de hermanos.
 
 <!-- api:start -->

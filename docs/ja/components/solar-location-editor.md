@@ -63,13 +63,9 @@ export default () => (
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
 
 export default () => (
-  <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
+  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} />
 );
 ```
-
-## Rust の入口
-
-Rust のミラーは同じ表面をプロップからマウントします。`open` が Vue の `modelValue`、`draft_strategy` / `draft_time_zone` / `draft_hemisphere` が種になる ref、`detected` / `resolved_geo` が表示を運びます。Cancel とモーダルの ✕ は `on_close` を発火し、Apply はまず `on_close` を、次にドラフトされた戦略を持つ `on_apply` を発火します。これは Vue 自身の順序（`update:modelValue(false)` の次に `applied`）と同じです。
 
 ```hikari rust
 use hikari_components::layout::{
@@ -127,6 +123,10 @@ rsx! {
 }
 ```
 
+## Rust の入口
+
+Rust のミラーは同じ表面をプロップからマウントします。`open` が Vue の `modelValue`、`draft_strategy` / `draft_time_zone` / `draft_hemisphere` が種になる ref、`detected` / `resolved_geo` が表示を運びます。Cancel とモーダルの ✕ は `on_close` を発火し、Apply はまず `on_close` を、次にドラフトされた戦略を持つ `on_apply` を発火します。これは Vue 自身の順序（`update:modelValue(false)` の次に `applied`）と同じです。
+
 ## 手動のペイン：地球儀と半球
 
 手動の段は表示を IANA の地球儀ピッカーに置き換えます。回転する枠線のない世界のプレートの球の上の 24 の等しい時間区画のくさび形で、常時オンの上部中央の表示を伴い、さらに明示的な半球のセグメント化グループを伴います。地球儀は遅延して読み込まれます。Three.js の地球儀とそのボードは、ホストが実際に手動のペインを開いたときに初めてバンドルのグラフに入ります。
@@ -134,14 +134,6 @@ rsx! {
 **半球はゾーンから決して推測されません。** ゾーンを選ぶとゾーンだけが動き、半球はユーザーの明示的な選択のままで、北の値がデフォルトです。その組の下には、エンジンが太陽時計に与えるのと同じリゾルバーで計算された解決済みの座標の行が座るので、ユーザーがここで読む緯度と経度はテーマを駆動する数値そのものです。
 
 適用するとエンジンを固定の順序で呼びます。手動の位置は手動の段のためにだけ保存され、次に戦略が設定され、次に `refreshThemeClock()` が再解決し、次にモーダルが閉じて `applied` が発火します。設定関数はエンジンのメモを落としますが、自力で再解決はしません。明示的な更新がホストの仕事ではなくコンポーネントの一部であるのはそのためです。
-
-```hikari tsx
-import { HkSolarLocationEditor } from "@celestia-island/hikari";
-
-export default () => (
-  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} onApplied={() => {}} />
-);
-```
 
 <!-- api:start -->
 ## API

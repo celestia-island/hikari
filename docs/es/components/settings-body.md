@@ -166,6 +166,23 @@ fn embedded_body() -> VNode {
 rsx! { div { {embedded_body()} } }
 ```
 
+```hikari tsx
+import { HkSettingsBody, type HkSettingsSection } from "@celestia-island/hikari";
+
+const sections: HkSettingsSection[] = [{ key: "general", label: "General" }];
+
+export default () => (
+  <HkSettingsBody
+    sections={sections}
+    section="general"
+    navLabel="Workspace settings"
+    style={{ height: "360px" }}
+  >
+    {{ general: () => <p>Language, theme and density.</p> }}
+  </HkSettingsBody>
+);
+```
+
 La tarjeta incrustada fija su propia altura mediante `style:` en lugar del `--hk-settings-height` del diálogo, que es la forma que toma un cuerpo incrustado en página: el host posee la caja, el cuerpo posee el raíl y el panel.
 
 <!-- api:start -->

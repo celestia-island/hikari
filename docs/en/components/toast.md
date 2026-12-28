@@ -105,7 +105,25 @@ rsx! {
 }
 ```
 
-One slot, two messages, the newest displayed, the counter reading "2 msgs". The card carries the inline action, the copy button and the ✕ — three controls in one row. Pressing them in a sample cannot act: no store is mounted behind a docs page.
+```hikari tsx
+import { onMounted } from "vue";
+import { HToast, useToast } from "@celestia-island/hikari";
+
+export default () => {
+  const toast = useToast();
+  onMounted(() => {
+    toast.show("Upload failed: 503 from storage", {
+      type: "error",
+      copyable: true,
+      action: { label: "Retry", onClick: () => {} },
+    });
+    toast.show("Upload failed: 504 from storage", { type: "error", copyable: true });
+  });
+  return <HToast />;
+};
+```
+
+One slot, two messages, the newest displayed, the counter reading "2 msgs". The card carries the inline action, the copy button and the ✕ — three controls in one row. The Vue card is live: the ✕ dismisses from the toast store — a module-level singleton the docs page shares — the copy button writes the clipboard, and Retry runs a no-op callback. The Rust card is a still frame — its controls do not act.
 
 ## Timing, rotation and the Rust deltas
 

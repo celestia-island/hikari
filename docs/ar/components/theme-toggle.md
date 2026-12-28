@@ -131,6 +131,21 @@ export default () => (
   </div>
 );
 ```
+
+```hikari rust
+use hikari_components::theme::{ThemeItemScope, ThemeToggle};
+
+rsx! {
+    div { style: "display:flex;align-items:center;gap:12px;width:320px",
+        ThemeToggle {
+            external_customize: true,
+            item_leading: Some(Callback::new(|_scope: ThemeItemScope| rsx! { span { "◆" } })),
+            item_trailing: Some(Callback::new(|_scope: ThemeItemScope| rsx! { span { "☼" } })),
+        }
+    }
+}
+```
+
 `anchor` مستطيل المشغّل المقيس كـ `PopoverAnchorRect`. فـ Vue تسلّم `HPopover` مرجع العنصر الحيّ؛ والنظير لا يستطيع، لأن `IconButton` المنعكسة لا تحمل قناة معرّف عنصر، فالمضيف يقيسه ويمرّره عبر `feedback::popover::anchor_rect_from_element_id`. وبلا مرساة لا مكان للمنبثقة تشير إليه.
 
 كل نيّة من اللوحة تُعاد إطلاقها باسم أسطَح: `on_mode_change`، و`on_select_theme`، و`on_delete_theme`، و`on_scheme_update` (وهي `update:scheme` في Vue، تُطلق بعد أن يكون حفظ الحوار نفسه قد طلب الإغلاق)، و`on_open_customize` وقنوات المحرر الأربع في الحوار (`on_scheme_dialog_open_change`، و`on_scheme_token_change`، و`on_scheme_mode_change`، و`on_scheme_name_change`، و`on_scheme_picker_open_change`). وتطبيق سمة — `addCustomTheme` + `setTheme` في Vue — خطوة المضيف على الجانبين.

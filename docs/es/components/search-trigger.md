@@ -120,19 +120,6 @@ Los dos disparadores de Rust son el panel abierto en cada huella (ancha con el i
 
 El disparador tiene exactamente dos caras que un lector necesita distinguir: sin palabra clave, y con una palabra clave comprometida. Nada del *contenido* de la palabra clave se muestra en el cromo: el punto es la única señal, así que son los estados los que importan, y la instantánea puede pintar ambos.
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",
@@ -149,7 +136,7 @@ rsx! {
 }
 ```
 
-Una tarjeta no puede mostrar una palabra clave comprometida sin que alguien la escriba, así que la columna de Rust lleva ambos estados lado a lado: el disparador desnudo, y el disparador con «atlas» comprometida y su punto encendido. La tarjeta TSX muestra el desnudo; ábrala, escriba y pulse Enter para llegar al mismo segundo fotograma.
+Una tarjeta no puede mostrar una palabra clave comprometida sin que alguien la escriba, así que la columna de Rust lleva ambos estados lado a lado: el disparador desnudo, y el disparador con «atlas» comprometida y su punto encendido. La tarjeta TSX de la sección anterior muestra el desnudo; ábrala, escriba y pulse Enter para llegar al mismo segundo fotograma.
 
 ## Deshabilitado, colocación y el otro recurso de la página
 

@@ -166,6 +166,23 @@ fn embedded_body() -> VNode {
 rsx! { div { {embedded_body()} } }
 ```
 
+```hikari tsx
+import { HkSettingsBody, type HkSettingsSection } from "@celestia-island/hikari";
+
+const sections: HkSettingsSection[] = [{ key: "general", label: "General" }];
+
+export default () => (
+  <HkSettingsBody
+    sections={sections}
+    section="general"
+    navLabel="Workspace settings"
+    style={{ height: "360px" }}
+  >
+    {{ general: () => <p>Language, theme and density.</p> }}
+  </HkSettingsBody>
+);
+```
+
 嵌入的卡片通过 `style:` 而不是对话框的 `--hk-settings-height` 钉住自己的高度，这就是页面内嵌主体采取的形状：宿主拥有盒子，主体拥有侧轨与面板。
 
 <!-- api:start -->

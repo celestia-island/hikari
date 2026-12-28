@@ -48,9 +48,21 @@ rsx! {
 }
 ```
 
-Эта карточка с единственным ограждением — вся форма компонента по умолчанию. Отрендеренная карточка несёт `data-framed="true"`, `data-palette="tokyonight"`, `.hk-code-highlight-header` с меткой `rust` и кнопкой `Copy`, полосу из трёх строк и `pre.hk-code-highlight-code > code.language-rust`, держащий исходник.
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
 
-Та же карточка во Vue — по одному живому примеру на половину, одинаковой формы:
+const code = "fn main() {\n    println!(\"hi\");\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight language="rust" code={code} />
+  </div>
+);
+```
+
+Эта карточка Rust вместе с её половиной Vue — вся форма компонента по умолчанию. Отрендеренная карточка несёт `data-framed="true"`, `data-palette="tokyonight"`, `.hk-code-highlight-header` с меткой `rust` и кнопкой `Copy`, полосу из трёх строк и `pre.hk-code-highlight-code > code.language-rust`, держащий исходник.
+
+Та же карточка с включённым `wrap` — по одному живому примеру на половину:
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";
@@ -62,6 +74,19 @@ export default () => (
     <HkCodeHighlight language="powershell" label="PowerShell" code={install} wrap />
   </div>
 );
+```
+
+```hikari rust
+rsx! {
+    div { style: "width:520px",
+        CodeHighlight {
+            language: "powershell".to_string(),
+            label: Some("PowerShell".to_string()),
+            code: "iwr -useb https://example.com/install.ps1 | iex".to_string(),
+            wrap: true,
+        }
+    }
+}
 ```
 
 ## Исходник, номера строк и режим рамки
@@ -88,6 +113,28 @@ rsx! {
         }
     }
 }
+```
+
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const code = "fn main() {\n    let x = 1;\n    let y = 2;\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight
+      language="rs"
+      label="src/main.rs"
+      code={code}
+      maxHeight="12rem"
+      palette="github-light"
+      v-slots={{
+        labelExtra: () => <span style={{ opacity: 0.6 }}>readonly</span>,
+        actions: () => <button type="button">Raw</button>,
+      }}
+    />
+  </div>
+);
 ```
 
 Вторая карточка показывает все слоты заголовка сразу: метка — это имя файла `src/main.rs` (оно побеждает токен `rs`), пометка «readonly» едет в `label_extra`, кнопка «Raw» хоста сидит **перед** элементом копирования в правом кластере, содержимое ограничено `12rem` со своей прокруткой, а `palette: CodePalette::GithubLight` переключает атрибут `data-palette` на `github-light`. `language` по-прежнему доходит до элемента `code` как `language-rs`, хотя видимая метка его больше не показывает — две роли независимы.

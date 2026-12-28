@@ -120,19 +120,6 @@ rsx! {
 
 트리거에는 독자가 구별해야 할 면이 정확히 둘입니다. 키워드가 없음, 확정된 키워드가 있음입니다. 키워드의 *내용*은 크롬에 전혀 보이지 않습니다. 점이 유일한 신호이므로 상태가 중요하고, 스냅숏이 둘 다 칠할 수 있습니다.
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",
@@ -149,7 +136,7 @@ rsx! {
 }
 ```
 
-한 카드가 누군가 타이핑하지 않고 키워드 확정을 보여 줄 수는 없으므로, Rust 열은 두 상태를 나란히 싣습니다. 맨 트리거, 그리고 "atlas"가 확정되어 점이 켜진 트리거입니다. TSX 카드는 맨 쪽을 보여 줍니다. 열고, 타이핑하고, Enter를 눌러 같은 두 번째 프레임에 닿으십시오.
+한 카드가 누군가 타이핑하지 않고 키워드 확정을 보여 줄 수는 없으므로, Rust 열은 두 상태를 나란히 싣습니다. 맨 트리거, 그리고 "atlas"가 확정되어 점이 켜진 트리거입니다. 앞 절의 TSX 카드가 맨 쪽을 보여 줍니다. 열고, 타이핑하고, Enter를 눌러 같은 두 번째 프레임에 닿으십시오.
 
 ## 비활성, 배치, 그리고 페이지의 다른 어포던스
 

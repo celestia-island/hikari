@@ -48,9 +48,21 @@ rsx! {
 }
 ```
 
-이 단일 펜스 카드가 컴포넌트의 기본 형태 전부입니다. 렌더링된 카드는 `data-framed="true"`, `data-palette="tokyonight"`, `rust` 레이블과 `Copy` 버튼을 가진 `.hk-code-highlight-header`, 3줄 거터, 그리고 소스를 담는 `pre.hk-code-highlight-code > code.language-rust`를 지닙니다.
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
 
-같은 카드의 Vue 판 — 양쪽에 하나씩, 같은 모양의 실례입니다:
+const code = "fn main() {\n    println!(\"hi\");\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight language="rust" code={code} />
+  </div>
+);
+```
+
+이 Rust 카드와 Vue 절반이 합쳐져 컴포넌트의 기본 형태 전부입니다. 렌더링된 카드는 `data-framed="true"`, `data-palette="tokyonight"`, `rust` 레이블과 `Copy` 버튼을 가진 `.hk-code-highlight-header`, 3줄 거터, 그리고 소스를 담는 `pre.hk-code-highlight-code > code.language-rust`를 지닙니다.
+
+같은 카드를 `wrap`으로 켠 것 — 양쪽에 하나씩 실례입니다:
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";
@@ -62,6 +74,19 @@ export default () => (
     <HkCodeHighlight language="powershell" label="PowerShell" code={install} wrap />
   </div>
 );
+```
+
+```hikari rust
+rsx! {
+    div { style: "width:520px",
+        CodeHighlight {
+            language: "powershell".to_string(),
+            label: Some("PowerShell".to_string()),
+            code: "iwr -useb https://example.com/install.ps1 | iex".to_string(),
+            wrap: true,
+        }
+    }
+}
 ```
 
 ## 소스, 줄 번호, 프레임 모드
@@ -88,6 +113,28 @@ rsx! {
         }
     }
 }
+```
+
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const code = "fn main() {\n    let x = 1;\n    let y = 2;\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight
+      language="rs"
+      label="src/main.rs"
+      code={code}
+      maxHeight="12rem"
+      palette="github-light"
+      v-slots={{
+        labelExtra: () => <span style={{ opacity: 0.6 }}>readonly</span>,
+        actions: () => <button type="button">Raw</button>,
+      }}
+    />
+  </div>
+);
 ```
 
 두 번째 카드는 모든 헤더 슬롯을 한 번에 보여 줍니다. 레이블은 파일명 `src/main.rs`(`rs` 토큰을 덮어씁니다)이고, "readonly" 표식은 `label_extra`에 타며, 호스트의 "Raw" 버튼은 오른쪽 클러스터에서 복사 컨트롤 **앞**에 앉고, 콘텐츠는 `12rem`으로 제한되어 자체 스크롤을 가지며, `palette: CodePalette::GithubLight`가 `data-palette` 속성을 `github-light`로 바꿉니다. `language`는 가시 레이블이 더는 보여 주지 않아도 `language-rs`로 `code` 요소에 도달합니다. 두 역할은 독립적입니다.

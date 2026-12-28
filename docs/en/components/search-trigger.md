@@ -120,19 +120,6 @@ The two Rust triggers are the panel open on each footprint — wide with the bar
 
 The trigger has exactly two faces a reader needs to tell apart: no keyword, and a keyword committed. Nothing about the keyword's *content* shows in the chrome — the dot is the only signal, so the states are what matter, and the snapshot can paint both.
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",
@@ -149,7 +136,7 @@ rsx! {
 }
 ```
 
-One card cannot show a keyword commit without someone typing it, so the Rust column carries both states side by side: the bare trigger, and the trigger with "atlas" committed and its dot lit. The TSX card shows the bare one; open it, type, and press Enter to reach the same second frame.
+One card cannot show a keyword commit without someone typing it, so the Rust column carries both states side by side: the bare trigger, and the trigger with "atlas" committed and its dot lit. The TSX card in the previous section shows the bare one; open it, type, and press Enter to reach the same second frame.
 
 ## Disabled, placement and the page's other affordance
 

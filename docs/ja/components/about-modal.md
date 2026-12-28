@@ -61,6 +61,14 @@ fn closed_by_default() -> VNode {
 rsx! { div { {closed_by_default()} } }
 ```
 
+```hikari tsx
+import { HkAboutModal } from "@celestia-island/hikari";
+
+export default () => (
+  <HkAboutModal modelValue={false} appName="Celestia Island" version="0.12.3" />
+);
+```
+
 上のカードは静止状態です。`open` が未設定なのでフラグメントは空で、画面にあるのはページだけです。続く Rust のカードは `open: true` を渡し、ホストがフラグを書き戻した後に描画するものを示します。
 
 ## 同一性、クレジット、仕様のカード
@@ -193,32 +201,6 @@ fn fully_furnished() -> VNode {
     tairitsu_vdom::VNode::Fragment(vec![about])
 }
 rsx! { div { {fully_furnished()} } }
-```
-
-```hikari tsx
-import { HkAboutModal, type HAboutCredit, type HAboutLink } from "@celestia-island/hikari";
-
-const credits: HAboutCredit[] = [
-  { text: "Built by " },
-  { name: "Celestia Island", href: "https://example.com", face: "plain" },
-];
-const licenses: HAboutLink[] = [{ label: "SySL-1.0", href: "https://example.com/license" }];
-const links: HAboutLink[] = [{ href: "https://example.com/home", icon: "github", ariaLabel: "Project home" }];
-const filings: HAboutLink[] = [{ label: "Privacy", href: "https://example.com/privacy", face: "accent" }];
-
-export default () => (
-  <HkAboutModal
-    modelValue
-    appName="Celestia Island"
-    version="0.12.3"
-    credits={credits}
-    licenses={licenses}
-    links={links}
-    footerLinks={filings}
-    filingsAsChips
-    onUpdate:modelValue={() => {}}
-  />
-);
 ```
 
 アイコンだけの項目はリンクのテキストとして「GitHub」を印刷し（上のミラーの差分です）、`aria-label="Project home"` を運びます。ラベルのある項目は自身のテキストをアクセシブル名として保ち、Vue が解決するのとまったく同じです。届け出は `filings_as_chips` が設定されているので `filings` のチップのグループとして現れ、クレジットの行は `text` の連なりと名前が連結するので 1 つの文として読まれます。

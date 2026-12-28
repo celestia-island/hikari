@@ -48,9 +48,21 @@ rsx! {
 }
 ```
 
-Cette carte à barrière unique est toute la forme par défaut du composant. La carte rendue porte `data-framed="true"`, `data-palette="tokyonight"`, un `.hk-code-highlight-header` avec le libellé `rust` et un bouton `Copy`, une gouttière de trois lignes et un `pre.hk-code-highlight-code > code.language-rust` tenant la source.
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
 
-La même carte en Vue — un exemple vivant par moitié, de même forme :
+const code = "fn main() {\n    println!(\"hi\");\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight language="rust" code={code} />
+  </div>
+);
+```
+
+Cette carte Rust et sa moitié Vue réunies sont toute la forme par défaut du composant. La carte rendue porte `data-framed="true"`, `data-palette="tokyonight"`, un `.hk-code-highlight-header` avec le libellé `rust` et un bouton `Copy`, une gouttière de trois lignes et un `pre.hk-code-highlight-code > code.language-rust` tenant la source.
+
+La même carte avec `wrap` activé — un exemple vivant par moitié :
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";
@@ -62,6 +74,19 @@ export default () => (
     <HkCodeHighlight language="powershell" label="PowerShell" code={install} wrap />
   </div>
 );
+```
+
+```hikari rust
+rsx! {
+    div { style: "width:520px",
+        CodeHighlight {
+            language: "powershell".to_string(),
+            label: Some("PowerShell".to_string()),
+            code: "iwr -useb https://example.com/install.ps1 | iex".to_string(),
+            wrap: true,
+        }
+    }
+}
 ```
 
 ## Source, numéros de ligne et mode encadré
@@ -88,6 +113,28 @@ rsx! {
         }
     }
 }
+```
+
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const code = "fn main() {\n    let x = 1;\n    let y = 2;\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight
+      language="rs"
+      label="src/main.rs"
+      code={code}
+      maxHeight="12rem"
+      palette="github-light"
+      v-slots={{
+        labelExtra: () => <span style={{ opacity: 0.6 }}>readonly</span>,
+        actions: () => <button type="button">Raw</button>,
+      }}
+    />
+  </div>
+);
 ```
 
 La seconde carte montre tous les emplacements d'en-tête d'un coup : le libellé est le nom de fichier `src/main.rs` (qui l'emporte sur le jeton `rs`), la note « readonly » chevauche dans `label_extra`, le bouton « Raw » de l'hôte siège **avant** le contrôle de copie dans le groupe de droite, le contenu est plafonné à `12rem` avec son propre défilement, et `palette: CodePalette::GithubLight` bascule l'attribut `data-palette` sur `github-light`. Le `language` atteint toujours l'élément `code` en `language-rs` bien que le libellé visible ne le montre plus — les deux rôles sont indépendants.

@@ -162,6 +162,24 @@ fn embedded_body() -> VNode {
 }
 rsx! { div { {embedded_body()} } }
 ```
+
+```hikari tsx
+import { HkSettingsBody, type HkSettingsSection } from "@celestia-island/hikari";
+
+const sections: HkSettingsSection[] = [{ key: "general", label: "General" }];
+
+export default () => (
+  <HkSettingsBody
+    sections={sections}
+    section="general"
+    navLabel="Workspace settings"
+    style={{ height: "360px" }}
+  >
+    {{ general: () => <p>Language, theme and density.</p> }}
+  </HkSettingsBody>
+);
+```
+
 Встроенная карточка закрепляет собственную высоту через `style:` вместо `--hk-settings-height` диалога, что и есть форма, которую принимает встроенное в страницу тело: блоком владеет хост, рейкой и панелью — тело.
 
 <!-- api:start -->

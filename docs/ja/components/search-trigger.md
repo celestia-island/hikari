@@ -120,19 +120,6 @@ rsx! {
 
 トリガーには、読み手が区別する必要のある顔がちょうど 2 つあります。キーワードがない状態と、キーワードがコミットされた状態です。キーワードの*中身*はクロームに何も現れません。点が唯一の信号なので、状態こそが重要で、スナップショットはどちらも描けます。
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",
@@ -149,7 +136,7 @@ rsx! {
 }
 ```
 
-1 つのカードは誰かが入力しない限りキーワードのコミットを示せないので、Rust の列は両方の状態を並べて運びます。素のトリガーと、「atlas」がコミットされて点が灯ったトリガーです。TSX のカードは素のほうを表示します。開いて入力し、Enter を押せば同じ 2 つ目のコマに到達します。
+1 つのカードは誰かが入力しない限りキーワードのコミットを示せないので、Rust の列は両方の状態を並べて運びます。素のトリガーと、「atlas」がコミットされて点が灯ったトリガーです。前の節の TSX カードは素のほうを表示します。開いて入力し、Enter を押せば同じ 2 つ目のコマに到達します。
 
 ## 無効、配置、ページのもう 1 つのアフォーダンス
 

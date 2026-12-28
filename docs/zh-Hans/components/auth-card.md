@@ -106,6 +106,10 @@ rsx! {
 - 裁剪由包装器自己的 `transitionend`（`propertyName === "height"`）解除；如果这个事件始终不来，则由 450 ms 的兜底计时器解除。两次动画之间卡片不带裁剪，所以静止时它的阴影、焦点环与浮层永远不会被切掉；
 - `prefers-reduced-motion: reduce` 会禁用过渡，于是观察者直接写入高度，**不**开启测量窗口（为兜底而保留的裁剪会切掉阴影，因为没有任何动画来掩盖它）。
 
+`smoothHeight: false` 完全退出这套机制：包装器照常渲染（DOM 形状保持稳定），但不装高度样式、不装观察者、不装监听器。这个 prop **只在挂载时读一次**——运行期的切换被忽略，所以要换值请用改过的 `:key` 重新挂载。没有 `ResizeObserver` 时，组件以同样方式降级。
+
+`[D]` Rust 的 `AuthCard` 接受 `smooth_height`，但它是**惰性的**：镜像里没有逐元素的 ref 加观察者配对，所以高度不会被播种，高度变化直接硬跳。`.s-auth-card-height` 包装器仍然渲染，所以那些把 `.s-auth-card` 当作直接子元素命名的宿主选择器照常工作，而样式表里的过渡与减少动效退出在没有它时也无害。
+
 ```hikari tsx
 import { HkAuthCard } from "@celestia-island/hikari";
 
@@ -120,10 +124,6 @@ export default () => (
   </div>
 );
 ```
-
-`smoothHeight: false` 完全退出这套机制：包装器照常渲染（DOM 形状保持稳定），但不装高度样式、不装观察者、不装监听器。这个 prop **只在挂载时读一次**——运行期的切换被忽略，所以要换值请用改过的 `:key` 重新挂载。没有 `ResizeObserver` 时，组件以同样方式降级。
-
-`[D]` Rust 的 `AuthCard` 接受 `smooth_height`，但它是**惰性的**：镜像里没有逐元素的 ref 加观察者配对，所以高度不会被播种，高度变化直接硬跳。`.s-auth-card-height` 包装器仍然渲染，所以那些把 `.s-auth-card` 当作直接子元素命名的宿主选择器照常工作，而样式表里的过渡与减少动效退出在没有它时也无害。
 
 ```hikari rust
 rsx! {

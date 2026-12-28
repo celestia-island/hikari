@@ -218,8 +218,6 @@ export default () => {
 };
 ```
 
-Vue 卡片是交互式的那个：把「c2」从 *To do* 拖出来、放进 *Doing*，板会应用宿主写下的移动。Rust 卡片是同一个手势冻在它信息最丰富的时刻——根节点带 `data-dragging`，而 *Doing* 泳道带 `data-drop-target`——因为快照从不跑拖动。
-
 ```hikari rust
 let lanes = vec![
     KanbanLane { header: rsx! { strong { "To do" } }, ..KanbanLane::new("todo", vec![KanbanCard::new("c1", rsx! { span { "c1" } }), KanbanCard::new("c2", rsx! { span { "c2" } })]) },
@@ -238,6 +236,8 @@ rsx! {
     }
 }
 ```
+
+Vue 卡片是交互式的那个：把「c2」从 *To do* 拖出来、放进 *Doing*，板会应用宿主写下的移动。Rust 卡片是同一个手势冻在它信息最丰富的时刻——根节点带 `data-dragging`，而 *Doing* 泳道带 `data-drop-target`——因为快照从不跑拖动。
 
 <!-- api:start -->
 ## API

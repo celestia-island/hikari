@@ -40,6 +40,10 @@ Vue 在挂载时决定一切：
 2. 若未接受，读 `Intl.DateTimeFormat().resolvedOptions().timeZone`，只在时区名以 `"Europe/"` 开头时显示提示；
 3. 接受时把 `"1"` 写回同一个键，翻转本地的已接受标志并隐藏提示。
 
+在 `Europe/*` 之外什么都不渲染，也什么都不写入。键是 hikari 自己的命名空间（`hikari-cookies-accepted`）；上游 plana-legacy 的原始实现用的是 `plana-cookies-accepted`，所以从旧层迁移过来的宿主会先经历一次「未接受」。
+
+`[D]` Rust 形态什么都不做：`visible` 与 `accepted` 以 prop 形式到达，存储、欧洲判定与策略决策都归宿主。正因如此，这条提示在没有浏览器时也能渲染。渲染闸门有一条值得记住的顺序规则——**accepted 优先于 visible**：接受之后仍把 `visible: true` 留着的宿主，同样会折叠成那个标记。
+
 ```hikari tsx
 import { HkCookieConsent } from "@celestia-island/hikari";
 
@@ -49,10 +53,6 @@ export default () => (
   </div>
 );
 ```
-
-在 `Europe/*` 之外什么都不渲染，也什么都不写入。键是 hikari 自己的命名空间（`hikari-cookies-accepted`）；上游 plana-legacy 的原始实现用的是 `plana-cookies-accepted`，所以从旧层迁移过来的宿主会先经历一次「未接受」。
-
-`[D]` Rust 形态什么都不做：`visible` 与 `accepted` 以 prop 形式到达，存储、欧洲判定与策略决策都归宿主。正因如此，这条提示在没有浏览器时也能渲染。渲染闸门有一条值得记住的顺序规则——**accepted 优先于 visible**：接受之后仍把 `visible: true` 留着的宿主，同样会折叠成那个标记。
 
 ```hikari rust
 rsx! {

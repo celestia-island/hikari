@@ -105,7 +105,25 @@ rsx! {
 }
 ```
 
-Un hueco, dos mensajes, el más nuevo mostrado, el contador leyendo «2 msgs». La tarjeta lleva la acción en línea, el botón de copiar y la ✕: tres controles en una fila. Pulsarlos en un ejemplo no puede actuar: no hay ningún almacén montado detrás de una página de documentación.
+```hikari tsx
+import { onMounted } from "vue";
+import { HToast, useToast } from "@celestia-island/hikari";
+
+export default () => {
+  const toast = useToast();
+  onMounted(() => {
+    toast.show("Upload failed: 503 from storage", {
+      type: "error",
+      copyable: true,
+      action: { label: "Retry", onClick: () => {} },
+    });
+    toast.show("Upload failed: 504 from storage", { type: "error", copyable: true });
+  });
+  return <HToast />;
+};
+```
+
+Un hueco, dos mensajes, el más nuevo mostrado, el contador leyendo «2 msgs». La tarjeta lleva la acción en línea, el botón de copiar y la ✕: tres controles en una fila. La tarjeta Vue está viva: la ✕ quita del almacén de toasts —un singleton de módulo que la página de documentación comparte—, el botón de copiar escribe en el portapapeles y Retry ejecuta una devolución de llamada vacía. La tarjeta Rust es un fotograma fijo: sus controles no actúan.
 
 ## Temporización, rotación y los deltas de Rust
 

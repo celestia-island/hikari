@@ -70,19 +70,6 @@ rsx! {
 
 `hidden_count` — сколько ведущих слоёв сидит за триггером, и он зажимается так, чтобы хвост всегда оставлял как минимум текущий слой. Триггер — настоящая `<button>` с `aria-haspopup="dialog"` и `aria-expanded`, следующим за меню; меню, которое он открывает, перечисляет каждый слой, верхний первым, с полными именами, до которых зажим полосы никогда не дотягивается. Выбор строки просит хост закрыть всё, что сложено над этим слоем.
 
-```hikari tsx
-import { HkModalBreadcrumb } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const stage: CSSProperties = { position: "relative", height: "120px", background: "#eef2f7", borderRadius: "12px" };
-
-export default () => (
-  <div style={stage}>
-    <HkModalBreadcrumb />
-  </div>
-);
-```
-
 ```hikari rust
 let layers = vec![
     ModalBreadcrumbLayer::new("settings", "modal", 1000, "Root window"),

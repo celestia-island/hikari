@@ -72,19 +72,6 @@ rsx! {
 
 و`hidden_count` هو عدد الطبقات الرائدة خلف المشغّل، ويُقيَّد بحيث يحتفظ الذيل بالطبقة الحالية على الأقل. والمشغّل `<button>` حقيقي بـ `aria-haspopup="dialog"` و`aria-expanded` يتبع القائمة؛ والقائمة التي يفتحها تسرد كل الطبقات، الأعلى أولاً، بأسماء كاملة لا يبلغها قيد الشريط أبداً. واختيار صف يطلب من المضيف إغلاق كل ما استُكدّس فوق تلك الطبقة.
 
-```hikari tsx
-import { HkModalBreadcrumb } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const stage: CSSProperties = { position: "relative", height: "120px", background: "#eef2f7", borderRadius: "12px" };
-
-export default () => (
-  <div style={stage}>
-    <HkModalBreadcrumb />
-  </div>
-);
-```
-
 ```hikari rust
 let layers = vec![
     ModalBreadcrumbLayer::new("settings", "modal", 1000, "Root window"),

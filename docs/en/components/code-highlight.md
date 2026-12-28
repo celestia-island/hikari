@@ -48,9 +48,21 @@ rsx! {
 }
 ```
 
-This single-fence card is the component's whole default shape. The rendered card carries `data-framed="true"`, `data-palette="tokyonight"`, a `.hk-code-highlight-header` with the `rust` label and a `Copy` button, a three-line gutter and a `pre.hk-code-highlight-code > code.language-rust` holding the source.
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
 
-The same card in Vue — one live example per half, the same shape:
+const code = "fn main() {\n    println!(\"hi\");\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight language="rust" code={code} />
+  </div>
+);
+```
+
+Together the Rust card and its Vue half are the component's whole default shape. The rendered card carries `data-framed="true"`, `data-palette="tokyonight"`, a `.hk-code-highlight-header` with the `rust` label and a `Copy` button, a three-line gutter and a `pre.hk-code-highlight-code > code.language-rust` holding the source.
+
+The same card with `wrap` on — one live example per half:
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";
@@ -62,6 +74,19 @@ export default () => (
     <HkCodeHighlight language="powershell" label="PowerShell" code={install} wrap />
   </div>
 );
+```
+
+```hikari rust
+rsx! {
+    div { style: "width:520px",
+        CodeHighlight {
+            language: "powershell".to_string(),
+            label: Some("PowerShell".to_string()),
+            code: "iwr -useb https://example.com/install.ps1 | iex".to_string(),
+            wrap: true,
+        }
+    }
+}
 ```
 
 ## Source, line numbers and framed mode
@@ -88,6 +113,28 @@ rsx! {
         }
     }
 }
+```
+
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const code = "fn main() {\n    let x = 1;\n    let y = 2;\n}";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight
+      language="rs"
+      label="src/main.rs"
+      code={code}
+      maxHeight="12rem"
+      palette="github-light"
+      v-slots={{
+        labelExtra: () => <span style={{ opacity: 0.6 }}>readonly</span>,
+        actions: () => <button type="button">Raw</button>,
+      }}
+    />
+  </div>
+);
 ```
 
 The second card shows every header slot at once: the label is the filename `src/main.rs` (which overrides the `rs` token), the "readonly" note rides in `label_extra`, the host's "Raw" button sits **before** the copy control in the right cluster, the content is capped at `12rem` with its own scroll, and `palette: CodePalette::GithubLight` switches the `data-palette` attribute to `github-light`. The `language` still reaches the `code` element as `language-rs` even though the visible label no longer shows it — the two roles are independent.

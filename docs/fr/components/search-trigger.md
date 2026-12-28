@@ -120,19 +120,6 @@ Les deux déclencheurs Rust sont le panneau ouvert sur chaque empreinte — larg
 
 Le déclencheur a exactement deux faces qu'un lecteur doit distinguer : aucun mot-clé, et un mot-clé validé. Rien du *contenu* du mot-clé ne se montre dans l'habillage — le point est le seul signal, donc ce sont les états qui comptent, et la capture peut peindre les deux.
 
-```hikari tsx
-import { HkSearchTrigger } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const frame: CSSProperties = { width: "360px" };
-
-export default () => (
-  <div style={frame}>
-    <HkSearchTrigger modelValue="" label="Search" onUpdate:modelValue={() => {}} />
-  </div>
-);
-```
-
 ```hikari rust
 rsx! {
     div { style: "width:360px",
@@ -149,7 +136,7 @@ rsx! {
 }
 ```
 
-Une carte ne peut pas montrer une validation de mot-clé sans que quelqu'un le tape, donc la colonne Rust porte les deux états côte à côte : le déclencheur nu, et le déclencheur avec « atlas » validé et son point allumé. La carte TSX montre le nu ; ouvrez-la, tapez, et pressez Entrée pour atteindre la même seconde image.
+Une carte ne peut pas montrer une validation de mot-clé sans que quelqu'un le tape, donc la colonne Rust porte les deux états côte à côte : le déclencheur nu, et le déclencheur avec « atlas » validé et son point allumé. La carte TSX de la section précédente montre le nu ; ouvrez-la, tapez, et pressez Entrée pour atteindre la même seconde image.
 
 ## Désactivé, placement et l'autre affordance de la page
 

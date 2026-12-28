@@ -72,19 +72,6 @@ rsx! {
 
 `hidden_count`는 트리거 뒤에 놓인 앞쪽 레이어 수이며, 꼬리가 현재 레이어를 적어도 하나는 유지하도록 클램프됩니다. 트리거는 `aria-haspopup="dialog"`와 메뉴를 따르는 `aria-expanded`를 가진 실제 `<button>`입니다. 그것이 여는 메뉴는 모든 레이어를 맨 위부터 온전한 이름으로 나열하며, 띠의 클램프가 거기에는 미치지 않습니다. 행을 고르면 호스트에 그 레이어 위로 쌓인 모든 것을 닫아 달라고 요청합니다.
 
-```hikari tsx
-import { HkModalBreadcrumb } from "@celestia-island/hikari";
-import type { CSSProperties } from "vue";
-
-const stage: CSSProperties = { position: "relative", height: "120px", background: "#eef2f7", borderRadius: "12px" };
-
-export default () => (
-  <div style={stage}>
-    <HkModalBreadcrumb />
-  </div>
-);
-```
-
 ```hikari rust
 let layers = vec![
     ModalBreadcrumbLayer::new("settings", "modal", 1000, "Root window"),

@@ -214,6 +214,20 @@ fn pane_content() -> VNode {
 rsx! { div { {pane_content()} } }
 ```
 
+```hikari tsx
+import { HkSettingsGroup, HkSettingsSub, HkSettingsHint } from "@celestia-island/hikari";
+
+export default () => (
+  <div style={{ width: "360px" }}>
+    <HkSettingsGroup title="Network">
+      <HkSettingsSub title="Proxy">
+        <HkSettingsHint>Applies to every outgoing request.</HkSettingsHint>
+      </HkSettingsSub>
+    </HkSettingsGroup>
+  </div>
+);
+```
+
 카드는 `children` prop이 위의 창으로 실어 갈 바로 그 콘텐츠입니다: “Network”라는 제목의 그룹, “Proxy”라는 제목의 하위 블록, 그 아래의 힌트입니다. 셋 모두 `children: Element`를 받고 미러에는 형제 더미를 위한 슬롯 문법이 없으므로, 중첩은 `VNode::Fragment`로 합니다.
 
 <!-- api:start -->

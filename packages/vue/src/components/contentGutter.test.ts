@@ -17,17 +17,17 @@ describe("defaultContentPadding", () => {
       "1.5rem var(--s-content-gutter-r, clamp(16px, 4vw, 128px)) 1.5rem var(--s-content-gutter-l, clamp(16px, 4vw, 128px))",
     );
     // The bleed opt-in only bites below the breakpoint.
+    // Desktop is never affected by the bleed opt-in.
     expect(defaultContentPadding(true, true)).toBe(
       "1.5rem var(--s-content-gutter-r, clamp(16px, 4vw, 128px)) 1.5rem var(--s-content-gutter-l, clamp(16px, 4vw, 128px))",
-      "desktop is never affected by the bleed opt-in",
     );
   });
 
   it("a bleeding canvas page below the breakpoint loses the side gutters entirely", () => {
     expect(defaultContentPadding(true, false)).toBe("1.5rem 0px 1.5rem");
+    // An ordinary page keeps the formula's 16px floor on phones.
     expect(defaultContentPadding(false, false)).toBe(
       "1.5rem var(--s-content-gutter-r, clamp(16px, 4vw, 128px)) 1.5rem var(--s-content-gutter-l, clamp(16px, 4vw, 128px))",
-      "an ordinary page keeps the formula's 16px floor on phones",
     );
   });
 });
@@ -39,8 +39,10 @@ describe("clampGutter", () => {
   });
 
   it("caps at min(128px, 10vw) — the share first, then the absolute", () => {
-    expect(clampGutter(500, 4000)).toBe(128, "10vw of 4000 is 400: the absolute 128 caps");
-    expect(clampGutter(500, 800)).toBe(80, "10vw of 800 is 80: the share caps below 128");
+    // 10vw of 4000 is 400: the absolute 128 caps. 10vw of 800 is 80: the
+    // share caps below 128.
+    expect(clampGutter(500, 4000)).toBe(128);
+    expect(clampGutter(500, 800)).toBe(80);
     expect(clampGutter(200, 200)).toBe(20);
   });
 
@@ -62,8 +64,8 @@ describe("clampGutter", () => {
 describe("formulaGutterPx", () => {
   it("is 4vw clamped into the live band", () => {
     expect(formulaGutterPx(1920)).toBe(clampGutter(76.8, 1920));
-    expect(formulaGutterPx(400)).toBe(16, "a phone reads the floor");
-    expect(formulaGutterPx(4000)).toBe(128, "a wall screen reads the ceiling");
+    expect(formulaGutterPx(400)).toBe(16); // a phone reads the floor
+    expect(formulaGutterPx(4000)).toBe(128); // a wall screen reads the ceiling
   });
 });
 

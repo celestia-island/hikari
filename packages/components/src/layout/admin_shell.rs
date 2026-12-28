@@ -391,7 +391,8 @@ mod tests {
             "class=\"s-admin-shell-main\"",
             "data-content-mode=\"document\"",
             "class=\"s-admin-shell-scroll\"",
-            "padding:1.5rem",
+            // Exact responsive default (see face_shell.rs's matching pin).
+            "padding:1.5rem clamp(16px, 4vw, 128px) 1.5rem",
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }

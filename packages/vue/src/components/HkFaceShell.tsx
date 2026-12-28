@@ -14,6 +14,7 @@ import HkEdgeGlow from "./HkEdgeGlow";
 import HkScrollContainer from "./HkScrollContainer";
 import {
   CONTENT_GUTTER_FORMULA_CSS,
+  CONTENT_GUTTER_MIN_PX,
   clampGutter,
   defaultContentPadding,
   formulaGutterPx,
@@ -1028,7 +1029,7 @@ export const HkFaceShell = defineComponent({
                       aria-orientation="vertical"
                       aria-label={t("hikari::faceShell.contentMargin", "Content margin")}
                       aria-valuenow={resolvedGutterPx(side) ?? formulaGutterPx(viewportWidth.value)}
-                      aria-valuemin={16}
+                      aria-valuemin={CONTENT_GUTTER_MIN_PX}
                       aria-valuemax={gutterAriaMax.value}
                       tabindex={0}
                       onPointerdown={(e: PointerEvent) => onGutterPointerdown(side, e)}

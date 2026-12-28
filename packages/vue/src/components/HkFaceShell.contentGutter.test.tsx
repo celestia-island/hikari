@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createApp, h, nextTick, type DefineComponent } from "vue";
 
 import { CONTENT_GUTTER_FORMULA_CSS, CONTENT_GUTTER_STORAGE_KEY } from "./contentGutter";
+import { HkAdminShell } from "./HkAdminShell";
 import { HkFaceShell } from "./HkFaceShell";
+
+/** Either shell under test — both take navTitle/header/content the same way. */
+type ShellComponent = typeof HkFaceShell | typeof HkAdminShell;
 
 /**
  * HkFaceShell — the responsive, drag-adjustable content gutters
@@ -61,17 +65,22 @@ const pointerCtor = (): PointerCtor =>
     ? window.PointerEvent
     : window.MouseEvent) as unknown as PointerCtor;
 
-async function mountShell(props: Record<string, unknown> = {}, width?: number) {
+async function mountShell(
+  props: Record<string, unknown> = {},
+  width?: number,
+  Shell: ShellComponent = HkFaceShell,
+) {
   if (width !== undefined) setWidth(width);
   const container = document.createElement("div");
   document.body.appendChild(container);
   const app = createApp({
     render: () =>
       h(
-        HkFaceShell as DefineComponent,
+        Shell as unknown as DefineComponent,
         { navTitle: "Navigation", ...props } as never,
         {
           header: () => null,
+          sidebar: () => h("nav", null, "NAV"),
           content: () => h("main", null, "CONTENT"),
         } as never,
       ),
@@ -119,7 +128,8 @@ describe("HkFaceShell content gutters", () => {
     expect(left.getAttribute("role")).toBe("separator");
     expect(left.getAttribute("aria-orientation")).toBe("vertical");
     expect(Number(left.getAttribute("aria-valuemin"))).toBe(16);
-    expect(Number(left.getAttribute("aria-valuemax"))).toBe(102, "10vw of the 1024px test viewport");
+    // 10vw of the 1024px test viewport.
+    expect(Number(left.getAttribute("aria-valuemax"))).toBe(102);
     // The main region publishes the two variables the readers resolve.
     const main = mainOf(c);
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
@@ -253,6 +263,47 @@ describe("HkFaceShell content gutters", () => {
     right.dispatchEvent(new KeyboardEvent("keydown", { key: "End" }));
     await nextTick();
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("72px");
+  });
+
+  it("a phone never publishes the gutter variables — saved values included (M13 pin)", async () => {
+    // The mutation-hygiene hole the mut lane reported: rails/fx absence on
+    // a phone IS pinned, but the PUBLISHED variables were not — dropping
+    // the isDesktop gate from mainGutterStyle left 25/25 green while a
+    // phone with a saved desktop value would resolve the manual width.
+    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ left: 96 }));
+    const c = await mountShell({ contentBleedOnMobile: false }, 390);
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("");
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("");
+    expect(railOf(c, "left")).toBeNull();
+  });
+
+  it("crossing under the breakpoint mid-drag disarms the drag (M14 pin)", async () => {
+    const c = await mountShell({}, 2000);
+    const left = railOf(c, "left")!;
+    const PE = pointerCtor();
+    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 60, pointerId: 1 }));
+    await nextTick();
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("60px");
+    // The viewport crosses under the breakpoint while the pointer is down:
+    // the watch disarms the drag, the chrome unmounts, and nothing commits
+    // (the commit rides the RELEASE, which now has no live state).
+    setWidth(700);
+    await nextTick();
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("");
+    expect(railOf(c, "left")).toBeNull();
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
+  });
+
+  it("HkAdminShell forwards the adjustable-gutter gate (default on, opt-out strips)", async () => {
+    // The mut lane's third hole: the wrapper's forwarding of
+    // contentPaddingAdjustable had no behavioral pin — an admin host's
+    // opt-out would silently keep the rails. Mounted through the WRAPPER
+    // (HkAdminShell -> HkFaceShell) so the forward itself is what is pinned.
+    const withRails = await mountShell({}, 1440, HkAdminShell);
+    // Default mounts the drag rails.
+    expect(withRails.querySelector(".s-content-gutter-rail")).toBeTruthy();
+    const without = await mountShell({ contentPaddingAdjustable: false }, 1440, HkAdminShell);
+    expect(without.querySelector(".s-content-gutter-rail")).toBeNull();
   });
 
   it("the inner glow lights on hover AND during the drag, per side", async () => {

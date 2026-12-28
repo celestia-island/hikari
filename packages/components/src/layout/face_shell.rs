@@ -82,6 +82,13 @@
 // it needs without a fork.
 //
 // Deltas vs Vue (documented, not accidental):
+//   * THE RESPONSIVE CONTENT-GUTTER CHROME IS VUE-RUNTIME ONLY: the drag
+//     rails, the manual per-side widths (persisted through the browser's
+//     storage) and the inner edge glow live in the Vue composable
+//     (components/contentGutter.ts). The mirror renders the same
+//     responsive formula for an UNSET `content_padding` (see
+//     `face_shell_render_padding`) but cannot reproduce operator state —
+//     a Rust host that wants a fixed width passes `Some`.
 //   * NO SIDEBAR-RAIL MACHINE. `useSidebarRail` (dwell/grace timers, pointer
 //     suppression, Escape, width pinning) needs per-instance state plus
 //     timers, which tairitsu 0.5.22 does not expose (L48). The rail GEOMETRY is
@@ -1156,7 +1163,9 @@ mod tests {
             "class=\"s-admin-shell-main\"",
             "data-content-mode=\"document\"",
             "class=\"s-admin-shell-scroll\"",
-            "padding:1.5rem",
+            // The responsive default, EXACT (the seam lane flagged that a bare
+            // `padding:1.5rem` prefix also matched the old fixed default).
+            "padding:1.5rem clamp(16px, 4vw, 128px) 1.5rem",
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }

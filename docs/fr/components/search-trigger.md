@@ -136,7 +136,7 @@ rsx! {
 }
 ```
 
-Une carte ne peut pas montrer une validation de mot-clé sans que quelqu'un le tape, donc la colonne Rust porte les deux états côte à côte : le déclencheur nu, et le déclencheur avec « atlas » validé et son point allumé. La carte TSX montre le nu ; ouvrez-la, tapez, et pressez Entrée pour atteindre la même seconde image.
+Une carte ne peut pas montrer une validation de mot-clé sans que quelqu'un le tape, donc la colonne Rust porte les deux états côte à côte : le déclencheur nu, et le déclencheur avec « atlas » validé et son point allumé. La carte TSX de la section précédente montre le nu ; ouvrez-la, tapez, et pressez Entrée pour atteindre la même seconde image.
 
 ## Désactivé, placement et l'autre affordance de la page
 

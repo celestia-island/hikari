@@ -136,7 +136,7 @@ rsx! {
 }
 ```
 
-Una tarjeta no puede mostrar una palabra clave comprometida sin que alguien la escriba, así que la columna de Rust lleva ambos estados lado a lado: el disparador desnudo, y el disparador con «atlas» comprometida y su punto encendido. La tarjeta TSX muestra el desnudo; ábrala, escriba y pulse Enter para llegar al mismo segundo fotograma.
+Una tarjeta no puede mostrar una palabra clave comprometida sin que alguien la escriba, así que la columna de Rust lleva ambos estados lado a lado: el disparador desnudo, y el disparador con «atlas» comprometida y su punto encendido. La tarjeta TSX de la sección anterior muestra el desnudo; ábrala, escriba y pulse Enter para llegar al mismo segundo fotograma.
 
 ## Deshabilitado, colocación y el otro recurso de la página
 

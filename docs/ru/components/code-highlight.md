@@ -60,9 +60,9 @@ export default () => (
 );
 ```
 
-Эта карточка с единственным ограждением — вся форма компонента по умолчанию. Отрендеренная карточка несёт `data-framed="true"`, `data-palette="tokyonight"`, `.hk-code-highlight-header` с меткой `rust` и кнопкой `Copy`, полосу из трёх строк и `pre.hk-code-highlight-code > code.language-rust`, держащий исходник.
+Эта карточка Rust вместе с её половиной Vue — вся форма компонента по умолчанию. Отрендеренная карточка несёт `data-framed="true"`, `data-palette="tokyonight"`, `.hk-code-highlight-header` с меткой `rust` и кнопкой `Copy`, полосу из трёх строк и `pre.hk-code-highlight-code > code.language-rust`, держащий исходник.
 
-Та же карточка во Vue — по одному живому примеру на половину, одинаковой формы:
+Та же карточка с включённым `wrap` — по одному живому примеру на половину:
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";

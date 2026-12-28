@@ -60,9 +60,9 @@ export default () => (
 );
 ```
 
-Cette carte à barrière unique est toute la forme par défaut du composant. La carte rendue porte `data-framed="true"`, `data-palette="tokyonight"`, un `.hk-code-highlight-header` avec le libellé `rust` et un bouton `Copy`, une gouttière de trois lignes et un `pre.hk-code-highlight-code > code.language-rust` tenant la source.
+Cette carte Rust et sa moitié Vue réunies sont toute la forme par défaut du composant. La carte rendue porte `data-framed="true"`, `data-palette="tokyonight"`, un `.hk-code-highlight-header` avec le libellé `rust` et un bouton `Copy`, une gouttière de trois lignes et un `pre.hk-code-highlight-code > code.language-rust` tenant la source.
 
-La même carte en Vue — un exemple vivant par moitié, de même forme :
+La même carte avec `wrap` activé — un exemple vivant par moitié :
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";

@@ -60,9 +60,9 @@ export default () => (
 );
 ```
 
-この単一フェンスのカードがコンポーネントのデフォルトの形のすべてです。描画されたカードは `data-framed="true"`、`data-palette="tokyonight"`、`rust` ラベルと `Copy` ボタンを持つ `.hk-code-highlight-header`、3 行のガター、そしてソースを保持する `pre.hk-code-highlight-code > code.language-rust` を帯びます。
+この Rust のカードと Vue 側の半分が合わさって、コンポーネントのデフォルトの形のすべてです。描画されたカードは `data-framed="true"`、`data-palette="tokyonight"`、`rust` ラベルと `Copy` ボタンを持つ `.hk-code-highlight-header`、3 行のガター、そしてソースを保持する `pre.hk-code-highlight-code > code.language-rust` を帯びます。
 
-同じカードの Vue 版——両側にひとつずつ、同じ形の実例です：
+同じカードで `wrap` を有効にしたもの — 両側にひとつずつ実例です：
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";

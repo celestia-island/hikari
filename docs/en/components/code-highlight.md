@@ -60,9 +60,9 @@ export default () => (
 );
 ```
 
-This single-fence card is the component's whole default shape. The rendered card carries `data-framed="true"`, `data-palette="tokyonight"`, a `.hk-code-highlight-header` with the `rust` label and a `Copy` button, a three-line gutter and a `pre.hk-code-highlight-code > code.language-rust` holding the source.
+Together the Rust card and its Vue half are the component's whole default shape. The rendered card carries `data-framed="true"`, `data-palette="tokyonight"`, a `.hk-code-highlight-header` with the `rust` label and a `Copy` button, a three-line gutter and a `pre.hk-code-highlight-code > code.language-rust` holding the source.
 
-The same card in Vue — one live example per half, the same shape:
+The same card with `wrap` on — one live example per half:
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";

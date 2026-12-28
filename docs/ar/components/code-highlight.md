@@ -60,9 +60,9 @@ export default () => (
 );
 ```
 
-هذه البطاقة ذات السياج الواحد هي كامل الشكل الافتراضي للمكوّن. والبطاقة المرسومة تحمل `data-framed="true"`، و`data-palette="tokyonight"`، و`.hk-code-highlight-header` بتسمية `rust` وزر `Copy`، وهامشاً من ثلاثة أسطر، و`pre.hk-code-highlight-code > code.language-rust` يحمل المصدر. و`wrap` (افتراضياً `false`) ينتقل إلى الالتفاف اللين: قاعدة `.hk-code-highlight-wrap` في الورقة تعطي الشيفرة `white-space: pre-wrap` مع `overflow-wrap: anywhere`، فيبقى أمر التثبيت ذو السطر الواحد والمئات من المحارف مقروءاً بدل أن يمتد خارج الحدّ الأيمن لعمود الشيفرة — وهو شكل أوامر معالج chest بالضبط.
+بطاقة Rust هذه مع نصفها في Vue هما كامل الشكل الافتراضي للمكوّن. والبطاقة المرسومة تحمل `data-framed="true"`، و`data-palette="tokyonight"`، و`.hk-code-highlight-header` بتسمية `rust` وزر `Copy`، وهامشاً من ثلاثة أسطر، و`pre.hk-code-highlight-code > code.language-rust` يحمل المصدر. و`wrap` (افتراضياً `false`) ينتقل إلى الالتفاف اللين: قاعدة `.hk-code-highlight-wrap` في الورقة تعطي الشيفرة `white-space: pre-wrap` مع `overflow-wrap: anywhere`، فيبقى أمر التثبيت ذو السطر الواحد والمئات من المحارف مقروءاً بدل أن يمتد خارج الحدّ الأيمن لعمود الشيفرة — وهو شكل أوامر معالج chest بالضبط.
 
-البطاقة نفسها في Vue — مثال حيّ لكل طرف، بالشكل نفسه:
+البطاقة نفسها مع تفعيل `wrap` — مثال حيّ لكل طرف:
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";

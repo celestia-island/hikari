@@ -123,7 +123,7 @@ export default () => {
 };
 ```
 
-One slot, two messages, the newest displayed, the counter reading "2 msgs". The card carries the inline action, the copy button and the ✕ — three controls in one row. Pressing them in a sample cannot act: no store is mounted behind a docs page.
+One slot, two messages, the newest displayed, the counter reading "2 msgs". The card carries the inline action, the copy button and the ✕ — three controls in one row. The Vue card is live: the ✕ and the copy button act on the sample's own toast store, and Retry runs a no-op callback. The Rust card is a still frame — its controls do not act.
 
 ## Timing, rotation and the Rust deltas
 

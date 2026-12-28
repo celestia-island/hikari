@@ -60,9 +60,9 @@ export default () => (
 );
 ```
 
-이 단일 펜스 카드가 컴포넌트의 기본 형태 전부입니다. 렌더링된 카드는 `data-framed="true"`, `data-palette="tokyonight"`, `rust` 레이블과 `Copy` 버튼을 가진 `.hk-code-highlight-header`, 3줄 거터, 그리고 소스를 담는 `pre.hk-code-highlight-code > code.language-rust`를 지닙니다.
+이 Rust 카드와 Vue 절반이 합쳐져 컴포넌트의 기본 형태 전부입니다. 렌더링된 카드는 `data-framed="true"`, `data-palette="tokyonight"`, `rust` 레이블과 `Copy` 버튼을 가진 `.hk-code-highlight-header`, 3줄 거터, 그리고 소스를 담는 `pre.hk-code-highlight-code > code.language-rust`를 지닙니다.
 
-같은 카드의 Vue 판 — 양쪽에 하나씩, 같은 모양의 실례입니다:
+같은 카드를 `wrap`으로 켠 것 — 양쪽에 하나씩 실례입니다:
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";

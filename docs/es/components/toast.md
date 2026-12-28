@@ -123,7 +123,7 @@ export default () => {
 };
 ```
 
-Un hueco, dos mensajes, el más nuevo mostrado, el contador leyendo «2 msgs». La tarjeta lleva la acción en línea, el botón de copiar y la ✕: tres controles en una fila. Pulsarlos en un ejemplo no puede actuar: no hay ningún almacén montado detrás de una página de documentación.
+Un hueco, dos mensajes, el más nuevo mostrado, el contador leyendo «2 msgs». La tarjeta lleva la acción en línea, el botón de copiar y la ✕: tres controles en una fila. La tarjeta Vue está viva: la ✕ y el botón de copiar actúan sobre el almacén de toasts del ejemplo, y Retry ejecuta una devolución de llamada vacía. La tarjeta Rust es un fotograma fijo: sus controles no actúan.
 
 ## Temporización, rotación y los deltas de Rust
 

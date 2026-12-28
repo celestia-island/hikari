@@ -60,9 +60,9 @@ export default () => (
 );
 ```
 
-Esta tarjeta de una sola valla es toda la forma predeterminada del componente. La tarjeta renderizada lleva `data-framed="true"`, `data-palette="tokyonight"`, un `.hk-code-highlight-header` con la etiqueta `rust` y un botón `Copy`, un margen de tres líneas y un `pre.hk-code-highlight-code > code.language-rust` que sostiene el código fuente.
+Esta tarjeta Rust y su mitad Vue juntas son toda la forma predeterminada del componente. La tarjeta renderizada lleva `data-framed="true"`, `data-palette="tokyonight"`, un `.hk-code-highlight-header` con la etiqueta `rust` y un botón `Copy`, un margen de tres líneas y un `pre.hk-code-highlight-code > code.language-rust` que sostiene el código fuente.
 
-La misma tarjeta en Vue — un ejemplo vivo por mitad, con la misma forma:
+La misma tarjeta con `wrap` activado — un ejemplo vivo por mitad:
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";

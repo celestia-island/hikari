@@ -60,9 +60,9 @@ export default () => (
 );
 ```
 
-这张单围栏卡片就是组件的全部默认形状。渲染出来的卡片带 `data-framed="true"`、`data-palette="tokyonight"`、一个含 `rust` 标签与 `Copy` 按钮的 `.hk-code-highlight-header`、一道三行的槽，以及一个承载源码的 `pre.hk-code-highlight-code > code.language-rust`。
+这张 Rust 卡与它的 Vue 半边合起来就是组件的全部默认形状。渲染出来的卡片带 `data-framed="true"`、`data-palette="tokyonight"`、一个含 `rust` 标签与 `Copy` 按钮的 `.hk-code-highlight-header`、一道三行的槽，以及一个承载源码的 `pre.hk-code-highlight-code > code.language-rust`。
 
-同一张卡片的 Vue 写法——两半各一个可运行示例，形状一致：
+同一张卡片打开 `wrap`——两半各一个可运行示例：
 
 ```hikari tsx
 import { HkCodeHighlight } from "@celestia-island/hikari";

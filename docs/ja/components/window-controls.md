@@ -34,7 +34,7 @@ use hikari_components::prelude::*; // WindowControlsProps, rsx!, VNode
 
 ## 2 つのモード
 
-`standard` は `button.hk-window-controls__btn` を 3 つ描画し、16px の Lucide グリフ（復元グリフだけは小さく 14px）、余裕のある間隔、そして閉じるボタンのホバー時に小さく角丸の赤いウォッシュを付けます。`flush` は `hk-window-controls--flush` 修飾子を追加し、角丸を外し、各ボタンをホストの高さまで伸ばし、グリフを 14 / 12 / 14px に縮めます。修飾子クラスを生成するのは `flush` だけです。`--standard` は存在しません。
+`standard` は `button.hk-window-controls__btn` を 3 つ描画し、16px の Lucide グリフ（復元グリフだけは小さく 14px）、余裕のある間隔、そして閉じるボタンのホバー時に小さく角丸の赤いウォッシュを付けます。`flush` は `hk-window-controls--flush` 修飾子を追加し、角丸を外し、各ボタンをホストの高さまで伸ばし、グリフを 14 / 12 / 14px に縮めます。修飾子クラスを生成するのは `flush` だけです。`--standard` は存在しません。同じ終了用ウォッシュは、ホスト独自のキャプションにも使える標準修飾子です。`HkIconButton` に共有の `hk-window-close` と並べて `hk-window-close--exit` を付けると、このクラスタとタイトルバーの閉じるボタンが読むのと同じ `--hk-window-close-exit-*` トークンの組から赤い地と白いグリフを取ります。
 
 ルートは `data-tauri-drag-region="false"` を帯びています。これにより、クラスター自身のクリックが周囲のキャプションバーによるウィンドウドラッグとして飲み込まれなくなります。
 

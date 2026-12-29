@@ -152,6 +152,17 @@
    * override (the 2026-11-15 cascade trap). */
   --hk-dock-gap: var(--space-16, 1rem);
 
+  /* Exit-close wash — the ONE treatment for a close control that ENDS a
+   * window: the window-controls cluster's X, the titlebar's X and any
+   * host caption's exit slot (a tray popup's quit button). Red ground,
+   * white glyph. Declared once here and consumed by HkWindowControls.scss,
+   * HkTitleBar.scss and the `hk-window-close--exit` modifier
+   * (window-close.scss), so every exiting X in the family reads as the
+   * same button — a host no longer re-spells the red to match the chrome
+   * (the chest tray field report, 2026-12-29). */
+  --hk-window-close-exit-bg: rgb(232 17 35);
+  --hk-window-close-exit-ink: #ffffff;
+
   /* Fonts — keep in sync with packages/vue/src/theme/fontContext.ts */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-reading: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;

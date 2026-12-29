@@ -53,3 +53,33 @@
     );
   }
 }
+
+// ------
+// The EXITING close.
+//
+// `hk-window-close` above is the SOFT close — it dismisses a surface
+// (modal, drawer, sheet) and takes the theme's func-icon tint. A close
+// that ENDS a window wears the exit wash instead: the red ground and white
+// glyph of the window-controls cluster's X and the titlebar's X, now a
+// standard modifier on the SAME unified close affordance (user direction
+// 2026-12-29: 「跟正常模式下右上角的叉叉是一样的…那其实是第二种标准
+// 样式，内化一下」). Hosts compose `hk-window-close hk-window-close--exit`
+// on an HkIconButton; the glyph colour rides the icon-button's OWN token so
+// it reaches the inner glyph span — a plain `color` on the button never
+// does (the chest tray's quit button shipped that way and kept a dark
+// glyph on red). The ground and ink come from the scale tokens, the one
+// source every exiting X shares. Hover is excluded while pressed and the
+// press state keeps the wash, like the cluster's close.
+// ------
+
+.hk-icon-button.hk-window-close--exit {
+  &:where(:hover:not(:disabled):not(:active)) {
+    background: var(--hk-window-close-exit-bg, rgb(232 17 35));
+    --hi-icon-button-icon-color: var(--hk-window-close-exit-ink, #ffffff);
+  }
+
+  &:where(:active:not(:disabled)) {
+    background: var(--hk-window-close-exit-bg, rgb(232 17 35));
+    --hi-icon-button-icon-color-active: var(--hk-window-close-exit-ink, #ffffff);
+  }
+}

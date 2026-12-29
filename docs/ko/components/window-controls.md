@@ -34,7 +34,7 @@ use hikari_components::prelude::*; // WindowControlsProps, rsx!, VNode
 
 ## 두 모드
 
-`standard`는 16px Lucide 글리프(복원 글리프는 더 작은 14px)를 가진 `button.hk-window-controls__btn` 세 개를, 넉넉한 간격과 닫기 버튼 호버의 작은 둥근 빨간 워시와 함께 렌더링합니다. `flush`는 `hk-window-controls--flush` 수정자를 더하고, 반경을 없애고, 각 버튼을 호스트 높이로 늘이고, 글리프를 14 / 12 / 14px로 줄입니다. 수정자 클래스를 만들어 내는 것은 `flush`뿐이며 `--standard`는 없습니다.
+`standard`는 16px Lucide 글리프(복원 글리프는 더 작은 14px)를 가진 `button.hk-window-controls__btn` 세 개를, 넉넉한 간격과 닫기 버튼 호버의 작은 둥근 빨간 워시와 함께 렌더링합니다. `flush`는 `hk-window-controls--flush` 수정자를 더하고, 반경을 없애고, 각 버튼을 호스트 높이로 늘이고, 글리프를 14 / 12 / 14px로 줄입니다. 수정자 클래스를 만들어 내는 것은 `flush`뿐이며 `--standard`는 없습니다.같은 종료 워시는 호스트 자체 캡션도 쓸 수 있는 표준 수정자입니다. `HkIconButton`에 공유 `hk-window-close`와 나란히 `hk-window-close--exit`를 붙이면, 이 클러스터와 제목 표시줄의 닫기 버튼이 읽는 것과 같은 `--hk-window-close-exit-*` 토큰 쌍에서 빨간 바탕과 흰 글리프를 가져옵니다.
 
 루트는 `data-tauri-drag-region="false"`를 지니며, 이것이 주변 캡션 바가 이 묶음 자체의 클릭을 창 드래그로 삼키지 않게 합니다.
 

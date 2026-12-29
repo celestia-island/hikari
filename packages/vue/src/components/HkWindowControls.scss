@@ -43,8 +43,10 @@
 
   &--close {
     &:hover {
-      background: rgb(232 17 35);
-      color: #fff;
+      /* The exit wash, from the one scale token the titlebar's X and the
+         `hk-window-close--exit` modifier also consume. */
+      background: var(--hk-window-close-exit-bg, rgb(232 17 35));
+      color: var(--hk-window-close-exit-ink, #fff);
     }
   }
 }

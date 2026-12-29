@@ -22,7 +22,7 @@ import { describe, expect, it } from "vitest";
  *      chip's border box sized to the text line box) and no chip rule
  *      carries a manual vertical nudge — the equal-box flex alignment
  *      IS the fix for the chip-rides-low report (2026-12-30, replacing
- *      the 2026-10-10 baseline contract measured on unequal boxes), a
+ *      the 2026-10-10 baseline contract judged on unequal boxes), a
  *      pixel hack would be a regression;
  *   4. the chip editor fills the MOBILE SHEET's width (`max-width:
  *      none` under `.hk-is-sheet`) while the desktop popover keeps
@@ -172,7 +172,7 @@ describe("HkTemplateField stylesheet contract", () => {
     // The chip's border box must EQUAL the field's text line box (1.5 ×
     // text-base; the -2px cancels the chip's own 1px border pair) and
     // the flex row centers the two equal boxes — the 2026-10-10 baseline
-    // contract was measured against unequal boxes, where the 0.8em chip
+    // contract was judged against unequal boxes, where the 0.8em chip
     // line hung its surplus space above the shared baseline and read as
     // the chip riding LOW (user report 2026-12-30). Restoring bare
     // `baseline` without the unified line box must fail here.

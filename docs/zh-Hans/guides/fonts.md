@@ -2,18 +2,18 @@
 
 Hikari 只维护一套字体词汇。应用做出的每一处字体决策都应落到三个 token 之一——绝不是手写的字面量字体栈。
 
-## 令牌
+## token
 
-| 令牌 | 常量（运行时） | 用途 |
+| token | 常量（运行时） | 用途 |
 |---|---|---|
 | `--font-sans` | `HIKARI_FONT_SANS` | UI 界面框架、标签与所有本地化文案 |
 | `--font-reading` | `HIKARI_FONT_READING` | 长文阅读界面 |
 | `--font-mono` | `HIKARI_FONT_MONO` | 仅机器数据（见下方规则） |
 
-这些令牌按设计声明两次，两份副本必须保持逐字节一致（由 `src/theme/fontStacks.contract.test.ts` 固定）：
+这些 token 按设计声明两次，两份副本必须保持逐字节一致（由 `src/theme/fontStacks.contract.test.ts` 固定）：
 
 - **静态样式表**——`packages/vue/src/scale.scss`（npm 安装时随包内置到 `src/styles/theme/scale.scss`）：负责启动前绘制，以及任何不挂载运行时上下文的界面。
-- **运行时上下文**——`packages/vue/src/theme/fontContext.ts`：每个 webui 都会在启动时调用 `initFontContext()`，它会在 `<html>` 上把令牌重新声明为内联 CSS 变量（并沿用已保存的用户覆盖值）。
+- **运行时上下文**——`packages/vue/src/theme/fontContext.ts`：每个 webui 都会在启动时调用 `initFontContext()`，它会在 `<html>` 上把 token 重新声明为内联 CSS 变量（并沿用已保存的用户覆盖值）。
 
 每个拉丁等宽字体之后都跟着 CJK **UI 无衬线**字体（`PingFang SC`、`Microsoft YaHei`、`Noto Sans CJK SC`），最后才是通用的 `monospace` 捕获字体：拉丁字形用等宽渲染，CJK 字形用 UI 无衬线渲染。这个顺序本身就是 CJK 安全契约——通用捕获字体正是平台 fontconfig 掷骰子的地方，而一个漏掉它、却又配置了 CJK 字体的等宽字体栈会落到随机的系统等宽字体上。Kai/衬线字体在所有字体栈中均被禁用。
 
@@ -25,9 +25,9 @@ Hikari 只维护一套字体词汇。应用做出的每一处字体决策都应�
 
 一个胶囊（pill）可以同时承载两种字体——用等宽渲染标识，用无衬线渲染本地化状态（条件 class／两个 span）。绝不对混合内容整体套用等宽字体。
 
-## 工具层必须别名到令牌
+## 工具层必须别名到 token
 
-如果宿主应用提供工具类（UnoCSS / Tailwind 主题），它们的 `font-mono` / `font-sans` 条目必须别名到这些令牌：
+如果宿主应用提供工具类（UnoCSS / Tailwind 主题），它们的 `font-mono` / `font-sans` 条目必须别名到这些 token：
 
 ```ts
 fontFamily: {

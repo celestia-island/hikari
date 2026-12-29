@@ -2,7 +2,7 @@
 # The npm baseline stays the @celestia-island/hikari line (packages/vue).
 
 [exempt.cargo]
-# The four wasm build inputs are INTERNAL (publish = false, consumed by
+# The five wasm build inputs are INTERNAL (publish = false, consumed by
 # `packages/wasm/build.py` → jco → the npm package's `src/wasm/*`), and
 # deliberately stay on their own 0.1.0 line: their version is not a
 # distribution identity, so they neither track nor constrain the

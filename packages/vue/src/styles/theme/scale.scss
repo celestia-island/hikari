@@ -3,7 +3,10 @@
 /* ── Canonical scale tokens (L2) ──────────────────────────────────────
  * Non-color constants: spacing, type, radius, blur, opacity, durations,
  * easings, z-index, fonts. ONE definition per name — components and the
- * other shipped sheets must consume, not redefine, these.
+ * other shipped sheets must consume, not redefine, these. ONE deliberate
+ * colour exception: the exit-close wash pair, which several component
+ * sheets (window-controls, titlebar, the close modifier) must read from
+ * one place before any theme sheet applies — see its own note below.
  *
  * Conflicting legacy values (packages/theme/styles _layout/_tokens/
  * foundation) were normalized to the values the production composition

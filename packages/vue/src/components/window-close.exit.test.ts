@@ -95,6 +95,11 @@ describe("exit-close grammar — one wash for every close that ends a window", (
     expect(ruleBody(css, ".hk-titlebar .hk-titlebar-btn-close:hover")).toContain(
       "background: var(--hk-tb-close-hover)",
     );
+    // The ink chains to the shared token behind the host knob (seam review
+    // 2026-12-30: the docs promise the pair is shared).
+    expect(ruleBody(css, ".hk-titlebar .hk-titlebar-btn-close:hover")).toContain(
+      "color: var(--hk-tb-close-ink, var(--hk-window-close-exit-ink, #ffffff))",
+    );
   });
 
   it("no sheet re-spells the exit red outside the token's fallback", () => {

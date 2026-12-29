@@ -149,12 +149,15 @@
 
 .hk-titlebar .hk-titlebar-btn-close:hover {
   background: var(--hk-tb-close-hover);
-  color: var(--hk-tb-close-ink, #ffffff);
+  /* The host-configurable ink keeps its own knob; its DEFAULT chains to the
+     shared exit-close ink so a host overriding the wash ink moves this X
+     too (seam review 2026-12-30: the docs promised the pair was shared). */
+  color: var(--hk-tb-close-ink, var(--hk-window-close-exit-ink, #ffffff));
 }
 
 .hk-titlebar .hk-titlebar-btn-close:active {
   background: var(--hk-tb-close-active);
-  color: var(--hk-tb-close-ink, #ffffff);
+  color: var(--hk-tb-close-ink, var(--hk-window-close-exit-ink, #ffffff));
 }
 
 .hk-titlebar .hk-titlebar-btn:focus-visible {

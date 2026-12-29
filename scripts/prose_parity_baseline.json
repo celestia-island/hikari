@@ -1,4 +1,5 @@
 {
+  "entry-key-format": "section-slug-v1",
   "page-languages": {
     "README.md": [
       "ar",
@@ -3133,2515 +3134,2515 @@
   },
   "SUMMARY.md": {
     "ar": [
-      "list-items[1]:got=10,want=11"
+      "list-items[guides]:got=10,want=11"
     ],
     "es": [
-      "list-items[1]:got=10,want=11"
+      "list-items[guides]:got=10,want=11"
     ],
     "fr": [
-      "list-items[1]:got=10,want=11"
+      "list-items[guides]:got=10,want=11"
     ],
     "ja": [
-      "list-items[1]:got=10,want=11"
+      "list-items[guides]:got=10,want=11"
     ],
     "ko": [
-      "list-items[1]:got=10,want=11"
+      "list-items[guides]:got=10,want=11"
     ],
     "ru": [
-      "list-items[1]:got=10,want=11"
+      "list-items[guides]:got=10,want=11"
     ],
     "zh-Hant": [
-      "list-items[1]:got=10,want=11"
+      "list-items[guides]:got=10,want=11"
     ]
   },
   "components/action-bar.md": {
     "ar": [
-      "blocks[4]:got=5,want=6",
-      "blocks[7]:got=4,want=3",
-      "kinds[4]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[7]:got=para,table,html,para,want=para,table,html"
+      "blocks[one-prop-and-the-pass-through-rule]:got=5,want=6",
+      "blocks[rust]:got=4,want=3",
+      "kinds[one-prop-and-the-pass-through-rule]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/adaptive-tabs.md": {
     "ja": [
       "blocks-total:got=30,want=26",
-      "headings[10]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[7]:got=none,want=2",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2"
+      "headings[accessibility]:got=none,want=2",
+      "headings[api]:got=none,want=2",
+      "headings[icons-and-badges-ride-both-forms]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/admin-header.md": {
     "ar": [
-      "blocks[4]:got=5,want=6",
-      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-dropdown-its-anchor-and-its-controlled-state]:got=5,want=6",
+      "kinds[the-dropdown-its-anchor-and-its-controlled-state]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "es": [
-      "blocks[4]:got=5,want=6",
-      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-dropdown-its-anchor-and-its-controlled-state]:got=5,want=6",
+      "kinds[the-dropdown-its-anchor-and-its-controlled-state]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "fr": [
-      "blocks[4]:got=5,want=6",
-      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-dropdown-its-anchor-and-its-controlled-state]:got=5,want=6",
+      "kinds[the-dropdown-its-anchor-and-its-controlled-state]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ja": [
-      "blocks[4]:got=5,want=6",
-      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-dropdown-its-anchor-and-its-controlled-state]:got=5,want=6",
+      "kinds[the-dropdown-its-anchor-and-its-controlled-state]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ko": [
-      "blocks[4]:got=5,want=6",
-      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-dropdown-its-anchor-and-its-controlled-state]:got=5,want=6",
+      "kinds[the-dropdown-its-anchor-and-its-controlled-state]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ru": [
-      "blocks[4]:got=5,want=6",
-      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-dropdown-its-anchor-and-its-controlled-state]:got=5,want=6",
+      "kinds[the-dropdown-its-anchor-and-its-controlled-state]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "zh-Hant": [
-      "blocks[4]:got=5,want=6",
-      "kinds[4]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-dropdown-its-anchor-and-its-controlled-state]:got=5,want=6",
+      "kinds[the-dropdown-its-anchor-and-its-controlled-state]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ]
   },
   "components/alert.md": {
     "zh-Hans": [
-      "blocks[5]:got=3,want=4",
-      "kinds[5]:got=para,fence,fence,want=para,para,fence,fence"
+      "blocks[dismissal-and-custom-content]:got=3,want=4",
+      "kinds[dismissal-and-custom-content]:got=para,fence,fence,want=para,para,fence,fence"
     ]
   },
   "components/audio-player.md": {
     "ar": [
-      "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3",
-      "kinds[11]:got=list,list,want=list",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "list-items[10]:got=1,want=4",
-      "list-items[6]:got=1,want=3"
+      "blocks[import]:got=4,want=3",
+      "blocks[related-components]:got=2,want=1",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[related-components]:got=list,list,want=list",
+      "list-items[accessibility]:got=1,want=4",
+      "list-items[source-defects-to-know-about]:got=1,want=3"
     ],
     "es": [
-      "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3",
-      "kinds[11]:got=list,list,want=list",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "list-items[10]:got=1,want=4",
-      "list-items[6]:got=1,want=3"
+      "blocks[import]:got=4,want=3",
+      "blocks[related-components]:got=2,want=1",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[related-components]:got=list,list,want=list",
+      "list-items[accessibility]:got=1,want=4",
+      "list-items[source-defects-to-know-about]:got=1,want=3"
     ],
     "fr": [
-      "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3",
-      "kinds[11]:got=list,list,want=list",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "list-items[10]:got=1,want=4",
-      "list-items[6]:got=1,want=3"
+      "blocks[import]:got=4,want=3",
+      "blocks[related-components]:got=2,want=1",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[related-components]:got=list,list,want=list",
+      "list-items[accessibility]:got=1,want=4",
+      "list-items[source-defects-to-know-about]:got=1,want=3"
     ],
     "ja": [
-      "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3",
-      "kinds[11]:got=list,list,want=list",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "list-items[10]:got=1,want=4",
-      "list-items[6]:got=1,want=3"
+      "blocks[import]:got=4,want=3",
+      "blocks[related-components]:got=2,want=1",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[related-components]:got=list,list,want=list",
+      "list-items[accessibility]:got=1,want=4",
+      "list-items[source-defects-to-know-about]:got=1,want=3"
     ],
     "ko": [
-      "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3",
-      "kinds[11]:got=list,list,want=list",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "list-items[10]:got=1,want=4",
-      "list-items[6]:got=1,want=3"
+      "blocks[import]:got=4,want=3",
+      "blocks[related-components]:got=2,want=1",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[related-components]:got=list,list,want=list",
+      "list-items[accessibility]:got=1,want=4",
+      "list-items[source-defects-to-know-about]:got=1,want=3"
     ],
     "ru": [
-      "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3",
-      "kinds[11]:got=list,list,want=list",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "list-items[10]:got=1,want=4",
-      "list-items[6]:got=1,want=3"
+      "blocks[import]:got=4,want=3",
+      "blocks[related-components]:got=2,want=1",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[related-components]:got=list,list,want=list",
+      "list-items[accessibility]:got=1,want=4",
+      "list-items[source-defects-to-know-about]:got=1,want=3"
     ],
     "zh-Hans": [
-      "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3",
-      "kinds[11]:got=list,list,want=list",
-      "kinds[2]:got=para,para,fence,fence,want=fence,fence,para",
-      "list-items[10]:got=1,want=4",
-      "list-items[6]:got=1,want=3"
+      "blocks[import]:got=4,want=3",
+      "blocks[related-components]:got=2,want=1",
+      "kinds[import]:got=para,para,fence,fence,want=fence,fence,para",
+      "kinds[related-components]:got=list,list,want=list",
+      "list-items[accessibility]:got=1,want=4",
+      "list-items[source-defects-to-know-about]:got=1,want=3"
     ],
     "zh-Hant": [
-      "blocks[11]:got=2,want=1",
-      "blocks[2]:got=4,want=3",
-      "kinds[11]:got=list,list,want=list",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "list-items[10]:got=1,want=4",
-      "list-items[6]:got=1,want=3"
+      "blocks[import]:got=4,want=3",
+      "blocks[related-components]:got=2,want=1",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[related-components]:got=list,list,want=list",
+      "list-items[accessibility]:got=1,want=4",
+      "list-items[source-defects-to-know-about]:got=1,want=3"
     ]
   },
   "components/auth-card.md": {
     "zh-Hans": [
-      "kinds[2]:got=para,fence,fence,want=fence,fence,para"
+      "kinds[import]:got=para,fence,fence,want=fence,fence,para"
     ]
   },
   "components/auth-channel-list.md": {
     "ar": [
       "blocks-total:got=21,want=20",
-      "headings[7]:got=2,want=3",
-      "headings[9]:got=3,want=2"
+      "headings[related-components]:got=3,want=2",
+      "headings[vue]:got=2,want=3"
     ],
     "ja": [
-      "kinds[1]:got=para,want=list",
-      "kinds[8]:got=para,want=list",
-      "list-items[1]:got=0,want=3",
-      "list-items[8]:got=0,want=5"
+      "kinds[accessibility]:got=para,want=list",
+      "kinds[authchannellist]:got=para,want=list",
+      "list-items[accessibility]:got=0,want=5",
+      "list-items[authchannellist]:got=0,want=3"
     ]
   },
   "components/auth-handoff.md": {
     "ar": [
-      "list-items[10]:got=7,want=8"
+      "list-items[accessibility]:got=7,want=8"
     ],
     "es": [
-      "list-items[10]:got=7,want=8"
+      "list-items[accessibility]:got=7,want=8"
     ],
     "fr": [
-      "list-items[10]:got=7,want=8"
+      "list-items[accessibility]:got=7,want=8"
     ],
     "ja": [
-      "list-items[10]:got=7,want=8",
-      "punct[7.0]:'.'"
+      "list-items[accessibility]:got=7,want=8",
+      "punct[the-screen-is-optional.0]:'.'"
     ],
     "ko": [
-      "list-items[10]:got=7,want=8"
+      "list-items[accessibility]:got=7,want=8"
     ],
     "ru": [
-      "list-items[10]:got=7,want=8"
+      "list-items[accessibility]:got=7,want=8"
     ],
     "zh-Hans": [
-      "blocks[3]:got=5,want=3",
-      "blocks[4]:got=3,want=5",
-      "blocks[5]:got=5,want=6",
-      "kinds[2]:got=para,fence,want=fence,para",
-      "kinds[3]:got=para,list,fence,para,para,want=para,list,para",
-      "kinds[4]:got=para,fence,para,want=para,fence,para,fence,para",
-      "kinds[5]:got=para,list,fence,para,para,want=para,list,para,para,fence,para",
-      "list-items[10]:got=7,want=8",
-      "punct[7.0]:'.'"
+      "blocks[forbidden-signed-in-not-allowed-here]:got=3,want=5",
+      "blocks[the-redirect-contract]:got=5,want=6",
+      "blocks[the-six-statuses]:got=5,want=3",
+      "kinds[forbidden-signed-in-not-allowed-here]:got=para,fence,para,want=para,fence,para,fence,para",
+      "kinds[import]:got=para,fence,want=fence,para",
+      "kinds[the-redirect-contract]:got=para,list,fence,para,para,want=para,list,para,para,fence,para",
+      "kinds[the-six-statuses]:got=para,list,fence,para,para,want=para,list,para",
+      "list-items[accessibility]:got=7,want=8",
+      "punct[the-screen-is-optional.0]:'.'"
     ],
     "zh-Hant": [
-      "list-items[10]:got=7,want=8",
-      "punct[7.0]:'.'"
+      "list-items[accessibility]:got=7,want=8",
+      "punct[the-screen-is-optional.0]:'.'"
     ]
   },
   "components/auth-screen.md": {
     "zh-Hans": [
-      "blocks[3]:got=4,want=5",
-      "kinds[2]:got=para,fence,want=fence,para",
-      "kinds[3]:got=para,list,fence,para,want=para,list,para,fence,para"
+      "blocks[the-three-rows-and-when-a-row-renders]:got=4,want=5",
+      "kinds[import]:got=para,fence,want=fence,para",
+      "kinds[the-three-rows-and-when-a-row-renders]:got=para,list,fence,para,want=para,list,para,fence,para"
     ]
   },
   "components/bar-chart.md": {
     "ar": [
-      "blocks[5]:got=7,want=8",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,para,list,fence,fence,html,want=para,para,para,list,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[the-dim-pair-slot-marks-and-the-delta-surface]:got=7,want=8",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[the-dim-pair-slot-marks-and-the-delta-surface]:got=para,para,para,list,fence,fence,html,want=para,para,para,list,fence,fence,para,html"
     ],
     "zh-Hans": [
-      "kinds[2]:got=para,fence,fence,want=fence,fence,para"
+      "kinds[import]:got=para,fence,fence,want=fence,fence,para"
     ]
   },
   "components/blank-canvas.md": {
     "ar": [
-      "blocks[5]:got=6,want=7",
-      "blocks[9]:got=2,want=1",
-      "kinds[5]:got=para,para,list,para,fence,html,want=para,para,list,para,para,fence,html",
-      "kinds[9]:got=list,list,want=list"
+      "blocks[accessibility]:got=2,want=1",
+      "blocks[what-is-mirrored-and-what-is-the-host-s]:got=6,want=7",
+      "kinds[accessibility]:got=list,list,want=list",
+      "kinds[what-is-mirrored-and-what-is-the-host-s]:got=para,para,list,para,fence,html,want=para,para,list,para,para,fence,html"
     ],
     "zh-Hans": [
-      "blocks[4]:got=11,want=6",
-      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
-      "kinds[3]:got=para,para,para,fence,fence,fence,want=para,fence,para,fence,fence,para",
-      "kinds[4]:got=para,table,table,table,table,table,table,para,para,para,fence,want=para,table,para,para,fence,para",
-      "kinds[5]:got=para,para,list,fence,para,para,html,want=para,para,list,para,para,fence,html"
+      "blocks[the-ready-gate-and-the-size-bookkeeping]:got=11,want=6",
+      "kinds[import]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[the-ready-gate-and-the-size-bookkeeping]:got=para,table,table,table,table,table,table,para,para,para,fence,want=para,table,para,para,fence,para",
+      "kinds[the-three-layers]:got=para,para,para,fence,fence,fence,want=para,fence,para,fence,fence,para",
+      "kinds[what-is-mirrored-and-what-is-the-host-s]:got=para,para,list,fence,para,para,html,want=para,para,list,para,para,fence,html"
     ]
   },
   "components/blocking-toast.md": {
     "ar": [
-      "blocks[2]:got=4,want=3",
-      "blocks[4]:got=5,want=6",
-      "blocks[7]:got=6,want=5",
-      "kinds[2]:got=fence,para,fence,para,want=fence,fence,para",
-      "kinds[3]:got=para,para,fence,para,fence,want=para,para,fence,fence,para",
-      "kinds[4]:got=para,quote,quote,fence,html,want=para,quote,quote,fence,para,html",
-      "kinds[7]:got=para,table,para,table,html,para,want=para,table,para,table,html"
+      "blocks[import]:got=4,want=3",
+      "blocks[rust]:got=6,want=5",
+      "blocks[tones-labels-and-the-rust-seams]:got=5,want=6",
+      "kinds[asking-a-question-promise-on-vue-callbacks-on-rust]:got=para,para,fence,para,fence,want=para,para,fence,fence,para",
+      "kinds[import]:got=fence,para,fence,para,want=fence,fence,para",
+      "kinds[rust]:got=para,table,para,table,html,para,want=para,table,para,table,html",
+      "kinds[tones-labels-and-the-rust-seams]:got=para,quote,quote,fence,html,want=para,quote,quote,fence,para,html"
     ]
   },
   "components/board.md": {
     "ar": [
       "blocks-total:got=39,want=44",
-      "headings[10]:got=2,want=3",
-      "headings[12]:got=none,want=2",
-      "headings[8]:got=3,want=2"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "es": [
       "blocks-total:got=38,want=44",
-      "headings[10]:got=2,want=3",
-      "headings[12]:got=none,want=2",
-      "headings[8]:got=3,want=2"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "fr": [
       "blocks-total:got=38,want=44",
-      "headings[10]:got=2,want=3",
-      "headings[12]:got=none,want=2",
-      "headings[8]:got=3,want=2"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=38,want=44",
-      "headings[10]:got=2,want=3",
-      "headings[12]:got=none,want=2",
-      "headings[8]:got=3,want=2"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "ko": [
       "blocks-total:got=38,want=44",
-      "headings[10]:got=2,want=3",
-      "headings[12]:got=none,want=2",
-      "headings[8]:got=3,want=2"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "ru": [
       "blocks-total:got=38,want=44",
-      "headings[10]:got=2,want=3",
-      "headings[12]:got=none,want=2",
-      "headings[8]:got=3,want=2"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "zh-Hans": [
       "blocks-total:got=38,want=44",
-      "headings[10]:got=2,want=3",
-      "headings[12]:got=none,want=2",
-      "headings[8]:got=3,want=2"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "zh-Hant": [
       "blocks-total:got=38,want=44",
-      "headings[10]:got=2,want=3",
-      "headings[12]:got=none,want=2",
-      "headings[8]:got=3,want=2"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/breadcrumb.md": {
     "ar": [
-      "blocks[5]:got=4,want=5",
-      "blocks[7]:got=4,want=3",
-      "kinds[5]:got=para,para,fence,html,want=para,para,fence,para,html",
-      "kinds[7]:got=para,table,html,para,want=para,table,html"
+      "blocks[the-current-crumb-and-the-separator]:got=4,want=5",
+      "blocks[vue]:got=4,want=3",
+      "kinds[the-current-crumb-and-the-separator]:got=para,para,fence,html,want=para,para,fence,para,html",
+      "kinds[vue]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/calendar-heatmap.md": {
     "zh-Hans": [
-      "blocks[3]:got=3,want=2",
-      "blocks[4]:got=4,want=5",
-      "kinds[3]:got=para,list,para,want=para,list",
-      "kinds[4]:got=para,fence,fence,para,want=para,para,fence,fence,para"
+      "blocks[how-the-three-kinds-are-drawn]:got=4,want=5",
+      "blocks[the-dense-series-the-gaps-and-the-intensity-scale]:got=3,want=2",
+      "kinds[how-the-three-kinds-are-drawn]:got=para,fence,fence,para,want=para,para,fence,fence,para",
+      "kinds[the-dense-series-the-gaps-and-the-intensity-scale]:got=para,list,para,want=para,list"
     ]
   },
   "components/captcha-modal.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[width-title-and-the-frame-underneath]:got=5,want=6",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[width-title-and-the-frame-underneath]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html"
     ],
     "zh-Hans": [
-      "blocks[3]:got=5,want=6",
-      "blocks[5]:got=5,want=6",
-      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
-      "kinds[3]:got=para,para,para,fence,fence,want=para,para,para,fence,fence,para",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html"
+      "blocks[opening-closing-and-the-prompt]:got=5,want=6",
+      "blocks[width-title-and-the-frame-underneath]:got=5,want=6",
+      "kinds[import]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[opening-closing-and-the-prompt]:got=para,para,para,fence,fence,want=para,para,para,fence,fence,para",
+      "kinds[width-title-and-the-frame-underneath]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html"
     ]
   },
   "components/captcha-widget.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,para,fence,html,want=para,para,para,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[tokens-resets-and-what-the-two-sides-leave-to-the-host]:got=5,want=6",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[tokens-resets-and-what-the-two-sides-leave-to-the-host]:got=para,para,para,fence,html,want=para,para,para,fence,para,html"
     ],
     "zh-Hans": [
-      "blocks[3]:got=7,want=8",
-      "blocks[5]:got=5,want=6",
-      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
-      "kinds[3]:got=para,para,list,para,para,fence,fence,want=para,para,list,para,para,fence,fence,para",
-      "kinds[4]:got=para,list,fence,list,para,want=para,list,para,fence,para",
-      "kinds[5]:got=para,para,para,fence,html,want=para,para,para,fence,para,html"
+      "blocks[placeholder-mode-and-the-two-provider-protocols]:got=7,want=8",
+      "blocks[tokens-resets-and-what-the-two-sides-leave-to-the-host]:got=5,want=6",
+      "kinds[import]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[placeholder-mode-and-the-two-provider-protocols]:got=para,para,list,para,para,fence,fence,want=para,para,list,para,para,fence,fence,para",
+      "kinds[the-rust-form-a-host-supplied-challenge]:got=para,list,fence,list,para,want=para,list,para,fence,para",
+      "kinds[tokens-resets-and-what-the-two-sides-leave-to-the-host]:got=para,para,para,fence,html,want=para,para,para,fence,para,html"
     ]
   },
   "components/card-list.md": {
     "ar": [
-      "blocks[5]:got=6,want=8",
-      "blocks[8]:got=5,want=3",
-      "kinds[5]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,para,html",
-      "kinds[8]:got=para,table,html,para,para,want=para,table,html"
+      "blocks[row-actions-the-overlay-lane-and-the-touch-menu]:got=6,want=8",
+      "blocks[rust]:got=5,want=3",
+      "kinds[row-actions-the-overlay-lane-and-the-touch-menu]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,para,html",
+      "kinds[rust]:got=para,table,html,para,para,want=para,table,html"
     ]
   },
   "components/confirm-dialog.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,list,fence,fence,html,want=para,list,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[wider-than-it-looks-what-is-not-forwarded]:got=5,want=6",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[wider-than-it-looks-what-is-not-forwarded]:got=para,list,fence,fence,html,want=para,list,fence,fence,para,html"
     ],
     "ja": [
       "blocks-total:got=36,want=33",
-      "headings[10]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[7]:got=2,want=3",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2",
-      "punct[2.10]:'由'"
+      "headings[accessibility]:got=none,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[vue]:got=2,want=3",
+      "headings[what-the-chrome-does-and-why-it-is-never-a-no-op]:got=3,want=2",
+      "headings[wider-than-it-looks-what-is-not-forwarded]:got=3,want=2",
+      "punct[import.10]:'由'"
     ]
   },
   "components/connection-status.md": {
     "ar": [
       "blocks-total:got=29,want=28",
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "es": [
-      "blocks[4]:got=9,want=8",
-      "kinds[4]:got=para,para,para,fence,para,para,fence,fence,para,want=para,para,para,fence,para,fence,fence,para"
+      "blocks[state-derivation-and-the-idle-override]:got=9,want=8",
+      "kinds[state-derivation-and-the-idle-override]:got=para,para,para,fence,para,para,fence,fence,para,want=para,para,para,fence,para,fence,fence,para"
     ],
     "ja": [
-      "kinds[1]:got=para,para,para,want=para,para,list",
-      "list-items[1]:got=0,want=3"
+      "kinds[connectionstatus]:got=para,para,para,want=para,para,list",
+      "list-items[connectionstatus]:got=0,want=3"
     ],
     "ru": [
-      "blocks[4]:got=9,want=8",
-      "kinds[4]:got=para,para,para,fence,para,para,fence,fence,para,want=para,para,para,fence,para,fence,fence,para"
+      "blocks[state-derivation-and-the-idle-override]:got=9,want=8",
+      "kinds[state-derivation-and-the-idle-override]:got=para,para,para,fence,para,para,fence,fence,para,want=para,para,para,fence,para,fence,fence,para"
     ]
   },
   "components/context-menu-provider.md": {
     "ar": [
-      "blocks[4]:got=5,want=11",
-      "blocks[7]:got=9,want=3",
-      "kinds[4]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,quote,para,para,quote,quote,html",
-      "kinds[7]:got=para,table,html,para,quote,para,para,quote,quote,want=para,table,html"
+      "blocks[rust]:got=9,want=3",
+      "blocks[the-controlled-request-and-the-two-close-paths]:got=5,want=11",
+      "kinds[rust]:got=para,table,html,para,quote,para,para,quote,quote,want=para,table,html",
+      "kinds[the-controlled-request-and-the-two-close-paths]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,quote,para,para,quote,quote,html"
     ]
   },
   "components/cookie-consent.md": {
     "ar": [
-      "blocks[5]:got=6,want=7",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,list,para,para,fence,html,want=para,list,para,para,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[accept-reject-and-customize]:got=6,want=7",
+      "blocks[rust]:got=4,want=3",
+      "kinds[accept-reject-and-customize]:got=para,list,para,para,fence,html,want=para,list,para,para,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ],
     "zh-Hans": [
-      "blocks[3]:got=6,want=7",
-      "blocks[4]:got=10,want=6",
-      "blocks[5]:got=6,want=7",
-      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
-      "kinds[3]:got=para,list,para,para,fence,fence,want=para,list,para,para,fence,fence,para",
-      "kinds[4]:got=para,table,table,table,table,table,para,para,fence,fence,want=para,table,para,para,fence,fence",
-      "kinds[5]:got=para,list,fence,para,para,html,want=para,list,para,para,fence,para,html"
+      "blocks[accept-reject-and-customize]:got=6,want=7",
+      "blocks[the-europe-gate-and-the-storage-key]:got=6,want=7",
+      "blocks[the-three-render-modes]:got=10,want=6",
+      "kinds[accept-reject-and-customize]:got=para,list,fence,para,para,html,want=para,list,para,para,fence,para,html",
+      "kinds[import]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[the-europe-gate-and-the-storage-key]:got=para,list,para,para,fence,fence,want=para,list,para,para,fence,fence,para",
+      "kinds[the-three-render-modes]:got=para,table,table,table,table,table,para,para,fence,fence,want=para,table,para,para,fence,fence"
     ]
   },
   "components/corner-text.md": {
     "zh-Hans": [
-      "blocks[3]:got=3,want=4",
-      "blocks[4]:got=4,want=5",
-      "kinds[2]:got=para,fence,want=fence,para",
-      "kinds[3]:got=para,para,fence,want=para,para,fence,para",
-      "kinds[4]:got=para,para,para,fence,want=para,para,para,fence,para"
+      "blocks[alignment-and-wrapping]:got=3,want=4",
+      "blocks[entries-links-and-the-empty-case]:got=4,want=5",
+      "kinds[alignment-and-wrapping]:got=para,para,fence,want=para,para,fence,para",
+      "kinds[entries-links-and-the-empty-case]:got=para,para,para,fence,want=para,para,para,fence,para",
+      "kinds[import]:got=para,fence,want=fence,para"
     ]
   },
   "components/crossfade.md": {
     "ar": [
-      "blocks[5]:got=7,want=8",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,para,list,fence,fence,html,want=para,para,para,list,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[enter-sequencing-and-the-stall-watchdog]:got=7,want=8",
+      "blocks[rust]:got=4,want=3",
+      "kinds[enter-sequencing-and-the-stall-watchdog]:got=para,para,para,list,fence,fence,html,want=para,para,para,list,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ],
     "ja": [
       "blocks-total:got=35,want=32",
-      "headings[10]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[7]:got=2,want=3",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2",
-      "punct[2.9]:'e'"
+      "headings[accessibility]:got=none,want=2",
+      "headings[enter-sequencing-and-the-stall-watchdog]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[the-controlled-phase-rust-against-the-transition-hooks-vue]:got=3,want=2",
+      "headings[vue]:got=2,want=3",
+      "punct[import.9]:'e'"
     ]
   },
   "components/debug-float.md": {
     "ar": [
-      "blocks[5]:got=4,want=5",
-      "blocks[7]:got=6,want=5",
-      "kinds[5]:got=para,para,fence,html,want=para,para,fence,para,html",
-      "kinds[7]:got=para,table,para,table,html,para,want=para,table,para,table,html"
+      "blocks[sections-persistence-and-the-close]:got=4,want=5",
+      "blocks[vue]:got=6,want=5",
+      "kinds[sections-persistence-and-the-close]:got=para,para,fence,html,want=para,para,fence,para,html",
+      "kinds[vue]:got=para,table,para,table,html,para,want=para,table,para,table,html"
     ],
     "ja": [
-      "kinds[1]:got=para,para,para,want=para,para,list",
-      "list-items[1]:got=0,want=4"
+      "kinds[debugfloat]:got=para,para,para,want=para,para,list",
+      "list-items[debugfloat]:got=0,want=4"
     ]
   },
   "components/delete-fact.md": {
     "ar": [
-      "blocks[5]:got=3,want=4",
-      "blocks[7]:got=4,want=3",
-      "kinds[5]:got=para,fence,html,want=para,fence,para,html",
-      "kinds[7]:got=para,table,html,para,want=para,table,html"
+      "blocks[one-chip-per-fact]:got=3,want=4",
+      "blocks[vue]:got=4,want=3",
+      "kinds[one-chip-per-fact]:got=para,fence,html,want=para,fence,para,html",
+      "kinds[vue]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/delete-gate-window.md": {
     "ar": [
-      "blocks[5]:got=3,want=5",
-      "blocks[7]:got=7,want=5",
-      "kinds[5]:got=para,fence,html,want=para,fence,para,para,html",
-      "kinds[7]:got=para,table,para,table,html,para,para,want=para,table,para,table,html"
+      "blocks[events-and-the-parent-s-job]:got=3,want=5",
+      "blocks[vue]:got=7,want=5",
+      "kinds[events-and-the-parent-s-job]:got=para,fence,html,want=para,fence,para,para,html",
+      "kinds[vue]:got=para,table,para,table,html,para,para,want=para,table,para,table,html"
     ],
     "ja": [
-      "kinds[1]:got=para,para,want=list,list",
-      "kinds[8]:got=para,want=list",
-      "list-items[1]:got=0,want=6",
-      "list-items[8]:got=0,want=5"
+      "kinds[accessibility]:got=para,want=list",
+      "kinds[deletegatewindow]:got=para,para,want=list,list",
+      "list-items[accessibility]:got=0,want=5",
+      "list-items[deletegatewindow]:got=0,want=6"
     ]
   },
   "components/diff-viewer.md": {
     "ar": [
-      "blocks[4]:got=5,want=10",
-      "blocks[7]:got=8,want=3",
-      "kinds[4]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,para,para,html",
-      "kinds[7]:got=para,table,html,para,para,para,para,para,want=para,table,html"
+      "blocks[folding-expansion-and-the-scroll-map]:got=5,want=10",
+      "blocks[rust]:got=8,want=3",
+      "kinds[folding-expansion-and-the-scroll-map]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,para,para,html",
+      "kinds[rust]:got=para,table,html,para,para,para,para,para,want=para,table,html"
     ],
     "ja": [
-      "kinds[1]:got=para,para,para,want=para,para,list",
-      "list-items[1]:got=0,want=3"
+      "kinds[diffviewer]:got=para,para,para,want=para,para,list",
+      "list-items[diffviewer]:got=0,want=3"
     ]
   },
   "components/directional-swap.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[7]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[vue]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=27,want=24",
-      "headings[4]:got=3,want=2",
-      "headings[7]:got=none,want=3",
-      "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=2"
+      "headings[accessibility]:got=none,want=2",
+      "headings[heights-the-opt-in-height-tween-and-the-swap-event]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/donut-chart.md": {
     "ar": [
-      "blocks[5]:got=8,want=9",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,para,para,list,fence,fence,html,want=para,para,para,para,list,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[empty-state-hints-and-the-hover-focus]:got=8,want=9",
+      "blocks[rust]:got=4,want=3",
+      "kinds[empty-state-hints-and-the-hover-focus]:got=para,para,para,para,list,fence,fence,html,want=para,para,para,para,list,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ],
     "zh-Hans": [
-      "kinds[2]:got=para,fence,fence,want=fence,fence,para"
+      "kinds[import]:got=para,fence,fence,want=fence,fence,para"
     ]
   },
   "components/draggable-grid.md": {
     "ar": [
-      "blocks[5]:got=4,want=5",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,fence,fence,html,want=para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[fill-the-append-slot-and-geometry-helpers]:got=4,want=5",
+      "blocks[rust]:got=4,want=3",
+      "kinds[fill-the-append-slot-and-geometry-helpers]:got=para,fence,fence,html,want=para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/draggable-list.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[locking-the-handle-lane-and-host-shaped-rows]:got=5,want=6",
+      "blocks[rust]:got=4,want=3",
+      "kinds[locking-the-handle-lane-and-host-shaped-rows]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/drawer.md": {
     "ja": [
       "blocks-total:got=37,want=33",
-      "headings[10]:got=none,want=2",
-      "headings[11]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=none,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[the-four-docks-and-what-each-one-is-for]:got=3,want=2",
+      "headings[the-header-the-body-and-the-footer-band]:got=3,want=2",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/editable-table.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[7]:got=6,want=5",
-      "kinds[5]:got=para,para,para,fence,html,want=para,para,para,fence,para,html",
-      "kinds[7]:got=para,table,para,table,html,para,want=para,table,para,table,html"
+      "blocks[add-remove-and-the-trailing-column]:got=5,want=6",
+      "blocks[vue]:got=6,want=5",
+      "kinds[add-remove-and-the-trailing-column]:got=para,para,para,fence,html,want=para,para,para,fence,para,html",
+      "kinds[vue]:got=para,table,para,table,html,para,want=para,table,para,table,html"
     ]
   },
   "components/emergency-alert.md": {
     "zh-Hans": [
-      "blocks[3]:got=4,want=6",
-      "blocks[4]:got=5,want=6",
-      "kinds[2]:got=para,fence,want=fence,para",
-      "kinds[3]:got=para,para,para,fence,want=para,para,para,fence,para,para",
-      "kinds[4]:got=para,para,para,para,fence,want=para,para,para,para,fence,para",
-      "kinds[6]:got=para,para,list,fence,para,html,want=para,para,list,para,fence,html"
+      "blocks[raising-an-alert]:got=4,want=6",
+      "blocks[the-band-precedence-tone-and-the-n-line]:got=5,want=6",
+      "kinds[import]:got=para,fence,want=fence,para",
+      "kinds[raising-an-alert]:got=para,para,para,fence,want=para,para,para,fence,para,para",
+      "kinds[snooze-focus-and-the-keyboard-contract]:got=para,para,list,fence,para,html,want=para,para,list,para,fence,html",
+      "kinds[the-band-precedence-tone-and-the-n-line]:got=para,para,para,para,fence,want=para,para,para,para,fence,para"
     ]
   },
   "components/emergency-snooze-tray.md": {
     "zh-Hans": [
-      "blocks[3]:got=4,want=5",
-      "blocks[4]:got=4,want=5",
-      "kinds[2]:got=para,list,fence,para,want=fence,para,list,para",
-      "kinds[3]:got=para,para,para,fence,want=para,para,para,fence,para",
-      "kinds[4]:got=para,para,para,fence,want=para,para,para,fence,para"
+      "blocks[chips-tone-label-and-the-detail-card]:got=4,want=5",
+      "blocks[narrow-bars-and-the-fold]:got=4,want=5",
+      "kinds[chips-tone-label-and-the-detail-card]:got=para,para,para,fence,want=para,para,para,fence,para",
+      "kinds[import]:got=para,list,fence,para,want=fence,para,list,para",
+      "kinds[narrow-bars-and-the-fold]:got=para,para,para,fence,want=para,para,para,fence,para"
     ]
   },
   "components/empty-state.md": {
     "ar": [
-      "headings[7]:got=3,want=2",
-      "headings[9]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/error-boundary.md": {
     "ar": [
-      "blocks[5]:got=6,want=7",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[health-recovery-and-the-details-record]:got=6,want=7",
+      "blocks[rust]:got=4,want=3",
+      "kinds[health-recovery-and-the-details-record]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ],
     "zh-Hans": [
-      "blocks[3]:got=5,want=6",
-      "kinds[2]:got=para,list,fence,para,para,fence,want=fence,fence,para,list,para,para",
-      "kinds[3]:got=para,para,para,fence,fence,want=para,para,para,fence,fence,para",
-      "kinds[4]:got=para,list,fence,para,para,para,fence,want=para,list,para,para,fence,fence,para",
-      "kinds[5]:got=para,para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,html"
+      "blocks[the-capture-model-vue-captures-rust-receives]:got=5,want=6",
+      "kinds[health-recovery-and-the-details-record]:got=para,para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,html",
+      "kinds[import]:got=para,list,fence,para,para,fence,want=fence,fence,para,list,para,para",
+      "kinds[the-capture-model-vue-captures-rust-receives]:got=para,para,para,fence,fence,want=para,para,para,fence,fence,para",
+      "kinds[what-the-fallback-contains]:got=para,list,fence,para,para,para,fence,want=para,list,para,para,fence,fence,para"
     ]
   },
   "components/error-landing.md": {
     "zh-Hans": [
-      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
-      "kinds[3]:got=para,para,para,para,fence,fence,want=para,para,para,fence,fence,para"
+      "kinds[import]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[page-and-inline-and-the-standing-details-frame]:got=para,para,para,para,fence,fence,want=para,para,para,fence,fence,para"
     ]
   },
   "components/error-reporting-overlay.md": {
     "zh-Hans": [
-      "blocks[3]:got=5,want=6",
-      "blocks[4]:got=5,want=6",
-      "kinds[2]:got=para,fence,want=fence,para",
-      "kinds[3]:got=para,list,fence,para,para,want=para,list,para,para,fence,para",
-      "kinds[4]:got=para,list,fence,para,para,want=para,list,para,para,fence,para",
-      "kinds[5]:got=para,list,fence,para,para,para,html,want=para,list,para,para,para,fence,html"
+      "blocks[installing-the-plugin]:got=5,want=6",
+      "blocks[raising-clearing-and-reporting-by-hand]:got=5,want=6",
+      "kinds[import]:got=para,fence,want=fence,para",
+      "kinds[installing-the-plugin]:got=para,list,fence,para,para,want=para,list,para,para,fence,para",
+      "kinds[raising-clearing-and-reporting-by-hand]:got=para,list,fence,para,para,want=para,list,para,para,fence,para",
+      "kinds[what-the-card-shows-and-the-host-s-own-card]:got=para,list,fence,para,para,para,html,want=para,list,para,para,para,fence,html"
     ]
   },
   "components/expansion-panel.md": {
     "ja": [
       "blocks-total:got=35,want=32",
-      "headings[10]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[7]:got=2,want=3",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2"
+      "headings[accessibility]:got=none,want=2",
+      "headings[body-padding-and-why-it-is-not-on-the-clip]:got=3,want=2",
+      "headings[controlled-open-the-two-states]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[vue]:got=2,want=3"
     ]
   },
   "components/face-shell.md": {
     "ar": [
-      "blocks[10]:got=4,want=3",
-      "blocks[6]:got=3,want=4",
-      "kinds[10]:got=para,table,html,para,want=para,table,html",
-      "kinds[6]:got=para,para,fence,want=para,para,fence,para"
+      "blocks[rust]:got=4,want=3",
+      "blocks[state-viewport-and-the-documented-deltas]:got=3,want=4",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[state-viewport-and-the-documented-deltas]:got=para,para,fence,want=para,para,fence,para"
     ]
   },
   "components/file-browser-dialog.md": {
     "ar": [
       "blocks-total:got=28,want=29",
-      "headings[10]:got=2,want=3",
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=3,want=2",
-      "headings[9]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=3,want=2",
+      "headings[rust]:got=2,want=3",
+      "headings[vue]:got=2,want=3"
     ],
     "es": [
-      "blocks[1]:got=2,want=3",
-      "kinds[1]:got=para,list,want=para,para,list"
+      "blocks[file-browser-dialog]:got=2,want=3",
+      "kinds[file-browser-dialog]:got=para,list,want=para,para,list"
     ],
     "fr": [
-      "blocks[1]:got=2,want=3",
-      "kinds[1]:got=para,list,want=para,para,list"
+      "blocks[file-browser-dialog]:got=2,want=3",
+      "kinds[file-browser-dialog]:got=para,list,want=para,para,list"
     ],
     "ja": [
       "blocks-total:got=31,want=29",
-      "headings[10]:got=none,want=3",
-      "headings[6]:got=3,want=2",
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=3,want=2",
+      "headings[api]:got=none,want=2",
+      "headings[related-components]:got=3,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[vue]:got=none,want=3"
     ],
     "ko": [
-      "blocks[1]:got=2,want=3",
-      "kinds[1]:got=para,list,want=para,para,list"
+      "blocks[file-browser-dialog]:got=2,want=3",
+      "kinds[file-browser-dialog]:got=para,list,want=para,para,list"
     ],
     "ru": [
-      "blocks[1]:got=2,want=3",
-      "kinds[1]:got=para,list,want=para,para,list"
+      "blocks[file-browser-dialog]:got=2,want=3",
+      "kinds[file-browser-dialog]:got=para,list,want=para,para,list"
     ],
     "zh-Hans": [
-      "blocks[1]:got=2,want=3",
-      "kinds[1]:got=para,list,want=para,para,list"
+      "blocks[file-browser-dialog]:got=2,want=3",
+      "kinds[file-browser-dialog]:got=para,list,want=para,para,list"
     ],
     "zh-Hant": [
-      "blocks[1]:got=2,want=3",
-      "kinds[1]:got=para,list,want=para,para,list"
+      "blocks[file-browser-dialog]:got=2,want=3",
+      "kinds[file-browser-dialog]:got=para,list,want=para,para,list"
     ]
   },
   "components/file-field.md": {
     "ar": [
-      "headings[10]:got=2,want=3",
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=3,want=2",
-      "headings[9]:got=2,want=3",
-      "punct[1.0]:'ً'"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=3,want=2",
+      "headings[rust]:got=2,want=3",
+      "headings[vue]:got=2,want=3",
+      "punct[file-field.0]:'ً'"
     ],
     "en": [
-      "punct[1.0]:'n'"
+      "punct[file-field.0]:'n'"
     ],
     "fr": [
-      "punct[1.0]:'u'"
+      "punct[file-field.0]:'u'"
     ],
     "ja": [
       "blocks-total:got=33,want=30",
-      "headings[10]:got=none,want=3",
-      "headings[6]:got=3,want=2",
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=3,want=2",
+      "headings[api]:got=none,want=2",
+      "headings[related-components]:got=3,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[vue]:got=none,want=3"
     ],
     "ko": [
-      "punct[1.0]:'다'"
+      "punct[file-field.0]:'다'"
     ],
     "zh-Hans": [
-      "punct[1.0]:'了'"
+      "punct[file-field.0]:'了'"
     ]
   },
   "components/file-picker-field.md": {
     "ar": [
-      "headings[10]:got=2,want=3",
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=3,want=2",
-      "headings[9]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=3,want=2",
+      "headings[rust]:got=2,want=3",
+      "headings[vue]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=31,want=28",
-      "headings[10]:got=none,want=3",
-      "headings[6]:got=3,want=2",
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=3,want=2",
+      "headings[api]:got=none,want=2",
+      "headings[related-components]:got=3,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/filter-bar.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[disabled-the-count-contract-and-the-verb-order]:got=5,want=6",
+      "blocks[rust]:got=4,want=3",
+      "kinds[disabled-the-count-contract-and-the-verb-order]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ],
     "ru": [
-      "kinds[5]:got=para,para,para,fence,fence,html,want=para,para,fence,fence,para,html"
+      "kinds[disabled-the-count-contract-and-the-verb-order]:got=para,para,para,fence,fence,html,want=para,para,fence,fence,para,html"
     ]
   },
   "components/filter-chip.md": {
     "ar": [
-      "blocks[5]:got=6,want=7",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,quote,para,fence,fence,html,want=para,quote,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[single-select-facets-the-rust-gaps-and-tone]:got=6,want=7",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[single-select-facets-the-rust-gaps-and-tone]:got=para,quote,para,fence,fence,html,want=para,quote,para,fence,fence,para,html"
     ],
     "ru": [
-      "kinds[5]:got=para,quote,para,para,fence,fence,html,want=para,quote,para,fence,fence,para,html"
+      "kinds[single-select-facets-the-rust-gaps-and-tone]:got=para,quote,para,para,fence,fence,html,want=para,quote,para,fence,fence,para,html"
     ]
   },
   "components/filter-panel.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[controlled-state-what-vue-keeps-in-refs-rust-takes-as-props]:got=5,want=6",
+      "blocks[rust]:got=4,want=3",
+      "kinds[controlled-state-what-vue-keeps-in-refs-rust-takes-as-props]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/filter-trigger.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[disabled-placement-and-what-the-host-owns]:got=5,want=6",
+      "blocks[rust]:got=4,want=3",
+      "kinds[disabled-placement-and-what-the-host-owns]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/floating-layer.md": {
     "ar": [
-      "blocks[4]:got=6,want=9",
-      "blocks[7]:got=6,want=3",
-      "kinds[4]:got=para,para,list,fence,fence,html,want=para,para,list,fence,fence,para,para,quote,html",
-      "kinds[7]:got=para,table,html,para,para,quote,want=para,table,html"
+      "blocks[rust]:got=6,want=3",
+      "blocks[the-band-z-yielding-and-the-four-corners]:got=6,want=9",
+      "kinds[rust]:got=para,table,html,para,para,quote,want=para,table,html",
+      "kinds[the-band-z-yielding-and-the-four-corners]:got=para,para,list,fence,fence,html,want=para,para,list,fence,fence,para,para,quote,html"
     ]
   },
   "components/gauge-ring.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,para,fence,html,want=para,para,para,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[the-animation-and-what-the-mirror-does-not-carry]:got=5,want=6",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[the-animation-and-what-the-mirror-does-not-carry]:got=para,para,para,fence,html,want=para,para,para,fence,para,html"
     ]
   },
   "components/hover-reveal-action.md": {
     "ar": [
-      "blocks[3]:got=1,want=2",
-      "blocks[4]:got=4,want=3",
-      "kinds[3]:got=para,want=para,fence",
-      "kinds[4]:got=para,fence,fence,fence,want=para,fence,fence"
+      "blocks[hover-to-reveal]:got=1,want=2",
+      "blocks[placement]:got=4,want=3",
+      "kinds[hover-to-reveal]:got=para,want=para,fence",
+      "kinds[placement]:got=para,fence,fence,fence,want=para,fence,fence"
     ]
   },
   "components/icon.md": {
     "ar": [
-      "blocks[5]:got=3,want=4",
-      "blocks[9]:got=4,want=3",
-      "kinds[5]:got=para,list,fence,want=para,list,fence,para",
-      "kinds[9]:got=para,table,html,para,want=para,table,html"
+      "blocks[names-aliases-and-packs]:got=3,want=4",
+      "blocks[rust]:got=4,want=3",
+      "kinds[names-aliases-and-packs]:got=para,list,fence,want=para,list,fence,para",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/image-lightbox.md": {
     "ja": [
       "blocks-total:got=38,want=34",
-      "headings[10]:got=none,want=2",
-      "headings[11]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=none,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[the-frame-width-immersive-layout-and-the-close-chip]:got=3,want=2",
+      "headings[the-viewer-under-the-frame-and-who-owns-the-camera]:got=3,want=2",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/image-preview.md": {
     "ar": [
-      "headings[10]:got=2,want=3",
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=3,want=2",
-      "headings[9]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=3,want=2",
+      "headings[rust]:got=2,want=3",
+      "headings[vue]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=32,want=29",
-      "headings[10]:got=none,want=3",
-      "headings[6]:got=3,want=2",
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=3,want=2",
+      "headings[api]:got=none,want=2",
+      "headings[related-components]:got=3,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/image-viewer.md": {
     "ar": [
-      "blocks[5]:got=4,want=6",
-      "blocks[9]:got=5,want=3",
-      "kinds[5]:got=para,para,fence,fence,want=para,para,fence,fence,para,para",
-      "kinds[9]:got=para,table,html,para,para,want=para,table,html"
+      "blocks[host-controls-and-the-minimap]:got=4,want=6",
+      "blocks[rust]:got=5,want=3",
+      "kinds[host-controls-and-the-minimap]:got=para,para,fence,fence,want=para,para,fence,fence,para,para",
+      "kinds[rust]:got=para,table,html,para,para,want=para,table,html"
     ]
   },
   "components/infinite-tail.md": {
     "ar": [
-      "headings[7]:got=3,want=2",
-      "headings[9]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/input.md": {
     "ar": [
-      "blocks[4]:got=1,want=3",
-      "blocks[6]:got=6,want=4",
-      "kinds[3]:got=fence,fence,para,want=para,fence,fence",
-      "kinds[4]:got=para,want=para,fence,fence",
-      "kinds[6]:got=para,fence,fence,fence,fence,html,want=para,fence,fence,html"
+      "blocks[caption-hint-and-error]:got=1,want=3",
+      "blocks[variants-and-states]:got=6,want=4",
+      "kinds[caption-hint-and-error]:got=para,want=para,fence,fence",
+      "kinds[sizes]:got=fence,fence,para,want=para,fence,fence",
+      "kinds[variants-and-states]:got=para,fence,fence,fence,fence,html,want=para,fence,fence,html"
     ]
   },
   "components/kanban.md": {
     "ar": [
-      "blocks[5]:got=7,want=8",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,para,list,fence,fence,html,want=para,para,para,list,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[drag-and-drop-what-moves-and-what-is-reported]:got=7,want=8",
+      "blocks[rust]:got=4,want=3",
+      "kinds[drag-and-drop-what-moves-and-what-is-reported]:got=para,para,para,list,fence,fence,html,want=para,para,para,list,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ],
     "zh-Hans": [
-      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
-      "kinds[3]:got=para,para,fence,fence,fence,want=para,fence,para,fence,fence",
-      "kinds[4]:got=para,para,para,fence,fence,want=para,para,fence,fence,para"
+      "kinds[axes-and-the-lane-model]:got=para,para,para,fence,fence,want=para,para,fence,fence,para",
+      "kinds[import]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[lanes-cards-and-the-strip]:got=para,para,fence,fence,fence,want=para,fence,para,fence,fence"
     ]
   },
   "components/keyword-search-modal.md": {
     "ja": [
       "blocks-total:got=38,want=34",
-      "headings[10]:got=none,want=2",
-      "headings[11]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=none,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[the-result-row-and-what-a-pick-hands-back]:got=3,want=2",
+      "headings[the-semantic-arm-and-who-owns-the-timing]:got=3,want=2",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/label.md": {
     "ar": [
-      "blocks[5]:got=4,want=5",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,fence,fence,html,want=para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[empty-state]:got=4,want=5",
+      "blocks[rust]:got=4,want=3",
+      "kinds[empty-state]:got=para,fence,fence,html,want=para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/list-row.md": {
     "ar": [
-      "headings[7]:got=3,want=2",
-      "headings[9]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/list-transition.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=34,want=31",
-      "headings[10]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[7]:got=2,want=3",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2",
-      "punct[2.11]:'e'"
+      "headings[accessibility]:got=none,want=2",
+      "headings[reduced-motion-and-the-geometry-the-host-owes]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[the-controlled-batch-rust-against-transitiongroup-vue]:got=3,want=2",
+      "headings[vue]:got=2,want=3",
+      "punct[import.11]:'e'"
     ]
   },
   "components/load-more.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[wiring-it-to-a-page]:got=5,want=6",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[wiring-it-to-a-page]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html"
     ]
   },
   "components/loading-veil.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/localized-input.md": {
     "ar": [
-      "headings[10]:got=2,want=3",
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=3,want=2",
-      "headings[9]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=3,want=2",
+      "headings[rust]:got=2,want=3",
+      "headings[vue]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=32,want=29",
-      "headings[10]:got=none,want=3",
-      "headings[6]:got=3,want=2",
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=3,want=2",
+      "headings[api]:got=none,want=2",
+      "headings[related-components]:got=3,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/log-window.md": {
     "ar": [
-      "blocks[5]:got=5,want=8",
-      "blocks[8]:got=6,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,list,html",
-      "kinds[8]:got=para,table,html,para,para,list,want=para,table,html",
-      "list-items[5]:got=0,want=2",
-      "list-items[8]:got=2,want=0"
+      "blocks[copy-clear-and-the-honest-feedback]:got=5,want=8",
+      "blocks[rust]:got=6,want=3",
+      "kinds[copy-clear-and-the-honest-feedback]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,list,html",
+      "kinds[rust]:got=para,table,html,para,para,list,want=para,table,html",
+      "list-items[copy-clear-and-the-honest-feedback]:got=0,want=2",
+      "list-items[rust]:got=2,want=0"
     ],
     "ja": [
-      "kinds[1]:got=para,para,para,want=para,para,list",
-      "list-items[1]:got=0,want=3"
+      "kinds[logwindow]:got=para,para,para,want=para,para,list",
+      "list-items[logwindow]:got=0,want=3"
     ]
   },
   "components/login-flow.md": {
     "ar": [
-      "blocks[6]:got=4,want=6",
-      "blocks[8]:got=7,want=5",
-      "kinds[6]:got=para,fence,para,html,want=para,fence,para,para,para,html",
-      "kinds[8]:got=para,table,para,table,html,para,para,want=para,table,para,table,html"
+      "blocks[a-complete-sign-in]:got=4,want=6",
+      "blocks[vue]:got=7,want=5",
+      "kinds[a-complete-sign-in]:got=para,fence,para,html,want=para,fence,para,para,para,html",
+      "kinds[vue]:got=para,table,para,table,html,para,para,want=para,table,para,table,html"
     ],
     "ja": [
-      "kinds[1]:got=para,para,want=list,list",
-      "kinds[9]:got=para,want=list",
-      "list-items[1]:got=0,want=6",
-      "list-items[9]:got=0,want=5"
+      "kinds[accessibility]:got=para,want=list",
+      "kinds[loginflow]:got=para,para,want=list,list",
+      "list-items[accessibility]:got=0,want=5",
+      "list-items[loginflow]:got=0,want=6"
     ]
   },
   "components/login-modes.md": {
     "ar": [
       "blocks-total:got=30,want=36",
-      "headings[10]:got=3,want=2",
-      "headings[11]:got=none,want=3",
-      "headings[5]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[vue]:got=none,want=3",
+      "headings[when-the-caller-is-signed-in-but-may-not-be-here]:got=2,want=3"
     ],
     "es": [
       "blocks-total:got=30,want=36",
-      "headings[10]:got=3,want=2",
-      "headings[11]:got=none,want=3",
-      "headings[5]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[vue]:got=none,want=3",
+      "headings[when-the-caller-is-signed-in-but-may-not-be-here]:got=2,want=3"
     ],
     "fr": [
       "blocks-total:got=30,want=36",
-      "headings[10]:got=3,want=2",
-      "headings[11]:got=none,want=3",
-      "headings[5]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[vue]:got=none,want=3",
+      "headings[when-the-caller-is-signed-in-but-may-not-be-here]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=30,want=36",
-      "headings[10]:got=3,want=2",
-      "headings[11]:got=none,want=3",
-      "headings[5]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[vue]:got=none,want=3",
+      "headings[when-the-caller-is-signed-in-but-may-not-be-here]:got=2,want=3"
     ],
     "ko": [
       "blocks-total:got=30,want=36",
-      "headings[10]:got=3,want=2",
-      "headings[11]:got=none,want=3",
-      "headings[5]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[vue]:got=none,want=3",
+      "headings[when-the-caller-is-signed-in-but-may-not-be-here]:got=2,want=3"
     ],
     "ru": [
       "blocks-total:got=30,want=36",
-      "headings[10]:got=3,want=2",
-      "headings[11]:got=none,want=3",
-      "headings[5]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[vue]:got=none,want=3",
+      "headings[when-the-caller-is-signed-in-but-may-not-be-here]:got=2,want=3"
     ],
     "zh-Hant": [
       "blocks-total:got=30,want=36",
-      "headings[10]:got=3,want=2",
-      "headings[11]:got=none,want=3",
-      "headings[5]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[vue]:got=none,want=3",
+      "headings[when-the-caller-is-signed-in-but-may-not-be-here]:got=2,want=3"
     ]
   },
   "components/logo.md": {
     "ar": [
-      "blocks[6]:got=3,want=4",
-      "blocks[9]:got=8,want=7",
-      "kinds[6]:got=para,fence,html,want=para,fence,para,html",
-      "kinds[9]:got=para,table,html,para,para,para,table,para,want=para,table,html,para,para,table,para"
+      "blocks[interaction]:got=3,want=4",
+      "blocks[rust]:got=8,want=7",
+      "kinds[interaction]:got=para,fence,html,want=para,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,para,para,table,para,want=para,table,html,para,para,table,para"
     ],
     "ru": [
-      "blocks[9]:got=6,want=7",
-      "kinds[9]:got=para,table,html,para,table,para,want=para,table,html,para,para,table,para"
+      "blocks[rust]:got=6,want=7",
+      "kinds[rust]:got=para,table,html,para,table,para,want=para,table,html,para,para,table,para"
     ],
     "zh-Hans": [
-      "blocks[2]:got=7,want=9",
-      "kinds[2]:got=fence,para,para,para,para,fence,para,want=fence,fence,para,para,fence,para,para,fence,para",
-      "len-ratio[6.2]:got=0.18,want=0.24..4.00"
+      "blocks[import]:got=7,want=9",
+      "kinds[import]:got=fence,para,para,para,para,fence,para,want=fence,fence,para,para,fence,para,para,fence,para",
+      "len-ratio[interaction.2]:got=0.18,want=0.24..4.00"
     ]
   },
   "components/master-detail.md": {
     "ar": [
-      "blocks[6]:got=5,want=6",
-      "blocks[8]:got=6,want=5",
-      "kinds[6]:got=para,para,para,fence,html,want=para,para,para,fence,para,html",
-      "kinds[8]:got=para,table,para,table,html,para,want=para,table,para,table,html"
+      "blocks[the-empty-state-the-scroll-rail-and-the-slots]:got=5,want=6",
+      "blocks[vue]:got=6,want=5",
+      "kinds[the-empty-state-the-scroll-rail-and-the-slots]:got=para,para,para,fence,html,want=para,para,para,fence,para,html",
+      "kinds[vue]:got=para,table,para,table,html,para,want=para,table,para,table,html"
     ]
   },
   "components/media-control-bar.md": {
     "ar": [
-      "blocks[5]:got=4,want=6",
-      "blocks[8]:got=5,want=3",
-      "kinds[5]:got=para,fence,fence,html,want=para,fence,fence,para,para,html",
-      "kinds[8]:got=para,table,html,para,para,want=para,table,html"
+      "blocks[rust]:got=5,want=3",
+      "blocks[wiring-the-intents]:got=4,want=6",
+      "kinds[rust]:got=para,table,html,para,para,want=para,table,html",
+      "kinds[wiring-the-intents]:got=para,fence,fence,html,want=para,fence,fence,para,para,html"
     ]
   },
   "components/media-player.md": {
     "ar": [
-      "blocks[5]:got=3,want=5",
-      "blocks[9]:got=5,want=3",
-      "kinds[5]:got=para,fence,fence,want=para,fence,fence,para,para",
-      "kinds[9]:got=para,table,html,para,para,want=para,table,html"
+      "blocks[rust]:got=5,want=3",
+      "blocks[wiring-the-intents-back]:got=3,want=5",
+      "kinds[rust]:got=para,table,html,para,para,want=para,table,html",
+      "kinds[wiring-the-intents-back]:got=para,fence,fence,want=para,fence,fence,para,para"
     ]
   },
   "components/media-slider.md": {
     "ar": [
-      "blocks[5]:got=4,want=6",
-      "blocks[9]:got=5,want=3",
-      "kinds[5]:got=para,para,fence,fence,want=para,para,fence,fence,para,para",
-      "kinds[9]:got=para,table,html,para,para,want=para,table,html"
+      "blocks[dragging-and-where-the-pointer-can-go]:got=4,want=6",
+      "blocks[rust]:got=5,want=3",
+      "kinds[dragging-and-where-the-pointer-can-go]:got=para,para,fence,fence,want=para,para,fence,fence,para,para",
+      "kinds[rust]:got=para,table,html,para,para,want=para,table,html"
     ]
   },
   "components/media-visualizer.md": {
     "ar": [
-      "blocks[5]:got=4,want=5",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,fence,fence,html,want=para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[sizing-and-the-frame-loop]:got=4,want=5",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[sizing-and-the-frame-loop]:got=para,fence,fence,html,want=para,fence,fence,para,html"
     ]
   },
   "components/menu-action-item.md": {
     "ar": [
-      "blocks[5]:got=4,want=5",
-      "blocks[7]:got=6,want=5",
-      "kinds[5]:got=para,para,fence,html,want=para,para,fence,para,html",
-      "kinds[7]:got=para,table,para,table,html,para,want=para,table,para,table,html"
+      "blocks[interaction]:got=4,want=5",
+      "blocks[vue]:got=6,want=5",
+      "kinds[interaction]:got=para,para,fence,html,want=para,para,fence,para,html",
+      "kinds[vue]:got=para,table,para,table,html,para,want=para,table,para,table,html"
     ],
     "ja": [
       "blocks-total:got=27,want=24",
-      "headings[4]:got=3,want=2",
-      "headings[7]:got=none,want=3",
-      "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=2"
+      "headings[accessibility]:got=none,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[states-active-danger-disabled]:got=3,want=2",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/menu-identity-item.md": {
     "ja": [
       "blocks-total:got=32,want=29",
-      "headings[10]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[7]:got=2,want=3",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2"
+      "headings[accessibility]:got=none,want=2",
+      "headings[badges-and-the-empty-slot-band]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[the-fallback-letter-byte-for-byte]:got=3,want=2",
+      "headings[vue]:got=2,want=3"
     ]
   },
   "components/menu-panel.md": {
     "ar": [
-      "blocks[4]:got=5,want=6",
-      "blocks[7]:got=4,want=3",
-      "kinds[4]:got=para,list,fence,fence,html,want=para,list,fence,fence,para,html",
-      "kinds[7]:got=para,table,html,para,want=para,table,html"
+      "blocks[rows-who-offers-a-mirror-and-who-does-not]:got=5,want=6",
+      "blocks[rust]:got=4,want=3",
+      "kinds[rows-who-offers-a-mirror-and-who-does-not]:got=para,list,fence,fence,html,want=para,list,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ],
     "ja": [
       "blocks-total:got=26,want=24",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[6]:got=2,want=3",
-      "headings[7]:got=2,want=3",
-      "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=2"
+      "headings[accessibility]:got=none,want=2",
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rows-who-offers-a-mirror-and-who-does-not]:got=3,want=2",
+      "headings[rust]:got=2,want=3",
+      "headings[vue]:got=2,want=3"
     ]
   },
   "components/menu-rust.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[7]:got=8,want=7",
-      "kinds[5]:got=para,list,para,fence,html,want=para,list,para,fence,para,html",
-      "kinds[7]:got=para,table,para,table,para,table,html,para,want=para,table,para,table,para,table,html"
+      "blocks[rust]:got=8,want=7",
+      "blocks[state-the-host-cannot-reach]:got=5,want=6",
+      "kinds[rust]:got=para,table,para,table,para,table,html,para,want=para,table,para,table,para,table,html",
+      "kinds[state-the-host-cannot-reach]:got=para,list,para,fence,html,want=para,list,para,fence,para,html"
     ],
     "ja": [
       "blocks-total:got=33,want=30",
-      "headings[4]:got=3,want=2",
-      "headings[7]:got=none,want=3",
-      "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=2"
+      "headings[accessibility]:got=none,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rows-menuitem-and-submenu]:got=3,want=2",
+      "headings[rust]:got=none,want=3"
     ]
   },
   "components/menu-section.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=28,want=25",
-      "headings[10]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[7]:got=2,want=3",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2"
+      "headings[a-caption-with-more-than-text]:got=3,want=2",
+      "headings[accessibility]:got=none,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[vue]:got=2,want=3",
+      "headings[where-the-rhythm-comes-from]:got=3,want=2"
     ]
   },
   "components/menu.md": {
     "ar": [
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[vue]:got=2,want=3"
     ],
     "es": [
-      "list-items[5]:got=3,want=4",
-      "list-items[9]:got=6,want=7"
+      "list-items[accessibility]:got=6,want=7",
+      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4"
     ],
     "fr": [
-      "list-items[5]:got=3,want=4",
-      "list-items[9]:got=6,want=7"
+      "list-items[accessibility]:got=6,want=7",
+      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4"
     ],
     "ja": [
       "blocks-total:got=35,want=31",
-      "headings[10]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[7]:got=none,want=2",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2",
-      "punct[2.15]:'m'"
+      "headings[accessibility]:got=none,want=2",
+      "headings[anchoring-placement-and-the-panel-cap]:got=3,want=2",
+      "headings[api]:got=none,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[vue]:got=none,want=3",
+      "punct[import.15]:'m'"
     ],
     "ko": [
-      "len-ratio[5.0]:got=0.17,want=0.24..4.00",
-      "list-items[5]:got=3,want=4",
-      "list-items[9]:got=6,want=7"
+      "len-ratio[slots-header-pinned-header-and-before-item.0]:got=0.17,want=0.24..4.00",
+      "list-items[accessibility]:got=6,want=7",
+      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4"
     ],
     "ru": [
-      "list-items[5]:got=3,want=4",
-      "list-items[9]:got=6,want=7"
+      "list-items[accessibility]:got=6,want=7",
+      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4"
     ],
     "zh-Hant": [
-      "len-ratio[5.0]:got=0.08,want=0.24..4.00",
-      "list-items[5]:got=3,want=4",
-      "list-items[9]:got=6,want=7"
+      "len-ratio[slots-header-pinned-header-and-before-item.0]:got=0.08,want=0.24..4.00",
+      "list-items[accessibility]:got=6,want=7",
+      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4"
     ]
   },
   "components/message-box.md": {
     "ar": [
-      "blocks[3]:got=6,want=7",
-      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
+      "blocks[three-commands-three-promise-types]:got=6,want=7",
+      "kinds[three-commands-three-promise-types]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
     ],
     "ja": [
       "blocks-total:got=37,want=33",
-      "headings[10]:got=none,want=2",
-      "headings[11]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=none,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[the-prompt-field-and-what-validates-it]:got=3,want=2",
+      "headings[the-rust-mirror-a-component-not-a-service]:got=3,want=2",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/mfa-verify-card.md": {
     "ar": [
-      "blocks[5]:got=4,want=6",
-      "blocks[8]:got=5,want=3",
-      "kinds[5]:got=para,fence,fence,html,want=para,fence,fence,para,para,html",
-      "kinds[8]:got=para,table,html,para,para,want=para,table,html"
+      "blocks[a-bare-body-inside-a-host-frame]:got=4,want=6",
+      "blocks[rust]:got=5,want=3",
+      "kinds[a-bare-body-inside-a-host-frame]:got=para,fence,fence,html,want=para,fence,fence,para,para,html",
+      "kinds[rust]:got=para,table,html,para,para,want=para,table,html"
     ],
     "ja": [
-      "kinds[1]:got=para,want=list",
-      "list-items[1]:got=0,want=3"
+      "kinds[mfaverifycard]:got=para,want=list",
+      "list-items[mfaverifycard]:got=0,want=3"
     ]
   },
   "components/minimap.md": {
     "ar": [
-      "blocks[5]:got=8,want=10",
-      "blocks[8]:got=5,want=3",
-      "kinds[5]:got=para,para,fence,fence,para,para,fence,html,want=para,para,fence,fence,para,para,fence,para,para,html",
-      "kinds[8]:got=para,table,html,para,para,want=para,table,html"
+      "blocks[rust]:got=5,want=3",
+      "blocks[the-zoom-bar-and-its-slider]:got=8,want=10",
+      "kinds[rust]:got=para,table,html,para,para,want=para,table,html",
+      "kinds[the-zoom-bar-and-its-slider]:got=para,para,fence,fence,para,para,fence,html,want=para,para,fence,fence,para,para,fence,para,para,html"
     ]
   },
   "components/modal-breadcrumb.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/model-card.md": {
     "ar": [
-      "blocks[5]:got=4,want=5",
-      "blocks[7]:got=6,want=5",
-      "kinds[5]:got=para,para,fence,html,want=para,para,fence,para,html",
-      "kinds[7]:got=para,table,para,table,html,para,want=para,table,para,table,html"
+      "blocks[the-click-event-and-why-interactive-is-presentation-only]:got=4,want=5",
+      "blocks[vue]:got=6,want=5",
+      "kinds[the-click-event-and-why-interactive-is-presentation-only]:got=para,para,fence,html,want=para,para,fence,para,html",
+      "kinds[vue]:got=para,table,para,table,html,para,want=para,table,para,table,html"
     ]
   },
   "components/money-input.md": {
     "zh-Hans": [
-      "blocks[3]:got=2,want=3",
-      "kinds[3]:got=para,fence,want=para,fence,para"
+      "blocks[currency-and-precision]:got=2,want=3",
+      "kinds[currency-and-precision]:got=para,fence,want=para,fence,para"
     ]
   },
   "components/node-canvas.md": {
     "ar": [
-      "blocks[10]:got=4,want=3",
-      "blocks[7]:got=5,want=6",
-      "kinds[10]:got=para,table,html,para,want=para,table,html",
-      "kinds[7]:got=para,para,list,fence,html,want=para,para,list,fence,para,html"
+      "blocks[interaction]:got=5,want=6",
+      "blocks[rust]:got=4,want=3",
+      "kinds[interaction]:got=para,para,list,fence,html,want=para,para,list,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ],
     "zh-Hans": [
-      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
-      "kinds[3]:got=para,para,para,fence,fence,fence,want=para,fence,para,fence,fence,para",
-      "kinds[4]:got=para,list,fence,para,para,para,want=para,list,para,para,fence,para",
-      "kinds[5]:got=para,para,para,para,fence,fence,want=para,para,para,fence,fence,para"
+      "kinds[edges-routing-sides-and-the-injected-markup-consequence]:got=para,para,para,para,fence,fence,want=para,para,para,fence,fence,para",
+      "kinds[import]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[the-four-layers-and-the-camera-transform]:got=para,para,para,fence,fence,fence,want=para,fence,para,fence,fence,para",
+      "kinds[zoom-pan-fit-and-the-clamp]:got=para,list,fence,para,para,para,want=para,list,para,para,fence,para"
     ]
   },
   "components/notification-bell.md": {
     "zh-Hans": [
-      "blocks[3]:got=4,want=5",
-      "blocks[4]:got=5,want=6",
-      "kinds[2]:got=para,fence,want=fence,para",
-      "kinds[3]:got=para,para,para,fence,want=para,para,para,fence,para",
-      "kinds[4]:got=para,para,para,para,fence,want=para,para,para,para,fence,para",
-      "kinds[5]:got=para,list,fence,para,para,html,want=para,list,para,para,fence,html"
+      "blocks[read-semantics-opening-the-panel-is-the-receipt]:got=4,want=5",
+      "blocks[rows-tone-grouping-and-the-state-chip]:got=5,want=6",
+      "kinds[import]:got=para,fence,want=fence,para",
+      "kinds[per-row-actions-motion-and-the-empty-panel]:got=para,list,fence,para,para,html,want=para,list,para,para,fence,html",
+      "kinds[read-semantics-opening-the-panel-is-the-receipt]:got=para,para,para,fence,want=para,para,para,fence,para",
+      "kinds[rows-tone-grouping-and-the-state-chip]:got=para,para,para,para,fence,want=para,para,para,para,fence,para"
     ]
   },
   "components/number-input.md": {
     "ar": [
-      "kinds[3]:got=fence,fence,para,want=para,fence,fence"
+      "kinds[bounds-and-step]:got=fence,fence,para,want=para,fence,fence"
     ]
   },
   "components/number-steppers.md": {
     "zh-Hans": [
-      "list-items[8]:got=6,want=5"
+      "list-items[notes]:got=6,want=5"
     ]
   },
   "components/pagination.md": {
     "ar": [
-      "blocks[10]:got=0,want=1",
-      "kinds[10]:got=none,want=list",
-      "list-items[10]:got=0,want=3"
+      "blocks[related-components]:got=0,want=1",
+      "kinds[related-components]:got=none,want=list",
+      "list-items[related-components]:got=0,want=3"
     ],
     "es": [
-      "blocks[10]:got=0,want=1",
-      "kinds[10]:got=none,want=list",
-      "list-items[10]:got=0,want=3"
+      "blocks[related-components]:got=0,want=1",
+      "kinds[related-components]:got=none,want=list",
+      "list-items[related-components]:got=0,want=3"
     ],
     "fr": [
-      "blocks[10]:got=0,want=1",
-      "kinds[10]:got=none,want=list",
-      "list-items[10]:got=0,want=3"
+      "blocks[related-components]:got=0,want=1",
+      "kinds[related-components]:got=none,want=list",
+      "list-items[related-components]:got=0,want=3"
     ],
     "ja": [
-      "blocks[10]:got=0,want=1",
-      "kinds[10]:got=none,want=list",
-      "list-items[10]:got=0,want=3"
+      "blocks[related-components]:got=0,want=1",
+      "kinds[related-components]:got=none,want=list",
+      "list-items[related-components]:got=0,want=3"
     ],
     "ko": [
-      "blocks[10]:got=0,want=1",
-      "kinds[10]:got=none,want=list",
-      "list-items[10]:got=0,want=3"
+      "blocks[related-components]:got=0,want=1",
+      "kinds[related-components]:got=none,want=list",
+      "list-items[related-components]:got=0,want=3"
     ],
     "ru": [
-      "blocks[10]:got=0,want=1",
-      "kinds[10]:got=none,want=list",
-      "list-items[10]:got=0,want=3"
+      "blocks[related-components]:got=0,want=1",
+      "kinds[related-components]:got=none,want=list",
+      "list-items[related-components]:got=0,want=3"
     ],
     "zh-Hans": [
-      "blocks[10]:got=0,want=1",
-      "kinds[10]:got=none,want=list",
-      "list-items[10]:got=0,want=3"
+      "blocks[related-components]:got=0,want=1",
+      "kinds[related-components]:got=none,want=list",
+      "list-items[related-components]:got=0,want=3"
     ],
     "zh-Hant": [
-      "blocks[10]:got=0,want=1",
-      "kinds[10]:got=none,want=list",
-      "list-items[10]:got=0,want=3"
+      "blocks[related-components]:got=0,want=1",
+      "kinds[related-components]:got=none,want=list",
+      "list-items[related-components]:got=0,want=3"
     ]
   },
   "components/pane-holder.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=30,want=27",
-      "headings[10]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[7]:got=2,want=3",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2"
+      "headings[accessibility]:got=none,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[toggling-and-the-sheet-s-two-opt-outs]:got=3,want=2",
+      "headings[vue]:got=2,want=3",
+      "headings[what-this-is-not]:got=3,want=2"
     ]
   },
   "components/persistent-toast-group.md": {
     "ar": [
-      "blocks[4]:got=4,want=5",
-      "blocks[7]:got=4,want=3",
-      "kinds[4]:got=quote,para,fence,html,want=quote,para,fence,para,html",
-      "kinds[7]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[what-the-mirror-cannot-copy]:got=4,want=5",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[what-the-mirror-cannot-copy]:got=quote,para,fence,html,want=quote,para,fence,para,html"
     ]
   },
   "components/persistent-toast.md": {
     "ar": [
-      "blocks[4]:got=8,want=9",
-      "blocks[7]:got=4,want=3",
-      "kinds[4]:got=para,fence,fence,para,quote,quote,fence,html,want=para,fence,fence,para,quote,quote,fence,para,html",
-      "kinds[7]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[the-detail-card-hover-pin-escape]:got=8,want=9",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[the-detail-card-hover-pin-escape]:got=para,fence,fence,para,quote,quote,fence,html,want=para,fence,fence,para,quote,quote,fence,para,html"
     ]
   },
   "components/phase-transition.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=28,want=25",
-      "headings[10]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[7]:got=2,want=3",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2"
+      "headings[accessibility]:got=none,want=2",
+      "headings[reduced-motion-and-the-sheet]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[vue]:got=2,want=3",
+      "headings[what-the-rust-mirror-does-and-does-not-carry]:got=3,want=2"
     ]
   },
   "components/popover.md": {
     "ar": [
-      "blocks[4]:got=6,want=10",
-      "blocks[7]:got=7,want=3",
-      "kinds[4]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,quote,quote,quote,html",
-      "kinds[7]:got=para,table,html,para,quote,quote,quote,want=para,table,html"
+      "blocks[dismissal-the-shield-the-host-and-what-is-not-there]:got=6,want=10",
+      "blocks[rust]:got=7,want=3",
+      "kinds[dismissal-the-shield-the-host-and-what-is-not-there]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,quote,quote,quote,html",
+      "kinds[rust]:got=para,table,html,para,quote,quote,quote,want=para,table,html"
     ]
   },
   "components/popup-select.md": {
     "ar": [
-      "blocks[5]:got=5,want=8",
-      "blocks[8]:got=6,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,html",
-      "kinds[8]:got=para,table,html,para,para,para,want=para,table,html"
+      "blocks[rust]:got=6,want=3",
+      "blocks[size-label-error-and-the-no-caption-variant]:got=5,want=8",
+      "kinds[rust]:got=para,table,html,para,para,para,want=para,table,html",
+      "kinds[size-label-error-and-the-no-caption-variant]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,html"
     ]
   },
   "components/portal-provider.md": {
     "ar": [
-      "blocks[3]:got=4,want=5",
-      "kinds[3]:got=para,para,fence,para,want=para,para,quote,fence,para"
+      "blocks[what-the-provider-does]:got=4,want=5",
+      "kinds[what-the-provider-does]:got=para,para,fence,para,want=para,para,quote,fence,para"
     ]
   },
   "components/price.md": {
     "ar": [
-      "blocks[2]:got=3,want=2",
-      "blocks[3]:got=2,want=3",
-      "kinds[2]:got=fence,para,fence,want=fence,para",
-      "kinds[3]:got=para,para,want=para,para,fence"
+      "blocks[amounts-and-precision]:got=2,want=3",
+      "blocks[import]:got=3,want=2",
+      "kinds[amounts-and-precision]:got=para,para,want=para,para,fence",
+      "kinds[import]:got=fence,para,fence,want=fence,para"
     ]
   },
   "components/progress-bar.md": {
     "ar": [
-      "headings[7]:got=3,want=2",
-      "headings[9]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/progress-dialog.md": {
     "ja": [
       "blocks-total:got=33,want=30",
-      "headings[10]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[7]:got=2,want=3",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2"
+      "headings[accessibility]:got=none,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[the-log-the-scroll-and-the-two-forms]:got=3,want=2",
+      "headings[vue]:got=2,want=3",
+      "headings[what-is-vue-only-and-what-the-mirror-leaves-out]:got=3,want=2"
     ],
     "ru": [
-      "blocks[8]:got=2,want=3",
-      "kinds[8]:got=para,html,want=para,html,para"
+      "blocks[rust]:got=2,want=3",
+      "kinds[rust]:got=para,html,want=para,html,para"
     ],
     "zh-Hant": [
-      "blocks[8]:got=4,want=3",
-      "kinds[8]:got=para,html,para,list,want=para,html,para",
-      "list-items[8]:got=1,want=0"
+      "blocks[rust]:got=4,want=3",
+      "kinds[rust]:got=para,html,para,list,want=para,html,para",
+      "list-items[rust]:got=1,want=0"
     ]
   },
   "components/progress-ring.md": {
     "ar": [
-      "headings[7]:got=3,want=2",
-      "headings[9]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/protocol-modal.md": {
     "ar": [
-      "blocks[6]:got=2,want=3",
-      "kinds[5]:got=para,para,para,fence,fence,fence,want=para,para,para,fence,fence,para",
-      "kinds[6]:got=para,html,want=para,fence,html"
+      "blocks[interaction]:got=2,want=3",
+      "kinds[interaction]:got=para,html,want=para,fence,html",
+      "kinds[markdown-the-copy-verb-and-the-two-renderers]:got=para,para,para,fence,fence,fence,want=para,para,para,fence,fence,para"
     ],
     "ja": [
       "blocks-total:got=39,want=35",
-      "headings[10]:got=none,want=2",
-      "headings[11]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=none,want=2",
+      "headings[markdown-the-copy-verb-and-the-two-renderers]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[vue]:got=none,want=3",
+      "headings[width-the-one-scrollbar-rule-and-narrow-screens]:got=3,want=2"
     ]
   },
   "components/remote-input-dock.md": {
     "ar": [
-      "blocks[4]:got=7,want=6",
-      "blocks[6]:got=7,want=9",
-      "kinds[4]:got=para,para,para,para,fence,fence,para,want=para,para,para,para,fence,para",
-      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html",
-      "list-items[10]:got=5,want=4",
-      "list-items[9]:got=7,want=8"
+      "blocks[hold-semantics-the-pad-the-wheel-and-the-dismissal]:got=7,want=6",
+      "blocks[the-dock-bar-items-and-the-milled-handle-collapsed]:got=7,want=9",
+      "kinds[hold-semantics-the-pad-the-wheel-and-the-dismissal]:got=para,para,para,para,fence,fence,para,want=para,para,para,para,fence,para",
+      "kinds[the-dock-bar-items-and-the-milled-handle-collapsed]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html",
+      "list-items[accessibility]:got=7,want=8",
+      "list-items[related-components]:got=5,want=4"
     ],
     "es": [
-      "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9",
-      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
-      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
+      "blocks[modes-the-hidden-dial-and-the-host-slot]:got=5,want=4",
+      "blocks[the-dock-bar-items-and-the-milled-handle-collapsed]:got=7,want=9",
+      "kinds[modes-the-hidden-dial-and-the-host-slot]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[the-dock-bar-items-and-the-milled-handle-collapsed]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ],
     "fr": [
-      "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9",
-      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
-      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
+      "blocks[modes-the-hidden-dial-and-the-host-slot]:got=5,want=4",
+      "blocks[the-dock-bar-items-and-the-milled-handle-collapsed]:got=7,want=9",
+      "kinds[modes-the-hidden-dial-and-the-host-slot]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[the-dock-bar-items-and-the-milled-handle-collapsed]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ],
     "ja": [
-      "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9",
-      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
-      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
+      "blocks[modes-the-hidden-dial-and-the-host-slot]:got=5,want=4",
+      "blocks[the-dock-bar-items-and-the-milled-handle-collapsed]:got=7,want=9",
+      "kinds[modes-the-hidden-dial-and-the-host-slot]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[the-dock-bar-items-and-the-milled-handle-collapsed]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ],
     "ko": [
-      "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9",
-      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
-      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
+      "blocks[modes-the-hidden-dial-and-the-host-slot]:got=5,want=4",
+      "blocks[the-dock-bar-items-and-the-milled-handle-collapsed]:got=7,want=9",
+      "kinds[modes-the-hidden-dial-and-the-host-slot]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[the-dock-bar-items-and-the-milled-handle-collapsed]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ],
     "ru": [
-      "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9",
-      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
-      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
+      "blocks[modes-the-hidden-dial-and-the-host-slot]:got=5,want=4",
+      "blocks[the-dock-bar-items-and-the-milled-handle-collapsed]:got=7,want=9",
+      "kinds[modes-the-hidden-dial-and-the-host-slot]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[the-dock-bar-items-and-the-milled-handle-collapsed]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ],
     "zh-Hans": [
-      "blocks[3]:got=4,want=5",
-      "blocks[4]:got=5,want=6",
-      "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9",
-      "kinds[2]:got=para,list,fence,para,want=fence,para,list,para",
-      "kinds[3]:got=para,list,fence,para,want=para,list,para,fence,para",
-      "kinds[4]:got=para,para,para,para,fence,want=para,para,para,para,fence,para",
-      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
-      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
+      "blocks[hold-semantics-the-pad-the-wheel-and-the-dismissal]:got=5,want=6",
+      "blocks[modes-the-hidden-dial-and-the-host-slot]:got=5,want=4",
+      "blocks[the-dock-bar-items-and-the-milled-handle-collapsed]:got=7,want=9",
+      "blocks[the-transport-contract]:got=4,want=5",
+      "kinds[hold-semantics-the-pad-the-wheel-and-the-dismissal]:got=para,para,para,para,fence,want=para,para,para,para,fence,para",
+      "kinds[import]:got=para,list,fence,para,want=fence,para,list,para",
+      "kinds[modes-the-hidden-dial-and-the-host-slot]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[the-dock-bar-items-and-the-milled-handle-collapsed]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html",
+      "kinds[the-transport-contract]:got=para,list,fence,para,want=para,list,para,fence,para"
     ],
     "zh-Hant": [
-      "blocks[5]:got=5,want=4",
-      "blocks[6]:got=7,want=9",
-      "kinds[5]:got=para,para,para,para,fence,want=para,para,para,para",
-      "kinds[6]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
+      "blocks[modes-the-hidden-dial-and-the-host-slot]:got=5,want=4",
+      "blocks[the-dock-bar-items-and-the-milled-handle-collapsed]:got=7,want=9",
+      "kinds[modes-the-hidden-dial-and-the-host-slot]:got=para,para,para,para,fence,want=para,para,para,para",
+      "kinds[the-dock-bar-items-and-the-milled-handle-collapsed]:got=para,list,para,para,para,fence,html,want=para,list,para,para,para,fence,para,fence,html"
     ]
   },
   "components/rich-text-editor.md": {
     "ar": [
-      "blocks[4]:got=3,want=4",
-      "kinds[4]:got=para,para,fence,want=para,para,para,fence"
+      "blocks[the-frame-and-the-toolbar]:got=3,want=4",
+      "kinds[the-frame-and-the-toolbar]:got=para,para,fence,want=para,para,para,fence"
     ]
   },
   "components/row-actions.md": {
     "ar": [
-      "headings[6]:got=2,want=3",
-      "headings[8]:got=3,want=2"
+      "headings[related-components]:got=3,want=2",
+      "headings[vue]:got=2,want=3"
     ]
   },
   "components/screen-identify-card.md": {
     "ar": [
-      "blocks[5]:got=4,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html",
-      "list-items[10]:got=2,want=1",
-      "list-items[9]:got=4,want=5"
+      "blocks[presentational-by-contract-and-the-host-s-job]:got=4,want=6",
+      "blocks[rust]:got=4,want=3",
+      "kinds[presentational-by-contract-and-the-host-s-job]:got=para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "list-items[accessibility]:got=4,want=5",
+      "list-items[related-components]:got=2,want=1"
     ]
   },
   "components/screen-identify.md": {
     "ar": [
-      "blocks[5]:got=5,want=7",
-      "blocks[8]:got=5,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,html",
-      "kinds[8]:got=para,table,html,para,para,want=para,table,html"
+      "blocks[rust]:got=5,want=3",
+      "blocks[the-card-itself-and-the-runtime-the-host-carries]:got=5,want=7",
+      "kinds[rust]:got=para,table,html,para,para,want=para,table,html",
+      "kinds[the-card-itself-and-the-runtime-the-host-carries]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,html"
     ]
   },
   "components/scroll-container.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[7]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[vue]:got=2,want=3"
     ]
   },
   "components/search-trigger.md": {
     "ar": [
-      "blocks[6]:got=4,want=5",
-      "blocks[9]:got=5,want=3",
-      "kinds[6]:got=para,fence,fence,html,want=para,fence,fence,para,html",
-      "kinds[9]:got=para,table,html,para,list,want=para,table,html",
-      "list-items[10]:got=4,want=6",
-      "list-items[9]:got=2,want=0"
+      "blocks[disabled-placement-and-the-page-s-other-affordance]:got=4,want=5",
+      "blocks[rust]:got=5,want=3",
+      "kinds[disabled-placement-and-the-page-s-other-affordance]:got=para,fence,fence,html,want=para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,list,want=para,table,html",
+      "list-items[accessibility]:got=4,want=6",
+      "list-items[rust]:got=2,want=0"
     ]
   },
   "components/secret-reveal-modal.md": {
     "ar": [
-      "blocks[3]:got=5,want=6",
-      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-panel-notice-value-box-and-copy-verb]:got=5,want=6",
+      "kinds[the-panel-notice-value-box-and-copy-verb]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ja": [
       "blocks-total:got=38,want=34",
-      "headings[10]:got=none,want=2",
-      "headings[11]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=none,want=2",
+      "headings[copy-and-who-performs-it]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[the-rust-gate-hold-to-reveal-and-a-fixed-mask]:got=3,want=2",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/select-panel.md": {
     "ar": [
-      "blocks[5]:got=5,want=10",
-      "blocks[8]:got=8,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,quote,quote,html",
-      "kinds[8]:got=para,table,html,para,para,para,quote,quote,want=para,table,html"
+      "blocks[keys-the-outside-click-and-the-split-of-state]:got=5,want=10",
+      "blocks[rust]:got=8,want=3",
+      "kinds[keys-the-outside-click-and-the-split-of-state]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,quote,quote,html",
+      "kinds[rust]:got=para,table,html,para,para,para,quote,quote,want=para,table,html"
     ]
   },
   "components/serpentine-unlock.md": {
     "ar": [
-      "blocks[1]:got=2,want=1",
-      "blocks[5]:got=3,want=5",
-      "kinds[1]:got=para,list,want=list",
-      "kinds[5]:got=para,fence,html,want=para,fence,para,para,html"
+      "blocks[serpentineunlock]:got=2,want=1",
+      "blocks[the-keyboard-path]:got=3,want=5",
+      "kinds[serpentineunlock]:got=para,list,want=list",
+      "kinds[the-keyboard-path]:got=para,fence,html,want=para,fence,para,para,html"
     ]
   },
   "components/settings-body.md": {
     "ar": [
-      "blocks[5]:got=6,want=7",
-      "kinds[5]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,html"
+      "blocks[standalone-embedding-versus-the-dialog]:got=6,want=7",
+      "kinds[standalone-embedding-versus-the-dialog]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,html"
     ]
   },
   "components/settings-dialog.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[content-primitives-group-sub-and-hint]:got=5,want=6",
+      "blocks[rust]:got=4,want=3",
+      "kinds[content-primitives-group-sub-and-hint]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/settings-group.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[composition-in-a-pane-and-the-mirror-s-deltas]:got=5,want=6",
+      "blocks[rust]:got=4,want=3",
+      "kinds[composition-in-a-pane-and-the-mirror-s-deltas]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/settings-hint.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[text-tone-and-the-mirror-s-deltas]:got=5,want=6",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[text-tone-and-the-mirror-s-deltas]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html"
     ]
   },
   "components/settings-sub.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[bare-blocks-and-the-mirror-s-deltas]:got=5,want=6",
+      "blocks[rust]:got=4,want=3",
+      "kinds[bare-blocks-and-the-mirror-s-deltas]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/sidebar-rail-swap.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/sidebar-rail-toggle.md": {
     "ar": [
-      "blocks[3]:got=7,want=6",
-      "blocks[4]:got=5,want=6",
-      "kinds[3]:got=para,para,fence,fence,para,para,fence,want=para,para,fence,fence,para,para",
-      "kinds[4]:got=para,para,para,fence,para,want=para,fence,para,para,fence,para",
-      "list-items[10]:got=5,want=4",
-      "list-items[9]:got=5,want=6"
+      "blocks[the-state-and-the-glyph-direction]:got=7,want=6",
+      "blocks[where-it-has-to-sit-the-reveal-and-the-hit-test]:got=5,want=6",
+      "kinds[the-state-and-the-glyph-direction]:got=para,para,fence,fence,para,para,fence,want=para,para,fence,fence,para,para",
+      "kinds[where-it-has-to-sit-the-reveal-and-the-hit-test]:got=para,para,para,fence,para,want=para,fence,para,para,fence,para",
+      "list-items[accessibility]:got=5,want=6",
+      "list-items[related-components]:got=5,want=4"
     ],
     "zh-Hans": [
-      "blocks[3]:got=5,want=6",
-      "blocks[5]:got=5,want=6",
-      "kinds[3]:got=para,para,fence,fence,para,want=para,para,fence,fence,para,para",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,para,fence,fence,html"
+      "blocks[accessible-name-and-state]:got=5,want=6",
+      "blocks[the-state-and-the-glyph-direction]:got=5,want=6",
+      "kinds[accessible-name-and-state]:got=para,para,fence,fence,html,want=para,para,para,fence,fence,html",
+      "kinds[the-state-and-the-glyph-direction]:got=para,para,fence,fence,para,want=para,para,fence,fence,para,para"
     ]
   },
   "components/sidebar.md": {
     "ar": [
-      "list-items[8]:got=4,want=6",
-      "list-items[9]:got=7,want=5"
+      "list-items[accessibility]:got=4,want=6",
+      "list-items[related-components]:got=7,want=5"
     ]
   },
   "components/sign-in-card.md": {
     "ar": [
-      "blocks[5]:got=8,want=10",
-      "blocks[8]:got=5,want=3",
-      "kinds[5]:got=para,fence,fence,para,para,fence,fence,html,want=para,fence,fence,para,para,fence,fence,para,para,html",
-      "kinds[8]:got=para,table,html,para,para,want=para,table,html"
+      "blocks[a-bare-body-inside-a-host-frame]:got=8,want=10",
+      "blocks[rust]:got=5,want=3",
+      "kinds[a-bare-body-inside-a-host-frame]:got=para,fence,fence,para,para,fence,fence,html,want=para,fence,fence,para,para,fence,fence,para,para,html",
+      "kinds[rust]:got=para,table,html,para,para,want=para,table,html"
     ],
     "ja": [
-      "kinds[1]:got=para,para,want=para,list",
-      "list-items[1]:got=0,want=3"
+      "kinds[signincard]:got=para,para,want=para,list",
+      "list-items[signincard]:got=0,want=3"
     ]
   },
   "components/skeleton.md": {
     "ar": [
-      "blocks[5]:got=2,want=3",
-      "blocks[6]:got=3,want=2",
-      "kinds[5]:got=para,fence,want=para,fence,fence",
-      "kinds[6]:got=list,fence,html,want=list,html"
+      "blocks[accessibility]:got=3,want=2",
+      "blocks[rows-in-the-rust-mirror]:got=2,want=3",
+      "kinds[accessibility]:got=list,fence,html,want=list,html",
+      "kinds[rows-in-the-rust-mirror]:got=para,fence,want=para,fence,fence"
     ]
   },
   "components/slider-field.md": {
     "ar": [
       "blocks-total:got=27,want=28",
-      "headings[10]:got=2,want=3",
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=3,want=2",
-      "headings[9]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[related-components]:got=3,want=2",
+      "headings[rust]:got=2,want=3",
+      "headings[vue]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=31,want=28",
-      "headings[10]:got=none,want=3",
-      "headings[6]:got=3,want=2",
-      "headings[7]:got=3,want=2",
-      "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=3,want=2",
+      "headings[api]:got=none,want=2",
+      "headings[related-components]:got=3,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/spinner.md": {
     "ar": [
-      "headings[7]:got=3,want=2",
-      "headings[9]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/stat-card.md": {
     "ar": [
-      "blocks[5]:got=5,want=8",
-      "blocks[8]:got=6,want=3",
-      "blocks[9]:got=2,want=1",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,list,html",
-      "kinds[8]:got=para,table,html,para,para,list,want=para,table,html",
-      "kinds[9]:got=list,list,want=list",
-      "list-items[1]:got=2,want=3",
-      "list-items[5]:got=0,want=2",
-      "list-items[8]:got=2,want=0",
-      "list-items[9]:got=7,want=6"
+      "blocks[accessibility]:got=2,want=1",
+      "blocks[rust]:got=6,want=3",
+      "blocks[slots-drill-through-and-the-clickable-card]:got=5,want=8",
+      "kinds[accessibility]:got=list,list,want=list",
+      "kinds[rust]:got=para,table,html,para,para,list,want=para,table,html",
+      "kinds[slots-drill-through-and-the-clickable-card]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,list,html",
+      "list-items[accessibility]:got=7,want=6",
+      "list-items[rust]:got=2,want=0",
+      "list-items[slots-drill-through-and-the-clickable-card]:got=0,want=2",
+      "list-items[statcard]:got=2,want=3"
     ]
   },
   "components/status-bar.md": {
     "ar": [
-      "blocks[10]:got=2,want=1",
-      "kinds[10]:got=list,list,want=list"
+      "blocks[accessibility]:got=2,want=1",
+      "kinds[accessibility]:got=list,list,want=list"
     ]
   },
   "components/step-flow.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/step-guide.md": {
     "ar": [
-      "blocks[3]:got=4,want=5",
-      "blocks[4]:got=5,want=4",
-      "blocks[5]:got=5,want=6",
-      "blocks[8]:got=4,want=3",
-      "blocks[9]:got=2,want=1",
-      "kinds[3]:got=para,para,fence,para,want=para,para,fence,fence,para",
-      "kinds[4]:got=para,para,fence,fence,fence,want=para,para,fence,fence",
-      "kinds[5]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html",
-      "kinds[9]:got=list,list,want=list"
+      "blocks[accessibility]:got=2,want=1",
+      "blocks[completion-and-the-checklist-reading]:got=5,want=4",
+      "blocks[layout-and-what-the-mirror-leaves-to-the-host]:got=5,want=6",
+      "blocks[rust]:got=4,want=3",
+      "blocks[steps-artwork-and-the-ordinal]:got=4,want=5",
+      "kinds[accessibility]:got=list,list,want=list",
+      "kinds[completion-and-the-checklist-reading]:got=para,para,fence,fence,fence,want=para,para,fence,fence",
+      "kinds[layout-and-what-the-mirror-leaves-to-the-host]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[steps-artwork-and-the-ordinal]:got=para,para,fence,para,want=para,para,fence,fence,para"
     ]
   },
   "components/table.md": {
     "ar": [
-      "blocks[10]:got=2,want=5",
-      "blocks[7]:got=6,want=5",
-      "blocks[8]:got=2,want=4",
-      "blocks[9]:got=5,want=2",
-      "kinds[10]:got=para,para,want=para,para,fence,fence,para",
-      "kinds[7]:got=para,para,para,para,para,fence,want=para,para,para,para,para",
-      "kinds[8]:got=para,fence,want=para,para,fence,fence",
-      "kinds[9]:got=para,para,fence,para,fence,want=para,para",
-      "list-items[17]:got=4,want=5"
+      "blocks[empty-and-caption]:got=2,want=4",
+      "blocks[row-actions-drag-grips-and-copy-cells]:got=6,want=5",
+      "blocks[sizes-density-and-the-host-s-scroll]:got=5,want=2",
+      "blocks[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=2,want=5",
+      "kinds[empty-and-caption]:got=para,fence,want=para,para,fence,fence",
+      "kinds[row-actions-drag-grips-and-copy-cells]:got=para,para,para,para,para,fence,want=para,para,para,para,para",
+      "kinds[sizes-density-and-the-host-s-scroll]:got=para,para,fence,para,fence,want=para,para",
+      "kinds[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=para,para,want=para,para,fence,fence,para",
+      "list-items[related-components]:got=4,want=5"
     ],
     "fr": [
-      "blocks[10]:got=2,want=5",
-      "blocks[9]:got=5,want=2",
-      "kinds[10]:got=para,para,want=para,para,fence,fence,para",
-      "kinds[9]:got=para,para,fence,fence,para,want=para,para"
+      "blocks[sizes-density-and-the-host-s-scroll]:got=5,want=2",
+      "blocks[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=2,want=5",
+      "kinds[sizes-density-and-the-host-s-scroll]:got=para,para,fence,fence,para,want=para,para",
+      "kinds[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=para,para,want=para,para,fence,fence,para"
     ],
     "ja": [
-      "blocks[10]:got=2,want=5",
-      "blocks[9]:got=5,want=2",
-      "kinds[10]:got=para,para,want=para,para,fence,fence,para",
-      "kinds[9]:got=para,para,fence,fence,para,want=para,para"
+      "blocks[sizes-density-and-the-host-s-scroll]:got=5,want=2",
+      "blocks[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=2,want=5",
+      "kinds[sizes-density-and-the-host-s-scroll]:got=para,para,fence,fence,para,want=para,para",
+      "kinds[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=para,para,want=para,para,fence,fence,para"
     ],
     "ko": [
-      "blocks[10]:got=2,want=5",
-      "blocks[9]:got=5,want=2",
-      "kinds[10]:got=para,para,want=para,para,fence,fence,para",
-      "kinds[9]:got=para,para,fence,fence,para,want=para,para"
+      "blocks[sizes-density-and-the-host-s-scroll]:got=5,want=2",
+      "blocks[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=2,want=5",
+      "kinds[sizes-density-and-the-host-s-scroll]:got=para,para,fence,fence,para,want=para,para",
+      "kinds[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=para,para,want=para,para,fence,fence,para"
     ],
     "ru": [
-      "blocks[15]:got=4,want=5",
-      "kinds[15]:got=para,table,html,list,want=para,table,html,para,list"
+      "blocks[rust]:got=4,want=5",
+      "kinds[rust]:got=para,table,html,list,want=para,table,html,para,list"
     ],
     "zh-Hant": [
-      "blocks[10]:got=2,want=5",
-      "blocks[9]:got=5,want=2",
-      "kinds[10]:got=para,para,want=para,para,fence,fence,para",
-      "kinds[9]:got=para,para,fence,fence,para,want=para,para"
+      "blocks[sizes-density-and-the-host-s-scroll]:got=5,want=2",
+      "blocks[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=2,want=5",
+      "kinds[sizes-density-and-the-host-s-scroll]:got=para,para,fence,fence,para,want=para,para",
+      "kinds[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=para,para,want=para,para,fence,fence,para"
     ]
   },
   "components/tabs.md": {
     "ar": [
-      "blocks[10]:got=3,want=1",
-      "blocks[5]:got=4,want=6",
-      "blocks[6]:got=7,want=6",
-      "kinds[10]:got=list,list,list,want=list",
-      "kinds[5]:got=para,para,para,fence,want=para,para,para,fence,fence,para",
-      "kinds[6]:got=para,para,para,para,fence,fence,html,want=para,para,para,para,fence,html"
+      "blocks[accessibility]:got=3,want=1",
+      "blocks[badges-attached-actions-and-end-actions]:got=4,want=6",
+      "blocks[panels-scrolling-and-the-interaction-surface]:got=7,want=6",
+      "kinds[accessibility]:got=list,list,list,want=list",
+      "kinds[badges-attached-actions-and-end-actions]:got=para,para,para,fence,want=para,para,para,fence,fence,para",
+      "kinds[panels-scrolling-and-the-interaction-surface]:got=para,para,para,para,fence,fence,html,want=para,para,para,para,fence,html"
     ],
     "ja": [
       "blocks-total:got=45,want=41",
-      "headings[10]:got=none,want=2",
-      "headings[11]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3"
+      "headings[accessibility]:got=none,want=2",
+      "headings[badges-attached-actions-and-end-actions]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[the-rust-subset-and-what-it-leaves-to-the-host]:got=3,want=2",
+      "headings[vue]:got=none,want=3"
     ]
   },
   "components/terminal.md": {
     "ar": [
       "blocks-total:got=29,want=28",
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "ja": [
-      "kinds[1]:got=para,para,para,want=para,para,list",
-      "list-items[1]:got=0,want=3"
+      "kinds[terminal]:got=para,para,para,want=para,para,list",
+      "list-items[terminal]:got=0,want=3"
     ]
   },
   "components/textarea.md": {
     "ar": [
-      "blocks[4]:got=4,want=3",
-      "blocks[5]:got=3,want=4",
-      "kinds[4]:got=para,fence,fence,fence,want=para,fence,fence",
-      "kinds[5]:got=para,fence,html,want=para,fence,fence,html"
+      "blocks[counter-and-limit]:got=4,want=3",
+      "blocks[disabled]:got=3,want=4",
+      "kinds[counter-and-limit]:got=para,fence,fence,fence,want=para,fence,fence",
+      "kinds[disabled]:got=para,fence,html,want=para,fence,fence,html"
     ]
   },
   "components/theme-decor.md": {
     "ar": [
-      "blocks[4]:got=6,want=7",
-      "blocks[7]:got=4,want=3",
-      "kinds[4]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,html",
-      "kinds[7]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[size-overrides-and-the-two-reactive-axes]:got=6,want=7",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[size-overrides-and-the-two-reactive-axes]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,html"
     ]
   },
   "components/theme-toggle.md": {
     "ar": [
-      "blocks[10]:got=2,want=1",
-      "blocks[5]:got=7,want=5",
-      "blocks[6]:got=3,want=5",
-      "kinds[10]:got=list,list,want=list",
-      "kinds[5]:got=para,fence,fence,fence,fence,para,para,want=para,para,para,fence,fence",
-      "kinds[6]:got=para,para,html,want=para,para,fence,fence,html"
+      "blocks[accessibility]:got=2,want=1",
+      "blocks[hosting-your-own-customization-surface]:got=3,want=5",
+      "blocks[the-controlled-menu-and-the-host-s-channels]:got=7,want=5",
+      "kinds[accessibility]:got=list,list,want=list",
+      "kinds[hosting-your-own-customization-surface]:got=para,para,html,want=para,para,fence,fence,html",
+      "kinds[the-controlled-menu-and-the-host-s-channels]:got=para,fence,fence,fence,fence,para,para,want=para,para,para,fence,fence"
     ]
   },
   "components/timeline.md": {
     "ar": [
-      "list-items[10]:got=5,want=4",
-      "list-items[9]:got=4,want=5"
+      "list-items[accessibility]:got=4,want=5",
+      "list-items[related-components]:got=5,want=4"
     ],
     "zh-Hans": [
-      "punct[2.3]:'.'"
+      "punct[import.3]:'.'"
     ]
   },
   "components/title-bar.md": {
     "ar": [
-      "blocks[4]:got=5,want=9",
-      "blocks[7]:got=6,want=3",
-      "blocks[8]:got=2,want=1",
-      "kinds[4]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,para,html",
-      "kinds[7]:got=para,table,html,para,para,para,want=para,table,html",
-      "kinds[8]:got=list,list,want=list"
+      "blocks[accessibility]:got=2,want=1",
+      "blocks[caption-buttons-and-custom-actions]:got=5,want=9",
+      "blocks[rust]:got=6,want=3",
+      "kinds[accessibility]:got=list,list,want=list",
+      "kinds[caption-buttons-and-custom-actions]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,para,html",
+      "kinds[rust]:got=para,table,html,para,para,para,want=para,table,html"
     ],
     "es": [
-      "blocks[4]:got=8,want=9",
-      "kinds[4]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
+      "blocks[caption-buttons-and-custom-actions]:got=8,want=9",
+      "kinds[caption-buttons-and-custom-actions]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
     ],
     "fr": [
-      "blocks[4]:got=8,want=9",
-      "kinds[4]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
+      "blocks[caption-buttons-and-custom-actions]:got=8,want=9",
+      "kinds[caption-buttons-and-custom-actions]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
     ],
     "ja": [
-      "blocks[4]:got=8,want=9",
-      "kinds[4]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
+      "blocks[caption-buttons-and-custom-actions]:got=8,want=9",
+      "kinds[caption-buttons-and-custom-actions]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
     ],
     "ko": [
-      "blocks[4]:got=8,want=9",
-      "kinds[4]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
+      "blocks[caption-buttons-and-custom-actions]:got=8,want=9",
+      "kinds[caption-buttons-and-custom-actions]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
     ],
     "ru": [
-      "blocks[4]:got=8,want=9",
-      "kinds[4]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
+      "blocks[caption-buttons-and-custom-actions]:got=8,want=9",
+      "kinds[caption-buttons-and-custom-actions]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
     ],
     "zh-Hant": [
-      "blocks[4]:got=8,want=9",
-      "kinds[4]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
+      "blocks[caption-buttons-and-custom-actions]:got=8,want=9",
+      "kinds[caption-buttons-and-custom-actions]:got=para,para,fence,fence,para,para,para,html,want=para,para,fence,fence,para,para,para,para,html"
     ]
   },
   "components/toast.md": {
     "ar": [
-      "blocks[5]:got=7,want=8",
-      "blocks[8]:got=6,want=5",
-      "kinds[5]:got=para,quote,quote,quote,fence,fence,html,want=para,quote,quote,quote,fence,fence,para,html",
-      "kinds[8]:got=para,table,para,table,html,para,want=para,table,para,table,html"
+      "blocks[rust]:got=6,want=5",
+      "blocks[timing-rotation-and-the-rust-deltas]:got=7,want=8",
+      "kinds[rust]:got=para,table,para,table,html,para,want=para,table,para,table,html",
+      "kinds[timing-rotation-and-the-rust-deltas]:got=para,quote,quote,quote,fence,fence,html,want=para,quote,quote,quote,fence,fence,para,html"
     ]
   },
   "components/token-input.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/tooltip.md": {
     "ar": [
-      "blocks[4]:got=6,want=11",
-      "blocks[7]:got=8,want=3",
-      "kinds[4]:got=para,list,para,fence,fence,html,want=para,list,para,fence,fence,para,para,quote,quote,quote,html",
-      "kinds[7]:got=para,table,html,para,para,quote,quote,quote,want=para,table,html"
+      "blocks[rust]:got=8,want=3",
+      "blocks[what-the-rust-mirror-does-not-do]:got=6,want=11",
+      "kinds[rust]:got=para,table,html,para,para,quote,quote,quote,want=para,table,html",
+      "kinds[what-the-rust-mirror-does-not-do]:got=para,list,para,fence,fence,html,want=para,list,para,fence,fence,para,para,quote,quote,quote,html"
     ]
   },
   "components/touch-hint-bar.md": {
     "ar": [
-      "blocks[4]:got=3,want=4",
-      "kinds[4]:got=para,list,fence,want=para,list,fence,para"
+      "blocks[the-gesture-the-host-owes-the-bar]:got=3,want=4",
+      "kinds[the-gesture-the-host-owes-the-bar]:got=para,list,fence,want=para,list,fence,para"
     ]
   },
   "components/transition-container.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=32,want=29",
-      "headings[10]:got=none,want=2",
-      "headings[4]:got=3,want=2",
-      "headings[5]:got=3,want=2",
-      "headings[7]:got=2,want=3",
-      "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2"
+      "headings[accessibility]:got=none,want=2",
+      "headings[reduced-motion-and-what-the-mirror-leaves-to-the-sheet]:got=3,want=2",
+      "headings[related-components]:got=none,want=2",
+      "headings[rust]:got=none,want=3",
+      "headings[the-measured-span-belongs-to-the-host-rust]:got=3,want=2",
+      "headings[vue]:got=2,want=3"
     ]
   },
   "components/treemap-stage.md": {
     "ar": [
-      "blocks[4]:got=4,want=6",
-      "blocks[5]:got=4,want=5",
-      "blocks[9]:got=4,want=1",
-      "kinds[4]:got=para,para,fence,fence,want=para,para,fence,fence,para,para",
-      "kinds[5]:got=list,para,para,html,want=para,list,para,para,html",
-      "kinds[9]:got=para,list,para,list,want=list",
-      "list-items[5]:got=6,want=3",
-      "list-items[9]:got=4,want=7"
+      "blocks[accessibility]:got=4,want=1",
+      "blocks[the-camera-zoom-pan-and-the-minimap]:got=4,want=6",
+      "blocks[what-the-mirror-leaves-to-the-host]:got=4,want=5",
+      "kinds[accessibility]:got=para,list,para,list,want=list",
+      "kinds[the-camera-zoom-pan-and-the-minimap]:got=para,para,fence,fence,want=para,para,fence,fence,para,para",
+      "kinds[what-the-mirror-leaves-to-the-host]:got=list,para,para,html,want=para,list,para,para,html",
+      "list-items[accessibility]:got=4,want=7",
+      "list-items[what-the-mirror-leaves-to-the-host]:got=6,want=3"
     ],
     "ja": [
-      "kinds[1]:got=para,para,para,want=para,para,list",
-      "list-items[1]:got=0,want=3"
+      "kinds[treemapstage]:got=para,para,para,want=para,para,list",
+      "list-items[treemapstage]:got=0,want=3"
     ]
   },
   "components/treemap.md": {
     "ar": [
-      "blocks[4]:got=5,want=6",
-      "blocks[9]:got=2,want=1",
-      "kinds[4]:got=para,para,para,fence,fence,want=para,para,para,fence,fence,para",
-      "kinds[9]:got=list,list,want=list"
+      "blocks[accessibility]:got=2,want=1",
+      "blocks[layout-legend-and-the-ladder]:got=5,want=6",
+      "kinds[accessibility]:got=list,list,want=list",
+      "kinds[layout-legend-and-the-ladder]:got=para,para,para,fence,fence,want=para,para,para,fence,fence,para"
     ],
     "ja": [
-      "kinds[1]:got=para,para,para,want=para,para,list",
-      "list-items[1]:got=0,want=3"
+      "kinds[treemap]:got=para,para,para,want=para,para,list",
+      "list-items[treemap]:got=0,want=3"
     ]
   },
   "components/trend-chart.md": {
     "ar": [
-      "blocks[5]:got=8,want=9",
-      "blocks[8]:got=4,want=3",
-      "kinds[5]:got=para,para,para,para,para,para,fence,html,want=para,para,para,para,para,para,fence,para,html",
-      "kinds[8]:got=para,table,html,para,want=para,table,html"
+      "blocks[rust]:got=4,want=3",
+      "blocks[the-extras-the-vue-form-carries]:got=8,want=9",
+      "kinds[rust]:got=para,table,html,para,want=para,table,html",
+      "kinds[the-extras-the-vue-form-carries]:got=para,para,para,para,para,para,fence,html,want=para,para,para,para,para,para,fence,para,html"
     ]
   },
   "components/usage-flow.md": {
     "ar": [
-      "blocks[5]:got=4,want=5",
-      "blocks[7]:got=4,want=3",
-      "kinds[5]:got=para,para,fence,html,want=para,para,fence,para,html",
-      "kinds[7]:got=para,table,html,para,want=para,table,html"
+      "blocks[numbers-colors-and-the-empty-face]:got=4,want=5",
+      "blocks[vue]:got=4,want=3",
+      "kinds[numbers-colors-and-the-empty-face]:got=para,para,fence,html,want=para,para,fence,para,html",
+      "kinds[vue]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/user-guide.md": {
     "ar": [
       "blocks-total:got=32,want=28",
-      "headings[5]:got=3,want=2"
+      "headings[what-the-two-flags-switch-and-the-clamp-in-one-shot]:got=3,want=2"
     ],
     "es": [
       "blocks-total:got=31,want=28",
-      "headings[5]:got=3,want=2"
+      "headings[what-the-two-flags-switch-and-the-clamp-in-one-shot]:got=3,want=2"
     ],
     "fr": [
       "blocks-total:got=31,want=28",
-      "headings[5]:got=3,want=2"
+      "headings[what-the-two-flags-switch-and-the-clamp-in-one-shot]:got=3,want=2"
     ],
     "ja": [
       "blocks-total:got=31,want=28",
-      "headings[5]:got=3,want=2"
+      "headings[what-the-two-flags-switch-and-the-clamp-in-one-shot]:got=3,want=2"
     ],
     "ko": [
       "blocks-total:got=31,want=28",
-      "headings[5]:got=3,want=2"
+      "headings[what-the-two-flags-switch-and-the-clamp-in-one-shot]:got=3,want=2"
     ],
     "ru": [
       "blocks-total:got=31,want=28",
-      "headings[5]:got=3,want=2"
+      "headings[what-the-two-flags-switch-and-the-clamp-in-one-shot]:got=3,want=2"
     ],
     "zh-Hans": [
       "blocks-total:got=31,want=28",
-      "headings[5]:got=3,want=2"
+      "headings[what-the-two-flags-switch-and-the-clamp-in-one-shot]:got=3,want=2"
     ],
     "zh-Hant": [
       "blocks-total:got=31,want=28",
-      "headings[5]:got=3,want=2"
+      "headings[what-the-two-flags-switch-and-the-clamp-in-one-shot]:got=3,want=2"
     ]
   },
   "components/video-player.md": {
     "ar": [
-      "headings[7]:got=3,want=2",
-      "headings[9]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "es": [
-      "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "kinds[6]:got=list,para,html,want=para,list,para,html"
+      "blocks[import]:got=4,want=3",
+      "blocks[source-defects-to-know-about]:got=3,want=4",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html"
     ],
     "fr": [
-      "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "kinds[6]:got=list,para,html,want=para,list,para,html"
+      "blocks[import]:got=4,want=3",
+      "blocks[source-defects-to-know-about]:got=3,want=4",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html"
     ],
     "ja": [
-      "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "kinds[6]:got=list,para,html,want=para,list,para,html"
+      "blocks[import]:got=4,want=3",
+      "blocks[source-defects-to-know-about]:got=3,want=4",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html"
     ],
     "ko": [
-      "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "kinds[6]:got=list,para,html,want=para,list,para,html"
+      "blocks[import]:got=4,want=3",
+      "blocks[source-defects-to-know-about]:got=3,want=4",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html"
     ],
     "ru": [
-      "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "kinds[6]:got=list,para,html,want=para,list,para,html"
+      "blocks[import]:got=4,want=3",
+      "blocks[source-defects-to-know-about]:got=3,want=4",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html"
     ],
     "zh-Hans": [
-      "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4",
-      "kinds[2]:got=para,para,fence,fence,want=fence,fence,para",
-      "kinds[6]:got=list,para,html,want=para,list,para,html"
+      "blocks[import]:got=4,want=3",
+      "blocks[source-defects-to-know-about]:got=3,want=4",
+      "kinds[import]:got=para,para,fence,fence,want=fence,fence,para",
+      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html"
     ],
     "zh-Hant": [
-      "blocks[2]:got=4,want=3",
-      "blocks[6]:got=3,want=4",
-      "kinds[2]:got=fence,fence,para,para,want=fence,fence,para",
-      "kinds[6]:got=list,para,html,want=para,list,para,html"
+      "blocks[import]:got=4,want=3",
+      "blocks[source-defects-to-know-about]:got=3,want=4",
+      "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
+      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html"
     ]
   },
   "components/virtual-cursor.md": {
     "ar": [
-      "blocks[5]:got=5,want=6",
-      "blocks[7]:got=6,want=5",
-      "kinds[5]:got=para,list,para,fence,html,want=para,list,para,fence,para,html",
-      "kinds[7]:got=para,table,para,table,html,para,want=para,table,para,table,html"
+      "blocks[press-ownership-the-event-and-teardown]:got=5,want=6",
+      "blocks[vue]:got=6,want=5",
+      "kinds[press-ownership-the-event-and-teardown]:got=para,list,para,fence,html,want=para,list,para,fence,para,html",
+      "kinds[vue]:got=para,table,para,table,html,para,want=para,table,para,table,html"
     ],
     "ja": [
-      "kinds[5]:got=para,list,list,fence,para,html,want=para,list,para,fence,para,html",
-      "list-items[5]:got=3,want=2"
+      "kinds[press-ownership-the-event-and-teardown]:got=para,list,list,fence,para,html,want=para,list,para,fence,para,html",
+      "list-items[press-ownership-the-event-and-teardown]:got=3,want=2"
     ],
     "zh-Hans": [
-      "blocks[3]:got=6,want=5",
-      "blocks[4]:got=6,want=5",
-      "blocks[5]:got=5,want=6",
-      "kinds[2]:got=para,fence,want=fence,para",
-      "kinds[3]:got=para,para,para,para,fence,fence,want=para,fence,para,fence,para",
-      "kinds[4]:got=para,para,para,para,fence,fence,want=para,fence,para,fence,para",
-      "kinds[5]:got=para,list,para,fence,html,want=para,list,para,fence,para,html",
-      "punct[3.1]:'0'",
-      "punct[3.2]:'0'",
-      "punct[4.1]:'0'",
-      "punct[4.2]:'0'"
+      "blocks[position-and-the-percentage-mapping]:got=6,want=5",
+      "blocks[press-ownership-the-event-and-teardown]:got=5,want=6",
+      "blocks[the-two-lobes-and-the-pressed-state]:got=6,want=5",
+      "kinds[import]:got=para,fence,want=fence,para",
+      "kinds[position-and-the-percentage-mapping]:got=para,para,para,para,fence,fence,want=para,fence,para,fence,para",
+      "kinds[press-ownership-the-event-and-teardown]:got=para,list,para,fence,html,want=para,list,para,fence,para,html",
+      "kinds[the-two-lobes-and-the-pressed-state]:got=para,para,para,para,fence,fence,want=para,fence,para,fence,para",
+      "punct[position-and-the-percentage-mapping.1]:'0'",
+      "punct[position-and-the-percentage-mapping.2]:'0'",
+      "punct[the-two-lobes-and-the-pressed-state.1]:'0'",
+      "punct[the-two-lobes-and-the-pressed-state.2]:'0'"
     ]
   },
   "components/virtual-keyboard.md": {
     "ar": [
-      "blocks[3]:got=4,want=6",
-      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
-      "list-items[2]:got=5,want=4",
-      "list-items[3]:got=0,want=4"
+      "blocks[the-three-layouts]:got=4,want=6",
+      "kinds[the-three-layouts]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[import]:got=5,want=4",
+      "list-items[the-three-layouts]:got=0,want=4"
     ],
     "es": [
-      "blocks[3]:got=4,want=6",
-      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
-      "list-items[2]:got=5,want=4",
-      "list-items[3]:got=0,want=4"
+      "blocks[the-three-layouts]:got=4,want=6",
+      "kinds[the-three-layouts]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[import]:got=5,want=4",
+      "list-items[the-three-layouts]:got=0,want=4"
     ],
     "fr": [
-      "blocks[3]:got=4,want=6",
-      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
-      "list-items[2]:got=5,want=4",
-      "list-items[3]:got=0,want=4"
+      "blocks[the-three-layouts]:got=4,want=6",
+      "kinds[the-three-layouts]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[import]:got=5,want=4",
+      "list-items[the-three-layouts]:got=0,want=4"
     ],
     "ja": [
-      "blocks[3]:got=4,want=6",
-      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
-      "list-items[2]:got=5,want=4",
-      "list-items[3]:got=0,want=4"
+      "blocks[the-three-layouts]:got=4,want=6",
+      "kinds[the-three-layouts]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[import]:got=5,want=4",
+      "list-items[the-three-layouts]:got=0,want=4"
     ],
     "ko": [
-      "blocks[3]:got=4,want=6",
-      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
-      "list-items[2]:got=5,want=4",
-      "list-items[3]:got=0,want=4"
+      "blocks[the-three-layouts]:got=4,want=6",
+      "kinds[the-three-layouts]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[import]:got=5,want=4",
+      "list-items[the-three-layouts]:got=0,want=4"
     ],
     "ru": [
-      "blocks[3]:got=4,want=6",
-      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
-      "list-items[2]:got=5,want=4",
-      "list-items[3]:got=0,want=4"
+      "blocks[the-three-layouts]:got=4,want=6",
+      "kinds[the-three-layouts]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[import]:got=5,want=4",
+      "list-items[the-three-layouts]:got=0,want=4"
     ],
     "zh-Hans": [
-      "blocks[3]:got=4,want=6",
-      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
-      "list-items[2]:got=5,want=4",
-      "list-items[3]:got=0,want=4"
+      "blocks[the-three-layouts]:got=4,want=6",
+      "kinds[the-three-layouts]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[import]:got=5,want=4",
+      "list-items[the-three-layouts]:got=0,want=4"
     ],
     "zh-Hant": [
-      "blocks[3]:got=4,want=6",
-      "kinds[3]:got=para,para,para,fence,want=para,para,para,list,para,fence",
-      "list-items[2]:got=5,want=4",
-      "list-items[3]:got=0,want=4"
+      "blocks[the-three-layouts]:got=4,want=6",
+      "kinds[the-three-layouts]:got=para,para,para,fence,want=para,para,para,list,para,fence",
+      "list-items[import]:got=5,want=4",
+      "list-items[the-three-layouts]:got=0,want=4"
     ]
   },
   "components/virtual-mouse-pad.md": {
     "ar": [
-      "blocks[3]:got=5,want=6",
-      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-two-models]:got=5,want=6",
+      "kinds[the-two-models]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "es": [
-      "blocks[3]:got=5,want=6",
-      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-two-models]:got=5,want=6",
+      "kinds[the-two-models]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "fr": [
-      "blocks[3]:got=5,want=6",
-      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-two-models]:got=5,want=6",
+      "kinds[the-two-models]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ja": [
-      "blocks[3]:got=5,want=6",
-      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-two-models]:got=5,want=6",
+      "kinds[the-two-models]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ko": [
-      "blocks[3]:got=5,want=6",
-      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-two-models]:got=5,want=6",
+      "kinds[the-two-models]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "ru": [
-      "blocks[3]:got=5,want=6",
-      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-two-models]:got=5,want=6",
+      "kinds[the-two-models]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "zh-Hans": [
-      "blocks[3]:got=5,want=6",
-      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-two-models]:got=5,want=6",
+      "kinds[the-two-models]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ],
     "zh-Hant": [
-      "blocks[3]:got=5,want=6",
-      "kinds[3]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
+      "blocks[the-two-models]:got=5,want=6",
+      "kinds[the-two-models]:got=para,para,fence,fence,para,want=para,para,para,fence,fence,para"
     ]
   },
   "components/window-controls.md": {
     "ar": [
       "blocks-total:got=27,want=28",
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "es": [
-      "blocks[3]:got=6,want=7",
-      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
+      "blocks[the-two-modes]:got=6,want=7",
+      "kinds[the-two-modes]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
     ],
     "fr": [
-      "blocks[3]:got=6,want=7",
-      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
+      "blocks[the-two-modes]:got=6,want=7",
+      "kinds[the-two-modes]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
     ],
     "ja": [
-      "blocks[3]:got=6,want=7",
-      "kinds[1]:got=para,para,para,want=para,para,list",
-      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para",
-      "list-items[1]:got=0,want=3"
+      "blocks[the-two-modes]:got=6,want=7",
+      "kinds[the-two-modes]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para",
+      "kinds[windowcontrols]:got=para,para,para,want=para,para,list",
+      "list-items[windowcontrols]:got=0,want=3"
     ],
     "ko": [
-      "blocks[3]:got=6,want=7",
-      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
+      "blocks[the-two-modes]:got=6,want=7",
+      "kinds[the-two-modes]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
     ],
     "ru": [
-      "blocks[3]:got=6,want=7",
-      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
+      "blocks[the-two-modes]:got=6,want=7",
+      "kinds[the-two-modes]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
     ],
     "zh-Hant": [
-      "blocks[3]:got=6,want=7",
-      "kinds[3]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
+      "blocks[the-two-modes]:got=6,want=7",
+      "kinds[the-two-modes]:got=para,para,fence,fence,para,para,want=para,para,para,fence,fence,para,para"
     ]
   },
   "components/windowed-item.md": {
     "ar": [
-      "headings[6]:got=3,want=2",
-      "headings[8]:got=2,want=3"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ]
   },
   "components/zoom-toolbar.md": {
     "ar": [
-      "headings[10]:got=2,want=3",
-      "headings[8]:got=3,want=2"
+      "headings[api]:got=3,want=2",
+      "headings[rust]:got=2,want=3"
     ],
     "zh-Hans": [
-      "blocks[4]:got=10,want=6",
-      "blocks[6]:got=3,want=5",
-      "kinds[2]:got=para,fence,fence,want=fence,fence,para",
-      "kinds[3]:got=para,para,para,fence,fence,fence,want=para,fence,para,fence,fence,para",
-      "kinds[4]:got=para,table,table,table,table,table,table,para,fence,fence,want=para,table,para,fence,fence,para",
-      "kinds[6]:got=para,para,fence,want=para,para,fence,para,para",
-      "punct[3.1]:';'"
+      "blocks[interaction]:got=3,want=5",
+      "blocks[the-three-buttons-their-guards-and-the-reset-gate]:got=10,want=6",
+      "kinds[import]:got=para,fence,fence,want=fence,fence,para",
+      "kinds[interaction]:got=para,para,fence,want=para,para,fence,para,para",
+      "kinds[the-scale-the-percentage-and-the-render-gate]:got=para,para,para,fence,fence,fence,want=para,fence,para,fence,fence,para",
+      "kinds[the-three-buttons-their-guards-and-the-reset-gate]:got=para,table,table,table,table,table,table,para,fence,fence,want=para,table,para,fence,fence,para",
+      "punct[the-scale-the-percentage-and-the-render-gate.1]:';'"
     ]
   },
   "design/notification-center.md": {
     "ar": [
-      "blocks[5]:got=2,want=3",
-      "kinds[5]:got=para,para,want=para,para,para"
+      "blocks[placement]:got=2,want=3",
+      "kinds[placement]:got=para,para,want=para,para,para"
     ],
     "es": [
-      "blocks[5]:got=2,want=3",
-      "kinds[5]:got=para,para,want=para,para,para"
+      "blocks[placement]:got=2,want=3",
+      "kinds[placement]:got=para,para,want=para,para,para"
     ],
     "fr": [
-      "blocks[5]:got=2,want=3",
-      "kinds[5]:got=para,para,want=para,para,para"
+      "blocks[placement]:got=2,want=3",
+      "kinds[placement]:got=para,para,want=para,para,para"
     ],
     "ja": [
-      "blocks[5]:got=2,want=3",
-      "kinds[5]:got=para,para,want=para,para,para"
+      "blocks[placement]:got=2,want=3",
+      "kinds[placement]:got=para,para,want=para,para,para"
     ],
     "ko": [
-      "blocks[5]:got=2,want=3",
-      "kinds[5]:got=para,para,want=para,para,para"
+      "blocks[placement]:got=2,want=3",
+      "kinds[placement]:got=para,para,want=para,para,para"
     ],
     "ru": [
-      "blocks[5]:got=2,want=3",
-      "kinds[5]:got=para,para,want=para,para,para"
+      "blocks[placement]:got=2,want=3",
+      "kinds[placement]:got=para,para,want=para,para,para"
     ],
     "zh-Hant": [
-      "blocks[5]:got=2,want=3",
-      "kinds[5]:got=para,para,want=para,para,para"
+      "blocks[placement]:got=2,want=3",
+      "kinds[placement]:got=para,para,want=para,para,para"
     ]
   },
   "design/page-chrome.md": {
     "ar": [
       "blocks-total:got=34,want=48",
-      "headings[14]:got=none,want=2",
-      "headings[15]:got=none,want=2",
-      "headings[16]:got=none,want=2"
+      "headings[action-cluster-overflow]:got=none,want=2",
+      "headings[footer-corner-text]:got=none,want=2",
+      "headings[list-motion]:got=none,want=2"
     ],
     "es": [
       "blocks-total:got=35,want=48",
-      "headings[14]:got=none,want=2",
-      "headings[15]:got=none,want=2",
-      "headings[16]:got=none,want=2"
+      "headings[action-cluster-overflow]:got=none,want=2",
+      "headings[footer-corner-text]:got=none,want=2",
+      "headings[list-motion]:got=none,want=2"
     ],
     "fr": [
       "blocks-total:got=35,want=48",
-      "headings[14]:got=none,want=2",
-      "headings[15]:got=none,want=2",
-      "headings[16]:got=none,want=2"
+      "headings[action-cluster-overflow]:got=none,want=2",
+      "headings[footer-corner-text]:got=none,want=2",
+      "headings[list-motion]:got=none,want=2"
     ],
     "ja": [
       "blocks-total:got=34,want=48",
-      "headings[14]:got=none,want=2",
-      "headings[15]:got=none,want=2",
-      "headings[16]:got=none,want=2"
+      "headings[action-cluster-overflow]:got=none,want=2",
+      "headings[footer-corner-text]:got=none,want=2",
+      "headings[list-motion]:got=none,want=2"
     ],
     "ko": [
       "blocks-total:got=34,want=48",
-      "headings[14]:got=none,want=2",
-      "headings[15]:got=none,want=2",
-      "headings[16]:got=none,want=2"
+      "headings[action-cluster-overflow]:got=none,want=2",
+      "headings[footer-corner-text]:got=none,want=2",
+      "headings[list-motion]:got=none,want=2"
     ],
     "ru": [
       "blocks-total:got=34,want=48",
-      "headings[14]:got=none,want=2",
-      "headings[15]:got=none,want=2",
-      "headings[16]:got=none,want=2"
+      "headings[action-cluster-overflow]:got=none,want=2",
+      "headings[footer-corner-text]:got=none,want=2",
+      "headings[list-motion]:got=none,want=2"
     ],
     "zh-Hans": [
       "blocks-total:got=34,want=48",
-      "headings[14]:got=none,want=2",
-      "headings[15]:got=none,want=2",
-      "headings[16]:got=none,want=2"
+      "headings[action-cluster-overflow]:got=none,want=2",
+      "headings[footer-corner-text]:got=none,want=2",
+      "headings[list-motion]:got=none,want=2"
     ],
     "zh-Hant": [
       "blocks-total:got=34,want=48",
-      "headings[14]:got=none,want=2",
-      "headings[15]:got=none,want=2",
-      "headings[16]:got=none,want=2"
+      "headings[action-cluster-overflow]:got=none,want=2",
+      "headings[footer-corner-text]:got=none,want=2",
+      "headings[list-motion]:got=none,want=2"
     ]
   },
   "guides/07-migration-guide.md": {
     "zh-Hans": [
-      "list-items[34]:got=4,want=3"
+      "list-items[phase-4-documentation-updates]:got=4,want=3"
     ]
   },
   "system/animation.md": {
     "ar": [
       "blocks-total:got=67,want=70",
-      "headings[24]:got=2,want=3",
-      "headings[25]:got=3,want=2",
-      "headings[28]:got=2,want=3",
-      "headings[29]:got=3,want=2",
-      "headings[33]:got=2,want=3",
-      "headings[35]:got=3,want=2",
-      "headings[37]:got=2,want=3",
-      "headings[40]:got=3,want=2",
-      "headings[41]:got=2,want=3",
-      "headings[44]:got=3,want=2",
-      "headings[45]:got=2,want=3",
-      "headings[48]:got=3,want=2",
-      "headings[50]:got=2,want=3",
-      "headings[53]:got=3,want=2",
-      "headings[55]:got=2,want=3",
-      "headings[58]:got=3,want=2",
-      "headings[59]:got=2,want=3",
-      "headings[62]:got=3,want=2",
-      "headings[64]:got=2,want=3",
-      "headings[65]:got=none,want=3",
-      "headings[66]:got=none,want=3",
-      "headings[67]:got=none,want=2"
+      "headings[2-prefer-transform-over-layout]:got=2,want=3",
+      "headings[3-use-appropriate-easing]:got=none,want=3",
+      "headings[4-respect-reduced-motion]:got=none,want=3",
+      "headings[all-easing-functions]:got=2,want=3",
+      "headings[animationbuilder#2]:got=2,want=3",
+      "headings[api-reference#2]:got=3,want=2",
+      "headings[best-practices]:got=3,want=2",
+      "headings[context]:got=3,want=2",
+      "headings[cssproperty-enum]:got=2,want=3",
+      "headings[custom-spotlight]:got=2,want=3",
+      "headings[loading-animation]:got=2,want=3",
+      "headings[mouse-position]:got=2,want=3",
+      "headings[performance-optimization]:got=3,want=2",
+      "headings[presets]:got=3,want=2",
+      "headings[related-systems]:got=none,want=2",
+      "headings[requestanimationframe]:got=2,want=3",
+      "headings[rotate-animations]:got=2,want=3",
+      "headings[spotlight]:got=3,want=2",
+      "headings[style]:got=3,want=2",
+      "headings[timeline-control]:got=2,want=3",
+      "headings[timeline]:got=3,want=2",
+      "headings[usage-examples]:got=3,want=2"
     ],
     "ja": [
       "blocks-total:got=68,want=70",
-      "headings[34]:got=2,want=3",
-      "headings[35]:got=3,want=2",
-      "headings[39]:got=2,want=3",
-      "headings[40]:got=3,want=2",
-      "headings[43]:got=2,want=3",
-      "headings[44]:got=3,want=2",
-      "headings[46]:got=2,want=3",
-      "headings[48]:got=3,want=2",
-      "headings[51]:got=2,want=3",
-      "headings[53]:got=3,want=2",
-      "headings[56]:got=2,want=3",
-      "headings[58]:got=3,want=2",
-      "headings[60]:got=2,want=3",
-      "headings[62]:got=3,want=2",
-      "headings[65]:got=2,want=3",
-      "headings[66]:got=none,want=3",
-      "headings[67]:got=none,want=2"
+      "headings[3-use-appropriate-easing]:got=2,want=3",
+      "headings[4-respect-reduced-motion]:got=none,want=3",
+      "headings[animationcontext]:got=2,want=3",
+      "headings[api-reference#2]:got=3,want=2",
+      "headings[best-practices]:got=3,want=2",
+      "headings[context]:got=3,want=2",
+      "headings[custom-presets]:got=2,want=3",
+      "headings[disable-spotlight]:got=2,want=3",
+      "headings[gpu-acceleration]:got=2,want=3",
+      "headings[parallax-scroll]:got=2,want=3",
+      "headings[performance-optimization]:got=3,want=2",
+      "headings[related-systems]:got=none,want=2",
+      "headings[scroll-position]:got=2,want=3",
+      "headings[spotlight]:got=3,want=2",
+      "headings[style-manipulation]:got=2,want=3",
+      "headings[style]:got=3,want=2",
+      "headings[usage-examples]:got=3,want=2"
     ],
     "zh-Hans": [
       "blocks-total:got=82,want=70",
-      "headings[21]:got=3,want=2",
-      "headings[22]:got=2,want=3",
-      "headings[25]:got=3,want=2",
-      "headings[29]:got=3,want=2",
-      "headings[31]:got=2,want=3",
-      "headings[47]:got=2,want=3",
-      "headings[48]:got=3,want=2",
-      "headings[51]:got=2,want=3",
-      "headings[53]:got=3,want=2",
-      "headings[57]:got=2,want=3",
-      "headings[58]:got=3,want=2",
-      "headings[61]:got=2,want=3",
-      "headings[62]:got=3,want=2",
-      "headings[63]:got=4,want=3",
-      "headings[64]:got=4,want=3",
-      "headings[65]:got=4,want=3",
-      "headings[67]:got=4,want=2",
-      "headings[68]:got=4,want=none",
-      "headings[69]:got=4,want=none",
-      "headings[70]:got=2,want=none",
-      "headings[71]:got=3,want=none",
-      "headings[72]:got=3,want=none",
-      "headings[73]:got=3,want=none",
-      "headings[74]:got=2,want=none"
+      "headings[1-use-transitions-sparingly]:got=4,want=3",
+      "headings[2-prefer-transform-over-layout]:got=4,want=3",
+      "headings[3-use-appropriate-easing]:got=4,want=3",
+      "headings[api-reference#2]:got=3,want=2",
+      "headings[basic-easing]:got=2,want=3",
+      "headings[best-practices]:got=3,want=2",
+      "headings[custom-css-properties]:got=2,want=3",
+      "headings[easing]:got=3,want=2",
+      "headings[own-initspotlightforelement]:got=4,want=none",
+      "headings[own-updatespotlights]:got=4,want=none",
+      "headings[own-下一步]:got=2,want=none",
+      "headings[own-声明式]:got=3,want=none",
+      "headings[own-开发体验]:got=3,want=none",
+      "headings[own-性能优先]:got=3,want=none",
+      "headings[own-设计理念]:got=2,want=none",
+      "headings[parallax-scroll]:got=2,want=3",
+      "headings[performance-optimization]:got=3,want=2",
+      "headings[presets]:got=3,want=2",
+      "headings[related-systems]:got=4,want=2",
+      "headings[slide-animations]:got=2,want=3",
+      "headings[timeline#2]:got=2,want=3",
+      "headings[timeline]:got=3,want=2",
+      "headings[usage-examples]:got=3,want=2",
+      "headings[will-change-hint]:got=2,want=3"
     ],
     "zh-Hant": [
       "blocks-total:got=82,want=70",
-      "headings[21]:got=3,want=2",
-      "headings[22]:got=2,want=3",
-      "headings[25]:got=3,want=2",
-      "headings[29]:got=3,want=2",
-      "headings[31]:got=2,want=3",
-      "headings[47]:got=2,want=3",
-      "headings[48]:got=3,want=2",
-      "headings[51]:got=2,want=3",
-      "headings[53]:got=3,want=2",
-      "headings[57]:got=2,want=3",
-      "headings[58]:got=3,want=2",
-      "headings[61]:got=2,want=3",
-      "headings[62]:got=3,want=2",
-      "headings[63]:got=4,want=3",
-      "headings[64]:got=4,want=3",
-      "headings[65]:got=4,want=3",
-      "headings[67]:got=4,want=2",
-      "headings[68]:got=4,want=none",
-      "headings[69]:got=4,want=none",
-      "headings[70]:got=2,want=none",
-      "headings[71]:got=3,want=none",
-      "headings[72]:got=3,want=none",
-      "headings[73]:got=3,want=none",
-      "headings[74]:got=2,want=none"
+      "headings[1-use-transitions-sparingly]:got=4,want=3",
+      "headings[2-prefer-transform-over-layout]:got=4,want=3",
+      "headings[3-use-appropriate-easing]:got=4,want=3",
+      "headings[api-reference#2]:got=3,want=2",
+      "headings[basic-easing]:got=2,want=3",
+      "headings[best-practices]:got=3,want=2",
+      "headings[custom-css-properties]:got=2,want=3",
+      "headings[easing]:got=3,want=2",
+      "headings[own-initspotlightforelement]:got=4,want=none",
+      "headings[own-updatespotlights]:got=4,want=none",
+      "headings[own-下一步]:got=2,want=none",
+      "headings[own-宣告式]:got=3,want=none",
+      "headings[own-效能優先]:got=3,want=none",
+      "headings[own-設計理念]:got=2,want=none",
+      "headings[own-開發體驗]:got=3,want=none",
+      "headings[parallax-scroll]:got=2,want=3",
+      "headings[performance-optimization]:got=3,want=2",
+      "headings[presets]:got=3,want=2",
+      "headings[related-systems]:got=4,want=2",
+      "headings[slide-animations]:got=2,want=3",
+      "headings[timeline#2]:got=2,want=3",
+      "headings[timeline]:got=3,want=2",
+      "headings[usage-examples]:got=3,want=2",
+      "headings[will-change-hint]:got=2,want=3"
     ]
   },
   "system/overview.md": {
     "ar": [
-      "punct[33.0]:'ل'",
-      "punct[34.0]:'م'"
+      "punct[integration-tests.0]:'ل'",
+      "punct[visual-regression-testing.0]:'م'"
     ],
     "en": [
-      "punct[33.0]:'s'",
-      "punct[34.0]:'g'"
+      "punct[integration-tests.0]:'s'",
+      "punct[visual-regression-testing.0]:'g'"
     ],
     "es": [
       "blocks-total:got=83,want=79",
-      "headings[11]:got=3,want=2",
-      "headings[15]:got=2,want=3",
-      "headings[17]:got=3,want=2",
-      "headings[22]:got=3,want=2",
-      "headings[25]:got=2,want=3",
-      "headings[30]:got=2,want=3",
-      "headings[31]:got=3,want=2",
-      "headings[36]:got=3,want=none",
-      "headings[37]:got=3,want=none",
-      "headings[38]:got=3,want=none",
-      "headings[39]:got=2,want=none",
-      "headings[3]:got=2,want=3",
-      "headings[4]:got=2,want=3",
-      "headings[5]:got=2,want=3",
-      "headings[6]:got=2,want=3",
-      "punct[37.0]:'n'",
-      "punct[38.0]:'I'"
+      "headings[1-palette-system-hikari-palette]:got=2,want=3",
+      "headings[2-theme-system-hikari-theme]:got=2,want=3",
+      "headings[3-animation-system-hikari-animation]:got=2,want=3",
+      "headings[4-build-optimization]:got=2,want=3",
+      "headings[4-icon-system-hikari-icons]:got=2,want=3",
+      "headings[4-type-safety]:got=2,want=3",
+      "headings[adding-custom-animation-presets]:got=2,want=3",
+      "headings[architecture-principles]:got=3,want=2",
+      "headings[build-process]:got=3,want=2",
+      "headings[extensibility]:got=3,want=2",
+      "headings[own-pruebas-de-integración]:got=3,want=none",
+      "headings[own-pruebas-de-regresión-visual]:got=3,want=none",
+      "headings[own-pruebas-unitarias]:got=3,want=none",
+      "headings[own-próximos-pasos]:got=2,want=none",
+      "headings[testing-strategy]:got=3,want=2",
+      "punct[own-pruebas-de-integración.0]:'n'",
+      "punct[own-pruebas-de-regresión-visual.0]:'I'"
     ],
     "fr": [
-      "punct[33.0]:'n'",
-      "punct[34.0]:'I'"
+      "punct[integration-tests.0]:'n'",
+      "punct[visual-regression-testing.0]:'I'"
     ],
     "ja": [
-      "punct[33.0]:'能'",
-      "punct[34.0]:'施'",
-      "punct[9.0]:'.'"
+      "punct[7-render-service-moved-to-the-tairitsu-packager.0]:'.'",
+      "punct[integration-tests.0]:'能'",
+      "punct[visual-regression-testing.0]:'施'"
     ],
     "ko": [
       "blocks-total:got=83,want=79",
-      "headings[11]:got=3,want=2",
-      "headings[15]:got=2,want=3",
-      "headings[17]:got=3,want=2",
-      "headings[22]:got=3,want=2",
-      "headings[25]:got=2,want=3",
-      "headings[30]:got=2,want=3",
-      "headings[31]:got=3,want=2",
-      "headings[36]:got=3,want=none",
-      "headings[37]:got=3,want=none",
-      "headings[38]:got=3,want=none",
-      "headings[39]:got=2,want=none",
-      "headings[3]:got=2,want=3",
-      "headings[4]:got=2,want=3",
-      "headings[5]:got=2,want=3",
-      "headings[6]:got=2,want=3",
-      "punct[37.0]:'다'",
-      "punct[38.0]:'트'"
+      "headings[1-palette-system-hikari-palette]:got=2,want=3",
+      "headings[2-theme-system-hikari-theme]:got=2,want=3",
+      "headings[3-animation-system-hikari-animation]:got=2,want=3",
+      "headings[4-build-optimization]:got=2,want=3",
+      "headings[4-icon-system-hikari-icons]:got=2,want=3",
+      "headings[4-type-safety]:got=2,want=3",
+      "headings[adding-custom-animation-presets]:got=2,want=3",
+      "headings[architecture-principles]:got=3,want=2",
+      "headings[build-process]:got=3,want=2",
+      "headings[extensibility]:got=3,want=2",
+      "headings[own-다음-단계]:got=2,want=none",
+      "headings[own-단위-테스트]:got=3,want=none",
+      "headings[own-시각적-회귀-테스트]:got=3,want=none",
+      "headings[own-통합-테스트]:got=3,want=none",
+      "headings[testing-strategy]:got=3,want=2",
+      "punct[own-시각적-회귀-테스트.0]:'트'",
+      "punct[own-통합-테스트.0]:'다'"
     ],
     "ru": [
-      "punct[33.0]:'и'",
-      "punct[34.0]:'I'"
+      "punct[integration-tests.0]:'и'",
+      "punct[visual-regression-testing.0]:'I'"
     ],
     "zh-Hans": [
       "blocks-total:got=83,want=79",
-      "headings[11]:got=3,want=2",
-      "headings[15]:got=2,want=3",
-      "headings[17]:got=3,want=2",
-      "headings[22]:got=3,want=2",
-      "headings[25]:got=2,want=3",
-      "headings[30]:got=2,want=3",
-      "headings[31]:got=3,want=2",
-      "headings[36]:got=3,want=none",
-      "headings[37]:got=3,want=none",
-      "headings[38]:got=3,want=none",
-      "headings[39]:got=2,want=none",
-      "headings[3]:got=2,want=3",
-      "headings[4]:got=2,want=3",
-      "headings[5]:got=2,want=3",
-      "headings[6]:got=2,want=3",
-      "punct[13.0]:'.'",
-      "punct[37.0]:'试'",
-      "punct[38.0]:'试'"
+      "headings[1-palette-system-hikari-palette]:got=2,want=3",
+      "headings[2-theme-system-hikari-theme]:got=2,want=3",
+      "headings[3-animation-system-hikari-animation]:got=2,want=3",
+      "headings[4-build-optimization]:got=2,want=3",
+      "headings[4-icon-system-hikari-icons]:got=2,want=3",
+      "headings[4-type-safety]:got=2,want=3",
+      "headings[adding-custom-animation-presets]:got=2,want=3",
+      "headings[architecture-principles]:got=3,want=2",
+      "headings[build-process]:got=3,want=2",
+      "headings[extensibility]:got=3,want=2",
+      "headings[own-下一步]:got=2,want=none",
+      "headings[own-单元测试]:got=3,want=none",
+      "headings[own-视觉回归测试]:got=3,want=none",
+      "headings[own-集成测试]:got=3,want=none",
+      "headings[testing-strategy]:got=3,want=2",
+      "punct[2-layered-architecture.0]:'.'",
+      "punct[own-视觉回归测试.0]:'试'",
+      "punct[own-集成测试.0]:'试'"
     ],
     "zh-Hant": [
       "blocks-total:got=83,want=79",
-      "headings[11]:got=3,want=2",
-      "headings[15]:got=2,want=3",
-      "headings[17]:got=3,want=2",
-      "headings[22]:got=3,want=2",
-      "headings[25]:got=2,want=3",
-      "headings[30]:got=2,want=3",
-      "headings[31]:got=3,want=2",
-      "headings[36]:got=3,want=none",
-      "headings[37]:got=3,want=none",
-      "headings[38]:got=3,want=none",
-      "headings[39]:got=2,want=none",
-      "headings[3]:got=2,want=3",
-      "headings[4]:got=2,want=3",
-      "headings[5]:got=2,want=3",
-      "headings[6]:got=2,want=3",
-      "punct[13.0]:'.'",
-      "punct[37.0]:'試'",
-      "punct[38.0]:'試'"
+      "headings[1-palette-system-hikari-palette]:got=2,want=3",
+      "headings[2-theme-system-hikari-theme]:got=2,want=3",
+      "headings[3-animation-system-hikari-animation]:got=2,want=3",
+      "headings[4-build-optimization]:got=2,want=3",
+      "headings[4-icon-system-hikari-icons]:got=2,want=3",
+      "headings[4-type-safety]:got=2,want=3",
+      "headings[adding-custom-animation-presets]:got=2,want=3",
+      "headings[architecture-principles]:got=3,want=2",
+      "headings[build-process]:got=3,want=2",
+      "headings[extensibility]:got=3,want=2",
+      "headings[own-下一步]:got=2,want=none",
+      "headings[own-單元測試]:got=3,want=none",
+      "headings[own-整合測試]:got=3,want=none",
+      "headings[own-視覺回歸測試]:got=3,want=none",
+      "headings[testing-strategy]:got=3,want=2",
+      "punct[2-layered-architecture.0]:'.'",
+      "punct[own-整合測試.0]:'試'",
+      "punct[own-視覺回歸測試.0]:'試'"
     ]
   },
   "system/palette.md": {
     "ar": [
       "blocks-total:got=53,want=56",
-      "headings[45]:got=2,want=3",
-      "headings[46]:got=3,want=2",
-      "headings[50]:got=2,want=3",
-      "headings[52]:got=none,want=2"
+      "headings[4-semantic-color-naming]:got=2,want=3",
+      "headings[best-practices]:got=3,want=2",
+      "headings[color-harmony]:got=2,want=3",
+      "headings[resources]:got=none,want=2"
     ],
     "es": [
-      "blocks[13]:got=1,want=2",
-      "kinds[13]:got=para,want=para,para"
+      "blocks[classesbuilder]:got=1,want=2",
+      "kinds[classesbuilder]:got=para,want=para,para"
     ],
     "fr": [
-      "blocks[13]:got=1,want=2",
-      "kinds[13]:got=para,want=para,para"
+      "blocks[classesbuilder]:got=1,want=2",
+      "kinds[classesbuilder]:got=para,want=para,para"
     ],
     "ja": [
-      "blocks[13]:got=1,want=2",
-      "kinds[13]:got=para,want=para,para"
+      "blocks[classesbuilder]:got=1,want=2",
+      "kinds[classesbuilder]:got=para,want=para,para"
     ],
     "ko": [
-      "blocks[13]:got=1,want=2",
-      "kinds[13]:got=para,want=para,para"
+      "blocks[classesbuilder]:got=1,want=2",
+      "kinds[classesbuilder]:got=para,want=para,para"
     ],
     "ru": [
-      "blocks[13]:got=1,want=2",
-      "kinds[13]:got=para,want=para,para"
+      "blocks[classesbuilder]:got=1,want=2",
+      "kinds[classesbuilder]:got=para,want=para,para"
     ],
     "zh-Hans": [
       "blocks-total:got=65,want=56",
-      "headings[10]:got=3,want=4",
-      "headings[11]:got=3,want=4",
-      "headings[16]:got=3,want=4",
-      "headings[17]:got=3,want=4",
-      "headings[18]:got=3,want=4",
-      "headings[19]:got=3,want=4",
-      "headings[20]:got=3,want=4",
-      "headings[21]:got=3,want=4",
-      "headings[22]:got=2,want=3",
-      "headings[24]:got=3,want=2",
-      "headings[27]:got=2,want=3",
-      "headings[29]:got=3,want=2",
-      "headings[32]:got=2,want=3",
-      "headings[34]:got=4,want=2",
-      "headings[35]:got=4,want=3",
-      "headings[36]:got=4,want=3",
-      "headings[37]:got=4,want=3",
-      "headings[38]:got=3,want=2",
-      "headings[39]:got=4,want=3",
-      "headings[40]:got=4,want=3",
-      "headings[42]:got=4,want=3",
-      "headings[43]:got=4,want=2",
-      "headings[44]:got=2,want=3",
-      "headings[46]:got=3,want=2",
-      "headings[48]:got=2,want=3",
-      "headings[49]:got=none,want=3",
-      "headings[50]:got=none,want=3",
-      "headings[51]:got=none,want=2",
-      "headings[52]:got=none,want=2",
-      "headings[7]:got=3,want=4",
-      "headings[8]:got=2,want=4",
-      "headings[9]:got=3,want=4"
+      "headings[2-leverage-theme-palettes]:got=2,want=3",
+      "headings[3-use-utility-classes]:got=none,want=3",
+      "headings[4-semantic-color-naming]:got=none,want=3",
+      "headings[api-reference]:got=3,want=2",
+      "headings[best-practices]:got=3,want=2",
+      "headings[blue-series-蓝色系]:got=2,want=4",
+      "headings[border-classes]:got=3,want=4",
+      "headings[classesbuilder#2]:got=4,want=3",
+      "headings[color-classes]:got=3,want=4",
+      "headings[color-lightening]:got=2,want=3",
+      "headings[color-utilities]:got=4,want=3",
+      "headings[color]:got=4,want=3",
+      "headings[combining-classes]:got=2,want=3",
+      "headings[custom-theme]:got=2,want=3",
+      "headings[design-philosophy]:got=4,want=2",
+      "headings[display-classes]:got=3,want=4",
+      "headings[flexbox-classes]:got=3,want=4",
+      "headings[green-series-绿色系]:got=3,want=4",
+      "headings[historical-context]:got=2,want=3",
+      "headings[integration-examples]:got=4,want=2",
+      "headings[neutral-series-中性色系]:got=3,want=4",
+      "headings[opacity-blending]:got=3,want=2",
+      "headings[red-series-红色系]:got=3,want=4",
+      "headings[related-systems]:got=none,want=2",
+      "headings[resources]:got=none,want=2",
+      "headings[spacing-classes]:got=3,want=4",
+      "headings[themes]:got=3,want=2",
+      "headings[typography-classes]:got=3,want=4",
+      "headings[with-components]:got=4,want=3",
+      "headings[with-themeprovider]:got=4,want=3",
+      "headings[with-utility-classes]:got=4,want=3",
+      "headings[yellow-series-黄色系]:got=3,want=4"
     ],
     "zh-Hant": [
-      "blocks[13]:got=1,want=2",
-      "kinds[13]:got=para,want=para,para"
+      "blocks[classesbuilder]:got=1,want=2",
+      "kinds[classesbuilder]:got=para,want=para,para"
     ]
   }
 }

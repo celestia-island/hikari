@@ -61,7 +61,11 @@ output), so the bytes checked here are the bytes the site compiles.
   table row, a truncated sentence or a section that lost its heading in one
   language fails, even though `check-parity` (which compares fences byte for
   byte) and `check-prose` (which reads each language in isolation) both stay
-  green. See "Prose parity" below for the exact block and punctuation rules.
+  green. Its baseline entries name sections by the REFERENCE language's
+  heading slug (`blocks[<key>]`, `punct[<key>.<block>]`, `preamble` for the
+  preamble), so inserting a section in every language does not shift the
+  keys of every following entry. See "Prose parity" below for the exact
+  block and punctuation rules.
 
 Scope
 -----
@@ -93,7 +97,9 @@ heading and a blank line inside a fence never splits a block.
   spaces, followed by space, tab or end of line) outside fences starts a new
   section; everything before the first heading is section 0 (the preamble).
   The heading's translated text is not compared; its *level* is, and the
-  ordered list of levels must be identical in every language.
+  ordered list of levels must be identical in every language. An entry names
+  a section by a key derived from the REFERENCE language's heading text (a
+  slug — see "Baseline" below), never by its ordinal position.
 * **Blocks** — inside a section a blank line ends the current block (fence
   lines never count as blank). A line that starts a list item (`-`, `*`, `+`
   or `1.`/`1)` plus a space), a table row (`|`), a blockquote (`>`), an HTML
@@ -109,12 +115,12 @@ heading and a blank line inside a fence never splits a block.
   against the reference language (the `default` language of
   `docs/lagrange.toml` when the page has that copy, otherwise the
   alphabetically first `docs/<locale>/` directory present) each language must
-  have the same block count (`blocks[i]:got=…,want=…`), the same block-kind
-  sequence (`kinds[i]:got=…,want=…`, comma-separated, `none` for an empty
+  have the same block count (`blocks[<key>]:got=…,want=…`), the same block-kind
+  sequence (`kinds[<key>]:got=…,want=…`, comma-separated, `none` for an empty
   section), the same total count of list items across the section's `list`
-  blocks (`list-items[i]`: lines starting a list marker after leading
+  blocks (`list-items[<key>]`: lines starting a list marker after leading
   whitespace), and the same total count of table rows across the section's
-  `table` blocks (`table-rows[i]`: lines whose stripped form starts with `|`
+  `table` blocks (`table-rows[<key>]`: lines whose stripped form starts with `|`
   and is not the `|---|` delimiter row). Only the counts of list items and
   table rows are compared — their text is not. When the heading lists differ,
   the per-section counts cannot be aligned, so only the heading entries and
@@ -124,7 +130,7 @@ heading and a blank line inside a fence never splits a block.
   comparable amount of content: the translation's visible letters/digits
   (markup stripped, per `_prose_alnum_count`) over the reference copy's must
   stay inside `LEN_RATIO_MIN`..`LEN_RATIO_MAX` (0.24..4.0, entry
-  `len-ratio[i.j]:got=<ratio>,want=0.24..4.00` — 1.00 is the ideal, the band
+  `len-ratio[<key>.<j>]:got=<ratio>,want=0.24..4.00` — 1.00 is the ideal, the band
   is what passes). This catches a dropped or duplicated SENTENCE inside one
   paragraph (the length collapses while block counts and the final period
   stay intact) without sentence-level alignment. The bounds are measured on
@@ -164,18 +170,33 @@ heading and a blank line inside a fence never splits a block.
   block whose last line is nothing but Markdown links (a license or
   navigation reference line carries no sentence period) is link-only; a
   block whose last line ends in `:` or `：` is a lead-in to the block after
-  it; and — ja only — a paragraph of at most `JA_SHORT_LABEL_CHARS` (30)
-  visible letters/digits carrying no sentence-final punctuation anywhere and
-  not ending on any sentence-ending attempt is a short label: the ja docs
-  write section lead-ins as bare noun phrases (体言止め), which had made up
-  91 of the 100 ja punct baseline entries. The bound is a HEURISTIC
-  boundary, not a measured gap: the exempted labels top out at 28 letters,
-  while the taigen-dome paragraphs the gate keeps (31, 32, 32, 32, 32 and 36
-  letters) are the SAME legitimate shape — a new legitimate 31+ letter label
-  becomes a baseline entry and waits for human judgment through the ratchet
-  (a known false-positive surface, not a proven-defect line). A ja paragraph
-  that still tries to
-  end a sentence (`文です.`) is judged by ja's own set, not exempted. Finally
+  it; and — ja only — a SINGLE-LINE paragraph of at most
+  `JA_SHORT_LABEL_CHARS` (30) visible letters/digits that carries at least
+  one non-ASCII letter, no sentence-final punctuation anywhere and ends on
+  no sentence-ending attempt is a short label: the ja docs write section
+  lead-ins as bare noun phrases (体言止め), and 91 ja blocks on this tree are
+  that shape. Three guards keep the exemption from swallowing prose the
+  rule is meant to judge: a purely ASCII block is never a ja label (an
+  untranslated English paragraph of at most 30 letters is judged), a
+  multiline block is never a label (a clipped paragraph wrapped over two
+  lines is judged), and the short-label exemption covers ONLY the terminal
+  punctuation test — the block still enters the length-ratio pairing, where
+  an at-most-30-letter clipped paragraph against a long reference is caught.
+  The bound is a HEURISTIC boundary, not a measured gap: the exempted labels
+  top out at 28 letters, while the taigen-dome paragraphs the gate keeps
+  (31, 32, 32, 32, 32 and 36 letters) are the SAME legitimate shape — a new
+  legitimate 31+ letter label becomes a baseline entry and waits for human
+  judgment through the ratchet (a known false-positive surface, not a
+  proven-defect line). A ja paragraph that still tries to end a sentence
+  (`文です.`) is judged by ja's own set, not exempted. Known ja translation
+  debt recorded in the baseline, NOT exempted by this gate:
+  `components/auth-handoff.md` (the whole `## The screen is optional` section
+  is still English; baseline entry `punct[the-screen-is-optional.0]:'.'`) and
+  `system/overview.md` (the `### 7. Render Service (moved to the tairitsu
+  packager)` block starting `The hikari-render-service crate has been
+  retired. …` is still English; baseline entry
+  `punct[7-render-service-moved-to-the-tairitsu-packager.0]:'.'`); both are
+  hikari docs translation debt for a docs PR, not gate exceptions. Finally
   a `para` or `quote` block immediately before a fence is a sentence the
   fence interrupts. List, table, fence, html and hr blocks are still
   counted in the section's blocks and kind sequence but are not tested for
@@ -197,13 +218,27 @@ heading and a blank line inside a fence never splits a block.
   one the baseline was written from). `--files` runs skip
   the coverage comparison (a selection does not see the whole tree).
 * **Baseline** — `scripts/prose_parity_baseline.json` is a ratchet just like
-  `scripts/component_parity_baseline.json`: the top-level `page-languages`
-  coverage map plus relative path → language → sorted entry list. An entry
-  names the exact deviation (`headings[i]:got=…,`
-  `want=…`, `blocks[i]:got=…,want=…`, `kinds[i]:got=…,want=…`,
-  `blocks-total:got=…,want=…`, `list-items[i]:got=…,want=…`,
-  `table-rows[i]:got=…,want=…`, `len-ratio[i.j]:got=…,want=…`, `punct[i.j]:…`,
-  `empty[i.j]:kind`). A current
+  `scripts/component_parity_baseline.json`: the top-level `entry-key-format`
+  marker (`section-slug-v1`), the top-level `page-languages` coverage map
+  plus relative path → language → sorted entry list. An entry names the exact
+  deviation (`headings[<key>]:got=…,`
+  `want=…`, `blocks[<key>]:got=…,want=…`, `kinds[<key>]:got=…,want=…`,
+  `blocks-total:got=…,want=…`, `list-items[<key>]:got=…,want=…`,
+  `table-rows[<key>]:got=…,want=…`, `len-ratio[<key>.<j>]:got=…,want=…`,
+  `punct[<key>.<j>]:…`, `empty[<key>.<j>]:kind`). The section KEY is derived
+  from the REFERENCE language's heading text, not its ordinal: the preamble
+  is `preamble`; every heading is a slug of its heading text (NFKC, `*` / `_`
+  / backtick stripped, lowercased, runs of non-Unicode-word characters made
+  `-`, trimmed, empty falls back to `sec`); a slug that repeats on the page
+  takes `#2`/`#3` in order of appearance. A translated section with no
+  reference section gets a fallback key from its OWN heading slug behind an
+  `own-` prefix (`own-<slug>`, same `#n` suffix), so it can never collide
+  with a reference key. The block ordinal `<j>` inside a section and the
+  page-wide `blocks-total` stay positional. A baseline whose
+  `entry-key-format` marker is missing or different (e.g. an old
+  ordinal-keyed file) is refused with exit 2 and the migration instruction
+  (`check-prose-parity --tighten --allow-widen` once) instead of printing a
+  1465-entry diff. A current
   entry absent from the baseline
   fails (`+ …`); a baseline entry the tree no longer reports is printed as
   `ratchet: … 可收紧`; a duplicate baseline entry fails; a non-empty baseline
@@ -215,19 +250,40 @@ heading and a blank line inside a fence never splits a block.
   unreadable pages refuse the write, and `--files` is refused because it would
   drop the other pages from the baseline. `--selftest` pins the rules offline
   before any tree is read.
-* **Known fragility of index-keyed entries** — most entries name a SECTION
-  and BLOCK position (`headings[i]`, `blocks[i]`, `kinds[i]`,
-  `list-items[i]`, `punct[i.j]`, `len-ratio[i.j]`; 1493 of the 1569 entries
-  at the last audit were index-keyed). A section inserted or deleted in every
-  language shifts the position of every following section and block, so one
-  synchronized editing wave misaligns the whole index family at once: the
-  tree reports a wave of `+` entries while the real gaps moved, and the
-  matched ones turn into `ratchet: … 可收紧` noise. That is a RECALCULATION,
-  not a fix: `--tighten --allow-widen` must be run, and because the widen
-  flag also absorbs any genuinely NEW gap in the same run, the baseline diff
-  in that PR must be reviewed entry by entry. A keyed-by-content design
-  (section title hashes, block fingerprints) would remove the misalignment;
-  it is deliberately not attempted here.
+* **Known fragility of the section-slug keys** — section entries name a
+  reference heading slug, so a section inserted or deleted IN EVERY LANGUAGE
+  leaves every following entry's key unchanged (the measurement on this
+  tree: a nine-language synchronous insertion of one clean section produced
+  1194 added / 1194 ratchet entries under the old ordinal keys and 0 under
+  the slug keys). The remaining failure surfaces are explicit:
+  1. Pages whose heading level lists differ (56 pages / 103 language copies
+     at the last audit, carrying 498 of the 1465 entries as `headings[...]`)
+     still compare headings BY POSITION: the key names the reference section
+     the position belongs to, but it is not a semantic pairing, and the
+     misalignment itself is not fixed.
+  2. Renaming an en heading changes the slug of that section's entries (the
+     old key becomes a ratchet hint, the new key a `+`; single-section
+     exposure tops out at 24 entries on this tree —
+     `components/virtual-keyboard.md` §3 and `components/pagination.md` §10
+     across all their languages — and is usually 1–6). It needs one
+     `--tighten --allow-widen` and a human look at the diff.
+  3. Repeated heading text takes an occurrence suffix (`X` then `X#2`), so
+     inserting another same-name heading before one renumbers the later keys
+     (23 entries on this tree: `system/animation.md` 10 and
+     `system/palette.md` 13).
+  4. A block inserted INSIDE a section shifts the `<j>` ordinal of
+     `punct[<key>.<j>]` / `len-ratio[<key>.<j>]` entries below it (42
+     block-level entries were registered at the last audit, 2.9% — a
+     deliberate trade-off: no block fingerprints). `blocks-total` (76
+     entries) is page-wide and stays stable.
+  5. A translated section with no reference section uses an `own-<slug>`
+     fallback key; when the reference later grows a heading at that position
+     the key becomes the reference slug. That is a real structure change.
+  6. Hand-edited / pre-filled baseline entries (the S2-4 asymmetry) are
+     unchanged: absorption is set membership in `compare_prose_baseline` and
+     `prose_baseline_added`, not a property of the key. Slug keys merely read
+     better if someone pre-fills a future gap by section key; the gate is not
+     a security boundary.
 
 Exit codes: 0 clean, 1 an example failed (or parity broke, or `check-prose`
 found a line too long, a splice or a control character — an unreadable page
@@ -253,6 +309,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -907,6 +964,12 @@ def check_prose(pages: PageSet) -> int:
 # ── check-prose-parity ──────────────────────────────────────────────────────
 
 PROSE_PARITY_BASELINE = Path(__file__).resolve().parent / "prose_parity_baseline.json"
+# The entry-key generation marker in the baseline: section keys are slugs of
+# the REFERENCE language's heading texts (`section-slug-v1`), not ordinals.
+# A baseline without this exact marker is refused instead of being read as an
+# ordinal-keyed file and producing a 1465-entry diff.
+ENTRY_KEY_FORMAT_KEY = "entry-key-format"
+PROSE_ENTRY_KEY_FORMAT = "section-slug-v1"
 
 # The sentence-ending punctuation of each language, as the docs use it: the
 # CJK locales close with the fullwidth circle, Korean is written with the ASCII
@@ -942,15 +1005,23 @@ _LINK_ONLY_LINE = re.compile(r"^(?:\[[^\]]*\]\([^)]*\)\s*)+$")
 _AUTOLINK = re.compile(r"<(?:[A-Za-z][A-Za-z0-9+.\-]*://|mailto:|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,})[^>\s]*>")
 _QUOTE_PREFIX = re.compile(r"^\s*>\s?")
 _TABLE_SEPARATOR = re.compile(r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$")
-# A ja paragraph of at most this many visible letters/digits carrying no
-# sentence-final punctuation anywhere is treated as a label, not a truncated
-# sentence: the ja docs write section lead-ins as bare noun phrases, and 91
-# of the 100 ja punct baseline entries were exactly that typography. The
-# bound is a HEURISTIC boundary, not a measured gap: the exempted labels top
-# out at 28 letters, and the retained taigen-dome paragraphs (31, 32, 32,
-# 32, 32, 36 letters) are the same legitimate shape — a legitimate 31+
-# letter label lands in the baseline as a known false-positive surface and
-# waits for human judgment there.
+# A ja SINGLE-LINE paragraph of at most this many visible letters/digits that
+# carries at least one non-ASCII letter and no sentence-final punctuation
+# anywhere is treated as a label, not a truncated sentence: the ja docs write
+# section lead-ins as bare noun phrases, and 91 ja blocks on this tree are
+# that typography. A purely ASCII block is never a ja label (an untranslated
+# English paragraph of <=30 letters is judged), a multiline block is never a
+# label (a clipped paragraph wrapped over two lines is judged), and the
+# exemption covers ONLY terminal punctuation: a short-label block still
+# enters the length-ratio pairing. The bound is a HEURISTIC boundary, not a
+# measured gap: the exempted labels top out at 28 letters, and the retained
+# taigen-dome paragraphs (31, 32, 32, 32, 32, 36 letters) are the same
+# legitimate shape — a legitimate 31+ letter label lands in the baseline as
+# a known false-positive surface and waits for human judgment there. Two ja
+# punct baseline entries are known TRANSLATION DEBT, not gate exceptions:
+# `components/auth-handoff.md` (`## The screen is optional` is still English)
+# and `system/overview.md` (the `### 7. Render Service` block is still
+# English).
 JA_SHORT_LABEL_CHARS = 30
 # The paragraph length-ratio band: a translation carrying less than ~a
 # quarter of the reference (en) paragraph's letters/digits, or more than four
@@ -985,11 +1056,15 @@ class ProseBlock:
 
 @dataclass
 class ProseSection:
-    """One section: level 0 is the preamble before the first heading."""
+    """One section: level 0 is the preamble before the first heading.
+    `heading_text` is the ATX heading's text after the `#` run (empty for the
+    preamble); a section entry KEY is a slug of the REFERENCE language's
+    heading text, never the section's ordinal position."""
 
     level: int
     heading_line: int | None
     blocks: list[ProseBlock]
+    heading_text: str = ""
 
 
 def _block_kind(line: str) -> str:
@@ -1024,7 +1099,7 @@ def _split_prose_sections(text: str) -> list[ProseSection]:
         fence_close[fence.line] = close
         for line_no in range(fence.line, min(close, len(raw_lines)) + 1):
             fence_lines.add(line_no)
-    headings: list[tuple[int, int]] = []
+    headings: list[tuple[int, int, str]] = []
     for index in range(body_line, len(raw_lines)):
         line_no = index + 1
         if line_no in fence_lines:
@@ -1036,7 +1111,7 @@ def _split_prose_sections(text: str) -> list[ProseSection]:
             # it keeps the heading rule identical to the block scanner's.
             level = dc._atx_level(stripped)
             if level:
-                headings.append((line_no, level))
+                headings.append((line_no, level, stripped[level:].strip()))
 
     def split_blocks(first: int, last: int) -> list[ProseBlock]:
         out: list[ProseBlock] = []
@@ -1086,11 +1161,63 @@ def _split_prose_sections(text: str) -> list[ProseSection]:
     first_heading = headings[0][0] if headings else len(raw_lines) + 1
     preamble = split_blocks(body_line + 1, first_heading - 1) if body_line + 1 <= first_heading - 1 else []
     sections.append(ProseSection(0, None, preamble))
-    for index, (line_no, level) in enumerate(headings):
+    for index, (line_no, level, heading_text) in enumerate(headings):
         end = headings[index + 1][0] - 1 if index + 1 < len(headings) else len(raw_lines)
         blocks = split_blocks(line_no + 1, end) if line_no + 1 <= end else []
-        sections.append(ProseSection(level, line_no, blocks))
+        sections.append(ProseSection(level, line_no, blocks, heading_text))
     return sections
+
+
+def _prose_section_slug(heading_text: str) -> str:
+    """The stable KEY of one section: a slug of the reference language's
+    heading text (NFKC, markdown markers stripped, lowercased, runs of
+    non-Unicode-word characters made `-`, trimmed; an empty slug falls back
+    to `sec`). Heading text is used so a synchronized insertion of a new
+    section does not renumber the existing ones."""
+    normalized = unicodedata.normalize("NFKC", heading_text)
+    normalized = normalized.replace("*", "").replace("_", "").replace("`", "")
+    normalized = normalized.lower()
+    normalized = re.sub(r"[^\w]+", "-", normalized)
+    normalized = normalized.strip("-")
+    return normalized or "sec"
+
+
+def _section_keys(ref_sections: list[ProseSection]) -> list[str]:
+    """One key per section of the REFERENCE page: `preamble` for the first
+    section, then the heading text's slug. A slug that repeats on the page
+    takes an occurrence suffix (`#2`, `#3`) in order of appearance; the
+    preamble key counts as already taken so a `Preamble` heading becomes
+    `preamble#2` instead of colliding with it."""
+    keys = ["preamble"]
+    seen = {"preamble": 1}
+    for section in ref_sections[1:]:
+        base = _prose_section_slug(section.heading_text)
+        seen[base] = seen.get(base, 0) + 1
+        keys.append(base if seen[base] == 1 else f"{base}#{seen[base]}")
+    return keys
+
+
+def _own_section_keys(
+    sections: list[ProseSection], taken: list[str] | tuple[str, ...] = ()
+) -> list[str]:
+    """Fallback keys for translated sections that have NO reference section:
+    the translation's own heading text slugged behind an `own-` prefix (so it
+    can never collide with a reference key), with the same occurrence `#n`
+    suffix for repeated own headings; a candidate that still collides with a
+    reference key (`taken`) or an earlier own key takes the next suffix."""
+    keys: list[str] = []
+    taken_set = set(taken)
+    seen: dict[str, int] = {}
+    for section in sections:
+        base = f"own-{_prose_section_slug(section.heading_text)}"
+        occurrence = seen.get(base, 0) + 1
+        candidate = base if occurrence == 1 else f"{base}#{occurrence}"
+        while candidate in taken_set or candidate in keys:
+            occurrence += 1
+            candidate = f"{base}#{occurrence}"
+        seen[base] = occurrence
+        keys.append(candidate)
+    return keys
 
 
 def _strip_prose_markup(text: str) -> str:
@@ -1134,7 +1261,9 @@ def _prose_punct_exempt(block: ProseBlock, lang: str) -> tuple[bool, str]:
     terminal-punctuation test. Four documented shapes: a single bold label
     line, a line that is nothing but Markdown links (a reference line such as
     a license link carries no sentence period), a lead-in ending in `:`, and
-    — ja only — a short label paragraph (`JA_SHORT_LABEL_CHARS`)."""
+    — ja only — a single-line short label paragraph (`JA_SHORT_LABEL_CHARS`)
+    carrying at least one non-ASCII letter. The ja exemption is NOT a
+    length-ratio exemption: see `_prose_len_ratio_exempt`."""
     last = block.lines[-1].rstrip()
     if block.kind == "quote":
         last = _QUOTE_PREFIX.sub("", last).rstrip()
@@ -1147,10 +1276,13 @@ def _prose_punct_exempt(block: ProseBlock, lang: str) -> tuple[bool, str]:
         return True, "link-only"
     if stripped.endswith((":", "：")):
         return True, "lead-in"
-    if lang == "ja":
+    if lang == "ja" and len(block.lines) == 1:
         visible = _visible_prose_text(block).strip()
         if (
-            sum(1 for char in visible if char.isalnum()) <= JA_SHORT_LABEL_CHARS
+            # E: a purely ASCII block is never a ja label — an untranslated
+            # English paragraph of <=30 letters is judged, not exempted.
+            any(char.isalpha() and not char.isascii() for char in visible)
+            and sum(1 for char in visible if char.isalnum()) <= JA_SHORT_LABEL_CHARS
             and not any(char in SENTENCE_END["ja"] for char in visible)
             # A short paragraph that still TRIES to end a sentence with some
             # punctuation is judged by ja's own set, not exempted: `文です.`
@@ -1160,6 +1292,16 @@ def _prose_punct_exempt(block: ProseBlock, lang: str) -> tuple[bool, str]:
         ):
             return True, "short-label"
     return False, ""
+
+
+def _prose_len_ratio_exempt(block: ProseBlock, lang: str) -> bool:
+    """Whether a block is out of the LENGTH-RATIO pairing by design: bold
+    labels, link-only reference lines and lead-ins are typography-short, so a
+    ratio on them is noise. The ja short-label exemption is deliberately NOT
+    here (D): it spares only the terminal-punctuation test, so a <=30-letter
+    clipped paragraph against a long reference is still caught by the ratio."""
+    exempt, why = _prose_punct_exempt(block, lang)
+    return exempt and why != "short-label"
 
 
 def _prose_block_ends_sentence(block: ProseBlock, lang: str) -> tuple[bool, str]:
@@ -1233,19 +1375,26 @@ def prose_parity_entries(
     sections = _split_prose_sections(text)
     if ref_sections is None:
         ref_sections = _split_prose_sections(text if ref_text is None else ref_text)
+    section_keys = _section_keys(ref_sections)
+    own_keys = _own_section_keys(sections[len(ref_sections) :], section_keys)
+    got_keys = [
+        section_keys[index] if index < len(section_keys) else own_keys[index - len(section_keys)]
+        for index in range(len(sections))
+    ]
     entries: list[str] = []
     levels = [section.level for section in sections]
     ref_levels = [section.level for section in ref_sections]
     if levels == ref_levels:
         for index, (section, ref_section) in enumerate(zip(sections, ref_sections)):
+            key = section_keys[index]
             if len(section.blocks) != len(ref_section.blocks):
-                entries.append(f"blocks[{index}]:got={len(section.blocks)},want={len(ref_section.blocks)}")
+                entries.append(f"blocks[{key}]:got={len(section.blocks)},want={len(ref_section.blocks)}")
             kinds = [block.kind for block in section.blocks]
             ref_kinds = [block.kind for block in ref_section.blocks]
             if kinds != ref_kinds:
                 got = ",".join(kinds) or "none"
                 want = ",".join(ref_kinds) or "none"
-                entries.append(f"kinds[{index}]:got={got},want={want}")
+                entries.append(f"kinds[{key}]:got={got},want={want}")
             if len(section.blocks) == len(ref_section.blocks) and kinds == ref_kinds:
                 # The length ratio is only meaningful between FULLY aligned
                 # sections: with unequal counts the pairing is guesswork, and
@@ -1259,17 +1408,15 @@ def prose_parity_entries(
                         continue
                     if _prose_block_is_empty(block) or _prose_block_is_empty(ref_block):
                         continue
-                    # Blocks the punctuation rule deliberately exempts (bold
-                    # labels, lead-ins, link-only lines, ja short labels, and
-                    # paragraphs a fence interrupts) are short by design; a
-                    # ratio on them measures typography, not lost content.
+                    # Blocks exempt from the ratio by shape (bold labels,
+                    # lead-ins, link-only lines) are typography-short; the ja
+                    # short-label exemption spares only punctuation, so such a
+                    # block still enters the ratio below.
                     if block_index + 1 < len(section.blocks) and section.blocks[block_index + 1].kind == "fence":
                         continue
                     if block_index + 1 < len(ref_section.blocks) and ref_section.blocks[block_index + 1].kind == "fence":
                         continue
-                    block_exempt, _ = _prose_punct_exempt(block, lang)
-                    ref_exempt, _ = _prose_punct_exempt(ref_block, ref_lang)
-                    if block_exempt or ref_exempt:
+                    if _prose_len_ratio_exempt(block, lang) or _prose_len_ratio_exempt(ref_block, ref_lang):
                         continue
                     got_chars = _prose_alnum_count(block)
                     ref_chars = _prose_alnum_count(ref_block)
@@ -1278,34 +1425,35 @@ def prose_parity_entries(
                     ratio = got_chars / ref_chars
                     if ratio < LEN_RATIO_MIN or ratio > LEN_RATIO_MAX:
                         entries.append(
-                            f"len-ratio[{index}.{block_index}]:got={ratio:.2f},want={LEN_RATIO_MIN:.2f}..{LEN_RATIO_MAX:.2f}"
+                            f"len-ratio[{key}.{block_index}]:got={ratio:.2f},want={LEN_RATIO_MIN:.2f}..{LEN_RATIO_MAX:.2f}"
                         )
             got_items = sum(_list_item_count(block) for block in section.blocks if block.kind == "list")
             want_items = sum(_list_item_count(block) for block in ref_section.blocks if block.kind == "list")
             if got_items != want_items:
-                entries.append(f"list-items[{index}]:got={got_items},want={want_items}")
+                entries.append(f"list-items[{key}]:got={got_items},want={want_items}")
             got_rows = sum(_table_row_count(block) for block in section.blocks if block.kind == "table")
             want_rows = sum(_table_row_count(block) for block in ref_section.blocks if block.kind == "table")
             if got_rows != want_rows:
-                entries.append(f"table-rows[{index}]:got={got_rows},want={want_rows}")
+                entries.append(f"table-rows[{key}]:got={got_rows},want={want_rows}")
     else:
         for index in range(min(len(levels), len(ref_levels))):
             if levels[index] != ref_levels[index]:
-                entries.append(f"headings[{index}]:got={levels[index]},want={ref_levels[index]}")
+                entries.append(f"headings[{section_keys[index]}]:got={levels[index]},want={ref_levels[index]}")
         for index in range(len(ref_levels), len(levels)):
-            entries.append(f"headings[{index}]:got={levels[index]},want=none")
+            entries.append(f"headings[{got_keys[index]}]:got={levels[index]},want=none")
         for index in range(len(levels), len(ref_levels)):
-            entries.append(f"headings[{index}]:got=none,want={ref_levels[index]}")
+            entries.append(f"headings[{section_keys[index]}]:got=none,want={ref_levels[index]}")
         got_total = sum(len(section.blocks) for section in sections)
         want_total = sum(len(section.blocks) for section in ref_sections)
         if got_total != want_total:
             entries.append(f"blocks-total:got={got_total},want={want_total}")
     for index, section in enumerate(sections):
+        key = got_keys[index]
         for block_index, block in enumerate(section.blocks):
             if block.kind not in ("para", "quote"):
                 continue
             if _prose_block_is_empty(block):
-                entries.append(f"empty[{index}.{block_index}]:{block.kind}")
+                entries.append(f"empty[{key}.{block_index}]:{block.kind}")
                 continue
             # A paragraph right before a fence is a sentence the fence
             # interrupts; its continuation after the fence closes it.
@@ -1313,7 +1461,7 @@ def prose_parity_entries(
                 continue
             ok, why = _prose_block_ends_sentence(block, lang)
             if not ok:
-                entries.append(f"punct[{index}.{block_index}]:{why!r}")
+                entries.append(f"punct[{key}.{block_index}]:{why!r}")
     return entries
 
 
@@ -1458,12 +1606,19 @@ def presence_ratchet(old: dict[str, list[str]], new: dict[str, list[str]]) -> li
     return out
 
 
-def load_prose_parity_baseline(path: Path) -> tuple[dict[str, dict[str, list[str]]], dict[str, list[str]]]:
+def load_prose_parity_baseline(
+    path: Path, *, allow_legacy: bool = False
+) -> tuple[dict[str, dict[str, list[str]]], dict[str, list[str]]]:
     """`(pages, page languages)` from the baseline: the page map as
     `relative path → language → entry list`, plus the registered coverage map
     under the top-level `page-languages` key (a missing key — a baseline from
-    before the coverage ratchet existed — reads as an empty map). A missing or
-    malformed baseline is a DocError (exit 2), never an empty allowance."""
+    before the coverage ratchet existed — reads as an empty map). The
+    top-level `entry-key-format` marker must equal `PROSE_ENTRY_KEY_FORMAT`;
+    a baseline without it (an old ordinal-keyed file) is a DocError carrying
+    the migration instruction, not a silent 1465-entry diff. `allow_legacy`
+    lets `--tighten` READ the old file so the migration rewrite can compare
+    its coverage and then write the new format. A missing or malformed
+    baseline is a DocError (exit 2), never an empty allowance."""
     try:
         raw = path.read_text(encoding="utf-8")
     except FileNotFoundError as exc:
@@ -1476,6 +1631,13 @@ def load_prose_parity_baseline(path: Path) -> tuple[dict[str, dict[str, list[str
         raise DocError(f"invalid JSON: {exc}", path) from exc
     if not isinstance(data, dict):
         raise DocError("must be a JSON object of page path → language → entry list", path)
+    raw_format = data.pop(ENTRY_KEY_FORMAT_KEY, None)
+    if raw_format != PROSE_ENTRY_KEY_FORMAT and not allow_legacy:
+        raise DocError(
+            f"entry-key format {raw_format!r} is not {PROSE_ENTRY_KEY_FORMAT!r} — "
+            "migrate the baseline once with `check-prose-parity --tighten --allow-widen`",
+            path,
+        )
     raw_presence = data.pop(PAGE_LANGUAGES_KEY, {})
     if not isinstance(raw_presence, dict) or not all(
         isinstance(rel, str) and isinstance(langs, list) and all(isinstance(lang, str) for lang in langs)
@@ -1497,6 +1659,7 @@ def write_prose_parity_baseline(
     path: Path, gaps: dict[str, dict[str, list[str]]], presence: dict[str, list[str]]
 ) -> None:
     body: dict = {
+        ENTRY_KEY_FORMAT_KEY: PROSE_ENTRY_KEY_FORMAT,
         PAGE_LANGUAGES_KEY: {rel: sorted(langs) for rel, langs in sorted(presence.items())},
         **{
             rel: {lang: sorted(entries) for lang, entries in sorted(langs.items()) if entries}
@@ -1628,7 +1791,10 @@ def tighten_prose_parity(
     does not have, or LOSE coverage the baseline registered (a deleted
     translation, a page dropped to one language, a deleted page), needs
     `--allow-widen`. New coverage and new single-language pages record
-    without a flag. No baseline yet is a first write."""
+    without a flag. No baseline yet is a first write. An old baseline whose
+    `entry-key-format` marker differs is read through `allow_legacy` only so
+    this rewrite can migrate it (its entries all count as additions, so the
+    migration needs `--allow-widen`)."""
     gaps, broken, compared_paths, compared_files = collect_prose_parity(groups, site)
     for line in broken:
         print(f"error: {line}")
@@ -1639,7 +1805,7 @@ def tighten_prose_parity(
         )
         return 1
     first_write = not baseline_path.exists()
-    old, old_presence = ({} , {}) if first_write else load_prose_parity_baseline(baseline_path)
+    old, old_presence = ({}, {}) if first_write else load_prose_parity_baseline(baseline_path, allow_legacy=True)
     # Widening is content (a gap entry the baseline does not have) plus
     # coverage LOSSES. Registering a brand-new single-language page is
     # neither: the page did not exist at baseline time, so recording it is
@@ -1735,32 +1901,32 @@ def prose_parity_selftest() -> int:
     check(
         "a deleted paragraph changes the block count",
         prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。\n\n", ""), ref_sections=ref_sections),
-        ["blocks[2]:got=4,want=5", "kinds[2]:got=list,fence,table,para,want=para,list,fence,table,para"],
+        ["blocks[shape]:got=4,want=5", "kinds[shape]:got=list,fence,table,para,want=para,list,fence,table,para"],
     )
     check(
         "an added paragraph changes the block count",
         prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。\n\n", "这一节说明规则。\n\n额外一段。\n\n"), ref_sections=ref_sections),
-        ["blocks[2]:got=6,want=5", "kinds[2]:got=para,para,list,fence,table,para,want=para,list,fence,table,para"],
+        ["blocks[shape]:got=6,want=5", "kinds[shape]:got=para,para,list,fence,table,para,want=para,list,fence,table,para"],
     )
     check(
         "an empty paragraph is caught",
         prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。", "\u200b"), ref_sections=ref_sections),
-        ["empty[2.0]:para"],
+        ["empty[shape.0]:para"],
     )
     check(
         "a markup-only paragraph is empty",
         prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。", "**"), ref_sections=ref_sections),
-        ["empty[2.0]:para"],
+        ["empty[shape.0]:para"],
     )
     check(
         "a paragraph without sentence punctuation is caught",
         prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。", "这一节说明规则"), ref_sections=ref_sections),
-        ["punct[2.0]:'则'"],
+        ["punct[shape.0]:'则'"],
     )
     check(
         "a paragraph ending in another language's punctuation is caught",
         prose_parity_entries("zh-Hans", zh.replace("这一节说明规则。", "这一节说明规则."), ref_sections=ref_sections),
-        ["punct[2.0]:'.'"],
+        ["punct[shape.0]:'.'"],
     )
     check(
         "a fake heading inside a fence is ignored",
@@ -1782,7 +1948,7 @@ def prose_parity_selftest() -> int:
             "# T\n\n## S\n\n- 项。\n\n一句话。\n",
             ref_sections=_split_prose_sections(kind_ref),
         ),
-        ["kinds[2]:got=list,para,want=para,list"],
+        ["kinds[s]:got=list,para,want=para,list"],
     )
     para_ref = "# T\n\n## S\n\nA sentence.\n"
     check(
@@ -1792,7 +1958,7 @@ def prose_parity_selftest() -> int:
             "# T\n\n## S\n\n<!-- 隐藏的句子。 -->\n",
             ref_sections=_split_prose_sections(para_ref),
         ),
-        ["kinds[2]:got=html,want=para"],
+        ["kinds[s]:got=html,want=para"],
     )
     list_ref = "# T\n\n## S\n\n- one\n- two\n- three\n"
     check(
@@ -1802,7 +1968,7 @@ def prose_parity_selftest() -> int:
             "# T\n\n## S\n\n- 一。\n- 二。\n",
             ref_sections=_split_prose_sections(list_ref),
         ),
-        ["list-items[2]:got=2,want=3"],
+        ["list-items[s]:got=2,want=3"],
     )
     table_ref = "# T\n\n## S\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n"
     check(
@@ -1812,7 +1978,7 @@ def prose_parity_selftest() -> int:
             "# T\n\n## S\n\n| a | b |\n|---|---|\n| 1 | 2 |\n",
             ref_sections=_split_prose_sections(table_ref),
         ),
-        ["table-rows[2]:got=2,want=3"],
+        ["table-rows[s]:got=2,want=3"],
     )
     nested_ref = "# T\n\n## S\n\n- one\n  - sub one\n  - sub two\n- two\n"
     check(
@@ -1822,7 +1988,7 @@ def prose_parity_selftest() -> int:
             "# T\n\n## S\n\n- 一\n  - 子一\n- 二\n",
             ref_sections=_split_prose_sections(nested_ref),
         ),
-        ["list-items[2]:got=3,want=4"],
+        ["list-items[s]:got=3,want=4"],
     )
 
     # The heading list: missing, level-changed and extra headings.
@@ -1831,17 +1997,17 @@ def prose_parity_selftest() -> int:
     check(
         "a missing heading is caught",
         prose_parity_entries("en", head_ref.replace("## B\n\n", ""), ref_sections=head_sections),
-        ["headings[3]:got=none,want=2"],
+        ["headings[b]:got=none,want=2"],
     )
     check(
         "a changed heading level is caught",
         prose_parity_entries("en", head_ref.replace("## B", "### B"), ref_sections=head_sections),
-        ["headings[3]:got=3,want=2"],
+        ["headings[b]:got=3,want=2"],
     )
     check(
         "an extra heading is caught",
         prose_parity_entries("en", head_ref + "\n## C\n", ref_sections=head_sections),
-        ["headings[4]:got=2,want=none"],
+        ["headings[own-c]:got=2,want=none"],
     )
 
     # Each language's own terminal punctuation, positive and negative.
@@ -1877,7 +2043,7 @@ def prose_parity_selftest() -> int:
         check(
             f"terminal punctuation rejected ({lang}: {sentence[-1]})",
             prose_parity_entries(lang, doc, ref_sections=_split_prose_sections(doc)),
-            [f"punct[2.0]:{sentence[-1]!r}"],
+            [f"punct[s.0]:{sentence[-1]!r}"],
         )
 
     # Exemptions: bold labels, lead-ins, a paragraph before a fence, structural
@@ -1897,7 +2063,7 @@ def prose_parity_selftest() -> int:
     check(
         "a blockquote without sentence punctuation is caught",
         prose_parity_entries("en", quote_bad, ref_sections=_split_prose_sections(quote_bad)),
-        ["punct[2.0]:'d'"],
+        ["punct[s.0]:'d'"],
     )
 
     # The paragraph length ratio: a dropped sentence collapses the length
@@ -1915,7 +2081,7 @@ def prose_parity_selftest() -> int:
             ref_sections=ratio_sections,
             ref_lang="en",
         ),
-        ["len-ratio[2.0]:got=0.08,want=0.24..4.00"],
+        ["len-ratio[s.0]:got=0.08,want=0.24..4.00"],
     )
     check(
         "a translation far longer than its reference is caught by the length ratio",
@@ -1925,7 +2091,7 @@ def prose_parity_selftest() -> int:
             ref_sections=_split_prose_sections("# T\n\n## S\n\nGo and run.\n"),
             ref_lang="en",
         ),
-        ["len-ratio[2.0]:got=4.12,want=0.24..4.00"],
+        ["len-ratio[s.0]:got=4.12,want=0.24..4.00"],
     )
     check(
         "a lead-in with a much shorter translation is not a length-ratio hit",
@@ -1960,7 +2126,7 @@ def prose_parity_selftest() -> int:
             ref_sections=_split_prose_sections("# T\n\n## S\n\nA sentence.\n"),
             ref_lang="en",
         ),
-        ["blocks[2]:got=2,want=1", "kinds[2]:got=para,html,want=para"],
+        ["blocks[s]:got=2,want=1", "kinds[s]:got=para,html,want=para"],
     )
 
     # A link-only line is a reference, not a sentence; a sentence that merely
@@ -1978,7 +2144,7 @@ def prose_parity_selftest() -> int:
             "# T\n\n## S\n\nDownload the guide [here](guide.md)\n",
             ref_sections=_split_prose_sections("# T\n\n## S\n\nDownload the guide [here](guide.md)\n"),
         ),
-        ["punct[2.0]:'e'"],
+        ["punct[s.0]:'e'"],
     )
 
     # The ja short-label exemption is ja-only and never swallows a wrong
@@ -1993,13 +2159,13 @@ def prose_parity_selftest() -> int:
     check(
         "the short-label exemption does not apply to en",
         prose_parity_entries("en", en_lead, ref_sections=_split_prose_sections(en_lead)),
-        ["punct[2.0]:'d'"],
+        ["punct[s.0]:'d'"],
     )
     ja_long = "# T\n\n## S\n\nリストの枝は二つ、それぞれの枝は独立に畳みと展開を持って画面の幅に従って切り替わります\n"
     check(
         "a long ja paragraph without sentence punctuation is still caught",
         prose_parity_entries("ja", ja_long, ref_sections=_split_prose_sections(ja_long)),
-        ["punct[2.0]:'す'"],
+        ["punct[s.0]:'す'"],
     )
     # The ja label bound is pinned from BOTH sides: 26 letters is a legitimate
     # label (exempt — the bound must not tighten below it), 34 letters is past
@@ -2014,7 +2180,61 @@ def prose_parity_selftest() -> int:
     check(
         "a 34-letter ja paragraph is past the label bound (bound not loosened)",
         prose_parity_entries("ja", ja_para_34, ref_sections=_split_prose_sections(ja_para_34)),
-        ["punct[2.0]:'る'"],
+        ["punct[s.0]:'る'"],
+    )
+    # E: a short-label block must carry at least one non-ASCII letter. A pure
+    # ASCII block of <=30 letters is judged (punct red), while the mixed
+    # `行: MenuItem と SubMenu` shape keeps its label exemption.
+    ja_ascii = "# T\n\n## S\n\nSee the guide\n"
+    check(
+        "a pure-ASCII short block is not a ja label (E)",
+        prose_parity_entries("ja", ja_ascii, ref_sections=_split_prose_sections(ja_ascii)),
+        ["punct[s.0]:'e'"],
+    )
+    ja_mixed = "# T\n\n## S\n\n行: MenuItem と SubMenu\n"
+    check(
+        "a ja label carrying an ASCII identifier stays exempt (E)",
+        prose_parity_entries("ja", ja_mixed, ref_sections=_split_prose_sections(ja_mixed)),
+        [],
+    )
+    # H: the short-label exemption is single-line only — a wrapped/clipped
+    # paragraph is judged, a single-line label stays exempt.
+    ja_multiline = "# T\n\n## S\n\n短い行\nもう一行\n"
+    check(
+        "a multiline ja block is not a short label (H)",
+        prose_parity_entries("ja", ja_multiline, ref_sections=_split_prose_sections(ja_multiline)),
+        ["punct[s.0]:'行'"],
+    )
+    ja_one_line = "# T\n\n## S\n\n短い行\n"
+    check(
+        "a single-line ja label stays exempt (H)",
+        prose_parity_entries("ja", ja_one_line, ref_sections=_split_prose_sections(ja_one_line)),
+        [],
+    )
+    # D: the ja short-label exemption spares only punctuation; the block still
+    # enters the length-ratio pairing — an 11-letter label against an 83-letter
+    # reference is caught, the same label against a 22-letter reference passes.
+    check(
+        "a short ja label still participates in the length ratio (D)",
+        prose_parity_entries(
+            "ja",
+            "# T\n\n## S\n\nこの設定は省略できます\n",
+            ref_sections=_split_prose_sections(
+                "# T\n\n## S\n\nThe component resolves its breakpoints at runtime and renders the matching branch on every update.\n"
+            ),
+            ref_lang="en",
+        ),
+        ["len-ratio[s.0]:got=0.13,want=0.24..4.00"],
+    )
+    check(
+        "an in-band short ja label passes both rules (D)",
+        prose_parity_entries(
+            "ja",
+            "# T\n\n## S\n\nこの設定は省略できます\n",
+            ref_sections=_split_prose_sections("# T\n\n## S\n\nThis option can be omitted.\n"),
+            ref_lang="en",
+        ),
+        [],
     )
     # The length ratio skips tiny references: one character moves a 5-letter
     # paragraph's ratio by 20%+, so `Go run.` against a far longer translation
@@ -2046,27 +2266,64 @@ def prose_parity_selftest() -> int:
             ),
             ref_lang="en",
         ),
-        ["kinds[2]:got=para,quote,para,fence,want=para,para,para,fence"],
+        ["kinds[s]:got=para,quote,para,fence,want=para,para,para,fence"],
+    )
+
+    # The section keys: a section inserted in EVERY language leaves the key of
+    # the following sections unchanged; renaming an en heading changes only
+    # that section's key; a repeated heading takes an occurrence suffix.
+    sync_ref = "# T\n\n## A\n\nFirst.\n\n## B\n\nSecond.\n\nThird.\n"
+    sync_zh = "# T\n\n## 甲\n\n第一句。\n\n## 乙\n\n第二句。\n"
+    before_insert = prose_parity_entries("zh-Hans", sync_zh, ref_sections=_split_prose_sections(sync_ref))
+    check(
+        "a gap is keyed by the section's en heading, not its position",
+        before_insert,
+        ["blocks[b]:got=1,want=2", "kinds[b]:got=para,want=para,para"],
+    )
+    inserted_ref = "# T\n\n## A\n\nFirst.\n\n## Inserted\n\n## B\n\nSecond.\n\nThird.\n"
+    inserted_zh = "# T\n\n## 甲\n\n第一句。\n\n## 插入\n\n## 乙\n\n第二句。\n"
+    check(
+        "a section inserted in every language leaves the following keys unchanged",
+        prose_parity_entries("zh-Hans", inserted_zh, ref_sections=_split_prose_sections(inserted_ref)),
+        before_insert,
+    )
+    renamed_ref = "# T\n\n## A\n\nFirst.\n\n## Beta\n\nSecond.\n\nThird.\n"
+    check(
+        "renaming an en heading changes only that section's key",
+        prose_parity_entries("zh-Hans", sync_zh, ref_sections=_split_prose_sections(renamed_ref)),
+        ["blocks[beta]:got=1,want=2", "kinds[beta]:got=para,want=para,para"],
+    )
+    dup_ref = "# T\n\n## Note\n\nFirst.\n\n## Note\n\nSecond.\n\nThird.\n"
+    dup_zh = "# T\n\n## 注\n\n第一句。\n\n## 注二\n\n第二句。\n"
+    check(
+        "repeated en headings take #2 occurrence suffixes",
+        _section_keys(_split_prose_sections(dup_ref))[2:],
+        ["note", "note#2"],
+    )
+    check(
+        "an entry on a repeated heading takes the occurrence suffix",
+        prose_parity_entries("zh-Hans", dup_zh, ref_sections=_split_prose_sections(dup_ref)),
+        ["blocks[note#2]:got=1,want=2", "kinds[note#2]:got=para,want=para,para"],
     )
 
     # The baseline ratchet: hit, new entry, closed entry, duplicate, widening.
-    old = {"a.md": {"zh-Hans": ["blocks[2]:got=4,want=5"]}}
+    old = {"a.md": {"zh-Hans": ["blocks[shape]:got=4,want=5"]}}
     check("baseline hit adds nothing", compare_prose_baseline(old, old), ([], [], []))
-    changed = {"a.md": {"zh-Hans": ["blocks[2]:got=3,want=5"]}}
+    changed = {"a.md": {"zh-Hans": ["blocks[shape]:got=3,want=5"]}}
     added, tightened, duplicates = compare_prose_baseline(old, changed)
-    check("a new entry is flagged", added, ["+ a.md [zh-Hans]: blocks[2]:got=3,want=5"])
-    check("a closed entry is reported", tightened, ["ratchet: a.md [zh-Hans]: blocks[2]:got=4,want=5 可收紧"])
+    check("a new entry is flagged", added, ["+ a.md [zh-Hans]: blocks[shape]:got=3,want=5"])
+    check("a closed entry is reported", tightened, ["ratchet: a.md [zh-Hans]: blocks[shape]:got=4,want=5 可收紧"])
     check("no duplicates on a clean baseline", duplicates, [])
-    dup = {"a.md": {"zh-Hans": ["blocks[2]:got=4,want=5", "blocks[2]:got=4,want=5"]}}
-    check("a duplicate baseline entry is flagged", compare_prose_baseline(dup, old)[2], ["duplicate: a.md [zh-Hans]: blocks[2]:got=4,want=5"])
-    check("a new page and a new language are flagged", compare_prose_baseline(old, {"a.md": {"zh-Hans": old["a.md"]["zh-Hans"], "ja": ["blocks[2]:got=4,want=5"]}, "b.md": {"en": ["empty[1.0]:para"]}})[0], [
-        "+ a.md [ja]: blocks[2]:got=4,want=5",
-        "+ b.md [en]: empty[1.0]:para",
+    dup = {"a.md": {"zh-Hans": ["blocks[shape]:got=4,want=5", "blocks[shape]:got=4,want=5"]}}
+    check("a duplicate baseline entry is flagged", compare_prose_baseline(dup, old)[2], ["duplicate: a.md [zh-Hans]: blocks[shape]:got=4,want=5"])
+    check("a new page and a new language are flagged", compare_prose_baseline(old, {"a.md": {"zh-Hans": old["a.md"]["zh-Hans"], "ja": ["blocks[shape]:got=4,want=5"]}, "b.md": {"en": ["empty[sec.0]:para"]}})[0], [
+        "+ a.md [ja]: blocks[shape]:got=4,want=5",
+        "+ b.md [en]: empty[sec.0]:para",
     ])
     check(
         "a baseline rewrite reports what it would add",
-        prose_baseline_added(old, {"a.md": {"zh-Hans": ["blocks[2]:got=4,want=5", "punct[2.0]:'。'"]}}),
-        ["+ a.md [zh-Hans]: punct[2.0]:'。'"],
+        prose_baseline_added(old, {"a.md": {"zh-Hans": ["blocks[shape]:got=4,want=5", "punct[shape.0]:'。'"]}}),
+        ["+ a.md [zh-Hans]: punct[shape.0]:'。'"],
     )
 
     # The language-coverage ratchet: losses and brand-new single-language

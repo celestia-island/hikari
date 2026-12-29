@@ -52,7 +52,15 @@ describe("HkRateTag segments", () => {
     expect(container.querySelector(".hk-rate-tag__value")?.textContent).toBe("999 B");
   });
 
-  it.each([0, -5, Number.NaN])(
+  // Sub-one-byte rates floor to zero (formatBytes floors <1 KiB to whole
+  // bytes): "0.5 B/s" reading "0 B" is the shared-util contract, not a
+  // component clamp (adv Q1 — pinned here so it stays intentional).
+  it("floors fractional sub-kibibyte rates: 0.5 -> 0 B", () => {
+    const container = mountRate(0.5);
+    expect(container.querySelector(".hk-rate-tag__value")?.textContent).toBe("0 B");
+  });
+
+  it.each([0, -5, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
     "clamps non-finite / negative input %s to the deterministic 0 B value",
     (input) => {
       const container = mountRate(input);

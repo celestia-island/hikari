@@ -31,7 +31,13 @@ function ruleBody(css: string, selector: string): string | null {
   // A rule may group several selectors (comma-separated, the
   // HkDateTag idiom); pin the body of the rule whose selector list
   // CONTAINS the target selector, not one that ends right at it.
-  const m = css.match(new RegExp(`[^{}]*${escaped}[^{}]*\\{([^}]*)\\}`));
+  // The match is LEFT-ANCHORED to a real selector start (line or
+  // comma start) and RIGHT-EXCLUDED from longer selector names, so
+  // ".hk-rate-tag" cannot match inside ".hk-rate-tag__value" and the
+  // root rule cannot be silently satisfied by a child rule's body
+  // (adv S3-1 / seam S3-2).
+  const pattern = `(?:^|[\\n,])\\s*${escaped}(?![\\w-])[^{}]*\\{([^}]*)\\}`;
+  const m = css.match(new RegExp(pattern));
   return m ? m[1]! : null;
 }
 

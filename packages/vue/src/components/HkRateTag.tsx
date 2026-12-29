@@ -25,6 +25,8 @@ import "./HkRateTag.scss";
  *    renders the deterministic "0 B" value — the full "0 B/s"
  *    three-segment line still renders; the component never hides
  *    itself (the caller owns the empty state, same as HkDateTag).
+ *    Sub-one-byte rates floor the same way ("0.5 B/s" reads "0 B"):
+ *    that is the shared formatBytes contract, not a local clamp.
  *  - SHELL-LESS by design: no padding, background or radius here.
  *    The chip wrapping it owns the shell — in the dock that is
  *    `HkTag size="sm"`; this component is content only.

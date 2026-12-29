@@ -160,26 +160,49 @@ heading and a blank line inside a fence never splits a block.
   `sentences[<key>.<j>]:got=<got>,want=<want>`. A sentence is a run ending in
   its language's terminator — the same sets as terminal punctuation:
   `.!?…` for en, es, fr, ru, ko; `。！？…` for zh-Hans, zh-Hant, ja;
-  `.؟!…` for ar — counted after the non-boundary dots are masked out:
-  abbreviations (`e.g.`, `etc.`, `т.д.`, `pág.`, `No.` …), version numbers
-  (`v0.55.635`), decimals and units (`1.25rem`, `0.3s`), numeric ranges
-  (`0..8`), dotted identifiers (`E.164`, `foo.md`), file paths,
-  URLs/emails/autolinks, inline code spans, images, parenthesized quoted
-  literals and HTML comments. Consecutive terminators (`...`, `?!`, `……`)
-  count once; `…` counts only when it closes a sentence, not when it
-  enumerates; `!`/`?` count only at a real boundary (`!=`, `?=` and
-  quoted UI labels such as `"?" chip` / `need an account? link` are not).
+  `.؟!…` for ar. A sentence boundary is decided by one state machine for
+  `!`, `?`, `！`, `？`, `؟` and `…`: consecutive terminators
+  (`...`, `?!`, `！？`, `……`) count once; closing brackets/quotes are
+  skipped and remembered; a terminator inside quotes followed by more prose is
+  not a boundary, so `"?" chip`, `need an account? link`,
+  `"which screen is this?":` and their localized forms —
+  `「还没有账号？」链接`, `「需要帳號？」連結`, `"هل تحتاج حساباً؟" أو`,
+  `"계정이 필요하신가요?" 링크`, `«нужен аккаунт?» или` — stay inside the
+  sentence. `…` counts only when it closes a sentence: an enumeration
+  (`Pick a, b, … and pass it.`, `أضف العناصر ( … ) التي …`,
+  `Элементы ( … ) доходят …`) or a quoted ellipsis (`"…" 트리거`,
+  `«Searching…» المترجمة`) is not a sentence end, while
+  `前文……下一句。` and `前文…… 下一句。` close one. A non-ASCII letter after
+  a boundary follows its case when it has one (`? для` is a continuation,
+  `? Это` starts) and can open a sentence without an uppercase signal only
+  when it is caseless (CJK, kana, Hangul, Arabic) and not wrapped in quotes.
+  Before counting, non-boundary dots are masked out: HTML comments,
+  parenthesized quoted literals, inline code spans, images and link targets;
+  initialisms (`U.S.`, `E.g.`, `i.e.`), label abbreviations (`Dr.`, `Fig.`,
+  `No.`, `pág.` …) and sentence-end-capable abbreviations (`etc.`, `vs.`,
+  `art.`, `et al.`, `т.д.` — their final dot is kept when a sentence really
+  ends, so `Use flags, etc. Then go.` counts two while `etc. and` stays one);
+  decimal-endpoint ranges (`0..8`, `2.0..3.0`, `1…4`); decimals and units
+  (`1.25rem`, `0.3s`, Arabic-Indic `٠.٥`); and URLs/paths whose body is
+  masked while a trailing sentence punctuation is kept (`Open
+  https://example.com. Then go.` counts two, `Read /api/v1/users. Then go.`
+  counts two). Dotted identifiers (`E.164`, `foo.md`), version numbers
+  (`v0.55.635`) and e-mail dots need no mask: the period rule ignores a `.`
+  followed by an ASCII letter/digit, so masking them was redundant and was
+  dropped. Every mask has a selftest fixture that must fail when the mask is
+  neutered.
   The count is a HEURISTIC, not a syntactic parse: a new text shape (a new
   abbreviation, a code-shaped quote) can miscount and needs a fixture in the
   selftest.
   ONLY THE GAP DIRECTION is enforced (`got < want`). The trade-off is
-  measured on this tree (the sent-probe audit, 14251 usable aligned pairs):
-  strict equality would add 2527 entries over 265 pages, and 96.2% of them
-  (2432: ja 1381, ko 1051) are ja/ko splitting one English sentence into
+  measured on this tree with this implementation (14258 usable aligned
+  pairs; the earlier sent-probe snapshot at 99b74e6c saw 14251):
+  strict equality would add 2507 entries over 265 pages, and 97.0% of them
+  (2433: ja 1382, ko 1051) are ja/ko pairs splitting one English sentence into
   several — normal translation grammar, not a dropped sentence; a `|Δ|≤1`
-  tolerance (1180 entries, still 96% ja+ko) misses every single-sentence
-  deletion; a 50% relative band (1310 entries) catches none of the 62
-  gap-direction hits. The gap direction adds 62 entries over 26 pages:
+  tolerance (1179 entries; ja 718 + ko 453 = 99.3% ja+ko) misses every
+  single-sentence deletion; a 50% relative band (1310 entries) catches none of
+  the 62 gap-direction hits. The gap direction adds 62 entries over 26 pages:
   47 are real dropped sentences (the L14710 residual — a paragraph that lost
   its final sentence while the closing punctuation stays intact now turns
   red) and 15 are legal two-into-one merges (zh-Hans 7, zh-Hant 3, ko 2,
@@ -197,17 +220,33 @@ heading and a blank line inside a fence never splits a block.
   `custom-column-headers-2026-12-20-user-ruling.1` and
   `design/dock-placement.md` [zh-Hans/zh-Hant] `the-edge-gap.4`. The entry
   carries got/want, so a further deletion under the same key changes its
-  value and lands as a new `+` entry (value drift is the ratchet).
+  value and lands as a new `+` entry (value drift is the ratchet) — as long
+  as both counts stay above zero, because the zero-count guard
+  (`got_sentences > 0 and ref_sentences > 0`) skips a block whose count falls
+  to 0 (the old line only becomes a ratchet hint; `empty`/`punct` may or may
+  not fire). The sentence rule and the length ratio are NOT mutually
+  exclusive: one pair can carry both entries (the baseline has one such pair:
+  `components/logo.md` [zh-Hans] `interaction.2` with `len-ratio` 0.18 and
+  `sentences` got=1,want=2).
   Registered residuals, not bugs: (1) `got > want` is NOT limited — a ja/ko
   sentence split never fails, but a deletion that leaves the split at or
-  above the reference count stays green (17.3% of evaluated pairs; for ja
-  only 14.5% of pairs sit at Δ=0); (2) a half-sentence cut inside one sentence
-  is invisible here (only a length ratio below 0.24 sees it); (3) pages or
-  sections whose headings/blocks/kinds do not align never enter the sentence
-  comparison (the structural rules own them); (4) pairs where either block is
-  empty, exempt, followed by a fence, has fewer than 8 reference letters or
-  fails the terminal-punctuation test are skipped (`punct`/`empty` already
-  judge those shapes).
+  above the reference count stays green (2445 of 14258 evaluated pairs,
+  17.1%; for ja 235 of 1617 pairs, 14.5%, sit at Δ=0), and a reference-side
+  (en) sentence deletion lowers `want` instead, silently turning a registered
+  gap into a ratchet hint because the reference copy is not direction-limited
+  either; (2) a half-sentence cut inside one sentence is invisible here (only a
+  length ratio below 0.24 sees it); (3) pages or sections whose
+  headings/blocks/kinds do not align never enter the sentence comparison (the
+  structural rules own them); (4) skipped shapes and what actually covers them:
+  an empty block is recorded by `empty` and a non-exempt block failing the
+  terminal-punctuation test by `punct`; the exemption shapes
+  (`_prose_len_ratio_exempt`: bold label, link-only, lead-in; and the ja
+  short-label, which reaches the sentence loop but is skipped by the
+  zero-count guard) and a block immediately before a fence have NO fallback
+  rule (their typography / fence interruption is deliberately unjudged by
+  sentence counting and by `punct`), and a pair whose reference side holds fewer than
+  8 letters is skipped by both the ratio and the sentence count (if its
+  punctuation passes, no rule reports it).
 * **Terminal punctuation** — a `para` or `quote` block is prose and must be
   non-empty and end with its language's sentence punctuation. Non-empty means
   at least one letter or digit survives stripping HTML comments, inline code
@@ -1105,28 +1144,42 @@ LEN_RATIO_MIN_REF = 8
 # is text whose dots are NOT sentence boundaries and must not be counted as
 # terminators. Each replacement leaves `_SENTENCE_PLACEHOLDER` (a
 # non-letter), so the `…` lookahead never reads the first letter of a
-# placeholder as the start of the next sentence. A fresh text shape (a new
-# abbreviation or a code-shaped quote) can still slip through: the count is a
-# heuristic, not a parser, and the selftest pins these shapes.
+# placeholder as the start of the next sentence. The counter's own period rule
+# already ignores a `.` followed by an ASCII letter/digit (so dotted
+# identifiers such as `E.164` / `foo.md`, version numbers, decimals and
+# e-mail local dots need no mask); the masks below exist for the shapes that
+# rule cannot see: punctuation inside code/comments/quotes, URLs and paths
+# ending in sentence punctuation, initialisms and abbreviations, ranges whose
+# endpoints are decimals, and non-ASCII decimal digits. Every mask has a
+# selftest fixture that must fail when the mask is turned into a no-op; a new
+# text shape still needs a new fixture (the count is a heuristic, not a
+# parser).
 _SENTENCE_PLACEHOLDER = "\x01"
 _SENTENCE_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 _SENTENCE_PAREN_QUOTE = re.compile(r'([（(]\s*)[“"«]([^”"»]*)[”"»]')
 _SENTENCE_CODE_SPAN = re.compile(r"(?<!`)(`+)([\s\S]*?)(?<!`)\1(?!`)")
 _SENTENCE_BARE_URL = re.compile(r"\b(?:https?|ftp|mailto|file|data):[^\s<>()\[\]]+")
-_SENTENCE_EMAIL = re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
-_SENTENCE_ABBREV = re.compile(
+_SENTENCE_PATH = re.compile(r"(?<![\w])/(?:[\w.-]+/)*[\w.-]+")
+_SENTENCE_INITIALISM = re.compile(r"(?<![\w])(?:[A-Za-z]\.){2,}")
+_SENTENCE_ABBREV_ALWAYS = re.compile(
     r"(?<![\w])(?:"
-    r"e\.g\.|i\.e\.|etc\.|vs\.|et\s+al\.|cfr?\.|Mr\.|Mrs\.|Ms\.|Dr\.|Prof\."
-    r"|approx\.|Fig\.|No\.|p\.\s*ex\.|p\.\s*ej\.|pág\.|núm\.|art\."
-    r"|т\.\s*е\.|т\.\s*д\.|т\.\s*п\.|см\.|напр\.|рис\.|стр\.|г\.|др\."
+    r"cfr?\.|Mrs\.|Mr\.|Ms\.|Dr\.|Prof\.|approx\.|Fig\.|No\."
+    r"|p\.\s*ex\.|p\.\s*ej\.|pág\.|núm\."
+    r"|т\.\s*е\.|см\.|напр\.|рис\.|стр\.|г\."
     r")"
 )
-_SENTENCE_VERSION = re.compile(r"(?<![\w])v?\d+(?:\.\d+)+(?:[-+][\w.]+)?", flags=re.IGNORECASE)
-_SENTENCE_DOTTED = re.compile(r"\b[A-Za-z_][\w-]*(?:\.[\w-]+)+")
-_SENTENCE_PATH = re.compile(r"(?<![\w])/(?:[\w.-]+/)*[\w.-]+")
-_SENTENCE_DECIMAL = re.compile(r"(?<![\w])\d+(?:[.,]\d+)+(?:[A-Za-z%µ]+)?")
-_SENTENCE_RANGE = re.compile(r"(?<![\w])\d+(?:%|°)?(?:\.\.|…)\d+(?:%|°)?")
-_SENTENCE_DOTFILE = re.compile(r"(?<![\w])[.][A-Za-z_][\w-]+")
+_SENTENCE_ABBREV_MAY_END = re.compile(
+    r"(?<![\w])(?:"
+    r"etc\.|vs\.|et\s+al\.|art\.|др\.|т\.\s*д\.|т\.\s*п\."
+    r")"
+)
+_SENTENCE_RANGE = re.compile(
+    r"(?<![\w.])\d+(?:[.,]\d+)?(?:%|°)?(?:\.\.|…)\d+(?:[.,]\d+)?(?:%|°)?"
+)
+_SENTENCE_DECIMAL = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)+(?:[A-Za-z%µ]+)?")
+_SENTENCE_MARKS = "!?！？؟"
+_SENTENCE_START_QUOTES = "\"“「『"
+_SENTENCE_BOUNDARY_PUNCT = ".!?！？。،؛;:"
 
 
 @dataclass
@@ -1423,14 +1476,42 @@ def _prose_block_ends_sentence(block: ProseBlock, lang: str) -> tuple[bool, str]
     return candidate[-1] in endings, candidate[-1]
 
 
+def _mask_sentence_span(match: re.Match[str]) -> str:
+    """Mask a URL/path body while keeping its trailing sentence punctuation:
+    the mask must never swallow the `.`/`?`/`!` that ends the sentence
+    around it, so `Open https://example.com. Then go.` still counts two
+    sentences."""
+    value = match.group(0)
+    trimmed = value.rstrip(".,;:!?…")
+    return f" {_SENTENCE_PLACEHOLDER} " + value[len(trimmed):]
+
+
+def _mask_abbrev_may_end(match: re.Match[str]) -> str:
+    """Mask a sentence-end-capable abbreviation (`etc.`, `vs.`, `art.`,
+    `et al.`, `т.д.`): keep its final `.` when the next non-space text
+    ends the block or opens a new sentence (uppercase letter / opening quote);
+    otherwise mask the whole abbreviation so `etc. and` cannot split the
+    sentence."""
+    text = match.string
+    cursor = match.end()
+    while cursor < len(text) and text[cursor].isspace():
+        cursor += 1
+    if cursor >= len(text) or text[cursor].isupper() or text[cursor] in _SENTENCE_START_QUOTES:
+        return _SENTENCE_PLACEHOLDER + "."
+    return _SENTENCE_PLACEHOLDER
+
+
 def _sentence_text(block: ProseBlock) -> str:
-    """The block's text with every non-sentence dot masked out, for
-    `_prose_sentence_count`: HTML comments, images, parenthesized quoted
-    literals, inline code spans, URLs/emails/autolinks, link targets,
-    abbreviations, versions, dotted identifiers, paths, decimals and ranges
-    become `_SENTENCE_PLACEHOLDER` (quote prefixes stripped first, emphasis /
-    code markers and zero-width characters removed as in every other prose
-    helper)."""
+    """The block's text prepared for `_prose_sentence_count`: HTML comments,
+    images, parenthesized quoted literals, inline code spans and link targets
+    are masked, URLs and paths are masked with their trailing sentence
+    punctuation kept, initialisms (`U.S.`, `E.g.`), label abbreviations
+    (`Dr.`, `Fig.`, `No.`), sentence-end-capable abbreviations, decimal ranges
+    (`2.0..3.0`) and decimals (`0.3s`, non-ASCII digits) become
+    `_SENTENCE_PLACEHOLDER` (quote prefixes stripped first, emphasis / code
+    markers and zero-width characters removed as in every other prose
+    helper). Dotted identifiers/versions/e-mails need no mask: the counter's
+    period rule ignores a `.` followed by an ASCII letter/digit."""
     lines = block.lines
     if block.kind == "quote":
         lines = [_QUOTE_PREFIX.sub("", line) for line in lines]
@@ -1441,93 +1522,105 @@ def _sentence_text(block: ProseBlock) -> str:
     text = _SENTENCE_PAREN_QUOTE.sub(lambda match: match.group(1) + mark, text)
     text = _SENTENCE_CODE_SPAN.sub(f" {mark} ", text)
     text = _LINK_TARGET.sub("]", text)
-    text = _AUTOLINK.sub(f" {mark} ", text)
-    text = _SENTENCE_BARE_URL.sub(f" {mark} ", text)
-    text = _SENTENCE_EMAIL.sub(f" {mark} ", text)
-    text = _SENTENCE_ABBREV.sub(f" {mark} ", text)
-    text = _SENTENCE_VERSION.sub(f" {mark} ", text)
-    text = _SENTENCE_DOTTED.sub(f" {mark} ", text)
-    text = _SENTENCE_PATH.sub(f" {mark} ", text)
-    text = _SENTENCE_DECIMAL.sub(f" {mark} ", text)
+    text = _SENTENCE_BARE_URL.sub(_mask_sentence_span, text)
+    text = _SENTENCE_PATH.sub(_mask_sentence_span, text)
+    text = _SENTENCE_INITIALISM.sub(f" {mark} ", text)
+    text = _SENTENCE_ABBREV_ALWAYS.sub(f" {mark} ", text)
+    text = _SENTENCE_ABBREV_MAY_END.sub(_mask_abbrev_may_end, text)
     text = _SENTENCE_RANGE.sub(f" {mark} ", text)
-    text = _SENTENCE_DOTFILE.sub(f" {mark} ", text)
+    text = _SENTENCE_DECIMAL.sub(f" {mark} ", text)
     for char in "`*_\u200b\u200c\u200d\ufeff":
         text = text.replace(char, "")
     return text
 
 
-def _sentence_start(char: str) -> bool:
-    """Whether a character can open the next sentence after `…`: an uppercase
-    letter, a non-ASCII letter (CJK/Arabic words have no case), a digit or an
-    opening quote."""
-    if char.isupper() or char.isdigit() or char in "\"“「『":
-        return True
-    return not char.isascii() and char.isalpha()
+def _is_caseless_letter(char: str) -> bool:
+    """A letter from a script without letter case (CJK, kana, Hangul, Arabic):
+    it can open a sentence without an uppercase signal, but only when no
+    closing quote/bracket separates it from the terminator."""
+    return char.isalpha() and not char.isascii() and char.lower() == char.upper()
 
 
-def _ellipsis_ends_sentence(text: str, index: int) -> bool:
-    """`…` closes a sentence only when the text after closing brackets/quotes
-    ends or starts a new sentence after whitespace. An enumeration
-    (`a`, `b`, …) or a quoted ellipsis before `)`/`”` is not a
-    sentence end."""
+def _next_content_starts_sentence(text: str, cursor: int, *, closed: bool) -> bool:
+    """Whether the text at `cursor` — after a terminator, its consecutive run
+    and any closing brackets/quotes — opens a new sentence. `closed` says a
+    closing quote/bracket sat between the terminator and `cursor`: a quoted
+    label (`"need an account?" link`, `"계정이 필요하신가요?" 링크`,
+    `… ) التي`) followed by more prose is a continuation, never a new
+    sentence. A letter from a cased script follows the uppercase rule (`? для`
+    stays inside the sentence, `? Это` opens); a caseless letter (CJK, kana,
+    Hangul, Arabic) can open a sentence only when it is not quoted."""
     length = len(text)
-    cursor = index + 1
-    while cursor < length and text[cursor] == "…":
-        cursor += 1
-    while cursor < length and text[cursor] in _CLOSING_PUNCT:
-        cursor += 1
     if cursor >= length:
         return True
-    if text[cursor].isspace():
+    char = text[cursor]
+    if char.isspace():
         while cursor < length and text[cursor].isspace():
             cursor += 1
         if cursor >= length:
             return True
-        if text[cursor] in _CLOSING_PUNCT or text[cursor] in ".!?！？。،؛;:":
+        char = text[cursor]
+        if char in _CLOSING_PUNCT or char in _SENTENCE_BOUNDARY_PUNCT:
             return False
-        return _sentence_start(text[cursor])
-    return False
+        if char.isupper() or char.isdigit() or char in _SENTENCE_START_QUOTES:
+            return True
+        if char.isascii():
+            return False
+        if _is_caseless_letter(char):
+            return not closed
+        return False
+    if char in _CLOSING_PUNCT or char in _SENTENCE_BOUNDARY_PUNCT:
+        return False
+    if closed:
+        return False
+    return _is_caseless_letter(char)
 
 
-def _ascii_terminator_ends_sentence(text: str, index: int) -> bool:
-    """`!`/`?` close a sentence only at a real boundary: after optional
-    closing brackets/quotes the text ends or continues after whitespace with
-    an uppercase letter, a digit, an opening quote or a non-ASCII letter.
-    `!=`, `<=`, `"?" chip`, `need an account? link` and
-    `"which screen is this?": mount it` are not sentence ends."""
+def _terminator_ends_sentence(text: str, index: int) -> bool:
+    """`!`, `?`, `！`, `？` and `؟` share one sentence-boundary state
+    machine: a consecutive run (`?!`, `！？`) counts once, closing
+    brackets/quotes are skipped and remembered, and
+    `_next_content_starts_sentence` decides whether the rest opens a new
+    sentence. `!=`, `?=`, `<=`, `"?" chip`, `need an account? link`,
+    `"which screen is this?":` and localized quoted question labels
+    (`「还没有账号？」链接`, `«нужен аккаунт?» или`,
+    `"계정이 필요하신가요?" 링크`) are not sentence ends."""
     length = len(text)
     cursor = index + 1
-    # A consecutive terminator run (`?!`, `!?`) counts once, like `...` and
-    # `……`: the first !/? is the boundary, the rest collapse into it (the
-    # caller's `previous_end` does the same for `.`; this skip is what lets
-    # the first of `?!` see the whitespace after the run).
-    while cursor < length and text[cursor] in "!?":
+    while cursor < length and text[cursor] in _SENTENCE_MARKS:
         cursor += 1
+    closed = False
     while cursor < length and text[cursor] in _CLOSING_PUNCT:
         cursor += 1
-    if cursor >= length:
-        return True
-    char = text[cursor]
-    if char.isascii() and (char.isalnum() or char == "_"):
-        return False
-    if not char.isspace():
-        return False
-    while cursor < length and text[cursor].isspace():
+        closed = True
+    return _next_content_starts_sentence(text, cursor, closed=closed)
+
+
+def _ellipsis_ends_sentence(text: str, index: int) -> bool:
+    """`…` shares the boundary state machine: it closes a sentence only when
+    the text after it and any closing brackets/quotes ends or opens a new
+    sentence. An enumeration (`Pick a, b, … and pass it.`), an enumeration
+    followed by Arabic/Russian words (`… ) التي`, `… ) доходят`) or a
+    quoted ellipsis (`"…" 트리거`, `«…» بدل`) is not a sentence end;
+    `前文……下一句。` is (direct CJK after the ellipsis closes a sentence)."""
+    length = len(text)
+    cursor = index + 1
+    while cursor < length and text[cursor] == "…":
         cursor += 1
-    if cursor >= length:
-        return True
-    following = text[cursor]
-    if following.isupper() or following.isdigit() or following in "\"“「『":
-        return True
-    return ord(following) > 127 and following.isalpha()
+    closed = False
+    while cursor < length and text[cursor] in _CLOSING_PUNCT:
+        cursor += 1
+        closed = True
+    return _next_content_starts_sentence(text, cursor, closed=closed)
 
 
 def _prose_sentence_count(block: ProseBlock, lang: str) -> int:
     """How many sentences the block carries in `lang`: its language's
     terminators (`SENTENCE_END`) over `_sentence_text`, with consecutive
     terminators (`...`, `?!`, `……`) counted once, an ASCII `.` never ending
-    inside a word/number, and `…`/`!`/`?` only at a real sentence boundary.
-    A heuristic count, not a syntactic parse (see `_sentence_text`)."""
+    inside a word/number, and `…`/`!`/`?`/`！`/`？`/`؟` only at a
+    real sentence boundary. A heuristic count, not a syntactic parse (see
+    `_sentence_text`)."""
     endings = SENTENCE_END.get(lang, DEFAULT_SENTENCE_END)
     text = _sentence_text(block)
     count = 0
@@ -1544,13 +1637,16 @@ def _prose_sentence_count(block: ProseBlock, lang: str) -> int:
             following = text[index + 1] if index + 1 < length else ""
             if following.isascii() and (following.isalnum() or following == "_"):
                 ends = False
-        elif char in "!?":
-            if index + 1 < length and text[index + 1] == "=":
-                ends = False
-            elif index > 0 and text[index - 1] in "<>=!?":
-                ends = False
+        elif char in _SENTENCE_MARKS:
+            if char in "!?":
+                if index + 1 < length and text[index + 1] == "=":
+                    ends = False
+                elif index > 0 and text[index - 1] in "<>=!?":
+                    ends = False
+                else:
+                    ends = _terminator_ends_sentence(text, index)
             else:
-                ends = _ascii_terminator_ends_sentence(text, index)
+                ends = _terminator_ends_sentence(text, index)
         if ends and not previous_end:
             count += 1
         previous_end = ends
@@ -1654,9 +1750,9 @@ def prose_parity_entries(
                     # and counting its sentences would double-flag it. Only
                     # the GAP direction is limited (got < want): ja/ko split
                     # one English sentence into several as normal translation
-                    # grammar (ja 1381, ko 1048 pairs on this tree), so strict
-                    # equality would flood the baseline with 2527 entries
-                    # (96.2% of them ja+ko). The gap direction keeps the 62
+                    # grammar (ja 1382, ko 1048 pairs on this tree), so strict
+                    # equality would flood the baseline with 2507 entries
+                    # (97.0% of them ja+ko). The gap direction keeps the 62
                     # honest entries (47 real dropped sentences plus 15 legal
                     # two-into-one merges registered as translation-style
                     # differences); got/want in the entry makes a further
@@ -2582,11 +2678,37 @@ def prose_parity_selftest() -> int:
         ),
         ["sentences[shape-guide.0]:got=1,want=2"],
     )
-    # The counting shapes: non-boundary dots (versions, units, decimals,
-    # ranges, abbreviations, dotted identifiers, paths, URLs, emails, code
-    # spans, quoted ellipses) never split a sentence; consecutive terminators
-    # count once; `…`, `!` and `?` close only at a real boundary; the
-    # language-specific terminators (CJK/Arabic) count.
+    # A localized quoted question label (`「还没有账号？」链接`,
+    # `"هل تحتاج حساباً؟" أو`, `"계정이 필요하신가요?" 링크`,
+    # `«нужен аккаунт?» или`) must not hide a dropped sentence: the equal-count
+    # translation passes and the one shortened by one sentence is caught.
+    localized_ref = "# T\n\n## S\n\nThe footer holds a \"need an account?\" link or a locale picker. The page above is the shell.\n"
+    localized_sections = _split_prose_sections(localized_ref)
+    check(
+        "a dropped sentence behind a localized quoted label is still caught",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n页脚插槽是放「还没有账号？」链接或语言选择器的地方。\n",
+            ref_sections=localized_sections,
+            ref_lang="en",
+        ),
+        ["sentences[s.0]:got=1,want=2"],
+    )
+    check(
+        "the localized quoted label is not counted and the equal count passes",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n页脚插槽是放「还没有账号？」链接或语言选择器的地方。页面以上是外壳。\n",
+            ref_sections=localized_sections,
+            ref_lang="en",
+        ),
+        [],
+    )
+    # The counting shapes: one fixture per mask (turning any mask into a no-op
+    # must fail at least one of these), plus the boundary state machine:
+    # consecutive terminators count once; `…`, `!`, `?` and their fullwidth/Arabic
+    # equivalents close only at a real boundary; quoted labels and enumerated
+    # ellipses in CJK/Hangul/Arabic/Russian are not sentence ends.
     def sentence_count(text: str, lang: str = "en") -> int:
         block = _split_prose_sections(f"# T\n\n## S\n\n{text}\n")[2].blocks[0]
         return _prose_sentence_count(block, lang)
@@ -2595,20 +2717,50 @@ def prose_parity_selftest() -> int:
         ("version, unit and abbreviation dots do not split", "The release v0.55.635 ships at 1.25rem with a 0.3s fade, e.g. `a.b` and https://example.com/x.y (see foo.md).", "en", 1),
         ("a decimal and a question/answer pair count as sentences", "Is this on? Yes. It runs at 0.5s.", "en", 3),
         ("a quoted UI label followed by a colon is not a sentence end", 'The mount answers "which screen is this?": mount it once. The label is a "?" chip.', "en", 2),
+        ("a quoted UI label followed by a lowercase word is not a sentence end", 'A quoted label: "need an account?" link, then end.', "en", 1),
+        ("the simplified Chinese quoted question label does not count", "页脚插槽是放「还没有账号？」链接或语言选择器的地方。", "zh-Hans", 1),
+        ("the traditional Chinese quoted question label does not count", "頁腳插槽是放「需要帳號？」連結或語言選擇器的地方。", "zh-Hant", 1),
+        ("the Arabic quoted question label does not count", 'رابط "هل تحتاج حساباً؟" أو منتقي اللغة.', "ar", 1),
+        ("the Korean quoted question label does not count", '"계정이 필요하신가요?" 링크.', "ko", 1),
+        ("the Russian quoted question label does not count", "ссылка «нужен аккаунт?» или переключатель языка.", "ru", 1),
         ("a comparison operator is not a sentence end", "Compare a != b when the check fails. Then continue.", "en", 2),
+        ("?= comparison is not a sentence end", "What?=x is fine. Done.", "en", 2),
         ("a three-dot run counts once", "Wait... Then go.", "en", 2),
         ("a two-character !? run counts once", "Is it on?! Yes.", "en", 2),
+        ("a question mark at the end of the block closes a sentence", "Is this on?", "en", 1),
+        ("an uppercase initialism does not split", "The U.S. market. Next.", "en", 2),
+        ("an uppercase E.g. does not split", "E.g. This works. Next.", "en", 2),
+        ("a sentence-end-capable abbreviation keeps its final dot", "Use flags, etc. Then go.", "en", 2),
+        ("a mid-sentence etc. is masked", "Use flags, etc. and more.", "en", 1),
+        ("the word art. at sentence end counts", "This is an art. Next.", "en", 2),
+        ("a label abbreviation is masked", "Dr. Smith arrived. Next.", "en", 2),
+        ("a numbered label abbreviation is masked", "See Fig. 2 now.", "en", 1),
         ("ranges, dotted identifiers and versions do not split", "Ranges 0..8 and 1…4 stay. Dotted E.164 and HkDataTable.rangeSelect stay. Done.", "en", 3),
+        ("a decimal-endpoint range does not split", "Use 2.0..3.0 range. Next.", "en", 2),
         ("an email address does not split", "Send mail to a.b@example.com and end.", "en", 1),
-        ("multi-backtick code spans mask their dots", "Use ``a.b.c`` and `` x? `` here. Done.", "en", 2),
+        ("a URL keeps its sentence-final dot", "Open https://example.com. Then go.", "en", 2),
+        ("a URL query body is masked", "Open https://example.com/search?q=...&x=1 today.", "en", 1),
+        ("a path keeps its sentence-final dot", "Read /api/v1/users. Then go.", "en", 2),
+        ("a path body is masked", "Read /api/./v1 here.", "en", 1),
+        ("multi-backtick code spans mask their dots", "Call ``run.`` once.", "en", 1),
+        ("HTML comments mask their dots", "The note <!-- hidden. --> stays.", "en", 1),
+        ("an image masks its alt dots", "The label ![alt.](pic) stays.", "en", 1),
+        ("a link target is masked", "See [the guide](./about.md) there.", "en", 1),
+        ("the Arabic-Indic decimal dot does not split", "تبلغ ٠.٥ ثانية.", "ar", 1),
         ("a parenthesized quoted literal masks its ellipsis", "The note (“see v1.0 ...”) stays.", "en", 1),
         ("an enumeration ellipsis does not close a sentence", "Pick a, b, … and pass it. Done.", "en", 2),
+        ("an ellipsis before an Arabic enumeration word does not close", "أضف العناصر ( … ) التي تظهر هنا.", "ar", 1),
+        ("a quoted Arabic ellipsis does not close", "البحث «Searching…» المترجمة هنا.", "ar", 1),
+        ("a quoted Korean ellipsis does not close", '"…" 트리거.', "ko", 1),
+        ("an ellipsis before a Russian enumeration word does not close", "Элементы ( … ) доходят до конца.", "ru", 1),
         ("CJK terminators count separately", "第一句。第二句！第三句？", "zh-Hans", 3),
         ("a CJK sentence after an ellipsis is counted", "前文…… 下一句。", "zh-Hans", 2),
+        ("a CJK sentence directly after an ellipsis is counted", "前文……下一句。", "zh-Hans", 2),
         ("an Arabic question mark ends a sentence", "جملة؟ سؤال.", "ar", 2),
     ]
     for name, text, lang, want in sentence_shapes:
         check(f"sentence count shape: {name}", sentence_count(text, lang), want)
+    check("an unknown language uses the union terminator set", sentence_count("第一句。Second.", "xx"), 2)
 
     # The ratchet keeps got/want in the entry, so a further deletion lands as
     # a new `+` and the old value is a ratchet hint.

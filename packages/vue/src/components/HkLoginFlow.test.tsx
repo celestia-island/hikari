@@ -1314,8 +1314,11 @@ describe("HkLoginFlow — framed card chrome", () => {
 
   it("toggles the frame flag without remounting the card", async () => {
     // A host may flip the flag while the window is open (e.g. the same
-    // panel re-hosted); the card node must survive so the frame never
-    // replays an entrance or drops the in-progress step.
+    // panel re-hosted); the card NODE must survive so the in-progress
+    // step and any local state keep their identity. The suite pins node
+    // identity only: on false→true the stylesheet re-applies the
+    // animation declaration, and a CSS restart of the entrance is the
+    // browser's own consequence of that (not a remount).
     const framed = ref(true);
     const Host = defineComponent({
       setup: () => () =>

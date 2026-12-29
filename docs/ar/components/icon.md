@@ -6,6 +6,7 @@ component:
   group: typography
   order: 10
   vue: HkIcon
+  rust: HkIcon
 ---
 
 # Icon أيقونة
@@ -48,6 +49,20 @@ export default () => (
 );
 ```
 
+```hikari rust
+rsx! {
+    div { style: "display:flex;gap:16px;align-items:center;flex-wrap:wrap",
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S16) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S20) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S24) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S32) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S40) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S48) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S64) }
+    }
+}
+```
+
 ## نبرات اللون
 
 `color` يسمّي واحدة من سبع نبرات في السمة — `primary`، و`secondary`، و`accent`، و`success`، و`warning`، و`danger`، و`muted` — ويضيف `hk-icon-{tone}`، التي تقرأ متغيّر اللون في اللوحة. اتركها غير مضبوطة فيبقى المحرف على `currentColor`: وهي الافتراضية لمحرف يسير داخل نص أو داخل زر ملوّن.
@@ -79,6 +94,21 @@ export default () => (
 );
 ```
 
+```hikari rust
+rsx! {
+    div { style: "display:flex;gap:16px;align-items:center;flex-wrap:wrap",
+        HkIcon { icon: MdiIcon::CheckboxMarkedCircle, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Success) }
+        HkIcon { icon: MdiIcon::Alert, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Warning) }
+        HkIcon { icon: MdiIcon::AlertTriangle, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Danger) }
+        HkIcon { icon: MdiIcon::Information, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Primary) }
+        HkIcon { icon: MdiIcon::Star, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Accent) }
+        HkIcon { icon: MdiIcon::ClockOutline, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Muted) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S24) }
+        HkIcon { icon: MdiIcon::Cog, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Secondary) }
+    }
+}
+```
+
 ## الأسماء والأسماء البديلة والحزم
 
 `name` سلسلة لا نوع: فالاسم الخارج عن السجل ليس خطأ نوع في أي موضع من المكتبة — فـ `iconByName` تجيب `Info`، فتسجّل خطأً في الكتابة يرسم "i" رمادياً بدل أن يفشل. وتُحَلّ ثلاثة أشكال كتابية:
@@ -103,6 +133,16 @@ export default () => (
   </div>
 );
 ```
+## مرآة Rust
+
+تحزم الحزمة مرآة هذا المكوّن نفسه باسم `HkIcon` (`packages/components/src/utils/icon.rs`): الغلاف نفسه `span.hk-icon`، والدرجات السبع نفسها للحجم ونبرات اللون السبع — المترجَمة من الورقة الوحيدة التي تشحنها بنية Vue — وإطار svg نفسه الخاص بـ lucide حول المحرف. تقع الفروق بالضبط حيث يتطلب عقد Vue إمكانات وقت تشغيل لا يملكها طقم أيقونات Rust ذو الأنواع:
+
+- المحرف هو النوع المعدود `MdiIcon`، لا سلسلة نصية. تحلّ Vue قيمة `name` عبر سجل وقت التشغيل — بإعادة الكتابة kebab والرجوع الصامت إلى `Info` الموصوفَين أعلاه — بينما لا سجل لوقت التشغيل في الطقم Rust: الاسم المجهول لا يمكن كتابته أصلًا، والمحرف المرجعي هو `MdiIcon::Information` الصريح.
+- المفتاحان الوظيفيان `close` / `back` غير مُرمَّمَين: حمولتهما سلسلة SVG خام تصل من إعدادات المضيف في وقت التشغيل، ولا يستطيع نوع مغلق حملها. `MdiIcon::Close` يرسم المحرف نفسه الذي يحلّ إليه الاسم البديل المدمج.
+- تصبح `color` هي `tone: Option<IconTone>` — النبرات السبع نفسها، مع `None` مكان ترك `color` دون ضبط؛ ويحتفظ المحرف بـ `currentColor`.
+- تصبح `size` هي `GlyphSize`: ‏`GlyphSize::Rung(IconSize::…)` هي قناة الدرجات التي تتشاركها النصفان، و`GlyphSize::Exact(px)` ترمّم قناة lucide الخام — سمات `width`/`height` على svg بلا درجة — للموقع الذي يضع توأمه في Vue أيقونة lucide مجردة.
+- تسمّي النصف Rust صراحةً ما يعبّر عنه موقع Vue عبر CSS المضيف والعنصر الذي يغلّف الأيقونة: `svg_class` (سمة class على svg نفسه)، و`mechanism`‏ (`Intrinsic` يحفظ سمات الحجم، و`ParentCss` يزيلها لتبقى قاعدة المضيف وحدها مالكة الصندوق)، و`glyph_box` و`svg_attr_host` (ما إذا كانت الترميزة تركب في `span.hk-icon` ومضيفها `display:contents` الذي لا يرسم)، و`stroke_width` (سمة stroke-width لكل محرف).
+
 <!-- api:start -->
 ## API
 
@@ -115,6 +155,21 @@ export default () => (
 | `name` | `String` | — | ✓ |
 | `size` | <code>Number as PropType&lt;16 &#124; 20 &#124; 24 &#124; 32 &#124; 40 &#124; 48 &#124; 64&gt;</code> | `20` | — |
 | `color` | <code>String as PropType&lt;"primary" &#124; "secondary" &#124; "accent" &#124; "success" &#124; "warning" &#124; "danger" &#124; "muted"&gt;</code> | — | — |
+
+### Rust
+
+**الخصائص** — `HkIcon`
+
+| الخاصية | النوع | الافتراضي | الوصف |
+| --- | --- | --- | --- |
+| `icon` | `MdiIcon` | `MdiIcon::Help` | The glyph (Vue: the `name` string resolved through the lucide registry; here the typed member — see the file header delta). |
+| `size` | `GlyphSize` | `GlyphSize::Rung(IconSize::S20)` | The size: a rung (`GlyphSize::Rung`, Vue's `HkIcon size`) or an exact pixel number (`GlyphSize::Exact`, a raw lucide icon's `size`). |
+| `tone` | `Option<IconTone>` | `None` | The ink tone (Vue: `color`; unset keeps `currentColor`). |
+| `svg_class` | `String` | `String::new()` | Extra classes for the glyph's `<svg>` — Vue's `class` ATTRIBUTE on the lucide component, which lands on the svg and nowhere else (`<ChevronRight size={14} class="hk-dtp-trigger-chev" />`). |
+| `mechanism` | `GlyphMechanism` | `GlyphMechanism::Intrinsic` | WHO sizes the glyph — Vue's four mechanisms (see `GlyphMechanism`). |
+| `glyph_box` | `GlyphBox` | `GlyphBox::Span` | Vue's `slot` prop: wrap the svg in `span.hk-icon` (see `GlyphBox`). |
+| `svg_attr_host` | `bool` | `true` | Whether the `<svg>` is wrapped in the paint-inert `display:contents` host. |
+| `stroke_width` | `Option<String>` | `None` | The svg's own `stroke-width` (Vue: a per-glyph `stroke-width` prop). |
 
 <!-- api:end -->
 

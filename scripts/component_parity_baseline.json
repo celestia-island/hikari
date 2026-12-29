@@ -172,6 +172,10 @@
   "hover-reveal-action": [
     "as"
   ],
+  "icon": [
+    "color",
+    "name"
+  ],
   "input": [
     "autoGrowMax",
     "strengthEvaluator",

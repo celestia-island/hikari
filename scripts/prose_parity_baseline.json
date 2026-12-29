@@ -794,10 +794,10 @@
   },
   "components/icon.md": {
     "ar": [
-      "blocks[5]:got=4,want=5",
-      "blocks[7]:got=4,want=3",
-      "kinds[5]:got=para,list,fence,html,want=para,list,fence,para,html",
-      "kinds[7]:got=para,table,html,para,want=para,table,html"
+      "blocks[5]:got=3,want=4",
+      "blocks[9]:got=4,want=3",
+      "kinds[5]:got=para,list,fence,want=para,list,fence,para",
+      "kinds[9]:got=para,table,html,para,want=para,table,html"
     ]
   },
   "components/image-lightbox.md": {

@@ -1,4 +1,3112 @@
 {
+  "page-languages": {
+    "README.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "SUMMARY.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/about-body.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/about-modal.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/action-bar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/adaptive-dialog.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/adaptive-tabs.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/add-tile.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/admin-header.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/admin-shell.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/admin-table-page.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/alert.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/ambient-layer.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/arrow.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/attachment-strip.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/audio-player.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/auth-card.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/auth-channel-list.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/auth-handoff.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/auth-screen.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/auth-sso-button.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/auth-submit-button.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/avatar-button.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/avatar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/badge.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/bar-chart.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/blank-canvas.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/blocking-toast.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/board-3d.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/board.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/breadcrumb-rust.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/breadcrumb.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/button.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/calendar-heatmap.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/canvas.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/captcha-modal.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/captcha-widget.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/card-list.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/card.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/carousel.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/checkbox.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/code-editor.md": [
+      "en",
+      "zh-Hans"
+    ],
+    "components/code-highlight.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/collapse.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/color-picker.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/color-scheme-dialog.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/color-scheme-editor.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/confirm-dialog.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/connection-status.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/context-menu-provider.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/cookie-consent.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/copy-badge.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/corner-badge.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/corner-text.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/countdown-digit.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/countdown-number.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/crossfade.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/data-table.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/date-tag.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/debug-float.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/delete-fact.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/delete-gate-window.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/diff-viewer.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/directional-swap.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/divider.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/dock-bar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/donut-chart.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/drag-drop-tree.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/drag-layer.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/draggable-grid.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/draggable-list.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/drawer.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/edge-glow.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/editable-table.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/emergency-alert.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/emergency-snooze-tray.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/empty-state.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/error-boundary.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/error-landing.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/error-reporting-overlay.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/expansion-panel.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/fab.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/face-shell.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/file-browser-dialog.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/file-field.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/file-picker-field.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/file-upload.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/filter-bar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/filter-chip.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/filter-panel.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/filter-trigger.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/floating-layer.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/gauge-ring.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/glow.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/hover-reveal-action.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/icon-button-group.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/icon-button.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/icon-chip.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/icon.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/image-annotator.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/image-lightbox.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/image-marker-layer.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/image-preview.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/image-viewer.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/infinite-tail.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/input.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/json-tree.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/kanban.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/kbd.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/keyword-search-modal.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/label.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/list-row.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/list-transition.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/load-more.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/loading-veil.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/localized-input.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/log-window.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/login-flow.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/login-modes.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/logo-rust.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/logo.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/markdown-editor-rust.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/markdown-editor.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/markdown-renderer.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/masonry.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/master-detail.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/media-control-bar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/media-player.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/media-slider.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/media-visualizer.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/menu-action-item.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/menu-identity-item.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/menu-panel.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/menu-rust.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/menu-section.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/menu.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/mermaid-diagram.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/message-box.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/mfa-verify-card.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/minimap-3d.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/minimap.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/modal-breadcrumb.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/modal.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/model-card.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/money-input.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/nav-item.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/nav-sidebar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/node-canvas.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/notification-bell.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/number-input.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/number-steppers.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/otp-input.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/page-header.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/pagination.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/pane-holder.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/password-surface.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/persistent-toast-group.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/persistent-toast.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/phase-transition.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/phone-input.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/pill-toggle-group.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/placeholder-marquee.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/popover.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/popup-select.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/portal-provider.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/price.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/progress-bar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/progress-dialog.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/progress-ring.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/protocol-modal.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/qr-code.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/quote.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/radio.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/range-ribbon.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/remote-input-dock.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/rich-text-editor.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/rolling-number.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/row-actions.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/screen-identify-card.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/screen-identify.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/scroll-container.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/scroll-pin.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/scroll-progress-dock.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/search-input.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/search-trigger.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/secret-reveal-modal.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/section-card.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/section-header.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/select-panel.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/select.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/serpentine-unlock.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/settings-body.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/settings-dialog.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/settings-group.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/settings-hint.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/settings-sub.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/share-bar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/sidebar-rail-swap.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/sidebar-rail-toggle.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/sidebar-rust.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/sidebar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/sign-in-card.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/skeleton-list.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/skeleton.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/slider-field.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/slider.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/solar-location-editor.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/solar-location-setting.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/spinner.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/splash.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/star-system.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/stat-card.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/status-bar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/status-pill.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/status-row.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/step-flow.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/step-guide.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/supplement-inset.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/switch.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/table.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/tabs-rust.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/tabs.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/tag-dot-row.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/tag-input.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/tag-rust.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/tag.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/template-field.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/template-text.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/terminal.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/textarea.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/theme-decor.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/theme-panel-content.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/theme-toggle.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/timeline.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/title-bar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/toast.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/token-input.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/tooltip.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/touch-hint-bar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/transition-container.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/tree-node.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/tree.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/treemap-stage.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/treemap.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/trend-chart.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/usage-flow.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/user-guide.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/video-player.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/virtual-cursor.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/virtual-keyboard.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/virtual-mouse-pad.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/virtual-tree.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/wallpaper-backdrop.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/waterfall.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/window-controls.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/windowed-item.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/zoom-controls.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "components/zoom-toolbar.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "context/clipboard.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "context/frame-bus.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "context/hyperlink.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "context/i18n.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "context/overview.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "context/scroll.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "context/soft-navigation.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "context/theme.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "context/toast-and-overlays.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "design/custom.md": [
+      "zh-Hans"
+    ],
+    "design/dock-placement.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "design/file-picker.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "design/layer1.md": [
+      "zh-Hans"
+    ],
+    "design/layer2.md": [
+      "zh-Hans"
+    ],
+    "design/notification-center.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "design/overview.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "design/page-chrome.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "guides/01-animation-system.md": [
+      "en"
+    ],
+    "guides/02-classesbuilder-system.md": [
+      "en"
+    ],
+    "guides/03-stylestringbuilder-system.md": [
+      "en"
+    ],
+    "guides/07-migration-guide.md": [
+      "en",
+      "zh-Hans"
+    ],
+    "guides/ARCHITECTURE.md": [
+      "en"
+    ],
+    "guides/CONTRIBUTING.md": [
+      "en"
+    ],
+    "guides/DEBUG_GUIDE.md": [
+      "en"
+    ],
+    "guides/dependency_style.md": [
+      "en"
+    ],
+    "guides/fonts.md": [
+      "en"
+    ],
+    "guides/i18n.md": [
+      "en"
+    ],
+    "guides/index.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "guides/layer-component-plan.md": [
+      "en",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "guides/markdown-editor.md": [
+      "en",
+      "zh-Hans"
+    ],
+    "guides/root-layer-component-plan.md": [
+      "en"
+    ],
+    "guides/static_assets_guide.md": [
+      "en"
+    ],
+    "system/animation.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "system/icons.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "system/overview.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "system/palette.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "system/theme.md": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
+    ]
+  },
   "SUMMARY.md": {
     "ar": [
       "list-items[1]:got=9,want=11"
@@ -40,11 +3148,7 @@
       "headings[4]:got=3,want=2",
       "headings[7]:got=none,want=2",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2",
-      "punct[2.13]:'プ'",
-      "punct[2.17]:'で'",
-      "punct[2.4]:'枝'",
-      "punct[2.9]:'る'"
+      "headings[9]:got=none,want=2"
     ]
   },
   "components/admin-header.md": {
@@ -367,9 +3471,7 @@
       "headings[7]:got=2,want=3",
       "headings[8]:got=none,want=3",
       "headings[9]:got=none,want=2",
-      "punct[2.10]:'由'",
-      "punct[2.18]:'の'",
-      "punct[2.3]:'路'"
+      "punct[2.10]:'由'"
     ]
   },
   "components/connection-status.md": {
@@ -440,8 +3542,6 @@
       "headings[7]:got=2,want=3",
       "headings[8]:got=none,want=3",
       "headings[9]:got=none,want=2",
-      "punct[2.17]:'グ'",
-      "punct[2.3]:'か'",
       "punct[2.9]:'e'"
     ]
   },
@@ -501,10 +3601,7 @@
       "headings[4]:got=3,want=2",
       "headings[7]:got=none,want=3",
       "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=2",
-      "punct[2.13]:'つ'",
-      "punct[2.2]:'動'",
-      "punct[2.7]:'ト'"
+      "headings[9]:got=none,want=2"
     ]
   },
   "components/donut-chart.md": {
@@ -542,11 +3639,7 @@
       "headings[4]:got=3,want=2",
       "headings[5]:got=3,want=2",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3",
-      "punct[2.10]:'帯'",
-      "punct[2.17]:'途'",
-      "punct[2.22]:'ン'",
-      "punct[2.3]:'イ'"
+      "headings[9]:got=none,want=3"
     ]
   },
   "components/editable-table.md": {
@@ -621,10 +3714,7 @@
       "headings[5]:got=3,want=2",
       "headings[7]:got=2,want=3",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2",
-      "punct[2.10]:'態'",
-      "punct[2.17]:'由'",
-      "punct[2.4]:'ン'"
+      "headings[9]:got=none,want=2"
     ]
   },
   "components/face-shell.md": {
@@ -657,10 +3747,7 @@
       "headings[6]:got=3,want=2",
       "headings[7]:got=3,want=2",
       "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=3",
-      "punct[2.14]:'ン'",
-      "punct[2.3]:'体'",
-      "punct[2.9]:'動'"
+      "headings[9]:got=none,want=3"
     ],
     "ko": [
       "blocks[1]:got=2,want=3",
@@ -699,10 +3786,7 @@
       "headings[6]:got=3,want=2",
       "headings[7]:got=3,want=2",
       "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=3",
-      "punct[2.10]:'行'",
-      "punct[2.15]:'ン'",
-      "punct[2.3]:'約'"
+      "headings[9]:got=none,want=3"
     ],
     "ko": [
       "punct[1.0]:'다'"
@@ -724,10 +3808,7 @@
       "headings[6]:got=3,want=2",
       "headings[7]:got=3,want=2",
       "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=3",
-      "punct[2.14]:'ン'",
-      "punct[2.3]:'ス'",
-      "punct[2.8]:'グ'"
+      "headings[9]:got=none,want=3"
     ]
   },
   "components/filter-bar.md": {
@@ -808,11 +3889,7 @@
       "headings[4]:got=3,want=2",
       "headings[5]:got=3,want=2",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3",
-      "punct[2.10]:'プ'",
-      "punct[2.17]:'者'",
-      "punct[2.23]:'ン'",
-      "punct[2.3]:'路'"
+      "headings[9]:got=none,want=3"
     ]
   },
   "components/image-preview.md": {
@@ -828,10 +3905,7 @@
       "headings[6]:got=3,want=2",
       "headings[7]:got=3,want=2",
       "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=3",
-      "punct[2.10]:'路'",
-      "punct[2.15]:'ン'",
-      "punct[2.4]:'ー'"
+      "headings[9]:got=none,want=3"
     ]
   },
   "components/image-viewer.md": {
@@ -878,11 +3952,7 @@
       "headings[4]:got=3,want=2",
       "headings[5]:got=3,want=2",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3",
-      "punct[2.10]:'の'",
-      "punct[2.17]:'者'",
-      "punct[2.23]:'ン'",
-      "punct[2.3]:'列'"
+      "headings[9]:got=none,want=3"
     ]
   },
   "components/label.md": {
@@ -912,9 +3982,7 @@
       "headings[7]:got=2,want=3",
       "headings[8]:got=none,want=3",
       "headings[9]:got=none,want=2",
-      "punct[2.11]:'e'",
-      "punct[2.20]:'何'",
-      "punct[2.3]:'ク'"
+      "punct[2.11]:'e'"
     ]
   },
   "components/load-more.md": {
@@ -944,10 +4012,7 @@
       "headings[6]:got=3,want=2",
       "headings[7]:got=3,want=2",
       "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=3",
-      "punct[2.15]:'ン'",
-      "punct[2.3]:'語'",
-      "punct[2.9]:'ク'"
+      "headings[9]:got=none,want=3"
     ]
   },
   "components/log-window.md": {
@@ -1035,7 +4100,8 @@
     ],
     "zh-Hans": [
       "blocks[2]:got=7,want=9",
-      "kinds[2]:got=fence,para,para,para,para,fence,para,want=fence,fence,para,para,fence,para,para,fence,para"
+      "kinds[2]:got=fence,para,para,para,para,fence,para,want=fence,fence,para,para,fence,para,para,fence,para",
+      "len-ratio[6.2]:got=0.18,want=0.24..4.00"
     ]
   },
   "components/master-detail.md": {
@@ -1090,10 +4156,7 @@
       "headings[4]:got=3,want=2",
       "headings[7]:got=none,want=3",
       "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=2",
-      "punct[2.12]:'ン'",
-      "punct[2.3]:'ト'",
-      "punct[2.7]:'効'"
+      "headings[9]:got=none,want=2"
     ]
   },
   "components/menu-identity-item.md": {
@@ -1104,10 +4167,7 @@
       "headings[5]:got=3,want=2",
       "headings[7]:got=2,want=3",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2",
-      "punct[2.11]:'帯'",
-      "punct[2.17]:'で'",
-      "punct[2.4]:'ト'"
+      "headings[9]:got=none,want=2"
     ]
   },
   "components/menu-panel.md": {
@@ -1124,9 +4184,7 @@
       "headings[6]:got=2,want=3",
       "headings[7]:got=2,want=3",
       "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=2",
-      "punct[2.10]:'の'",
-      "punct[2.3]:'の'"
+      "headings[9]:got=none,want=2"
     ]
   },
   "components/menu-rust.md": {
@@ -1141,10 +4199,7 @@
       "headings[4]:got=3,want=2",
       "headings[7]:got=none,want=3",
       "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=2",
-      "punct[2.14]:'態'",
-      "punct[2.3]:'度'",
-      "punct[2.7]:'u'"
+      "headings[9]:got=none,want=2"
     ]
   },
   "components/menu-section.md": {
@@ -1159,10 +4214,7 @@
       "headings[5]:got=3,want=2",
       "headings[7]:got=2,want=3",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2",
-      "punct[2.11]:'ン'",
-      "punct[2.15]:'ろ'",
-      "punct[2.5]:'ト'"
+      "headings[9]:got=none,want=2"
     ]
   },
   "components/menu.md": {
@@ -1185,12 +4237,10 @@
       "headings[7]:got=none,want=2",
       "headings[8]:got=none,want=3",
       "headings[9]:got=none,want=2",
-      "punct[2.15]:'m'",
-      "punct[2.21]:'動'",
-      "punct[2.2]:'行'",
-      "punct[2.9]:'限'"
+      "punct[2.15]:'m'"
     ],
     "ko": [
+      "len-ratio[5.0]:got=0.17,want=0.24..4.00",
       "list-items[5]:got=3,want=4",
       "list-items[9]:got=6,want=7"
     ],
@@ -1199,6 +4249,7 @@
       "list-items[9]:got=6,want=7"
     ],
     "zh-Hant": [
+      "len-ratio[5.0]:got=0.08,want=0.24..4.00",
       "list-items[5]:got=3,want=4",
       "list-items[9]:got=6,want=7"
     ]
@@ -1215,11 +4266,7 @@
       "headings[4]:got=3,want=2",
       "headings[5]:got=3,want=2",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3",
-      "punct[2.11]:'か'",
-      "punct[2.18]:'ト'",
-      "punct[2.24]:'ン'",
-      "punct[2.3]:'型'"
+      "headings[9]:got=none,want=3"
     ]
   },
   "components/mfa-verify-card.md": {
@@ -1350,10 +4397,7 @@
       "headings[5]:got=3,want=2",
       "headings[7]:got=2,want=3",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2",
-      "punct[2.10]:'ト'",
-      "punct[2.18]:'の'",
-      "punct[2.3]:'の'"
+      "headings[9]:got=none,want=2"
     ]
   },
   "components/persistent-toast-group.md": {
@@ -1384,10 +4428,7 @@
       "headings[5]:got=3,want=2",
       "headings[7]:got=2,want=3",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2",
-      "punct[2.16]:'ト'",
-      "punct[2.3]:'ー'",
-      "punct[2.9]:'の'"
+      "headings[9]:got=none,want=2"
     ]
   },
   "components/popover.md": {
@@ -1434,10 +4475,7 @@
       "headings[5]:got=3,want=2",
       "headings[7]:got=2,want=3",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2",
-      "punct[2.13]:'式'",
-      "punct[2.20]:'の'",
-      "punct[2.5]:'詞'"
+      "headings[9]:got=none,want=2"
     ],
     "ru": [
       "blocks[8]:got=2,want=3",
@@ -1468,11 +4506,7 @@
       "headings[4]:got=3,want=2",
       "headings[5]:got=3,want=2",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3",
-      "punct[2.10]:'面'",
-      "punct[2.17]:'ー'",
-      "punct[2.24]:'ン'",
-      "punct[2.3]:'詞'"
+      "headings[9]:got=none,want=3"
     ]
   },
   "components/remote-input-dock.md": {
@@ -1590,11 +4624,7 @@
       "headings[4]:got=3,want=2",
       "headings[5]:got=3,want=2",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3",
-      "punct[2.12]:'ク'",
-      "punct[2.18]:'者'",
-      "punct[2.23]:'ン'",
-      "punct[2.5]:'詞'"
+      "headings[9]:got=none,want=3"
     ]
   },
   "components/select-panel.md": {
@@ -1713,10 +4743,7 @@
       "headings[6]:got=3,want=2",
       "headings[7]:got=3,want=2",
       "headings[8]:got=none,want=2",
-      "headings[9]:got=none,want=3",
-      "punct[2.14]:'ン'",
-      "punct[2.3]:'ト'",
-      "punct[2.9]:'態'"
+      "headings[9]:got=none,want=3"
     ]
   },
   "components/spinner.md": {
@@ -1822,11 +4849,7 @@
       "headings[4]:got=3,want=2",
       "headings[5]:got=3,want=2",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=3",
-      "punct[2.10]:'の'",
-      "punct[2.20]:'ン'",
-      "punct[2.27]:'面'",
-      "punct[2.3]:'ド'"
+      "headings[9]:got=none,want=3"
     ]
   },
   "components/terminal.md": {
@@ -1949,10 +4972,7 @@
       "headings[5]:got=3,want=2",
       "headings[7]:got=2,want=3",
       "headings[8]:got=none,want=3",
-      "headings[9]:got=none,want=2",
-      "punct[2.10]:'t'",
-      "punct[2.17]:'の'",
-      "punct[2.3]:'け'"
+      "headings[9]:got=none,want=2"
     ]
   },
   "components/treemap-stage.md": {
@@ -2329,35 +5349,6 @@
       "list-items[34]:got=4,want=3"
     ]
   },
-  "guides/index.md": {
-    "ar": [
-      "punct[22.0]:'E'"
-    ],
-    "en": [
-      "punct[22.0]:'E'"
-    ],
-    "es": [
-      "punct[22.0]:'E'"
-    ],
-    "fr": [
-      "punct[22.0]:'E'"
-    ],
-    "ja": [
-      "punct[22.0]:'E'"
-    ],
-    "ko": [
-      "punct[22.0]:'E'"
-    ],
-    "ru": [
-      "punct[22.0]:'E'"
-    ],
-    "zh-Hans": [
-      "punct[22.0]:'E'"
-    ],
-    "zh-Hant": [
-      "punct[22.0]:'E'"
-    ]
-  },
   "system/animation.md": {
     "ar": [
       "blocks-total:got=67,want=70",
@@ -2462,16 +5453,14 @@
   "system/overview.md": {
     "ar": [
       "punct[33.0]:'ل'",
-      "punct[34.0]:'م'",
-      "punct[9.0]:'e'"
+      "punct[34.0]:'م'"
     ],
     "en": [
       "punct[33.0]:'s'",
-      "punct[34.0]:'g'",
-      "punct[9.0]:'e'"
+      "punct[34.0]:'g'"
     ],
     "es": [
-      "blocks-total:got=84,want=80",
+      "blocks-total:got=83,want=79",
       "headings[11]:got=3,want=2",
       "headings[15]:got=2,want=3",
       "headings[17]:got=3,want=2",
@@ -2487,22 +5476,20 @@
       "headings[4]:got=2,want=3",
       "headings[5]:got=2,want=3",
       "headings[6]:got=2,want=3",
-      "punct[13.0]:'e'",
       "punct[37.0]:'n'",
       "punct[38.0]:'I'"
     ],
     "fr": [
       "punct[33.0]:'n'",
-      "punct[34.0]:'I'",
-      "punct[9.0]:'e'"
+      "punct[34.0]:'I'"
     ],
     "ja": [
       "punct[33.0]:'能'",
       "punct[34.0]:'施'",
-      "punct[9.0]:'e'"
+      "punct[9.0]:'.'"
     ],
     "ko": [
-      "blocks-total:got=84,want=80",
+      "blocks-total:got=83,want=79",
       "headings[11]:got=3,want=2",
       "headings[15]:got=2,want=3",
       "headings[17]:got=3,want=2",
@@ -2518,17 +5505,15 @@
       "headings[4]:got=2,want=3",
       "headings[5]:got=2,want=3",
       "headings[6]:got=2,want=3",
-      "punct[13.0]:'e'",
       "punct[37.0]:'다'",
       "punct[38.0]:'트'"
     ],
     "ru": [
       "punct[33.0]:'и'",
-      "punct[34.0]:'I'",
-      "punct[9.0]:'e'"
+      "punct[34.0]:'I'"
     ],
     "zh-Hans": [
-      "blocks-total:got=84,want=80",
+      "blocks-total:got=83,want=79",
       "headings[11]:got=3,want=2",
       "headings[15]:got=2,want=3",
       "headings[17]:got=3,want=2",
@@ -2544,12 +5529,12 @@
       "headings[4]:got=2,want=3",
       "headings[5]:got=2,want=3",
       "headings[6]:got=2,want=3",
-      "punct[13.0]:'e'",
+      "punct[13.0]:'.'",
       "punct[37.0]:'试'",
       "punct[38.0]:'试'"
     ],
     "zh-Hant": [
-      "blocks-total:got=84,want=80",
+      "blocks-total:got=83,want=79",
       "headings[11]:got=3,want=2",
       "headings[15]:got=2,want=3",
       "headings[17]:got=3,want=2",
@@ -2565,7 +5550,7 @@
       "headings[4]:got=2,want=3",
       "headings[5]:got=2,want=3",
       "headings[6]:got=2,want=3",
-      "punct[13.0]:'e'",
+      "punct[13.0]:'.'",
       "punct[37.0]:'試'",
       "punct[38.0]:'試'"
     ]

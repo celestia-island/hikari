@@ -178,10 +178,13 @@ heading and a blank line inside a fence never splits a block.
   when it is caseless (CJK, kana, Hangul, Arabic) and not wrapped in quotes.
   Before counting, non-boundary dots are masked out: HTML comments,
   parenthesized quoted literals, inline code spans, images and link targets;
-  initialisms (`U.S.`, `E.g.`, `i.e.`), label abbreviations (`Dr.`, `Fig.`,
-  `No.`, `pág.` …) and sentence-end-capable abbreviations (`etc.`, `vs.`,
-  `art.`, `et al.`, `т.д.` — their final dot is kept when a sentence really
-  ends, so `Use flags, etc. Then go.` counts two while `etc. and` stays one);
+  initialisms (`U.S.`, `p.m.` — kept whole mid-sentence, their final dot kept
+  when a sentence really ends, so `The market is in the U.S.` counts one and
+  `The U.S. market. Next.` counts two), introductory abbreviations (`E.g.`,
+  `i.e.`), label abbreviations (`Dr.`, `Fig.`, `No.`, `pág.` …) and
+  sentence-end-capable abbreviations (`etc.`, `vs.`, `art.`, `et al.`,
+  `т.д.` — their final dot is kept when a sentence really ends, so
+  `Use flags, etc. Then go.` counts two while `etc. and` stays one);
   decimal-endpoint ranges (`0..8`, `2.0..3.0`, `1…4`); decimals and units
   (`1.25rem`, `0.3s`, Arabic-Indic `٠.٥`); and URLs/paths whose body is
   masked while a trailing sentence punctuation is kept (`Open
@@ -1163,7 +1166,7 @@ _SENTENCE_PATH = re.compile(r"(?<![\w])/(?:[\w.-]+/)*[\w.-]+")
 _SENTENCE_INITIALISM = re.compile(r"(?<![\w])(?:[A-Za-z]\.){2,}")
 _SENTENCE_ABBREV_ALWAYS = re.compile(
     r"(?<![\w])(?:"
-    r"cfr?\.|Mrs\.|Mr\.|Ms\.|Dr\.|Prof\.|approx\.|Fig\.|No\."
+    r"(?i:e\.g\.|i\.e\.)|cfr?\.|Mrs\.|Mr\.|Ms\.|Dr\.|Prof\.|approx\.|Fig\.|No\."
     r"|p\.\s*ex\.|p\.\s*ej\.|pág\.|núm\."
     r"|т\.\s*е\.|см\.|напр\.|рис\.|стр\.|г\."
     r")"
@@ -1505,8 +1508,9 @@ def _sentence_text(block: ProseBlock) -> str:
     """The block's text prepared for `_prose_sentence_count`: HTML comments,
     images, parenthesized quoted literals, inline code spans and link targets
     are masked, URLs and paths are masked with their trailing sentence
-    punctuation kept, initialisms (`U.S.`, `E.g.`), label abbreviations
-    (`Dr.`, `Fig.`, `No.`), sentence-end-capable abbreviations, decimal ranges
+    punctuation kept, initialisms (`U.S.`, `p.m.`, final dot kept at a real
+    sentence end), introductory/label abbreviations (`E.g.`, `Dr.`, `Fig.`),
+    sentence-end-capable abbreviations, decimal ranges
     (`2.0..3.0`) and decimals (`0.3s`, non-ASCII digits) become
     `_SENTENCE_PLACEHOLDER` (quote prefixes stripped first, emphasis / code
     markers and zero-width characters removed as in every other prose
@@ -1524,8 +1528,8 @@ def _sentence_text(block: ProseBlock) -> str:
     text = _LINK_TARGET.sub("]", text)
     text = _SENTENCE_BARE_URL.sub(_mask_sentence_span, text)
     text = _SENTENCE_PATH.sub(_mask_sentence_span, text)
-    text = _SENTENCE_INITIALISM.sub(f" {mark} ", text)
     text = _SENTENCE_ABBREV_ALWAYS.sub(f" {mark} ", text)
+    text = _SENTENCE_INITIALISM.sub(_mask_abbrev_may_end, text)
     text = _SENTENCE_ABBREV_MAY_END.sub(_mask_abbrev_may_end, text)
     text = _SENTENCE_RANGE.sub(f" {mark} ", text)
     text = _SENTENCE_DECIMAL.sub(f" {mark} ", text)
@@ -1750,7 +1754,7 @@ def prose_parity_entries(
                     # and counting its sentences would double-flag it. Only
                     # the GAP direction is limited (got < want): ja/ko split
                     # one English sentence into several as normal translation
-                    # grammar (ja 1382, ko 1048 pairs on this tree), so strict
+                    # grammar (ja 1382, ko 1051 pairs on this tree), so strict
                     # equality would flood the baseline with 2507 entries
                     # (97.0% of them ja+ko). The gap direction keeps the 62
                     # honest entries (47 real dropped sentences plus 15 legal
@@ -2658,7 +2662,7 @@ def prose_parity_selftest() -> int:
         "a block failing terminal punctuation is not also counted",
         prose_parity_entries(
             "zh-Hans",
-            "# T\n\n## S\n\n组件在运行时解析断点并渲染对应的分支而且更新时保持不变\n",
+            "# T\n\n## S\n\n组件在运行时解析断点。渲染对应的分支而且更新时保持不变\n",
             ref_sections=_split_prose_sections(
                 "# T\n\n## S\n\nThe component resolves its breakpoints at runtime. It renders the matching branch on every update.\n"
             ),
@@ -2729,6 +2733,9 @@ def prose_parity_selftest() -> int:
         ("a two-character !? run counts once", "Is it on?! Yes.", "en", 2),
         ("a question mark at the end of the block closes a sentence", "Is this on?", "en", 1),
         ("an uppercase initialism does not split", "The U.S. market. Next.", "en", 2),
+        ("an initialism at the end of a block keeps its dot", "The market is in the U.S.", "en", 1),
+        ("an initialism before a new sentence keeps its dot", "The market is in the U.S. Then go.", "en", 2),
+        ("a p.m. initialism at the end of a block keeps its dot", "The market is at 5 p.m.", "en", 1),
         ("an uppercase E.g. does not split", "E.g. This works. Next.", "en", 2),
         ("a sentence-end-capable abbreviation keeps its final dot", "Use flags, etc. Then go.", "en", 2),
         ("a mid-sentence etc. is masked", "Use flags, etc. and more.", "en", 1),
@@ -2756,6 +2763,9 @@ def prose_parity_selftest() -> int:
         ("CJK terminators count separately", "第一句。第二句！第三句？", "zh-Hans", 3),
         ("a CJK sentence after an ellipsis is counted", "前文…… 下一句。", "zh-Hans", 2),
         ("a CJK sentence directly after an ellipsis is counted", "前文……下一句。", "zh-Hans", 2),
+        ("an ellipsis at the end of a block closes a sentence", "It ends…", "en", 1),
+        ("a lowercase Russian word after ? is a continuation", "Это? для примера.", "ru", 1),
+        ("an uppercase Russian word after ? starts a sentence", "Это? Да.", "ru", 2),
         ("an Arabic question mark ends a sentence", "جملة؟ سؤال.", "ar", 2),
     ]
     for name, text, lang, want in sentence_shapes:

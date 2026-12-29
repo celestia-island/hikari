@@ -34,7 +34,6 @@
 //                  color:rgb(var(--color-text)))
 //       div (header row)  quality glyph · status text · latency chip? · actions?
 //       div (retry row)   "Retrying n / m" + countdown digit   (connecting && attempt > 0)
-//       div[data-degraded-hint]  "the link is still up …"     (degraded)
 //       div[role=button]  "Click to retry"                     (disconnected && no actions)
 //       div (panel row)   glyph · "Panel" · version cell
 //       div (engine row)  glyph · "Engine" · version cell      (engine_version)
@@ -817,25 +816,6 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
     } else {
         None
     };
-    // The degraded state's one explanatory row (Vue's `data-degraded-hint`
-    // block): the amber light says "the link works, it is just slow", and this
-    // says so in words. Deliberately NOT a retry control — the link answered,
-    // so there is nothing to retry.
-    let degraded_hint = if mode == StatusBarConnection::Degraded {
-        Some(rsx! {
-            div {
-                "data-degraded-hint": "",
-                style: "font-style:italic;font-size:0.6875rem;margin-bottom:4px;opacity:0.7;max-width:400px",
-                {t(
-                    "components.hk.statusBar.degradedHint",
-                    "The link is still up, but responses are slow - data may arrive late.",
-                )}
-            }
-        })
-    } else {
-        None
-    };
-
     let engine_row = engine_version.as_ref().map(|engine| {
         rsx! {
             div { style: STATUS_BAR_DETAIL_ROW_STYLE,
@@ -950,7 +930,10 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
                     "data-status-bar-card": "",
                     style: STATUS_BAR_CARD_STYLE,
                     div {
-                        style: "display:flex;align-items:center;gap:6px;margin-bottom:6px;font-weight:600;font-size:0.8125rem",
+                        // 9px icon-to-word gap (2026-12-29 user direction):
+                        // the Vue mirror widened the title band's gap off
+                        // the detail-row 6px rhythm — mirrored here.
+                        style: "display:flex;align-items:center;gap:9px;margin-bottom:6px;font-weight:600;font-size:0.8125rem",
                         HkIcon { icon: quality_icon, size: GlyphSize::Exact(14) }
                         span {
                             style: format!("color:{}", mode.dot_color()),
@@ -968,9 +951,6 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
                         }
                     }
                     if let Some(row) = &retry_row {
-                        {row.clone()}
-                    }
-                    if let Some(row) = &degraded_hint {
                         {row.clone()}
                     }
                     if let Some(hint) = &click_hint {
@@ -1621,8 +1601,8 @@ mod tests {
         assert!(!html.contains("min-width:72px"), "{html}");
         assert!(!html.contains("align-items:center;gap:6px\""), "{html}");
         assert!(
-            html.contains("display:flex;align-items:center;gap:6px;margin-bottom:6px"),
-            "the heading keeps its title-band centering: {html}"
+            html.contains("display:flex;align-items:center;gap:9px;margin-bottom:6px"),
+            "the heading keeps its title-band centering at the 2026-12-29 9px rung: {html}"
         );
     }
 
@@ -1711,7 +1691,7 @@ mod tests {
     /// The degraded card, rendered: the amber heading word, the one italic
     /// hint row, and NO retry affordance (no hint row, no retry ladder).
     #[test]
-    fn status_bar_renders_the_degraded_hint_without_a_retry() {
+    fn status_bar_renders_the_degraded_heading_without_a_retry() {
         let html = StatusBar(StatusBarProps {
             connection_status: StatusBarConnection::Degraded,
             quality: Some("poor".to_string()),
@@ -1724,9 +1704,7 @@ mod tests {
         })
         .render_to_html();
         for needle in [
-            "data-degraded-hint",
             "Connection degraded",
-            "The link is still up, but responses are slow - data may arrive late.",
             // The latency chip wears the error tint at 1500ms…
             "color:var(--hi-danger-fg, rgb(var(--color-error)))",
         ] {
@@ -1736,6 +1714,11 @@ mod tests {
         assert!(!html.contains("Click to retry"), "{html}");
         assert!(!html.contains("Retrying"), "a degraded link has no retry ladder: {html}");
         assert!(!html.contains("hk-countdown-digit"), "{html}");
+        // The hint row retired 2026-12-29 (the Vue test's MUT:degraded-hint-lingers
+        // twin): the amber heading word alone carries the verdict — no italic
+        // explanatory sentence under it, in either language's fallback.
+        assert!(!html.contains("data-degraded-hint"), "{html}");
+        assert!(!html.contains("The link is still up"), "{html}");
         // The amber light, never the error red.
         assert!(
             html.contains("background:var(--hi-warning-fg, rgb(var(--color-warning)))"),

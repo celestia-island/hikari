@@ -232,7 +232,6 @@
     "hikari::statusBar.connecting": "جارٍ الاتصال...",
     "hikari::statusBar.disconnected": "غير متصل",
     "hikari::statusBar.degraded": "اتصال متدهور",
-    "hikari::statusBar.degradedHint": "الرابط ما زال قائماً لكن جودة الاستجابة تراجعت - قد تتأخر البيانات.",
     "hikari::statusBar.engine": "المحرك",
     "hikari::statusBar.latency": "زمن الاستجابة",
     "hikari::statusBar.local": "محلي",

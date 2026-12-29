@@ -826,7 +826,11 @@ export const HkStatusBar = defineComponent({
                   never rests gray). The old info-null fallback is RETIRED;
                   the info-dependent rows below simply don't render until
                   the probe has facts to show. */}
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "6px", fontWeight: 600, fontSize: "0.8125rem" }}>
+              {/* 9px icon-to-text gap (2026-12-29 user direction: 6px read
+                  cramped on the phone popover — the wifi glyph sat too close
+                  to the status word). Uniform row gap: it also breathes on
+                  the latency chip and the actions cluster. */}
+              <div style={{ display: "flex", alignItems: "center", gap: "9px", marginBottom: "6px", fontWeight: 600, fontSize: "0.8125rem" }}>
                 {qualityIcon(info?.quality || (mode === "connected" ? "good" : "unknown"), tier, info?.isLocalhost ?? false, 14)}
                 <span style={{ color: dotColorMap[dotMode] ?? dotColorMap.disconnected }}>
                   {statusText}
@@ -898,22 +902,6 @@ export const HkStatusBar = defineComponent({
                     </div>
                   )}
                 </>
-              )}
-              {mode === "degraded" && (
-                // The degraded state's one explanatory row (2026-12-27): the
-                // amber light says "the link works, it is just slow", and this
-                // says so in words. Italic, hint-sized, the same row geometry
-                // as the stale hint above — and deliberately NOT a retry
-                // control: the link answered, so there is nothing to retry.
-                <div
-                  data-degraded-hint=""
-                  style={{ fontStyle: "italic", fontSize: "0.6875rem", marginBottom: "4px", opacity: 0.7, maxWidth: "400px" }}
-                >
-                  {t(
-                    "hikari::statusBar.degradedHint",
-                    "The link is still up, but responses are slow - data may arrive late.",
-                  )}
-                </div>
               )}
               {statusMessages.length > 0 && statusMessages.map((message) => (
                 // One message row, in the SAME geometry family as the

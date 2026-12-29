@@ -248,6 +248,15 @@ describe("HkStatusBar", () => {
       const first = row.firstElementChild as HTMLElement;
       expect(first.style.alignSelf, "the leading icon centers itself").toBe("center");
     }
+    // The heading row is NOT a detail row (fontWeight 600 title band) and
+    // rides its own icon→word gap rung (2026-12-29 user direction: 9px,
+    // wider than the detail row's 6px baseline rhythm).
+    // MUT:statusbar-heading-gap
+    const heading = Array.from(card.querySelectorAll<HTMLDivElement>(":scope > div")).find(
+      (el) => el.style.fontWeight === "600",
+    );
+    expect(heading, "the heading row renders").toBeTruthy();
+    expect(heading!.style.gap, "the heading gap rides the 2026-12-29 9px rung").toBe("9px");
     // No label column keeps the retired minimum width (value cells keep
     // their deliberate min-width:0 shrink contract — only the 72px label
     // floor is gone).

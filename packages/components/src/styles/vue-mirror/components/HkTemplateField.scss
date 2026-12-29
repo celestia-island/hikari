@@ -88,18 +88,19 @@
   min-height: calc(1.5rem + var(--space-4, 4px));
   display: flex;
   flex-wrap: wrap;
-  // Baseline alignment (user direction 2026-10-10): the chip's smaller
-  // monospace text must share the literal text's BASELINE, not its box
-  // midpoint — `center` centered the chip's box, which floats the chip's
-  // baseline a fraction above the surrounding text's (smaller font,
-  // same-height line) and read as the chip riding high. Baseline is the
-  // flex-native fix: text runs and chips (inline-flex, whose baseline
-  // is its content text's) align on one shared baseline with no pixel
-  // nudges. `align-content: center` keeps the single-line read
-  // vertically centered inside the min-height box — the line sizes to
-  // its content and the LINE centers, where plain `baseline` alone
-  // would top-align it in the stretched line.
-  align-items: baseline;
+  // Vertical centering (user direction 2026-12-30, replacing the
+  // 2026-10-10 baseline contract): the chip and the literal text share
+  // ONE line box — the chip's border box is sized to the field's text
+  // line box (the scoped chip rule below) — and `center` aligns the
+  // two equal-height boxes. The earlier baseline contract was measured
+  // against UNequal boxes: a 0.8em chip line inside the 1.5× text line
+  // hangs its surplus space above the shared baseline, which read as
+  // the chip riding LOW. With equal boxes center and baseline coincide
+  // geometrically, and box centering is the form that stays exact
+  // across font-metric pairs (mono vs the UI face). No pixel nudges —
+  // the alignment IS the fix. `align-content: center` keeps the
+  // single-line read vertically centered inside the min-height box.
+  align-items: center;
   align-content: center;
   gap: 2px 3px;
   font-size: var(--text-base, 0.875rem);
@@ -149,6 +150,13 @@
 
 .hk-template-field-edit .hk-tpl-chip {
   cursor: pointer;
+  // One shared line box (user direction 2026-12-30): the chip's border
+  // box must equal the field's text line box (1.5 × text-base) — the
+  // -2px cancels the chip's own 1px border pair so centering works on
+  // two equal boxes instead of a small chip box hanging in a taller
+  // text line. Scoped to the edit: the read-only inline renderer keeps
+  // its own metrics.
+  line-height: calc(var(--text-base, 0.875rem) * 1.5 - 2px);
 
   &:hover {
     border-color: var(--hi-color-primary);
@@ -280,6 +288,14 @@
   min-width: 16rem;
   max-width: min(22rem, 90vw);
   padding: var(--space-8, 8px);
+}
+
+// ONE editor width per surface (user direction 2026-12-30): the
+// desktop popover sizes to content under the cap above, but the MOBILE
+// SHEET owns the panel's full width — the cap must not bind there, or
+// the left-aligned editor leaves a dead column on the sheet's right.
+.hk-popover-panel.hk-is-sheet .hk-tpl-editor {
+  max-width: none;
 }
 
 .hk-tpl-editor-current {

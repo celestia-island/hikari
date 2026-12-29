@@ -294,6 +294,9 @@ describe("HkTemplateField chip editor", () => {
     await nextTick();
     const remove = Array.from(document.body.querySelectorAll<HTMLButtonElement>(".hk-tpl-editor button"))
       .find((b) => b.textContent!.trim().length > 0 && !b.closest(".hk-tpl-editor-rows"))!;
+    // The remove verb rides the family's danger variant (user direction
+    // 2026-12-30) — flipping it back to ghost must fail here.
+    expect(remove.classList.contains("hk-btn-danger")).toBe(true);
     remove.click();
     await nextTick();
     expect(seen.at(-1)).toBe("a  b");

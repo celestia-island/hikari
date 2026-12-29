@@ -653,6 +653,7 @@ class ProseParityGate(unittest.TestCase):
             self.assertIn("+ languages: design/guide.md: lost zh-Hans", out)
             # A --files selection does not see the whole tree: the coverage
             # loss stays unreported there, and the full-tree run is the net.
+            # MUT:page-languages-scope — T-b/T-c probes in mut.md hit exactly these.
             # comment-gate-ok: pinned by the rc=0 plus assertNotIn(languages:) assertions directly below.
             code, out = tree.run(
                 "check-prose-parity", "--files", str(tree.root / "docs/en/design/guide.md"), "--baseline", str(baseline)
@@ -668,6 +669,7 @@ class ProseParityGate(unittest.TestCase):
             self.assertEqual(code, 0, out)
             self.assertIn("WIDENED", out)
             # A translation landing later is a ratchet line, never a failure.
+            # MUT:page-languages-ratchet — re-gaining a language turns this red.
             # comment-gate-ok: pinned by the ratchet assertion directly below.
             tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"])
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
@@ -702,6 +704,7 @@ class ProseParityGate(unittest.TestCase):
             self.assertEqual(code, 0, out)
             # A translation on a third language is free coverage: a ratchet
             # line, never a failure.
+            # MUT:page-languages-ratchet — same ratchet semantics, third language.
             # comment-gate-ok: pinned by the ratchet assertion directly below.
             tree.write_rel("ko", "design/guide.md", PARITY_PAGE["en"])
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))

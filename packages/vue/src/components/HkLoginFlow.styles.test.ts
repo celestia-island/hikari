@@ -58,7 +58,9 @@ const FRAMELESS_SELECTOR = ".hk-login-flow[data-framed=false] .s-auth-card";
 describe("HkLoginFlow framed card chrome (compiled sheet)", () => {
   it("keeps the width cap, centering and the anchor box in both states", () => {
     // The layout lives on the flow root and the anchor box, NOT on the
-    // card chrome: the frameless rule below must never touch it.
+    // card chrome: the frameless rule below must never touch it
+    // (MUT:login-flow-framed-layout — injecting a layout declaration into
+    // that rule turns the no-layout case red).
     const root = ruleBodies(loginCss, ".hk-login-flow")[0];
     expect(root, ".hk-login-flow rule must exist").toBeTruthy();
     expect(declaration(root, "width")).toBe("100%");

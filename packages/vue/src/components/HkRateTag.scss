@@ -1,0 +1,31 @@
+// AI-generated: developed with the DeepSeek Harness agent (model DeepSeek V4.1 Flash); human-directed.
+
+/* HkRateTag — the segmented transfer-rate readout (see the component
+ * docblock for the contract). The value segment is the bright
+ * formatBytes figure; the "/s" unit pair reads as context (muted
+ * ink). SHELL-LESS: no padding / background / radius — the wrapping
+ * chip component (in the dock: HkTag size="sm") owns the shell. */
+
+.hk-rate-tag {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  white-space: nowrap;
+  /* One size for the whole line: the value AND the unit segments
+   * inherit it, so a large ambient host font cannot inflate the
+   * unit. */
+  font-size: var(--text-2xs, 0.625rem);
+  line-height: 1.4;
+}
+
+.hk-rate-tag__value {
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--color-text));
+}
+
+/* The "/s" unit pair — muted context ink, same size so the one-line
+ * baseline stays even. */
+.hk-rate-tag__sep,
+.hk-rate-tag__unit {
+  color: rgb(var(--color-text) / 55%);
+}

@@ -10,9 +10,10 @@ import type { HkConnectionInfo } from "./HkConnectionInfo";
  * through a fallback lane, or with a poor round-trip — must read "the link
  * works, it is just slow" instead of the red "no lane works at all". These
  * tests pin the whole contract: the amber dot, the degraded word in the pill's
- * accessible name and in the popover heading, the one italic hint row, the
- * refusal to retry a link that already answered, and the recovery flash when
- * the link turns healthy again.
+ * accessible name and in the popover heading, the refusal to retry a link
+ * that already answered, and the recovery flash when the link turns healthy
+ * again. (The italic hint row retired 2026-12-29: the amber heading word
+ * alone carries the verdict — no explanatory sentence under it.)
  */
 
 const mounts: Array<{ app: App; container: HTMLElement }> = [];
@@ -111,22 +112,23 @@ describe("the status light's degraded state", () => {
     expect(tagOf(container).getAttribute("aria-label")).toBe("Connection degraded · 1.2.3");
   });
 
-  it("heads the card with the degraded word and one italic hint row", async () => {
-    // MUT:degraded-hint-dropped MUT:degraded-heading-stale
+  it("heads the card with the degraded word and no explanatory row", async () => {
+    // MUT:degraded-hint-lingers MUT:degraded-heading-stale
     const container = mountBar({ version: "1.2.3", connectionStatus: "degraded", connectionInfo: INFO });
     await nextTick();
     const card = await openCard(container);
     expect(card.textContent).toContain("Connection degraded");
-    const hint = card.querySelector<HTMLElement>("[data-degraded-hint]");
-    expect(hint, "the degraded hint row renders").not.toBeNull();
-    expect(hint!.textContent).toContain("The link is still up, but responses are slow");
-    // One row, italic and quiet — a hint, not a second status line.
-    expect(card.querySelectorAll("[data-degraded-hint]").length).toBe(1);
-    expect(hint!.style.fontStyle).toBe("italic");
+    // 2026-12-29 user direction: the sentence under the heading is gone —
+    // the amber heading word alone says "the link works, it is just slow"
+    // (MUT:degraded-hint-lingers: these absence pins catch any hint row
+    // that renders again).
+    expect(card.querySelector("[data-degraded-hint]")).toBeNull();
+    expect(card.textContent).not.toContain("The link is still up");
   });
 
   it("keeps the hint out of every other state", async () => {
-    // The hint is a DEGRADED row only: a connected light must not show it
+    // No state shows a hint row any more; the connected light (the state
+    // most prone to growing a "slow link" aside) must not show one either
     // (MUT:degraded-hint-everywhere).
     const connected = mountBar({
       version: "1.2.3",
@@ -158,9 +160,10 @@ describe("the status light's degraded state", () => {
     // The stale-data action is a CONNECTED light's job; a degraded light
     // must not fire it either.
     expect(onRefreshData).not.toHaveBeenCalled();
-    // The card is still reachable: one hover and the degraded rows show.
+    // The card is still reachable: one hover and the degraded heading shows,
+    // with no hint row under it (MUT:degraded-hint-lingers).
     const card = await openCard(container);
-    expect(card.querySelector("[data-degraded-hint]")).not.toBeNull();
+    expect(card.querySelector("[data-degraded-hint]")).toBeNull();
   });
 
   it("renders no retry ladder and no click-to-retry row", async () => {

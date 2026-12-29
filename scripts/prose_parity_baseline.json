@@ -4101,7 +4101,7 @@
     "zh-Hans": [
       "blocks[2]:got=7,want=9",
       "kinds[2]:got=fence,para,para,para,para,fence,para,want=fence,fence,para,para,fence,para,para,fence,para",
-      "len-ratio[6.2]:got=0.18,want=0.25..4.00"
+      "len-ratio[6.2]:got=0.18,want=0.24..4.00"
     ]
   },
   "components/master-detail.md": {
@@ -4240,7 +4240,7 @@
       "punct[2.15]:'m'"
     ],
     "ko": [
-      "len-ratio[5.0]:got=0.17,want=0.25..4.00",
+      "len-ratio[5.0]:got=0.17,want=0.24..4.00",
       "list-items[5]:got=3,want=4",
       "list-items[9]:got=6,want=7"
     ],
@@ -4249,7 +4249,7 @@
       "list-items[9]:got=6,want=7"
     ],
     "zh-Hant": [
-      "len-ratio[5.0]:got=0.08,want=0.25..4.00",
+      "len-ratio[5.0]:got=0.08,want=0.24..4.00",
       "list-items[5]:got=3,want=4",
       "list-items[9]:got=6,want=7"
     ]

@@ -17,9 +17,11 @@ the real `check-prose` run) and the `docs_fences.py check-prose-parity` step
 (selftest line and the real run). Each needle must appear as its own exact
 `run` line in some step, so a gate line that grew a `|| true` / `|| :` /
 `; true` tail no longer matches and fails. A pinned step is also refused a
-`continue-on-error` and ANY step-level `if:` — a gate a condition can keep
-from running is a gate that can be neutralised, statically falsy or not; a
-lane that needs a conditional gate must change its trigger or the pin, in the
+`continue-on-error`, ANY step-level `if:`, a JOB-level `if:` on the job that
+carries it, and a run that disables errexit (`set +e` / `set +o errexit`) —
+a gate a condition can keep from running, or whose failure a later line can
+mask, is a gate that can be neutralised, statically falsy or not; a lane
+that needs a conditional gate must change its trigger or the pin, in the
 open. Known shape left unpinned by scope: `component_api.py check` (the first
 step predates the pin and has never carried one).
 
@@ -80,10 +82,18 @@ NEEDLE_STEPS = {
 }
 
 # The tails and joins that let a failing command report success: `|| true`,
-# `|| :`, `|| exit 0`, `; true`, `; :`.
+# `|| :`, `|| exit 0`, `; true`, `; :` — plus errexit being switched off, so
+# a later `true` line can mask a failed gate.
 _NEUTRALIZED = re.compile(r"\|\|\s*(?:true|:|exit\s+0\b)|;\s*(?:true|:)(?:\s|$)")
+_ERREXIT_OFF = re.compile(r"set\s+\+(?:e\b|o\s+errexit)")
 
 ALLOWED_PERMISSIONS = {"contents"}
+
+# The pin's self-reference: these needles are what keep the gates armed, so
+# the pin set asserts its own shape — dropping a needle or a selftest case
+# fails the selftest until the constants are consciously updated together.
+PINNED_NEEDLE_COUNT = 6
+EXPECTED_SELFTEST_CASES = 50
 
 
 def _triggers(doc: dict) -> dict:
@@ -135,11 +145,12 @@ def problems_of(path: Path, doc: dict, runner_class: str) -> list[str]:
     return out
 
 
-def _steps(doc: dict) -> list[dict]:
+def _job_steps(doc: dict) -> list[tuple[str, dict, dict]]:
+    """`(job name, job, step)` for every mapping step of every job."""
     jobs = doc.get("jobs") if isinstance(doc, dict) else None
     return [
-        step
-        for job in (jobs or {}).values()
+        (str(job_name), job, step)
+        for job_name, job in (jobs or {}).items()
         if isinstance(job, dict)
         for step in (job.get("steps") or [])
         if isinstance(step, dict)
@@ -153,27 +164,29 @@ def _step_label(step: dict) -> str:
 def parity_pin(path: Path, needle: str) -> list[str]:
     """One pinned gate command, pinned shut.
 
-    A pinned gate dies four ways, all refused here: the exact command line is
-    missing from every step; the step sets `continue-on-error`; the step
-    carries an `if:` condition (a gate a condition can skip is a gate that
-    can be silenced, statically falsy or not); or a line of its run grew a
-    success-noise tail (`|| true`, `|| :`, `|| exit 0`, `; true`, `; :`)."""
+    A pinned gate dies six ways, all refused here: the exact command line is
+    missing from every step; the step sets `continue-on-error`; the step or
+    its whole JOB carries an `if:` condition (a gate a condition can skip is
+    a gate that can be silenced, statically falsy or not); a line of its run
+    grew a success-noise tail (`|| true`, `|| :`, `|| exit 0`, `; true`,
+    `; :`); or the run disabled errexit (`set +e` / `set +o errexit`), which
+    lets a later line mask a failed gate."""
     out: list[str] = []
     try:
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as exc:
         return [f"{path.name}: {exc}"]
-    steps = _steps(doc)
+    entries = _job_steps(doc)
     matched = [
-        step
-        for step in steps
-        if needle in [line.strip() for line in str(step.get("run") or "").splitlines() if line.strip()]
+        entry
+        for entry in entries
+        if needle in [line.strip() for line in str(entry[2].get("run") or "").splitlines() if line.strip()]
     ]
     if not matched:
         # Name a tampered gate line precisely instead of only "missing".
-        for step in steps:
+        for _, _, step in entries:
             run = str(step.get("run") or "")
-            if needle in run and _NEUTRALIZED.search(run):
+            if needle in run and (_NEUTRALIZED.search(run) or _ERREXIT_OFF.search(run)):
                 out.append(
                     f"{path.name}: `{_step_label(step)}` runs `{needle}` under a success-noise tail — "
                     "the gate would always be green"
@@ -181,7 +194,7 @@ def parity_pin(path: Path, needle: str) -> list[str]:
         if not out:
             out.append(f"{path.name}: no step runs `{needle}` as its own line")
         return out
-    for step in matched:
+    for job_name, job, step in matched:
         label = _step_label(step)
         if step.get("continue-on-error") not in (None, False, "false"):
             out.append(f"{path.name}: `{label}` sets `continue-on-error` — the gate would always be green")
@@ -190,9 +203,18 @@ def parity_pin(path: Path, needle: str) -> list[str]:
                 f"{path.name}: `{label}` sets an `if:` condition — a pinned gate must run unconditionally; "
                 "a condition that can skip it is a way to silence it"
             )
+        if "if" in job:
+            out.append(
+                f"{path.name}: job `{job_name}` sets an `if:` condition — the pinned gate inside must run "
+                "unconditionally; a condition that can skip the job is a way to silence it"
+            )
         run = str(step.get("run") or "")
         if _NEUTRALIZED.search(run):
             out.append(f"{path.name}: `{label}` ends a command with a success-noise tail — the gate would always be green")
+        if _ERREXIT_OFF.search(run):
+            out.append(
+                f"{path.name}: `{label}` disables errexit (`set +e`) — a failed gate no longer fails the step"
+            )
     return out
 
 
@@ -339,6 +361,60 @@ def selftest() -> int:
         PROSE_PARITY_NEEDLE,
         "success-noise tail",
     )
+
+    # The JOB the pinned step lives in is part of the pin: a job-level `if:`
+    # can skip the gate exactly like a step-level one.
+    def job_case(name: str, mutate_job, needle: str, want_fragment: str | None) -> None:
+        doc = copy.deepcopy(base)
+        mutate_job(doc["jobs"]["gate"])
+        tmp, path = worktree_for(doc)
+        try:
+            check(name, parity_pin(path, needle), want_fragment)
+        finally:
+            tmp.cleanup()
+
+    job_case(
+        "job if: false over the parity gate",
+        lambda job: job.__setitem__("if", "false"),
+        PARITY_NEEDLE,
+        "sets an `if:` condition",
+    )
+    job_case(
+        "job if: dynamic over the parity gate",
+        lambda job: job.__setitem__("if", "${{ github.event_name == 'workflow_dispatch' }}"),
+        PARITY_NEEDLE,
+        "sets an `if:` condition",
+    )
+    # errexit switched off inside the run lets a later line mask a failed
+    # gate even though the gate line itself still matches its needle.
+    case(
+        "set +e in the pinned step run",
+        lambda steps: steps[2].__setitem__(
+            "run", PROSE_PARITY_SELFTEST_NEEDLE + "\nset +e\n" + PROSE_PARITY_NEEDLE + "\ntrue"
+        ),
+        PROSE_PARITY_NEEDLE,
+        "disables errexit",
+    )
+    case(
+        "set +o errexit in the pinned step run",
+        lambda steps: steps[0].__setitem__("run", PARITY_NEEDLE + "\nset +o errexit\ntrue"),
+        PARITY_NEEDLE,
+        "disables errexit",
+    )
+
+    # The pin set asserts its own shape: a needle dropped from PINNED_STEPS
+    # (or a case block dropped from below) desynchronizes these counts and
+    # fails here, so the selftest cannot quietly shrink its own coverage.
+    if len(needles) != PINNED_NEEDLE_COUNT:
+        failures.append(
+            f"the pinned needle set changed: {len(needles)} != {PINNED_NEEDLE_COUNT} — "
+            "update PINNED_NEEDLE_COUNT and the case matrix together"
+        )
+    if cases != EXPECTED_SELFTEST_CASES:
+        failures.append(
+            f"the selftest case matrix changed: {cases} != {EXPECTED_SELFTEST_CASES} — "
+            "update EXPECTED_SELFTEST_CASES and re-run the offline mutation pins together"
+        )
 
     if failures:
         for failure in failures:

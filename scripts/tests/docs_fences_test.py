@@ -610,7 +610,7 @@ class ProseParityGate(unittest.TestCase):
             tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"].replace("一句话。", "一句。"))
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/guide.md [zh-Hans]: len-ratio[2.0]:got=0.22,want=0.25..4.00", out)
+            self.assertIn("+ design/guide.md [zh-Hans]: len-ratio[2.0]:got=0.22,want=0.24..4.00", out)
             tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"])
             # A paragraph that continues with a Markdown autolink stays ONE
             # paragraph (no para/html split), so the wrapping position is not
@@ -651,6 +651,13 @@ class ProseParityGate(unittest.TestCase):
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
             self.assertIn("+ languages: design/guide.md: lost zh-Hans", out)
+            # A --files selection does not see the whole tree: the coverage
+            # loss stays unreported there, and the full-tree run is the net.
+            code, out = tree.run(
+                "check-prose-parity", "--files", str(tree.root / "docs/en/design/guide.md"), "--baseline", str(baseline)
+            )
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("languages:", out)
             # Recording the loss is a widening: refused without the flag.
             code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
@@ -671,9 +678,28 @@ class ProseParityGate(unittest.TestCase):
             self.assertIn(
                 "+ languages: design/only-ja.md: new single-language page (docs/ja/design/only-ja.md)", out
             )
+            # Registration is the FLAG-FREE path the message names: --tighten
+            # records the new single-language page without --allow-widen (a
+            # content gap or a coverage LOSS would still be refused here),
+            # and the check goes green afterwards.
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("REFUSED", out)
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            # Deleting the registered single page is a coverage LOSS again:
+            # red, and recording it needs --allow-widen.
             (tree.root / "docs/ja/design/only-ja.md").unlink()
-            # A translation on a third language passes once the single page is
-            # gone (new coverage is free; new single-language pages are not).
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ languages: design/only-ja.md: lost ja", out)
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("tighten REFUSED", out)
+            code, out = tree.run("check-prose-parity", "--tighten", "--allow-widen", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            # A translation on a third language is free coverage: a ratchet
+            # line, never a failure.
             tree.write_rel("ko", "design/guide.md", PARITY_PAGE["en"])
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 0, out)

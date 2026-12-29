@@ -123,19 +123,25 @@ heading and a blank line inside a fence never splits a block.
   block sequence align, every aligned `para`/`quote` pair must carry a
   comparable amount of content: the translation's visible letters/digits
   (markup stripped, per `_prose_alnum_count`) over the reference copy's must
-  stay inside `LEN_RATIO_MIN`..`LEN_RATIO_MAX` (0.25..4.0, entry
-  `len-ratio[i.j]:got=<ratio>,want=0.25..4.00` — 1.00 is the ideal, the band
+  stay inside `LEN_RATIO_MIN`..`LEN_RATIO_MAX` (0.24..4.0, entry
+  `len-ratio[i.j]:got=<ratio>,want=0.24..4.00` — 1.00 is the ideal, the band
   is what passes). This catches a dropped or duplicated SENTENCE inside one
   paragraph (the length collapses while block counts and the final period
-  stay intact) without sentence-level alignment. The bounds were measured on
-  this tree: legitimate translation compression bottoms out around 0.3 of
-  the reference for zh/ja (the selftest's own nine-language fixture sits at
-  0.28), and the real catches land far below (menu.md zh-Hant at 0.08:
-  a paragraph translated to one short clause of eighty-eight reference
-  letters). Pairs are skipped when either side is empty, punct-exempt (below),
-  followed by a fence, or when the reference side holds fewer than
-  `LEN_RATIO_MIN_REF` (8) letters — a one-character paragraph's ratio is
-  noise, and punct/empty already judge those shapes.
+  stay intact) without sentence-level alignment. The bounds are measured on
+  this tree (a seam recheck over all 16245 aligned pairs): the legitimate
+  compression floor is 0.253 for zh-Hans/zh-Hant and 0.273 / 0.283 / 0.30
+  across ja, ko and the remaining languages, so the lower bound sits at 0.24
+  — 0.013 of margin under the tightest legitimate translation, because at
+  the previously considered 0.25 the margin was 0.003, one paraphrase away
+  from a false red; every real catch measured so far (menu.md zh-Hant 0.08,
+  ko 0.17, logo.md zh-Hans 0.18, a deleted sentence in action-bar.md at
+  0.21) keeps at least 0.03 of headroom below 0.24. The upper bound has no
+  legitimate shape above it on this tree and stays at 4.0. Pairs are skipped
+  when either side is empty, punct-exempt (below), followed by a fence, or
+  when the reference side holds fewer than `LEN_RATIO_MIN_REF` (8) letters —
+  a one-character paragraph's ratio is noise, and punct/empty already judge
+  those shapes (2806 aligned pairs carry a sub-8-letter reference and all of
+  them sit inside the band, so the guard suppresses nothing there).
 * **Terminal punctuation** — a `para` or `quote` block is prose and must be
   non-empty and end with its language's sentence punctuation. Non-empty means
   at least one letter or digit survives stripping HTML comments, inline code
@@ -157,7 +163,13 @@ heading and a blank line inside a fence never splits a block.
   visible letters/digits carrying no sentence-final punctuation anywhere and
   not ending on any sentence-ending attempt is a short label: the ja docs
   write section lead-ins as bare noun phrases (体言止め), which had made up
-  91 of the 100 ja punct baseline entries. A ja paragraph that still tries to
+  91 of the 100 ja punct baseline entries. The bound is a HEURISTIC
+  boundary, not a measured gap: the exempted labels top out at 28 letters,
+  while the taigen-dome paragraphs the gate keeps (31, 32, 32, 32, 32 and 36
+  letters) are the SAME legitimate shape — a new legitimate 31+ letter label
+  becomes a baseline entry and waits for human judgment through the ratchet
+  (a known false-positive surface, not a proven-defect line). A ja paragraph
+  that still tries to
   end a sentence (`文です.`) is judged by ja's own set, not exempted. Finally
   a `para` or `quote` block immediately before a fence is a sentence the
   fence interrupts. List, table, fence, html and hr blocks are still
@@ -175,7 +187,9 @@ heading and a blank line inside a fence never splits a block.
   informational (`ratchet: languages: <rel>: gained <lang>`) and new paired
   pages pass without an entry. `--tighten` records the current coverage:
   losing registered coverage refuses the write unless `--allow-widen` is
-  passed; new pages and gained languages record freely. `--files` runs skip
+  passed; new pages, gained languages and brand-new single-language pages
+  record freely (the flag is for freezing a tree that reads LESS than the
+  one the baseline was written from). `--files` runs skip
   the coverage comparison (a selection does not see the whole tree).
 * **Baseline** — `scripts/prose_parity_baseline.json` is a ratchet just like
   `scripts/component_parity_baseline.json`: the top-level `page-languages`
@@ -924,23 +938,29 @@ _AUTOLINK = re.compile(r"<(?:[A-Za-z][A-Za-z0-9+.\-]*://|mailto:|[\w.+-]+@[\w.-]
 _QUOTE_PREFIX = re.compile(r"^\s*>\s?")
 _TABLE_SEPARATOR = re.compile(r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$")
 # A ja paragraph of at most this many visible letters/digits carrying no
-# sentence-final punctuation anywhere is a label, not a truncated sentence:
-# the ja docs write section lead-ins as bare noun phrases, and 91 of the 100
-# ja punct baseline entries were exactly that typography. The bound sits in
-# the measured gap between the largest legitimate label and the smallest
-# real defect (system/overview.md's two punctuation-less paragraphs, which
-# stay entries).
+# sentence-final punctuation anywhere is treated as a label, not a truncated
+# sentence: the ja docs write section lead-ins as bare noun phrases, and 91
+# of the 100 ja punct baseline entries were exactly that typography. The
+# bound is a HEURISTIC boundary, not a measured gap: the exempted labels top
+# out at 28 letters, and the retained taigen-dome paragraphs (31, 32, 32,
+# 32, 32, 36 letters) are the same legitimate shape — a legitimate 31+
+# letter label lands in the baseline as a known false-positive surface and
+# waits for human judgment there.
 JA_SHORT_LABEL_CHARS = 30
-# The paragraph length-ratio band: a translation carrying less than a quarter
-# of the reference (en) paragraph's letters/digits, or more than four times
-# them, has lost or duplicated content — the signature of a dropped sentence
-# or a spliced-in copy — without needing sentence-level alignment. The bounds
-# sit below the tightest legitimate translation compression measured on this
-# tree and above its ceiling (see the module docstring for the measurement).
-# Pairs whose reference side holds fewer than LEN_RATIO_MIN_REF letters are
-# skipped: one character moves a tiny paragraph's ratio by 20%+, which is
-# noise, and the punct/empty entries already cover those shapes.
-LEN_RATIO_MIN = 0.25
+# The paragraph length-ratio band: a translation carrying less than ~a
+# quarter of the reference (en) paragraph's letters/digits, or more than four
+# times them, has lost or duplicated content — the signature of a dropped
+# sentence or a spliced-in copy — without needing sentence-level alignment.
+# The lower bound is 0.24, not 0.25: the measured legitimate floor is 0.253
+# (zh-Hans/zh-Hant; 0.273/0.283/0.30 for the other languages), and 0.25
+# would leave a 0.003 margin that a single paraphrase could cross. The real
+# catches measured so far sit at 0.08..0.21, so nothing is lost by the
+# margin. Pairs whose reference side holds fewer than LEN_RATIO_MIN_REF
+# letters are skipped: one character moves a tiny paragraph's ratio by 20%+,
+# which is noise, and the punct/empty entries already cover those shapes
+# (2806 aligned sub-8-letter reference pairs exist on this tree and all sit
+# inside the band).
+LEN_RATIO_MIN = 0.24
 LEN_RATIO_MAX = 4.0
 LEN_RATIO_MIN_REF = 8
 
@@ -1217,10 +1237,14 @@ def prose_parity_entries(
                 got = ",".join(kinds) or "none"
                 want = ",".join(ref_kinds) or "none"
                 entries.append(f"kinds[{index}]:got={got},want={want}")
-            if len(section.blocks) == len(ref_section.blocks):
-                # The length ratio is only meaningful between aligned blocks:
-                # with unequal counts the pairing is guesswork and the blocks
-                # entry already fires.
+            if len(section.blocks) == len(ref_section.blocks) and kinds == ref_kinds:
+                # The length ratio is only meaningful between FULLY aligned
+                # sections: with unequal counts the pairing is guesswork, and
+                # with an equal count but a different KIND SEQUENCE the
+                # same-index same-kind pairs are DIFFERENT paragraphs (a
+                # permutation pairs a translation with unrelated prose; this
+                # tree holds 25 such sections). The blocks/kinds entries
+                # already name those sections.
                 for block_index, (block, ref_block) in enumerate(zip(section.blocks, ref_section.blocks)):
                     if block.kind != ref_block.kind or block.kind not in ("para", "quote"):
                         continue
@@ -1373,18 +1397,26 @@ def collect_prose_parity(groups: dict[str, dict[str, Path]], site: Site) -> tupl
 PAGE_LANGUAGES_KEY = "page-languages"
 
 
-def presence_baseline_added(
-    old: dict[str, list[str]], new: dict[str, list[str]]
-) -> list[str]:
+def presence_losses(old: dict[str, list[str]], new: dict[str, list[str]]) -> list[str]:
     """The `languages: …` lines a coverage rewrite would LOSE (a language
-    copy deleted, a page deleted, or a page dropped to one language) plus the
-    brand-new single-language pages; a baseline may only gain coverage unless
-    `--allow-widen` is said out loud."""
+    copy deleted, a page deleted, or a page dropped to one language). This is
+    the widening half of the coverage ratchet: recording it needs
+    `--allow-widen`, because it freezes a tree that reads less than the one
+    the baseline was written from."""
     out: list[str] = []
     for rel in sorted(old):
         lost = sorted(set(old[rel]) - set(new.get(rel, [])))
         if lost:
             out.append(f"languages: {rel}: lost {','.join(lost)}")
+    return out
+
+
+def presence_registrations(old: dict[str, list[str]], new: dict[str, list[str]]) -> list[str]:
+    """The brand-new single-language pages. Registration, not widening: the
+    page did not exist when the baseline was written, so recording it is the
+    `--tighten` path the failure message names — no flag needed (a check
+    still fails on it until that tighten runs)."""
+    out: list[str] = []
     for rel, langs in sorted(new.items()):
         if len(langs) == 1 and rel not in old:
             out.append(
@@ -1392,6 +1424,14 @@ def presence_baseline_added(
                 "register it with --tighten or translate it"
             )
     return out
+
+
+def presence_baseline_added(
+    old: dict[str, list[str]], new: dict[str, list[str]]
+) -> list[str]:
+    """Everything a check fails on: the coverage losses plus the brand-new
+    single-language pages (`presence_losses` + `presence_registrations`)."""
+    return presence_losses(old, new) + presence_registrations(old, new)
 
 
 def presence_ratchet(old: dict[str, list[str]], new: dict[str, list[str]]) -> list[str]:
@@ -1591,9 +1631,13 @@ def tighten_prose_parity(
         return 1
     first_write = not baseline_path.exists()
     old, old_presence = ({} , {}) if first_write else load_prose_parity_baseline(baseline_path)
+    # Widening is content (a gap entry the baseline does not have) plus
+    # coverage LOSSES. Registering a brand-new single-language page is
+    # neither: the page did not exist at baseline time, so recording it is
+    # the registration path the failure message names — flag-free.
     added = [] if first_write else prose_baseline_added(old, gaps)
     if not first_write and presence is not None:
-        added = added + presence_baseline_added(old_presence, presence)
+        added = added + presence_losses(old_presence, presence)
     old_pages, old_entries = _prose_parity_counts(old)
     new_pages, new_entries = _prose_parity_counts(gaps)
     if added and not allow_widen:
@@ -1862,7 +1906,7 @@ def prose_parity_selftest() -> int:
             ref_sections=ratio_sections,
             ref_lang="en",
         ),
-        ["len-ratio[2.0]:got=0.08,want=0.25..4.00"],
+        ["len-ratio[2.0]:got=0.08,want=0.24..4.00"],
     )
     check(
         "a translation far longer than its reference is caught by the length ratio",
@@ -1872,7 +1916,7 @@ def prose_parity_selftest() -> int:
             ref_sections=_split_prose_sections("# T\n\n## S\n\nGo and run.\n"),
             ref_lang="en",
         ),
-        ["len-ratio[2.0]:got=4.12,want=0.25..4.00"],
+        ["len-ratio[2.0]:got=4.12,want=0.24..4.00"],
     )
     check(
         "a lead-in with a much shorter translation is not a length-ratio hit",
@@ -1948,6 +1992,52 @@ def prose_parity_selftest() -> int:
         prose_parity_entries("ja", ja_long, ref_sections=_split_prose_sections(ja_long)),
         ["punct[2.0]:'す'"],
     )
+    # The ja label bound is pinned from BOTH sides: 26 letters is a legitimate
+    # label (exempt — the bound must not tighten below it), 34 letters is past
+    # JA_SHORT_LABEL_CHARS (entry — the bound must not loosen past it).
+    ja_label_26 = "# T\n\n## S\n\nリストの枝は二つ、それぞれの枝は独立に畳みと展開を持つ\n"
+    check(
+        "a 26-letter ja label stays exempt (bound not tightened below it)",
+        prose_parity_entries("ja", ja_label_26, ref_sections=_split_prose_sections(ja_label_26)),
+        [],
+    )
+    ja_para_34 = "# T\n\n## S\n\nリストの枝は二つ、それぞれの枝は独立に畳みと展開を持って画面で切替わる\n"
+    check(
+        "a 34-letter ja paragraph is past the label bound (bound not loosened)",
+        prose_parity_entries("ja", ja_para_34, ref_sections=_split_prose_sections(ja_para_34)),
+        ["punct[2.0]:'る'"],
+    )
+    # The length ratio skips tiny references: one character moves a 5-letter
+    # paragraph's ratio by 20%+, so `Go run.` against a far longer translation
+    # is deliberately not a len-ratio hit. Measured on the real tree: 2806
+    # aligned pairs have a reference side under 8 letters and every one of
+    # them sits inside the band — the guard suppresses nothing there.
+    check(
+        "a tiny reference paragraph is skipped by the length ratio",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n这一句话把完整的说明都写进来了所以长度超标很多倍所以又要再写一次才能够超过限度。\n",
+            ref_sections=_split_prose_sections("# T\n\n## S\n\nGo run.\n"),
+            ref_lang="en",
+        ),
+        [],
+    )
+    # A section with an EQUAL block count but a different KIND SEQUENCE is
+    # not comparable either: same-index same-kind pairs would pair a
+    # translation with unrelated prose (a permutation), so the whole section
+    # skips the ratio and only the kinds entry fires.
+    check(
+        "a kinds-mismatched section skips the length ratio entirely",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n```text\n码\n```\n\n一句。\n\n开头是代码围栏所以整体形状不同。\n",
+            ref_sections=_split_prose_sections(
+                "# T\n\n## S\n\nA fairly long English explanation paragraph sits here first and carries most of the section's content.\n\nShort tail.\n\n```text\nx\n```\n"
+            ),
+            ref_lang="en",
+        ),
+        ["kinds[2]:got=fence,para,para,want=para,para,fence"],
+    )
 
     # The baseline ratchet: hit, new entry, closed entry, duplicate, widening.
     old = {"a.md": {"zh-Hans": ["blocks[2]:got=4,want=5"]}}
@@ -2007,6 +2097,35 @@ def prose_parity_selftest() -> int:
         "a tightened rewrite refuses to lose coverage",
         presence_baseline_added(coverage, {"a.md": ["en"], "b.md": ["en"]}),
         ["languages: a.md: lost zh-Hans"],
+    )
+    # The tighten contract splits the two halves: a LOSS is the widening half
+    # (needs --allow-widen), a brand-new single-language page is registration
+    # (--tighten records it WITHOUT the flag — that is what the failure
+    # message promises). Folding registrations back into presence_losses
+    # flips the first case; dropping them from presence_registrations flips
+    # the second.
+    check(
+        "the widen half is losses only — a new single-language page is not in it",
+        presence_losses(coverage, {**coverage, "c.md": ["ja"]}),
+        [],
+    )
+    check(
+        "the registration half carries the tighten instruction",
+        presence_registrations(coverage, {**coverage, "c.md": ["ja"]}),
+        ["languages: c.md: new single-language page (docs/ja/c.md) — register it with --tighten or translate it"],
+    )
+    check(
+        "the widen half names the loss",
+        presence_losses(coverage, {"a.md": ["en"], "b.md": ["en"]}),
+        ["languages: a.md: lost zh-Hans"],
+    )
+    check(
+        "check fails on both halves combined",
+        presence_baseline_added(coverage, {"a.md": ["en"], "b.md": ["en"], "c.md": ["ja"]}),
+        [
+            "languages: a.md: lost zh-Hans",
+            "languages: c.md: new single-language page (docs/ja/c.md) — register it with --tighten or translate it",
+        ],
     )
 
     if failures:

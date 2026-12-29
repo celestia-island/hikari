@@ -9,6 +9,7 @@
 # workspace's current line. Enumerated, not globbed: a future crate under
 # packages/wasm/ then lands IN the gate instead of silently inheriting
 # the exemption.
+"packages/wasm/formula" = "internal wasm build inputs, publish = false"
 "packages/wasm/highlight" = "internal wasm build inputs, publish = false"
 "packages/wasm/mermaid" = "internal wasm build inputs, publish = false"
 "packages/wasm/qr" = "internal wasm build inputs, publish = false"

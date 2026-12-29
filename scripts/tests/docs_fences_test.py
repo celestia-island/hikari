@@ -550,7 +550,7 @@ class ProseParityGate(unittest.TestCase):
             data = json.loads(baseline.read_text(encoding="utf-8"))
             self.assertEqual(data["entry-key-format"], "section-slug-v1")
             # A pre-slug baseline (no marker, ordinal keys) is refused with
-            # exit 2 and the migration instruction instead of a 1465-entry diff.
+            # exit 2 and the migration instruction instead of a 1527-entry diff.
             data.pop("entry-key-format")
             data["design/guide.md"] = {"zh-Hans": ["blocks[2]:got=1,want=2"]}
             baseline.write_text(json.dumps(data), encoding="utf-8")

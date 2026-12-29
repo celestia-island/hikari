@@ -3163,7 +3163,15 @@
       "kinds[rust]:got=para,table,html,para,want=para,table,html"
     ]
   },
+  "components/adaptive-dialog.md": {
+    "ko": [
+      "sentences[one-contract-two-shells.6]:got=2,want=3"
+    ]
+  },
   "components/adaptive-tabs.md": {
+    "fr": [
+      "sentences[below-the-breakpoint.1]:got=2,want=3"
+    ],
     "ja": [
       "blocks-total:got=30,want=26",
       "headings[accessibility]:got=none,want=2",
@@ -3209,6 +3217,14 @@
       "kinds[dismissal-and-custom-content]:got=para,fence,fence,want=para,para,fence,fence"
     ]
   },
+  "components/attachment-strip.md": {
+    "zh-Hans": [
+      "sentences[getting-started.2]:got=1,want=2"
+    ],
+    "zh-Hant": [
+      "sentences[getting-started.2]:got=1,want=2"
+    ]
+  },
   "components/audio-player.md": {
     "ar": [
       "blocks[import]:got=4,want=3",
@@ -3216,7 +3232,8 @@
       "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
       "kinds[related-components]:got=list,list,want=list",
       "list-items[accessibility]:got=1,want=4",
-      "list-items[source-defects-to-know-about]:got=1,want=3"
+      "list-items[source-defects-to-know-about]:got=1,want=3",
+      "sentences[playback-flags-loop-and-the-class-style-escape-hatches.0]:got=2,want=3"
     ],
     "es": [
       "blocks[import]:got=4,want=3",
@@ -3224,7 +3241,8 @@
       "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
       "kinds[related-components]:got=list,list,want=list",
       "list-items[accessibility]:got=1,want=4",
-      "list-items[source-defects-to-know-about]:got=1,want=3"
+      "list-items[source-defects-to-know-about]:got=1,want=3",
+      "sentences[playback-flags-loop-and-the-class-style-escape-hatches.0]:got=2,want=3"
     ],
     "fr": [
       "blocks[import]:got=4,want=3",
@@ -3232,7 +3250,8 @@
       "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
       "kinds[related-components]:got=list,list,want=list",
       "list-items[accessibility]:got=1,want=4",
-      "list-items[source-defects-to-know-about]:got=1,want=3"
+      "list-items[source-defects-to-know-about]:got=1,want=3",
+      "sentences[playback-flags-loop-and-the-class-style-escape-hatches.0]:got=2,want=3"
     ],
     "ja": [
       "blocks[import]:got=4,want=3",
@@ -3256,7 +3275,8 @@
       "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
       "kinds[related-components]:got=list,list,want=list",
       "list-items[accessibility]:got=1,want=4",
-      "list-items[source-defects-to-know-about]:got=1,want=3"
+      "list-items[source-defects-to-know-about]:got=1,want=3",
+      "sentences[playback-flags-loop-and-the-class-style-escape-hatches.0]:got=2,want=3"
     ],
     "zh-Hans": [
       "blocks[import]:got=4,want=3",
@@ -3264,7 +3284,8 @@
       "kinds[import]:got=para,para,fence,fence,want=fence,fence,para",
       "kinds[related-components]:got=list,list,want=list",
       "list-items[accessibility]:got=1,want=4",
-      "list-items[source-defects-to-know-about]:got=1,want=3"
+      "list-items[source-defects-to-know-about]:got=1,want=3",
+      "sentences[playback-flags-loop-and-the-class-style-escape-hatches.0]:got=2,want=3"
     ],
     "zh-Hant": [
       "blocks[import]:got=4,want=3",
@@ -3272,7 +3293,8 @@
       "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
       "kinds[related-components]:got=list,list,want=list",
       "list-items[accessibility]:got=1,want=4",
-      "list-items[source-defects-to-know-about]:got=1,want=3"
+      "list-items[source-defects-to-know-about]:got=1,want=3",
+      "sentences[playback-flags-loop-and-the-class-style-escape-hatches.0]:got=2,want=3"
     ]
   },
   "components/auth-card.md": {
@@ -3478,6 +3500,16 @@
       "kinds[rust]:got=para,table,html,para,para,want=para,table,html"
     ]
   },
+  "components/code-highlight.md": {
+    "ar": [
+      "sentences[source-line-numbers-and-framed-mode.0]:got=3,want=4"
+    ]
+  },
+  "components/collapse.md": {
+    "ko": [
+      "sentences[the-children-twice.0]:got=2,want=3"
+    ]
+  },
   "components/confirm-dialog.md": {
     "ar": [
       "blocks[rust]:got=4,want=3",
@@ -3567,6 +3599,26 @@
       "punct[import.9]:'e'"
     ]
   },
+  "components/data-table.md": {
+    "ar": [
+      "sentences[range-selection.0]:got=8,want=10"
+    ],
+    "es": [
+      "sentences[range-selection.0]:got=8,want=10"
+    ],
+    "fr": [
+      "sentences[range-selection.0]:got=8,want=10"
+    ],
+    "ru": [
+      "sentences[range-selection.0]:got=8,want=10"
+    ],
+    "zh-Hans": [
+      "sentences[range-selection.0]:got=7,want=10"
+    ],
+    "zh-Hant": [
+      "sentences[range-selection.0]:got=7,want=10"
+    ]
+  },
   "components/debug-float.md": {
     "ar": [
       "blocks[sections-persistence-and-the-close]:got=4,want=5",
@@ -3607,6 +3659,9 @@
       "blocks[rust]:got=8,want=3",
       "kinds[folding-expansion-and-the-scroll-map]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,para,para,para,para,html",
       "kinds[rust]:got=para,table,html,para,para,para,para,para,want=para,table,html"
+    ],
+    "es": [
+      "sentences[folding-expansion-and-the-scroll-map.5]:got=4,want=5"
     ],
     "ja": [
       "kinds[diffviewer]:got=para,para,para,want=para,para,list",
@@ -3729,6 +3784,9 @@
     ]
   },
   "components/expansion-panel.md": {
+    "es": [
+      "sentences[controlled-open-the-two-states.1]:got=3,want=5"
+    ],
     "ja": [
       "blocks-total:got=35,want=32",
       "headings[accessibility]:got=none,want=2",
@@ -3737,6 +3795,9 @@
       "headings[related-components]:got=none,want=2",
       "headings[rust]:got=none,want=3",
       "headings[vue]:got=2,want=3"
+    ],
+    "zh-Hans": [
+      "sentences[controlled-open-the-two-states.1]:got=4,want=5"
     ]
   },
   "components/face-shell.md": {
@@ -4123,7 +4184,8 @@
     "zh-Hans": [
       "blocks[import]:got=7,want=9",
       "kinds[import]:got=fence,para,para,para,para,fence,para,want=fence,fence,para,para,fence,para,para,fence,para",
-      "len-ratio[interaction.2]:got=0.18,want=0.24..4.00"
+      "len-ratio[interaction.2]:got=0.18,want=0.24..4.00",
+      "sentences[interaction.2]:got=1,want=2"
     ]
   },
   "components/master-detail.md": {
@@ -4246,11 +4308,15 @@
     ],
     "es": [
       "list-items[accessibility]:got=6,want=7",
-      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4"
+      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4",
+      "sentences[items-cascade-and-the-active-row.1]:got=3,want=4",
+      "sentences[slots-header-pinned-header-and-before-item.4]:got=2,want=3"
     ],
     "fr": [
       "list-items[accessibility]:got=6,want=7",
-      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4"
+      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4",
+      "sentences[items-cascade-and-the-active-row.1]:got=3,want=4",
+      "sentences[slots-header-pinned-header-and-before-item.4]:got=2,want=3"
     ],
     "ja": [
       "blocks-total:got=35,want=31",
@@ -4264,16 +4330,21 @@
     "ko": [
       "len-ratio[slots-header-pinned-header-and-before-item.0]:got=0.17,want=0.24..4.00",
       "list-items[accessibility]:got=6,want=7",
-      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4"
+      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4",
+      "sentences[slots-header-pinned-header-and-before-item.4]:got=2,want=3"
     ],
     "ru": [
       "list-items[accessibility]:got=6,want=7",
-      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4"
+      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4",
+      "sentences[items-cascade-and-the-active-row.1]:got=3,want=4",
+      "sentences[slots-header-pinned-header-and-before-item.4]:got=2,want=3"
     ],
     "zh-Hant": [
       "len-ratio[slots-header-pinned-header-and-before-item.0]:got=0.08,want=0.24..4.00",
       "list-items[accessibility]:got=6,want=7",
-      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4"
+      "list-items[slots-header-pinned-header-and-before-item]:got=3,want=4",
+      "sentences[items-cascade-and-the-active-row.1]:got=3,want=4",
+      "sentences[slots-header-pinned-header-and-before-item.4]:got=2,want=3"
     ]
   },
   "components/message-box.md": {
@@ -4317,6 +4388,11 @@
       "headings[rust]:got=2,want=3"
     ]
   },
+  "components/modal.md": {
+    "es": [
+      "sentences[the-runtime-the-frame-carries-and-the-rust-subset.2]:got=3,want=4"
+    ]
+  },
   "components/model-card.md": {
     "ar": [
       "blocks[the-click-event-and-why-interactive-is-presentation-only]:got=4,want=5",
@@ -4352,7 +4428,8 @@
       "kinds[import]:got=para,fence,want=fence,para",
       "kinds[per-row-actions-motion-and-the-empty-panel]:got=para,list,fence,para,para,html,want=para,list,para,para,fence,html",
       "kinds[read-semantics-opening-the-panel-is-the-receipt]:got=para,para,para,fence,want=para,para,para,fence,para",
-      "kinds[rows-tone-grouping-and-the-state-chip]:got=para,para,para,para,fence,want=para,para,para,para,fence,para"
+      "kinds[rows-tone-grouping-and-the-state-chip]:got=para,para,para,para,fence,want=para,para,para,para,fence,para",
+      "sentences[notificationbell.0]:got=1,want=2"
     ]
   },
   "components/number-input.md": {
@@ -4428,6 +4505,9 @@
       "blocks[what-the-mirror-cannot-copy]:got=4,want=5",
       "kinds[rust]:got=para,table,html,para,want=para,table,html",
       "kinds[what-the-mirror-cannot-copy]:got=quote,para,fence,html,want=quote,para,fence,para,html"
+    ],
+    "zh-Hans": [
+      "sentences[import.3]:got=3,want=4"
     ]
   },
   "components/persistent-toast.md": {
@@ -4459,6 +4539,9 @@
       "blocks[rust]:got=7,want=3",
       "kinds[dismissal-the-shield-the-host-and-what-is-not-there]:got=para,para,para,fence,fence,html,want=para,para,para,fence,fence,para,quote,quote,quote,html",
       "kinds[rust]:got=para,table,html,para,quote,quote,quote,want=para,table,html"
+    ],
+    "es": [
+      "sentences[placement-geometry-and-the-sheet-arm.1]:got=3,want=4"
     ]
   },
   "components/popup-select.md": {
@@ -4529,6 +4612,11 @@
       "headings[rust]:got=none,want=3",
       "headings[vue]:got=none,want=3",
       "headings[width-the-one-scrollbar-rule-and-narrow-screens]:got=3,want=2"
+    ]
+  },
+  "components/quote.md": {
+    "zh-Hans": [
+      "sentences[title-and-description.0]:got=2,want=3"
     ]
   },
   "components/remote-input-dock.md": {
@@ -4685,6 +4773,11 @@
       "blocks[rust]:got=4,want=3",
       "kinds[composition-in-a-pane-and-the-mirror-s-deltas]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
       "kinds[rust]:got=para,table,html,para,want=para,table,html"
+    ],
+    "es": [
+      "sentences[a-titled-card.0]:got=2,want=3",
+      "sentences[composition-in-a-pane-and-the-mirror-s-deltas.0]:got=2,want=3",
+      "sentences[import.4]:got=1,want=2"
     ]
   },
   "components/settings-hint.md": {
@@ -4693,6 +4786,10 @@
       "blocks[text-tone-and-the-mirror-s-deltas]:got=5,want=6",
       "kinds[rust]:got=para,table,html,para,want=para,table,html",
       "kinds[text-tone-and-the-mirror-s-deltas]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html"
+    ],
+    "es": [
+      "sentences[import.4]:got=1,want=2",
+      "sentences[one-sentence-under-a-control.0]:got=2,want=3"
     ]
   },
   "components/settings-sub.md": {
@@ -4701,6 +4798,12 @@
       "blocks[rust]:got=4,want=3",
       "kinds[bare-blocks-and-the-mirror-s-deltas]:got=para,para,fence,fence,html,want=para,para,fence,fence,para,html",
       "kinds[rust]:got=para,table,html,para,want=para,table,html"
+    ],
+    "es": [
+      "sentences[a-titled-sub-block.0]:got=2,want=3",
+      "sentences[bare-blocks-and-the-mirror-s-deltas.0]:got=1,want=2",
+      "sentences[import.4]:got=1,want=2",
+      "sentences[nesting-inside-a-card.0]:got=1,want=2"
     ]
   },
   "components/sidebar-rail-swap.md": {
@@ -4768,6 +4871,11 @@
       "headings[vue]:got=none,want=3"
     ]
   },
+  "components/slider.md": {
+    "es": [
+      "sentences[slider.0]:got=2,want=3"
+    ]
+  },
   "components/spinner.md": {
     "ar": [
       "headings[api]:got=3,want=2",
@@ -4824,13 +4932,19 @@
       "kinds[row-actions-drag-grips-and-copy-cells]:got=para,para,para,para,para,fence,want=para,para,para,para,para",
       "kinds[sizes-density-and-the-host-s-scroll]:got=para,para,fence,para,fence,want=para,para",
       "kinds[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=para,para,want=para,para,fence,fence,para",
-      "list-items[related-components]:got=4,want=5"
+      "list-items[related-components]:got=4,want=5",
+      "sentences[custom-column-headers-2026-12-20-user-ruling.1]:got=3,want=4"
+    ],
+    "es": [
+      "sentences[custom-column-headers-2026-12-20-user-ruling.1]:got=3,want=4",
+      "sentences[import.2]:got=2,want=3"
     ],
     "fr": [
       "blocks[sizes-density-and-the-host-s-scroll]:got=5,want=2",
       "blocks[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=2,want=5",
       "kinds[sizes-density-and-the-host-s-scroll]:got=para,para,fence,fence,para,want=para,para",
-      "kinds[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=para,para,want=para,para,fence,fence,para"
+      "kinds[sticky-header-and-pinned-columns-2026-12-19-user-ruling]:got=para,para,want=para,para,fence,fence,para",
+      "sentences[custom-column-headers-2026-12-20-user-ruling.1]:got=3,want=4"
     ],
     "ja": [
       "blocks[sizes-density-and-the-host-s-scroll]:got=5,want=2",
@@ -4847,6 +4961,9 @@
     "ru": [
       "blocks[rust]:got=4,want=5",
       "kinds[rust]:got=para,table,html,list,want=para,table,html,para,list"
+    ],
+    "zh-Hans": [
+      "sentences[sizes-density-and-the-host-s-scroll.1]:got=2,want=3"
     ],
     "zh-Hant": [
       "blocks[sizes-density-and-the-host-s-scroll]:got=5,want=2",
@@ -4974,6 +5091,10 @@
       "blocks[what-the-rust-mirror-does-not-do]:got=6,want=11",
       "kinds[rust]:got=para,table,html,para,para,quote,quote,quote,want=para,table,html",
       "kinds[what-the-rust-mirror-does-not-do]:got=para,list,para,fence,fence,html,want=para,list,para,fence,fence,para,para,quote,quote,quote,html"
+    ],
+    "es": [
+      "sentences[what-the-rust-mirror-does-not-do.7]:got=3,want=5",
+      "sentences[what-the-rust-mirror-does-not-do.8]:got=3,want=4"
     ]
   },
   "components/touch-hint-bar.md": {
@@ -4995,6 +5116,11 @@
       "headings[rust]:got=none,want=3",
       "headings[the-measured-span-belongs-to-the-host-rust]:got=3,want=2",
       "headings[vue]:got=2,want=3"
+    ]
+  },
+  "components/tree.md": {
+    "es": [
+      "sentences[interaction-the-chevron-and-the-cursor-the-mirror-adds.0]:got=2,want=3"
     ]
   },
   "components/treemap-stage.md": {
@@ -5084,13 +5210,15 @@
       "blocks[import]:got=4,want=3",
       "blocks[source-defects-to-know-about]:got=3,want=4",
       "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
-      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html"
+      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html",
+      "sentences[playback-flags.0]:got=2,want=3"
     ],
     "fr": [
       "blocks[import]:got=4,want=3",
       "blocks[source-defects-to-know-about]:got=3,want=4",
       "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
-      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html"
+      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html",
+      "sentences[playback-flags.0]:got=2,want=3"
     ],
     "ja": [
       "blocks[import]:got=4,want=3",
@@ -5108,19 +5236,22 @@
       "blocks[import]:got=4,want=3",
       "blocks[source-defects-to-know-about]:got=3,want=4",
       "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
-      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html"
+      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html",
+      "sentences[playback-flags.0]:got=2,want=3"
     ],
     "zh-Hans": [
       "blocks[import]:got=4,want=3",
       "blocks[source-defects-to-know-about]:got=3,want=4",
       "kinds[import]:got=para,para,fence,fence,want=fence,fence,para",
-      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html"
+      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html",
+      "sentences[playback-flags.0]:got=2,want=3"
     ],
     "zh-Hant": [
       "blocks[import]:got=4,want=3",
       "blocks[source-defects-to-know-about]:got=3,want=4",
       "kinds[import]:got=fence,fence,para,para,want=fence,fence,para",
-      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html"
+      "kinds[source-defects-to-know-about]:got=list,para,html,want=para,list,para,html",
+      "sentences[playback-flags.0]:got=2,want=3"
     ]
   },
   "components/virtual-cursor.md": {
@@ -5269,6 +5400,9 @@
     "ar": [
       "headings[api]:got=3,want=2",
       "headings[rust]:got=2,want=3"
+    ],
+    "es": [
+      "sentences[who-decides-the-window.0]:got=2,want=3"
     ]
   },
   "components/zoom-toolbar.md": {
@@ -5284,6 +5418,14 @@
       "kinds[the-scale-the-percentage-and-the-render-gate]:got=para,para,para,fence,fence,fence,want=para,fence,para,fence,fence,para",
       "kinds[the-three-buttons-their-guards-and-the-reset-gate]:got=para,table,table,table,table,table,table,para,fence,fence,want=para,table,para,fence,fence,para",
       "punct[the-scale-the-percentage-and-the-render-gate.1]:';'"
+    ]
+  },
+  "design/dock-placement.md": {
+    "zh-Hans": [
+      "sentences[the-edge-gap.4]:got=2,want=3"
+    ],
+    "zh-Hant": [
+      "sentences[the-edge-gap.4]:got=2,want=3"
     ]
   },
   "design/notification-center.md": {

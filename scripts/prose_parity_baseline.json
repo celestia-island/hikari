@@ -2995,7 +2995,15 @@
       "zh-Hant"
     ],
     "guides/01-animation-system.md": [
-      "en"
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
     ],
     "guides/02-classesbuilder-system.md": [
       "en"
@@ -3020,10 +3028,26 @@
       "en"
     ],
     "guides/fonts.md": [
-      "en"
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
     ],
     "guides/i18n.md": [
-      "en"
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh-Hans",
+      "zh-Hant"
     ],
     "guides/index.md": [
       "ar",
@@ -3109,28 +3133,25 @@
   },
   "SUMMARY.md": {
     "ar": [
-      "list-items[1]:got=9,want=11"
+      "list-items[1]:got=10,want=11"
     ],
     "es": [
-      "list-items[1]:got=9,want=11"
+      "list-items[1]:got=10,want=11"
     ],
     "fr": [
-      "list-items[1]:got=9,want=11"
+      "list-items[1]:got=10,want=11"
     ],
     "ja": [
-      "list-items[1]:got=9,want=11"
+      "list-items[1]:got=10,want=11"
     ],
     "ko": [
-      "list-items[1]:got=9,want=11"
+      "list-items[1]:got=10,want=11"
     ],
     "ru": [
-      "list-items[1]:got=9,want=11"
-    ],
-    "zh-Hans": [
       "list-items[1]:got=10,want=11"
     ],
     "zh-Hant": [
-      "list-items[1]:got=9,want=11"
+      "list-items[1]:got=10,want=11"
     ]
   },
   "components/action-bar.md": {

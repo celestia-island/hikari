@@ -1296,6 +1296,47 @@ describe("HkLoginFlow — in-card step swap (2026-11-24 user direction)", () => 
   });
 });
 
+describe("HkLoginFlow — framed card chrome", () => {
+  it("writes the frame flag on the root and keeps the one card frame", () => {
+    const framed = mount(h(HkLoginFlow, { channels: [cloudChannel], modelValue: "cloud" }));
+    expect(framed.querySelector(".hk-login-flow")!.getAttribute("data-framed")).toBe("true");
+
+    const bare = mount(h(HkLoginFlow, { channels: [cloudChannel], modelValue: "cloud", framed: false }));
+    const root = bare.querySelector(".hk-login-flow")!;
+    // The flag rides the root (HkCodeHighlight/HkCodeEditor semantics);
+    // the chrome is removed by the stylesheet, NOT by swapping the DOM:
+    // the anchor box, the one card node and its inner form tie stay.
+    expect(root.getAttribute("data-framed")).toBe("false");
+    expect(bare.querySelectorAll(".s-auth-card")).toHaveLength(1);
+    expect(bare.querySelector(".hk-login-flow-anchor > .s-auth-card")).not.toBeNull();
+    expect(bare.querySelectorAll(".s-auth-form")).toHaveLength(1);
+  });
+
+  it("toggles the frame flag without remounting the card", async () => {
+    // A host may flip the flag while the window is open (e.g. the same
+    // panel re-hosted); the card NODE must survive so the in-progress
+    // step and any local state keep their identity. The suite pins node
+    // identity only: on false→true the stylesheet re-applies the
+    // animation declaration, and a CSS restart of the entrance is the
+    // browser's own consequence of that (not a remount).
+    const framed = ref(true);
+    const Host = defineComponent({
+      setup: () => () =>
+        h(HkLoginFlow, { channels: [cloudChannel], modelValue: "cloud", framed: framed.value }),
+    });
+    const container = mount(h(Host));
+    await nextTick();
+    const card = container.querySelector(".s-auth-card");
+    expect(card).not.toBeNull();
+    expect(container.querySelector(".hk-login-flow")!.getAttribute("data-framed")).toBe("true");
+
+    framed.value = false;
+    await nextTick();
+    expect(container.querySelector(".hk-login-flow")!.getAttribute("data-framed")).toBe("false");
+    expect(container.querySelector(".s-auth-card")).toBe(card);
+  });
+});
+
 describe("HkLoginFlow — host wiring details", () => {
   it("falls back to the first channel when modelValue matches nothing", () => {
     const c = mount(

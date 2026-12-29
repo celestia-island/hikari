@@ -21,6 +21,23 @@
   margin-inline: auto;
 }
 
+// `framed={false}`: an outer surface (the chest account menu's sign-in
+// window riding HkAdaptiveDialog, an embedded host panel) already owns
+// the frame. The card keeps its width cap, centering and inner spacing —
+// those stay on `.hk-login-flow` (above), `.s-auth-header` and
+// `.s-auth-form` (admin-tokens) — and drops ONLY the card chrome the
+// frame class paints: background, border, radius, shadow and the
+// one-shot entrance keyframes the outer surface replaces with its own.
+// This block must never carry a sizing, margin or padding declaration;
+// HkLoginFlow.styles.test.ts pins both halves of that contract.
+.hk-login-flow[data-framed="false"] .s-auth-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+}
+
 // The box around the card. It was useAnchoredTop's target while the
 // card's top edge was pinned (#1501 on 11-23; un-pinned by the 11-24 ruling);
 // it is a plain frame box now and carries no transform — a centered

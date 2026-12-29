@@ -194,6 +194,8 @@ export default () => (
 
 `logo` es un slot (la marca de la cabecera), `top` y `below` renderizan fuera del marco propio de la tarjeta —un aviso encima, una línea legal debajo— y `usernameIcon` / `footer` se reenvían al cuerpo de credenciales solo cuando el host los pasa, porque un reenvío incondicional eclipsaría las reservas propias del cuerpo.
 
+Una superficie exterior que ya posee el marco —un diálogo anfitrión que monta este flujo como su cuerpo— pasa `framed={false}`: la tarjeta conserva su ancho máximo, su centrado y su espaciado interior, y solo quita su propio fondo, borde, radio, sombra y las animaciones de entrada.
+
 **Solo de Vue.** `HkLoginFlow` no tiene gemelo en Rust: `packages/components/src` no lleva ningún `login_flow.rs` ni ningún `pub fn LoginFlow`, así que un host de Rust compone la misma pantalla con [SignInCard](./sign-in-card.md) y [MfaVerifyCard](./mfa-verify-card.md) él mismo: los dos espejos que sí existen. Todo par de ejemplos de Rust de esta página falta por lo tanto por hecho, no por omisión, y el comportamiento de arriba describe solo la implementación de Vue.
 
 <!-- api:start -->
@@ -222,6 +224,7 @@ export default () => (
 | `verifyResending` | `Boolean` | `false` | — |
 | `passkeyRetryHint` | `String` | `undefined` | — |
 | `verifyShowFactorPicker` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
 
 **Eventos**
 

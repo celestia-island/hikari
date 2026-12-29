@@ -4052,9 +4052,9 @@
   },
   "components/login-flow.md": {
     "ar": [
-      "blocks[6]:got=3,want=5",
+      "blocks[6]:got=4,want=6",
       "blocks[8]:got=7,want=5",
-      "kinds[6]:got=para,fence,html,want=para,fence,para,para,html",
+      "kinds[6]:got=para,fence,para,html,want=para,fence,para,para,para,html",
       "kinds[8]:got=para,table,para,table,html,para,para,want=para,table,para,table,html"
     ],
     "ja": [

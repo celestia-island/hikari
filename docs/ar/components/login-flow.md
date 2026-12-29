@@ -191,6 +191,9 @@ export default () => (
   </div>
 );
 ```
+
+السطح الخارجي الذي يملك الإطار بالفعل — مثل نافذة مضيفة تضع هذا التدفق في متنها — يمرّر `framed={false}`: تحتفظ البطاقة بحدّ العرض والتوسيط والتباعد الداخلي، وتُسقط فقط خلفيتها وحدّها وزواياها وظلّها وحركة الدخول.
+
 <!-- api:start -->
 ## API
 
@@ -217,6 +220,7 @@ export default () => (
 | `verifyResending` | `Boolean` | `false` | — |
 | `passkeyRetryHint` | `String` | `undefined` | — |
 | `verifyShowFactorPicker` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
 
 **الأحداث**
 

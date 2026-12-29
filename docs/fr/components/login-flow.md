@@ -194,6 +194,8 @@ export default () => (
 
 `logo` est un slot (la marque de l'en-tête), `top` et `below` se rendent hors du cadre propre à la carte — un avis au-dessus, une ligne légale dessous — et `usernameIcon` / `footer` sont transmis au corps des identifiants seulement quand l'hôte les passe, parce qu'une transmission inconditionnelle occulterait les replis propres au corps.
 
+Une surface extérieure qui possède déjà le cadre — un dialogue hôte montant le flux comme son corps — passe `framed={false}` : la carte conserve sa largeur maximale, son centrage et ses marges intérieures, et ne retire que son propre fond, sa bordure, son rayon, son ombre et ses images clés d'entrée.
+
 **Réservé à Vue.** `HkLoginFlow` n'a aucun jumeau Rust : `packages/components/src` ne porte ni `login_flow.rs` ni `pub fn LoginFlow`, donc un hôte Rust compose le même écran à partir de [SignInCard](./sign-in-card.md) et [MfaVerifyCard](./mfa-verify-card.md) lui-même — les deux miroirs qui existent. Chaque paire d'exemples Rust de cette page est donc absente par fait, pas par omission, et le comportement ci-dessus ne décrit que l'implémentation Vue.
 
 <!-- api:start -->
@@ -222,6 +224,7 @@ export default () => (
 | `verifyResending` | `Boolean` | `false` | — |
 | `passkeyRetryHint` | `String` | `undefined` | — |
 | `verifyShowFactorPicker` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
 
 **Événements**
 

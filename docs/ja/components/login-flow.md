@@ -194,6 +194,8 @@ export default () => (
 
 `logo` はスロット（ヘッダーの印）で、`top` と `below` はカード自身のフレームの外に描画されます（上には通知、下には法的な行）。`usernameIcon` / `footer` は、ホストが渡したときにだけ認証情報本体へ転送されます。無条件に転送すると本体自身のフォールバックを覆ってしまうからです。
 
+フレームをすでに持つ外側の面（本フローをダイアログの本体に載せるホストなど）は `framed={false}` を渡します。カードは幅の上限・中央寄せ・内側の余白を保ち、背景・枠線・角丸・影・入場アニメーションだけを落とします。
+
 **Vue 専用。** `HkLoginFlow` に Rust の双子はありません。`packages/components/src` に `login_flow.rs` も `pub fn LoginFlow` もないので、Rust ホストは同じ画面を [SignInCard](./sign-in-card.md) と [MfaVerifyCard](./mfa-verify-card.md) から自分で組みます。存在するミラーはこの 2 つだけです。したがってこのページの Rust の例ペアはどれも、省略ではなく事実上存在せず、上記の振る舞いは Vue 実装のみを記述しています。
 
 <!-- api:start -->
@@ -222,6 +224,7 @@ export default () => (
 | `verifyResending` | `Boolean` | `false` | — |
 | `passkeyRetryHint` | `String` | `undefined` | — |
 | `verifyShowFactorPicker` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
 
 **イベント**
 

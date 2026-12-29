@@ -216,6 +216,7 @@ One rendering rule follows from the hand-off: a redirect (sso) channel normally 
 | `verifyResending` | `Boolean` | `false` | — |
 | `passkeyRetryHint` | `String` | `undefined` | — |
 | `verifyShowFactorPicker` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
 
 **Emits**
 

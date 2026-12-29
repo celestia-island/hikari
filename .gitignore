@@ -106,3 +106,12 @@ packages/vue/demo/output/
 .wt-link-fingerprint.json
 # mimosa security-scan state
 .mimosa/
+
+# OS / editor junk and log files
+.DS_Store
+Thumbs.db
+*.orig
+*.rej
+*.swp
+*.log
+.env

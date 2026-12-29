@@ -8,6 +8,7 @@
 - [نظام StyleStringBuilder](./guides/03-stylestringbuilder-system.md)
 - [دليل الترحيل](./guides/07-migration-guide.md)
 - [نمط التبعيات](./guides/dependency_style.md)
+- [Font Stacks](./guides/fonts.md)
 - [I18n](./guides/i18n.md)
 - [دليل الأصول الثابتة](./guides/static_assets_guide.md)
 

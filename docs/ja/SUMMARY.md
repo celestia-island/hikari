@@ -8,6 +8,7 @@
 - [StyleStringBuilder システム](./guides/03-stylestringbuilder-system.md)
 - [マイグレーションガイド](./guides/07-migration-guide.md)
 - [依存スタイル](./guides/dependency_style.md)
+- [Font Stacks](./guides/fonts.md)
 - [I18n](./guides/i18n.md)
 - [静的アセットガイド](./guides/static_assets_guide.md)
 

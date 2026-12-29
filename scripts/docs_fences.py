@@ -2030,13 +2030,13 @@ def prose_parity_selftest() -> int:
         "a kinds-mismatched section skips the length ratio entirely",
         prose_parity_entries(
             "zh-Hans",
-            "# T\n\n## S\n\n```text\n码\n```\n\n一句。\n\n开头是代码围栏所以整体形状不同。\n",
+            "# T\n\n## S\n\n一句。\n\n> 这其实是一段被挪成引注的很长说明文字。\n\n对应段落。\n\n```text\n码\n```\n",
             ref_sections=_split_prose_sections(
-                "# T\n\n## S\n\nA fairly long English explanation paragraph sits here first and carries most of the section's content.\n\nShort tail.\n\n```text\nx\n```\n"
+                "# T\n\n## S\n\nThe opening paragraph of this section carries most of the explanatory content and context.\n\nShort tail.\n\nThe closing paragraph is longer again so the shape is comparable.\n\n```text\nx\n```\n"
             ),
             ref_lang="en",
         ),
-        ["kinds[2]:got=fence,para,para,want=para,para,fence"],
+        ["kinds[2]:got=para,quote,para,fence,want=para,para,para,fence"],
     )
 
     # The baseline ratchet: hit, new entry, closed entry, duplicate, widening.

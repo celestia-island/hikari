@@ -406,13 +406,13 @@ class ProseParityGate(unittest.TestCase):
             tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"].replace("一句话。\n\n", ""))
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/guide.md [zh-Hans]: blocks[2]:got=1,want=2", out)
+            self.assertIn("+ design/guide.md [zh-Hans]: blocks[shape]:got=1,want=2", out)
             # --files accepts the en copy and still compares the zh-Hans sibling.
             code, out = tree.run(
                 "check-prose-parity", "--files", str(tree.root / "docs/en/design/guide.md"), "--baseline", str(baseline)
             )
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/guide.md [zh-Hans]: blocks[2]:got=1,want=2", out)
+            self.assertIn("+ design/guide.md [zh-Hans]: blocks[shape]:got=1,want=2", out)
             self.assertIn("--files selection expanded to every language copy", out)
             # A clean selection passes while a violation on another page waits.
             tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"])
@@ -423,7 +423,7 @@ class ProseParityGate(unittest.TestCase):
             self.assertEqual(code, 0, out)
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ components/demo.md [ja]: blocks[2]:got=1,want=2", out)
+            self.assertIn("+ components/demo.md [ja]: blocks[shape]:got=1,want=2", out)
         finally:
             tree.close()
 
@@ -442,7 +442,7 @@ class ProseParityGate(unittest.TestCase):
             tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"].replace("一句话。\n\n", ""))
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/guide.md [zh-Hans]: blocks[2]:got=1,want=2", out)
+            self.assertIn("+ design/guide.md [zh-Hans]: blocks[shape]:got=1,want=2", out)
             # Tighten refuses to widen an existing baseline without --allow-widen.
             code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
@@ -457,14 +457,14 @@ class ProseParityGate(unittest.TestCase):
             tree.write_rel("zh-Hans", "design/guide.md", "# 演示\n\n## 形状\n\n一句话\n\n另一句话。\n")
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/guide.md [zh-Hans]: punct[2.0]:'话'", out)
+            self.assertIn("+ design/guide.md [zh-Hans]: punct[shape.0]:'话'", out)
             # Restoring closes the gap: the ratchet names it and the BLIND
             # check refuses a non-empty baseline over zero gaps, so the human
             # must tighten; the tightened empty baseline is green.
             tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"])
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("ratchet: design/guide.md [zh-Hans]: blocks[2]:got=1,want=2 可收紧", out)
+            self.assertIn("ratchet: design/guide.md [zh-Hans]: blocks[shape]:got=1,want=2 可收紧", out)
             self.assertIn("BLIND", out)
             # Tighten shrinks the baseline back to empty.
             code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
@@ -494,11 +494,85 @@ class ProseParityGate(unittest.TestCase):
             tree.write_rel("zh-Hans", "design/guide.md", "# 演示\n\n一句话。\n\n另一句话。\n")
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/guide.md [zh-Hans]: headings[2]:got=none,want=2", out)
+            self.assertIn("+ design/guide.md [zh-Hans]: headings[shape]:got=none,want=2", out)
             tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"].replace("一句话。", "一句话."))
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/guide.md [zh-Hans]: punct[2.0]:'.'", out)
+            self.assertIn("+ design/guide.md [zh-Hans]: punct[shape.0]:'.'", out)
+        finally:
+            tree.close()
+
+    def test_section_slug_keys_survive_a_synchronized_section_insertion(self) -> None:
+        tree = Tree()
+        try:
+            zh_gap = PARITY_PAGE["zh-Hans"].replace("一句话。\n\n", "")
+            self._write_page(tree, "design/guide.md", {"en": PARITY_PAGE["en"], "ja": PARITY_PAGE["ja"], "zh-Hans": zh_gap})
+            baseline = tree.root / "baseline.json"
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            self.assertIn("1 page(s) with a known gap (2 entry(s))", out)
+            # Insert a clean (empty) section in EVERY language before the
+            # section whose gap is registered: an ordinal key would shift the
+            # gap from [2] to [3] and turn into +/ratchet noise; the slug key
+            # leaves it unchanged. MUT:prose-entry-index-key — putting the
+            # ordinal back makes this check fail.
+            inserted = {
+                "en": PARITY_PAGE["en"].replace("## Shape\n\n", "## Inserted\n\n## Shape\n\n"),
+                "ja": PARITY_PAGE["ja"].replace("## 形\n\n", "## 挿入\n\n## 形\n\n"),
+                "zh-Hans": zh_gap.replace("## 形状\n\n", "## 插入\n\n## 形状\n\n"),
+            }
+            self._write_page(tree, "design/guide.md", inserted)
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            self.assertIn("1 page(s) with a known gap (2 entry(s))", out)
+            self.assertNotIn("ratchet:", out)
+            # Renaming the en heading changes that section's key: the new key
+            # is a + entry and the old key is a ratchet line.
+            renamed = dict(inserted)
+            renamed["en"] = renamed["en"].replace("## Shape\n\n", "## Shape Guide\n\n")
+            self._write_page(tree, "design/guide.md", renamed)
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/guide.md [zh-Hans]: blocks[shape-guide]:got=1,want=2", out)
+            self.assertIn("ratchet: design/guide.md [zh-Hans]: blocks[shape]:got=1,want=2 可收紧", out)
+        finally:
+            tree.close()
+
+    def test_the_baseline_entry_key_format_marker_is_pinned_and_migrated(self) -> None:
+        tree = Tree()
+        try:
+            self._write_page(tree, "design/guide.md")
+            baseline = tree.root / "baseline.json"
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            data = json.loads(baseline.read_text(encoding="utf-8"))
+            self.assertEqual(data["entry-key-format"], "section-slug-v1")
+            # A pre-slug baseline (no marker, ordinal keys) is refused with
+            # exit 2 and the migration instruction instead of a 1465-entry diff.
+            data.pop("entry-key-format")
+            data["design/guide.md"] = {"zh-Hans": ["blocks[2]:got=1,want=2"]}
+            baseline.write_text(json.dumps(data), encoding="utf-8")
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 2, out)
+            self.assertIn("entry-key format", out)
+            self.assertIn("--tighten --allow-widen", out)
+            # Our fixture has no visible gap now, so make one to exercise the
+            # migration rewrite: tighten without --allow-widen refuses when the
+            # new key would add an entry, with the flag it rewrites and pins
+            # the marker again.
+            self._write_page(tree, "design/guide.md", {"en": PARITY_PAGE["en"], "ja": PARITY_PAGE["ja"], "zh-Hans": PARITY_PAGE["zh-Hans"].replace("一句话。\n\n", "")})
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("tighten REFUSED", out)
+            code, out = tree.run("check-prose-parity", "--tighten", "--allow-widen", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            data = json.loads(baseline.read_text(encoding="utf-8"))
+            self.assertEqual(data["entry-key-format"], "section-slug-v1")
+            self.assertIn("blocks[shape]:got=1,want=2", data["design/guide.md"]["zh-Hans"])
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
         finally:
             tree.close()
 
@@ -547,7 +621,7 @@ class ProseParityGate(unittest.TestCase):
             tree.write_rel("zh-Hans", "design/kinds.md", "# T\n\n## S\n\n- 一。\n\n一句话。\n")
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/kinds.md [zh-Hans]: kinds[2]:got=list,para,want=para,list", out)
+            self.assertIn("+ design/kinds.md [zh-Hans]: kinds[s]:got=list,para,want=para,list", out)
             tree.write_rel("zh-Hans", "design/kinds.md", kinds["zh-Hans"])
             # A paragraph hidden behind an HTML comment is a different kind.
             tree.write_rel(
@@ -555,19 +629,19 @@ class ProseParityGate(unittest.TestCase):
             )
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/guide.md [zh-Hans]: kinds[2]:got=html,para,want=para,para", out)
+            self.assertIn("+ design/guide.md [zh-Hans]: kinds[shape]:got=html,para,want=para,para", out)
             tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"])
             # A deleted bullet changes the section's list-item count.
             tree.write_rel("zh-Hans", "design/rows.md", rows["zh-Hans"].replace("- 二\n", ""))
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/rows.md [zh-Hans]: list-items[2]:got=2,want=3", out)
+            self.assertIn("+ design/rows.md [zh-Hans]: list-items[s]:got=2,want=3", out)
             tree.write_rel("zh-Hans", "design/rows.md", rows["zh-Hans"])
             # A deleted table row changes the section's table-row count.
             tree.write_rel("zh-Hans", "design/rows.md", rows["zh-Hans"].replace("| 3 | 4 |\n", ""))
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/rows.md [zh-Hans]: table-rows[2]:got=2,want=3", out)
+            self.assertIn("+ design/rows.md [zh-Hans]: table-rows[s]:got=2,want=3", out)
             tree.write_rel("zh-Hans", "design/rows.md", rows["zh-Hans"])
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 0, out)
@@ -591,7 +665,7 @@ class ProseParityGate(unittest.TestCase):
             tree.write_rel("zh-Hans", "design/nested.md", nested["zh-Hans"].replace("  - 子二\n", ""))
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/nested.md [zh-Hans]: list-items[2]:got=3,want=4", out)
+            self.assertIn("+ design/nested.md [zh-Hans]: list-items[s]:got=3,want=4", out)
             tree.write_rel("zh-Hans", "design/nested.md", nested["zh-Hans"])
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 0, out)
@@ -610,7 +684,7 @@ class ProseParityGate(unittest.TestCase):
             tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"].replace("一句话。", "一句。"))
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 1, out)
-            self.assertIn("+ design/guide.md [zh-Hans]: len-ratio[2.0]:got=0.22,want=0.24..4.00", out)
+            self.assertIn("+ design/guide.md [zh-Hans]: len-ratio[shape.0]:got=0.22,want=0.24..4.00", out)
             tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"])
             # A paragraph that continues with a Markdown autolink stays ONE
             # paragraph (no para/html split), so the wrapping position is not

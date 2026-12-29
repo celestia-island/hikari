@@ -175,8 +175,8 @@ describe("HkTemplateField stylesheet contract", () => {
     // contract was judged against unequal boxes, where the 0.8em chip
     // line hung its surplus space above the shared baseline and read as
     // the chip riding LOW (user report 2026-12-30). Restoring bare
-    // `baseline` without the unified line box reddens this test — that
-    // is the mut probe E anchor.
+    // `baseline` without the unified line box reddens this test
+    // (MUT:E, the mutation ledger in the lane report).
     expect(css).toMatch(/\.hk-template-field-edit\s*\{[^}]*align-items:\s*center/s);
     expect(css).not.toMatch(/\.hk-template-field-edit\s*\{[^}]*align-items:\s*baseline/s);
     // The single-line read stays vertically centered in the min-height

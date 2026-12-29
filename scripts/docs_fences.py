@@ -97,7 +97,9 @@ heading and a blank line inside a fence never splits a block.
 * **Blocks** — inside a section a blank line ends the current block (fence
   lines never count as blank). A line that starts a list item (`-`, `*`, `+`
   or `1.`/`1)` plus a space), a table row (`|`), a blockquote (`>`), an HTML
-  tag/comment (`<`) or a thematic break (`---`, `***` or `___`, three or more
+  tag/comment (`<`, except a Markdown autolink like `<https://…>` or
+  `<user@example.com>`, which is inline link text and keeps the paragraph
+  together) or a thematic break (`---`, `***` or `___`, three or more
   with no intervening spaces; the block scanner's spaced `- - -` is not
   recognized here) starts a new block of that kind when it is not already
   continuing one; consecutive list lines, table rows and blockquote lines
@@ -117,6 +119,23 @@ heading and a blank line inside a fence never splits a block.
   table rows are compared — their text is not. When the heading lists differ,
   the per-section counts cannot be aligned, so only the heading entries and
   the page's total block count are compared.
+* **Paragraph length ratio** — where the heading lists AND the section's
+  block sequence align, every aligned `para`/`quote` pair must carry a
+  comparable amount of content: the translation's visible letters/digits
+  (markup stripped, per `_prose_alnum_count`) over the reference copy's must
+  stay inside `LEN_RATIO_MIN`..`LEN_RATIO_MAX` (0.25..4.0, entry
+  `len-ratio[i.j]:got=<ratio>,want=0.25..4.00` — 1.00 is the ideal, the band
+  is what passes). This catches a dropped or duplicated SENTENCE inside one
+  paragraph (the length collapses while block counts and the final period
+  stay intact) without sentence-level alignment. The bounds were measured on
+  this tree: legitimate translation compression bottoms out around 0.3 of
+  the reference for zh/ja (the selftest's own nine-language fixture sits at
+  0.28), and the real catches land far below (menu.md zh-Hant at 0.08:
+  a paragraph translated to one short clause of eighty-eight reference
+  letters). Pairs are skipped when either side is empty, punct-exempt (below),
+  followed by a fence, or when the reference side holds fewer than
+  `LEN_RATIO_MIN_REF` (8) letters — a one-character paragraph's ratio is
+  noise, and punct/empty already judge those shapes.
 * **Terminal punctuation** — a `para` or `quote` block is prose and must be
   non-empty and end with its language's sentence punctuation. Non-empty means
   at least one letter or digit survives stripping HTML comments, inline code
@@ -124,42 +143,84 @@ heading and a blank line inside a fence never splits a block.
   otherwise empty block (`**`, a lone `—`, a zero-width space) is an `empty`
   entry. The endings are `.!?…` for en, es, fr, ru and ko; `。！？…` for
   zh-Hans, zh-Hant and ja; `.؟!…` for ar; an unknown language accepts the
-  union. Before the final character is tested, trailing closing brackets and
-  quotes and trailing emphasis/code markers are stripped (`… done.)` passes,
-  `… done` fails). Three deliberate exemptions keep the rule about prose: a
-  block whose last line is a single bold label line (`**Props**`,
+  union. Before the final character is tested, Markdown link targets are
+  replaced by their brackets (so a URL's letters are never the tested
+  character), and then trailing closing brackets/quotes and emphasis/code
+  markers are stripped (`… done.)` passes, `… [guide](url)` tests the link
+  TEXT, `… done` fails). Four deliberate exemptions keep the rule about
+  prose: a block whose last line is a single bold label line (`**Props**`,
   `**Props** — Name`, `**Definition**: …`, `**Hikari** - …`) is a label; a
+  block whose last line is nothing but Markdown links (a license or
+  navigation reference line carries no sentence period) is link-only; a
   block whose last line ends in `:` or `：` is a lead-in to the block after
-  it; and a `para` or `quote` block immediately before a fence is a sentence
-  the fence interrupts. List, table, fence, html and hr blocks are still
+  it; and — ja only — a paragraph of at most `JA_SHORT_LABEL_CHARS` (30)
+  visible letters/digits carrying no sentence-final punctuation anywhere and
+  not ending on any sentence-ending attempt is a short label: the ja docs
+  write section lead-ins as bare noun phrases (体言止め), which had made up
+  91 of the 100 ja punct baseline entries. A ja paragraph that still tries to
+  end a sentence (`文です.`) is judged by ja's own set, not exempted. Finally
+  a `para` or `quote` block immediately before a fence is a sentence the
+  fence interrupts. List, table, fence, html and hr blocks are still
   counted in the section's blocks and kind sequence but are not tested for
   terminal punctuation (they close in structure, not in a period).
+* **Language coverage** — the baseline also registers the tree's language
+  coverage under the top-level `page-languages` key: page path → sorted
+  language list for EVERY page (single-language paths included). On a
+  full-tree run the current coverage is compared against it: a language copy
+  deleted (`languages: <rel>: lost <lang>`), a page dropped to one language,
+  a page deleted, or a brand-new single-language page (`languages: <rel>:
+  new single-language page … — register it with --tighten or translate it`)
+  all fail — deleting a translation used to only turn the baseline entries
+  into ratchet hints or quietly mark the page skipped. Gained coverage is
+  informational (`ratchet: languages: <rel>: gained <lang>`) and new paired
+  pages pass without an entry. `--tighten` records the current coverage:
+  losing registered coverage refuses the write unless `--allow-widen` is
+  passed; new pages and gained languages record freely. `--files` runs skip
+  the coverage comparison (a selection does not see the whole tree).
 * **Baseline** — `scripts/prose_parity_baseline.json` is a ratchet just like
-  `scripts/component_parity_baseline.json`: relative path → language → sorted
-  entry list. An entry names the exact deviation (`headings[i]:got=…,`
+  `scripts/component_parity_baseline.json`: the top-level `page-languages`
+  coverage map plus relative path → language → sorted entry list. An entry
+  names the exact deviation (`headings[i]:got=…,`
   `want=…`, `blocks[i]:got=…,want=…`, `kinds[i]:got=…,want=…`,
   `blocks-total:got=…,want=…`, `list-items[i]:got=…,want=…`,
-  `table-rows[i]:got=…,want=…`, `punct[i.j]:…`, `empty[i.j]:kind`). A current
+  `table-rows[i]:got=…,want=…`, `len-ratio[i.j]:got=…,want=…`, `punct[i.j]:…`,
+  `empty[i.j]:kind`). A current
   entry absent from the baseline
   fails (`+ …`); a baseline entry the tree no longer reports is printed as
   `ratchet: … 可收紧`; a duplicate baseline entry fails; a non-empty baseline
   over a tree reporting zero gaps is BLIND (the reader, not the tree, broke).
   `--tighten` rewrites the baseline from the tree: a first write is always
-  allowed, a later rewrite may only shrink unless `--allow-widen` is passed,
+  allowed, a later rewrite may only shrink unless `--allow-widen` is passed
+  (shrinking entries and gaining coverage or new single-language pages are
+  free; losing coverage or adding entries needs the flag),
   unreadable pages refuse the write, and `--files` is refused because it would
   drop the other pages from the baseline. `--selftest` pins the rules offline
   before any tree is read.
+* **Known fragility of index-keyed entries** — most entries name a SECTION
+  and BLOCK position (`headings[i]`, `blocks[i]`, `kinds[i]`,
+  `list-items[i]`, `punct[i.j]`, `len-ratio[i.j]`; 1493 of the 1569 entries
+  at the last audit were index-keyed). A section inserted or deleted in every
+  language shifts the position of every following section and block, so one
+  synchronized editing wave misaligns the whole index family at once: the
+  tree reports a wave of `+` entries while the real gaps moved, and the
+  matched ones turn into `ratchet: … 可收紧` noise. That is a RECALCULATION,
+  not a fix: `--tighten --allow-widen` must be run, and because the widen
+  flag also absorbs any genuinely NEW gap in the same run, the baseline diff
+  in that PR must be reviewed entry by entry. A keyed-by-content design
+  (section title hashes, block fingerprints) would remove the misalignment;
+  it is deliberately not attempted here.
 
 Exit codes: 0 clean, 1 an example failed (or parity broke, or `check-prose`
 found a line too long, a splice or a control character — an unreadable page
 counts as a problem there, since the gate is about what the page reads as; or
-`check-prose-parity` found a new entry, a duplicate baseline entry or an
+`check-prose-parity` found a new entry, a lost language copy or an
+unregistered single-language page, a duplicate baseline entry or an
 unreadable page, reported a BLIND baseline — a non-empty baseline over a tree
-reporting zero gaps — or refused a `--tighten` for an unreadable page or a
-widening without `--allow-widen`), 2 the gate could not run (no node / cargo, a
-dependency that does not build, a missing or malformed prose-parity baseline,
-an invalid `--files` path or `--tighten --files`, or an invalid flag
-combination).
+reporting zero gaps — or refused a `--tighten` for an unreadable page, a
+lost coverage registration or a widening without `--allow-widen`), 2 the gate
+could not run (no node / cargo, a dependency that does not build, a missing or
+malformed prose-parity baseline, an invalid `--files` path or
+`--tighten --files`, or an invalid flag combination).
 """
 
 from __future__ import annotations
@@ -850,11 +911,38 @@ DEFAULT_SENTENCE_END = frozenset(".。!?！？؟…")
 _BLOCK_LIST = re.compile(r"^(?:[-*+]|\d+[.)])\s")
 _BLOCK_HR = re.compile(r"^(?:-{3,}|\*{3,}|_{3,})\s*$")
 _PROSE_LABEL = re.compile(r"^\*\*[^*]+\*\*(?:\s*(?:[—–-]|:|：)\s*.*)?\s*$")
-_CLOSING_PUNCT = ")]}）】」』”’»\"'"
+_CLOSING_PUNCT = ")]}］）】」』”’»\"'"
 _HTML_COMMENT = re.compile(r"<!--.*?-->", flags=re.S)
 _LINK_TARGET = re.compile(r"\]\([^)]*\)")
+_LINK_ONLY_LINE = re.compile(r"^(?:\[[^\]]*\]\([^)]*\)\s*)+$")
+# A Markdown autolink (`<https://...>`, `<mailto:...>`, `<user@example.com>`)
+# is inline link text, not an HTML block: a paragraph that continues with one
+# on its next line stays one paragraph instead of splitting into para + html
+# (which both broke the block counts when a locale wrapped at a different
+# place and reported the pre-link fragment as missing its period).
+_AUTOLINK = re.compile(r"<(?:[A-Za-z][A-Za-z0-9+.\-]*://|mailto:|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,})[^>\s]*>")
 _QUOTE_PREFIX = re.compile(r"^\s*>\s?")
 _TABLE_SEPARATOR = re.compile(r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$")
+# A ja paragraph of at most this many visible letters/digits carrying no
+# sentence-final punctuation anywhere is a label, not a truncated sentence:
+# the ja docs write section lead-ins as bare noun phrases, and 91 of the 100
+# ja punct baseline entries were exactly that typography. The bound sits in
+# the measured gap between the largest legitimate label and the smallest
+# real defect (system/overview.md's two punctuation-less paragraphs, which
+# stay entries).
+JA_SHORT_LABEL_CHARS = 30
+# The paragraph length-ratio band: a translation carrying less than a quarter
+# of the reference (en) paragraph's letters/digits, or more than four times
+# them, has lost or duplicated content — the signature of a dropped sentence
+# or a spliced-in copy — without needing sentence-level alignment. The bounds
+# sit below the tightest legitimate translation compression measured on this
+# tree and above its ceiling (see the module docstring for the measurement).
+# Pairs whose reference side holds fewer than LEN_RATIO_MIN_REF letters are
+# skipped: one character moves a tiny paragraph's ratio by 20%+, which is
+# noise, and the punct/empty entries already cover those shapes.
+LEN_RATIO_MIN = 0.25
+LEN_RATIO_MAX = 4.0
+LEN_RATIO_MIN_REF = 8
 
 
 @dataclass
@@ -884,7 +972,7 @@ def _block_kind(line: str) -> str:
         return "table"
     if stripped.startswith(">"):
         return "quote"
-    if stripped.startswith("<!--") or stripped.startswith("<"):
+    if stripped.startswith("<!--") or (stripped.startswith("<") and not _AUTOLINK.match(stripped)):
         return "html"
     if _BLOCK_HR.match(stripped):
         return "hr"
@@ -985,33 +1073,86 @@ def _strip_prose_markup(text: str) -> str:
     return stripped.replace("*", "").replace("_", "")
 
 
-def _prose_block_is_empty(block: ProseBlock) -> bool:
-    """A prose block with no letter or digit at all is an empty paragraph (a
-    zero-width line, `****`, a lone dash): nothing for a reader to read."""
+def _visible_prose_text(block: ProseBlock) -> str:
+    """What a block says to a reader once comments, code markers, link
+    targets, emphasis markers, quote prefixes and zero-width characters are
+    removed."""
     lines = block.lines
     if block.kind == "quote":
         lines = [_QUOTE_PREFIX.sub("", line) for line in lines]
     text = _strip_prose_markup("\n".join(lines))
     for char in "\u200b\ufeff\u200c\u200d":
         text = text.replace(char, "")
-    return not any(char.isalnum() for char in text)
+    return text
+
+
+def _prose_alnum_count(block: ProseBlock) -> int:
+    """The block's content length for the length-ratio test: visible letters
+    and digits only (whitespace and punctuation are typography, and CJK text
+    carries no spaces, so raw character counts would rank languages by their
+    script instead of by their content)."""
+    return sum(1 for char in _visible_prose_text(block) if char.isalnum())
+
+
+def _prose_block_is_empty(block: ProseBlock) -> bool:
+    """A prose block with no letter or digit at all is an empty paragraph (a
+    zero-width line, `****`, a lone dash): nothing for a reader to read."""
+    return not any(char.isalnum() for char in _visible_prose_text(block))
+
+
+def _prose_punct_exempt(block: ProseBlock, lang: str) -> tuple[bool, str]:
+    """`(True, why)` when a prose block is deliberately exempt from the
+    terminal-punctuation test. Four documented shapes: a single bold label
+    line, a line that is nothing but Markdown links (a reference line such as
+    a license link carries no sentence period), a lead-in ending in `:`, and
+    — ja only — a short label paragraph (`JA_SHORT_LABEL_CHARS`)."""
+    last = block.lines[-1].rstrip()
+    if block.kind == "quote":
+        last = _QUOTE_PREFIX.sub("", last).rstrip()
+    stripped = last.strip()
+    if not stripped:
+        return False, ""
+    if _PROSE_LABEL.match(stripped):
+        return True, "label"
+    if _LINK_ONLY_LINE.match(stripped):
+        return True, "link-only"
+    if stripped.endswith((":", "：")):
+        return True, "lead-in"
+    if lang == "ja":
+        visible = _visible_prose_text(block).strip()
+        if (
+            sum(1 for char in visible if char.isalnum()) <= JA_SHORT_LABEL_CHARS
+            and not any(char in SENTENCE_END["ja"] for char in visible)
+            # A short paragraph that still TRIES to end a sentence with some
+            # punctuation is judged by ja's own set, not exempted: `文です.`
+            # (an ASCII period) must stay an entry, `保存` (a bare noun
+            # phrase) is the label shape this exemption is for.
+            and (not visible or visible[-1] not in DEFAULT_SENTENCE_END)
+        ):
+            return True, "short-label"
+    return False, ""
 
 
 def _prose_block_ends_sentence(block: ProseBlock, lang: str) -> tuple[bool, str]:
-    """`(passes, why)` for one prose block's last line: the label and lead-in
-    exemptions, then the language's terminal punctuation after closing
-    brackets/quotes and emphasis/code markers are stripped."""
+    """`(passes, why)` for one prose block's last line: the documented
+    exemptions (`_prose_punct_exempt`), then the language's terminal
+    punctuation after closing brackets/quotes and emphasis/code markers are
+    stripped."""
+    exempt, why = _prose_punct_exempt(block, lang)
+    if exempt:
+        return True, why
     last = block.lines[-1].rstrip()
     if block.kind == "quote":
         last = _QUOTE_PREFIX.sub("", last).rstrip()
     stripped = last.strip()
     if not stripped:
         return False, "empty-line"
-    if _PROSE_LABEL.match(stripped):
-        return True, "label"
-    if stripped.endswith((":", "：")):
-        return True, "lead-in"
     candidate = stripped
+    # A trailing Markdown link must never put its URL characters under the
+    # punctuation test: strip link targets first, then let the closing
+    # bracket/quote loop take the now-final `]` off (`[text](url)` tests the
+    # link TEXT, `[text](url).` still ends on the period).
+    candidate = _LINK_TARGET.sub("]", candidate)
     changed = True
     while changed and candidate:
         changed = False
@@ -1052,13 +1193,14 @@ def prose_parity_entries(
     *,
     ref_sections: list[ProseSection] | None = None,
     ref_text: str | None = None,
+    ref_lang: str = "en",
 ) -> list[str]:
     """Every prose-parity entry one language's page carries: its heading level
     list against the reference, its per-section block counts, block-kind
-    sequences, list-item and table-row counts (or total block count when the
-    heading lists differ), and its own punctuation/emptiness entries. The
-    reference language calls it with its own sections too, so its own
-    punctuation is held to the same rule."""
+    sequences, list-item and table-row counts, paragraph length ratios (or
+    the total block count when the heading lists differ), and its own
+    punctuation/emptiness entries. The reference language calls it with its
+    own sections too, so its own punctuation is held to the same rule."""
     sections = _split_prose_sections(text)
     if ref_sections is None:
         ref_sections = _split_prose_sections(text if ref_text is None else ref_text)
@@ -1075,6 +1217,36 @@ def prose_parity_entries(
                 got = ",".join(kinds) or "none"
                 want = ",".join(ref_kinds) or "none"
                 entries.append(f"kinds[{index}]:got={got},want={want}")
+            if len(section.blocks) == len(ref_section.blocks):
+                # The length ratio is only meaningful between aligned blocks:
+                # with unequal counts the pairing is guesswork and the blocks
+                # entry already fires.
+                for block_index, (block, ref_block) in enumerate(zip(section.blocks, ref_section.blocks)):
+                    if block.kind != ref_block.kind or block.kind not in ("para", "quote"):
+                        continue
+                    if _prose_block_is_empty(block) or _prose_block_is_empty(ref_block):
+                        continue
+                    # Blocks the punctuation rule deliberately exempts (bold
+                    # labels, lead-ins, link-only lines, ja short labels, and
+                    # paragraphs a fence interrupts) are short by design; a
+                    # ratio on them measures typography, not lost content.
+                    if block_index + 1 < len(section.blocks) and section.blocks[block_index + 1].kind == "fence":
+                        continue
+                    if block_index + 1 < len(ref_section.blocks) and ref_section.blocks[block_index + 1].kind == "fence":
+                        continue
+                    block_exempt, _ = _prose_punct_exempt(block, lang)
+                    ref_exempt, _ = _prose_punct_exempt(ref_block, ref_lang)
+                    if block_exempt or ref_exempt:
+                        continue
+                    got_chars = _prose_alnum_count(block)
+                    ref_chars = _prose_alnum_count(ref_block)
+                    if ref_chars < LEN_RATIO_MIN_REF:
+                        continue
+                    ratio = got_chars / ref_chars
+                    if ratio < LEN_RATIO_MIN or ratio > LEN_RATIO_MAX:
+                        entries.append(
+                            f"len-ratio[{index}.{block_index}]:got={ratio:.2f},want={LEN_RATIO_MIN:.2f}..{LEN_RATIO_MAX:.2f}"
+                        )
             got_items = sum(_list_item_count(block) for block in section.blocks if block.kind == "list")
             want_items = sum(_list_item_count(block) for block in ref_section.blocks if block.kind == "list")
             if got_items != want_items:
@@ -1112,11 +1284,15 @@ def prose_parity_entries(
     return entries
 
 
-def prose_parity_pairs(root: Path, files: list[Path] | None) -> tuple[dict[str, dict[str, Path]], int]:
-    """`(relative path → language → file, skipped single-language paths)` for
-    every `docs/<locale>/<path>` that exists in two or more languages. With
-    `--files` the relative paths are exactly the given files' paths, expanded
-    to every language copy on disk."""
+def prose_parity_pairs(root: Path, files: list[Path] | None) -> tuple[dict[str, dict[str, Path]], dict[str, list[str]]]:
+    """`(relative path → language → file, page languages)` for every
+    `docs/<locale>/<path>`. The paired map holds the paths that exist in two
+    or more languages; the second map records EVERY candidate path's sorted
+    language list (single-language paths included) so the baseline can ratchet
+    the tree's language coverage. With `--files` the relative paths are
+    exactly the given files' paths, expanded to every language copy on disk
+    — the coverage map then covers only the selection and the caller must not
+    compare it against the tree-wide baseline."""
     docs = root / DOCS_DIRNAME
     docs_root = root.resolve()
     groups: dict[str, dict[str, Path]] = {}
@@ -1154,7 +1330,8 @@ def prose_parity_pairs(root: Path, files: list[Path] | None) -> tuple[dict[str, 
                 groups.setdefault("/".join(parts[2:]), {})[parts[1]] = path
         candidate_paths = sorted(groups)
     paired = {rel: variants for rel, variants in groups.items() if len(variants) >= 2}
-    return paired, len(candidate_paths) - len(paired)
+    presence = {rel: sorted(variants) for rel, variants in groups.items()}
+    return paired, presence
 
 
 def collect_prose_parity(groups: dict[str, dict[str, Path]], site: Site) -> tuple[dict[str, dict[str, list[str]]], list[str], int, int]:
@@ -1187,14 +1364,56 @@ def collect_prose_parity(groups: dict[str, dict[str, Path]], site: Site) -> tupl
                 except (OSError, UnicodeDecodeError) as exc:
                     broken.append(f"docs/{lang}/{rel}: cannot read as UTF-8 ({exc.__class__.__name__})")
                     continue
-            entries = prose_parity_entries(lang, text, ref_sections=ref_sections)
+            entries = prose_parity_entries(lang, text, ref_sections=ref_sections, ref_lang=ref_lang)
             if entries:
                 gaps.setdefault(rel, {})[lang] = entries
     return gaps, broken, compared_paths, compared_files
 
 
-def load_prose_parity_baseline(path: Path) -> dict[str, dict[str, list[str]]]:
-    """The baseline as `relative path → language → entry list`; a missing or
+PAGE_LANGUAGES_KEY = "page-languages"
+
+
+def presence_baseline_added(
+    old: dict[str, list[str]], new: dict[str, list[str]]
+) -> list[str]:
+    """The `languages: …` lines a coverage rewrite would LOSE (a language
+    copy deleted, a page deleted, or a page dropped to one language) plus the
+    brand-new single-language pages; a baseline may only gain coverage unless
+    `--allow-widen` is said out loud."""
+    out: list[str] = []
+    for rel in sorted(old):
+        lost = sorted(set(old[rel]) - set(new.get(rel, [])))
+        if lost:
+            out.append(f"languages: {rel}: lost {','.join(lost)}")
+    for rel, langs in sorted(new.items()):
+        if len(langs) == 1 and rel not in old:
+            out.append(
+                f"languages: {rel}: new single-language page (docs/{langs[0]}/{rel}) — "
+                "register it with --tighten or translate it"
+            )
+    return out
+
+
+def presence_ratchet(old: dict[str, list[str]], new: dict[str, list[str]]) -> list[str]:
+    """The coverage GAINS: a translation added to a page, a single-language
+    page that grew its translations, or a new paired page. Informational —
+    the next `--tighten` records them. A brand-new single-language page is
+    not a gain (it is already flagged as unregistered)."""
+    out: list[str] = []
+    for rel in sorted(new):
+        if rel not in old and len(new[rel]) == 1:
+            continue
+        gained = sorted(set(new[rel]) - set(old.get(rel, [])))
+        if gained:
+            out.append(f"ratchet: languages: {rel}: gained {','.join(gained)}")
+    return out
+
+
+def load_prose_parity_baseline(path: Path) -> tuple[dict[str, dict[str, list[str]]], dict[str, list[str]]]:
+    """`(pages, page languages)` from the baseline: the page map as
+    `relative path → language → entry list`, plus the registered coverage map
+    under the top-level `page-languages` key (a missing key — a baseline from
+    before the coverage ratchet existed — reads as an empty map). A missing or
     malformed baseline is a DocError (exit 2), never an empty allowance."""
     try:
         raw = path.read_text(encoding="utf-8")
@@ -1208,20 +1427,33 @@ def load_prose_parity_baseline(path: Path) -> dict[str, dict[str, list[str]]]:
         raise DocError(f"invalid JSON: {exc}", path) from exc
     if not isinstance(data, dict):
         raise DocError("must be a JSON object of page path → language → entry list", path)
+    raw_presence = data.pop(PAGE_LANGUAGES_KEY, {})
+    if not isinstance(raw_presence, dict) or not all(
+        isinstance(rel, str) and isinstance(langs, list) and all(isinstance(lang, str) for lang in langs)
+        for rel, langs in raw_presence.items()
+    ):
+        raise DocError(f"`{PAGE_LANGUAGES_KEY}` must map each page path to a list of language names", path)
     for rel, langs in data.items():
         if not isinstance(rel, str) or not isinstance(langs, dict):
             raise DocError("must be a JSON object of page path → language → entry list", path)
         for lang, entries in langs.items():
             if not isinstance(lang, str) or not isinstance(entries, list) or not all(isinstance(entry, str) for entry in entries):
                 raise DocError(f"`{rel}` must map each language to a list of entry strings", path)
-    return {rel: {lang: list(entries) for lang, entries in langs.items()} for rel, langs in data.items()}
+    pages = {rel: {lang: list(entries) for lang, entries in langs.items()} for rel, langs in data.items()}
+    presence = {rel: list(langs) for rel, langs in raw_presence.items()}
+    return pages, presence
 
 
-def write_prose_parity_baseline(path: Path, gaps: dict[str, dict[str, list[str]]]) -> None:
-    body = {
-        rel: {lang: sorted(entries) for lang, entries in sorted(langs.items()) if entries}
-        for rel, langs in sorted(gaps.items())
-        if any(langs.values())
+def write_prose_parity_baseline(
+    path: Path, gaps: dict[str, dict[str, list[str]]], presence: dict[str, list[str]]
+) -> None:
+    body: dict = {
+        PAGE_LANGUAGES_KEY: {rel: sorted(langs) for rel, langs in sorted(presence.items())},
+        **{
+            rel: {lang: sorted(entries) for lang, entries in sorted(langs.items()) if entries}
+            for rel, langs in sorted(gaps.items())
+            if any(langs.values())
+        },
     }
     path.write_text(json.dumps(body, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -1289,18 +1521,24 @@ def check_prose_parity(
     *,
     scope_note: str = "every docs/<locale>/<path> present in 2+ languages",
     scope_filter: set[str] | None = None,
+    presence: dict[str, list[str]] | None = None,
 ) -> int:
-    """0 clean, 1 a new/unreadable/duplicate entry, 2 a missing or unusable
-    baseline. With `--files` (`scope_filter` = the selected relative paths)
-    the baseline entries of the other pages belong to another run and are not
-    reported as ratchets or as a BLIND baseline."""
-    baseline = load_prose_parity_baseline(baseline_path)
+    """0 clean, 1 a new/unreadable/duplicate entry or a lost language copy,
+    2 a missing or unusable baseline. With `--files` (`scope_filter` = the
+    selected relative paths) the baseline entries of the other pages belong to
+    another run and are not reported as ratchets or as a BLIND baseline, and
+    the coverage map (`presence`) is not compared either — a selection does
+    not see the whole tree."""
+    baseline, baseline_presence = load_prose_parity_baseline(baseline_path)
     if scope_filter is not None:
         baseline = {rel: langs for rel, langs in baseline.items() if rel in scope_filter}
     gaps, broken, compared_paths, compared_files = collect_prose_parity(groups, site)
     for line in broken:
         print(f"error: {line}")
     added, tightened, duplicates = compare_prose_baseline(baseline, gaps)
+    if presence is not None:
+        added = added + [f"+ {line}" for line in presence_baseline_added(baseline_presence, presence)]
+        tightened = tightened + presence_ratchet(baseline_presence, presence)
     for line in added:
         print(line)
     for line in tightened:
@@ -1333,11 +1571,15 @@ def tighten_prose_parity(
     *,
     allow_widen: bool = False,
     scope_note: str = "every docs/<locale>/<path> present in 2+ languages",
+    presence: dict[str, list[str]] | None = None,
 ) -> int:
     """Rewrite the baseline to the tree as it stands — a human decision, never
     CI. An unreadable page refuses the write (a baseline written now would
     freeze the blindness); a rewrite that would grant an entry the baseline
-    does not have needs `--allow-widen`. No baseline yet is a first write."""
+    does not have, or LOSE coverage the baseline registered (a deleted
+    translation, a page dropped to one language, a deleted page), needs
+    `--allow-widen`. New coverage and new single-language pages record
+    without a flag. No baseline yet is a first write."""
     gaps, broken, compared_paths, compared_files = collect_prose_parity(groups, site)
     for line in broken:
         print(f"error: {line}")
@@ -1348,8 +1590,10 @@ def tighten_prose_parity(
         )
         return 1
     first_write = not baseline_path.exists()
-    old = {} if first_write else load_prose_parity_baseline(baseline_path)
+    old, old_presence = ({} , {}) if first_write else load_prose_parity_baseline(baseline_path)
     added = [] if first_write else prose_baseline_added(old, gaps)
+    if not first_write and presence is not None:
+        added = added + presence_baseline_added(old_presence, presence)
     old_pages, old_entries = _prose_parity_counts(old)
     new_pages, new_entries = _prose_parity_counts(gaps)
     if added and not allow_widen:
@@ -1361,7 +1605,7 @@ def tighten_prose_parity(
             "fix the gaps instead, or pass --allow-widen to widen on purpose"
         )
         return 1
-    write_prose_parity_baseline(baseline_path, gaps)
+    write_prose_parity_baseline(baseline_path, gaps, presence or {})
     print(
         f"docs_fences: check-prose-parity baseline rewritten — {compared_paths} paired path(s)/{compared_files} file(s) "
         f"compared (scope: {scope_note}); {old_pages}→{new_pages} page(s) with a gap, "
@@ -1382,14 +1626,15 @@ def run_prose_parity(
     if tighten and files:
         raise DocError("--tighten reads the whole tree; --files would drop the other pages from the baseline")
     site = load_site(root)
-    groups, skipped = prose_parity_pairs(root, files)
+    groups, presence = prose_parity_pairs(root, files)
+    skipped = len(presence) - len(groups)
     if files:
         scope_note = f"--files selection expanded to every language copy; {skipped} single-language path(s) skipped"
     else:
         scope_note = f"every docs/<locale>/<path> present in 2+ languages; {skipped} single-language path(s) skipped"
     if tighten:
         return tighten_prose_parity(
-            groups, site, baseline_path, allow_widen=allow_widen, scope_note=scope_note
+            groups, site, baseline_path, allow_widen=allow_widen, scope_note=scope_note, presence=presence
         )
     return check_prose_parity(
         groups,
@@ -1397,6 +1642,7 @@ def run_prose_parity(
         baseline_path,
         scope_note=scope_note,
         scope_filter=set(groups) if files else None,
+        presence=None if files else presence,
     )
 
 
@@ -1601,6 +1847,108 @@ def prose_parity_selftest() -> int:
         ["punct[2.0]:'d'"],
     )
 
+    # The paragraph length ratio: a dropped sentence collapses the length
+    # while block counts and the final period stay intact; the band catches
+    # it without sentence-level alignment. (The nine-language `normal` page
+    # above doubles as the floor positive: its tightest translation sits at
+    # 0.28 of the reference, inside the band.)
+    ratio_ref = "# T\n\n## S\n\nThe component resolves its breakpoints at runtime and renders the matching branch on every update.\n"
+    ratio_sections = _split_prose_sections(ratio_ref)
+    check(
+        "a translation that lost most of its paragraph is caught by the length ratio",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n组件按断点渲染。\n",
+            ref_sections=ratio_sections,
+            ref_lang="en",
+        ),
+        ["len-ratio[2.0]:got=0.08,want=0.25..4.00"],
+    )
+    check(
+        "a translation far longer than its reference is caught by the length ratio",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n这一句话把完整的说明都写进来了所以长度超标很多倍所以又要再抓一次了。\n",
+            ref_sections=_split_prose_sections("# T\n\n## S\n\nGo and run.\n"),
+            ref_lang="en",
+        ),
+        ["len-ratio[2.0]:got=4.12,want=0.25..4.00"],
+    )
+    check(
+        "a lead-in with a much shorter translation is not a length-ratio hit",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n配置项如下：\n",
+            ref_sections=_split_prose_sections("# T\n\n## S\n\nHere is everything to configure for this component:\n"),
+            ref_lang="en",
+        ),
+        [],
+    )
+
+    # A Markdown autolink is inline link text: a paragraph that continues
+    # with one stays ONE paragraph, and a real HTML tag still starts an html
+    # block.
+    autolink_ref = "# T\n\n## S\n\nThe framework hosts the components; see\n<https://github.com/example/project> for the current API. Nothing else changed here.\n"
+    check(
+        "a paragraph continuing with an autolink stays one paragraph",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n框架承载了这些组件的宿主职责；详情见当前 API 文档页面。除此之外这里没有任何其他变化。\n",
+            ref_sections=_split_prose_sections(autolink_ref),
+            ref_lang="en",
+        ),
+        [],
+    )
+    check(
+        "a real HTML tag still starts an html block",
+        prose_parity_entries(
+            "en",
+            "# T\n\n## S\n\nA sentence.\n<div>placeholder</div>\n",
+            ref_sections=_split_prose_sections("# T\n\n## S\n\nA sentence.\n"),
+            ref_lang="en",
+        ),
+        ["blocks[2]:got=2,want=1", "kinds[2]:got=para,html,want=para"],
+    )
+
+    # A link-only line is a reference, not a sentence; a sentence that merely
+    # ENDS with a link is still judged (by its link text, never the URL).
+    license_line = "# T\n\n## S\n\n[Synthetic Source License (SySL), Version 1.0](../../../LICENSE)\n"
+    check(
+        "a link-only paragraph is exempt from terminal punctuation",
+        prose_parity_entries("en", license_line, ref_sections=_split_prose_sections(license_line)),
+        [],
+    )
+    check(
+        "a sentence ending with a link is judged by its link text",
+        prose_parity_entries(
+            "en",
+            "# T\n\n## S\n\nDownload the guide [here](guide.md)\n",
+            ref_sections=_split_prose_sections("# T\n\n## S\n\nDownload the guide [here](guide.md)\n"),
+        ),
+        ["punct[2.0]:'e'"],
+    )
+
+    # The ja short-label exemption is ja-only and never swallows a wrong
+    # sentence ending (`文です.` above already pins that path).
+    ja_label = "# T\n\n## S\n\n小さな導入\n"
+    check(
+        "a short ja label paragraph is exempt",
+        prose_parity_entries("ja", ja_label, ref_sections=_split_prose_sections(ja_label)),
+        [],
+    )
+    en_lead = "# T\n\n## S\n\nA short lead\n"
+    check(
+        "the short-label exemption does not apply to en",
+        prose_parity_entries("en", en_lead, ref_sections=_split_prose_sections(en_lead)),
+        ["punct[2.0]:'d'"],
+    )
+    ja_long = "# T\n\n## S\n\nリストの枝は二つ、それぞれの枝は独立に畳みと展開を持って画面の幅に従って切り替わります\n"
+    check(
+        "a long ja paragraph without sentence punctuation is still caught",
+        prose_parity_entries("ja", ja_long, ref_sections=_split_prose_sections(ja_long)),
+        ["punct[2.0]:'す'"],
+    )
+
     # The baseline ratchet: hit, new entry, closed entry, duplicate, widening.
     old = {"a.md": {"zh-Hans": ["blocks[2]:got=4,want=5"]}}
     check("baseline hit adds nothing", compare_prose_baseline(old, old), ([], [], []))
@@ -1619,6 +1967,46 @@ def prose_parity_selftest() -> int:
         "a baseline rewrite reports what it would add",
         prose_baseline_added(old, {"a.md": {"zh-Hans": ["blocks[2]:got=4,want=5", "punct[2.0]:'。'"]}}),
         ["+ a.md [zh-Hans]: punct[2.0]:'。'"],
+    )
+
+    # The language-coverage ratchet: losses and brand-new single-language
+    # pages fail, gains are informational, identical maps add nothing.
+    coverage = {"a.md": ["en", "zh-Hans"], "b.md": ["en"]}
+    check("identical coverage adds nothing", presence_baseline_added(coverage, coverage), [])
+    check(
+        "a lost language copy is flagged",
+        presence_baseline_added(coverage, {"a.md": ["en"], "b.md": ["en"]}),
+        ["languages: a.md: lost zh-Hans"],
+    )
+    check(
+        "a deleted page is flagged",
+        presence_baseline_added(coverage, {"b.md": ["en"]}),
+        ["languages: a.md: lost en,zh-Hans"],
+    )
+    check(
+        "a new single-language page is flagged",
+        presence_baseline_added(coverage, {**coverage, "c.md": ["ja"]}),
+        ["languages: c.md: new single-language page (docs/ja/c.md) — register it with --tighten or translate it"],
+    )
+    check(
+        "a new paired page is not flagged",
+        presence_baseline_added(coverage, {**coverage, "c.md": ["en", "ja"]}),
+        [],
+    )
+    check(
+        "gained coverage is a ratchet, not a failure",
+        presence_ratchet(coverage, {**coverage, "a.md": ["en", "ja", "zh-Hans"]}),
+        ["ratchet: languages: a.md: gained ja"],
+    )
+    check(
+        "a new single-language page is not also reported as a gain",
+        presence_ratchet(coverage, {**coverage, "c.md": ["ja"]}),
+        [],
+    )
+    check(
+        "a tightened rewrite refuses to lose coverage",
+        presence_baseline_added(coverage, {"a.md": ["en"], "b.md": ["en"]}),
+        ["languages: a.md: lost zh-Hans"],
     )
 
     if failures:

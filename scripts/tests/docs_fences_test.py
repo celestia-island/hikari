@@ -469,7 +469,10 @@ class ProseParityGate(unittest.TestCase):
             # Tighten shrinks the baseline back to empty.
             code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
             self.assertEqual(code, 0, out)
-            self.assertEqual(df.load_prose_parity_baseline(baseline), {})
+            self.assertEqual(
+                df.load_prose_parity_baseline(baseline),
+                ({}, {"design/guide.md": ["en", "ja", "zh-Hans"]}),
+            )
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 0, out)
             # --files cannot tighten: it would drop the other pages from the baseline.
@@ -592,6 +595,89 @@ class ProseParityGate(unittest.TestCase):
             tree.write_rel("zh-Hans", "design/nested.md", nested["zh-Hans"])
             code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
             self.assertEqual(code, 0, out)
+        finally:
+            tree.close()
+
+    def test_length_ratio_autolink_and_link_only_rules(self) -> None:
+        tree = Tree()
+        try:
+            self._write_page(tree, "design/guide.md")
+            baseline = tree.root / "baseline.json"
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            # Dropping most of a translated paragraph keeps the block count
+            # and the final period intact — the length ratio names it.
+            tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"].replace("一句话。", "一句。"))
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ design/guide.md [zh-Hans]: len-ratio[2.0]:got=0.22,want=0.25..4.00", out)
+            tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"])
+            # A paragraph that continues with a Markdown autolink stays ONE
+            # paragraph (no para/html split), so the wrapping position is not
+            # a block boundary and no entry appears.
+            self._write_page(
+                tree,
+                "design/autolink.md",
+                {
+                    "en": "# T\n\n## S\n\nThe framework hosts the components; see\n<https://github.com/example/project> for the current API. Nothing else changed.\n",
+                    "zh-Hans": "# T\n\n## S\n\n框架承载了这些组件的宿主职责；详情见当前 API 文档页面。除此之外没有任何其他变化。\n",
+                    "ja": "# T\n\n## S\n\nフレームワークがコンポーネントをホストします。詳細は API を参照。他に変更はありません。\n",
+                },
+            )
+            code, out = tree.run(
+                "check-prose-parity", "--files", str(tree.root / "docs/en/design/autolink.md"), "--baseline", str(baseline)
+            )
+            self.assertEqual(code, 0, out)
+            # A link-only line (a license reference) needs no sentence period.
+            license_text = "# T\n\n## S\n\n[Demo License (DL), Version 1.0](../../../LICENSE)\n"
+            self._write_page(tree, "design/license.md", {"en": license_text, "zh-Hans": license_text, "ja": license_text})
+            code, out = tree.run(
+                "check-prose-parity", "--files", str(tree.root / "docs/en/design/license.md"), "--baseline", str(baseline)
+            )
+            self.assertEqual(code, 0, out)
+        finally:
+            tree.close()
+
+    def test_language_coverage_ratchet(self) -> None:
+        tree = Tree()
+        try:
+            self._write_page(tree, "design/guide.md")
+            baseline = tree.root / "baseline.json"
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            # Deleting one language's copy loses registered coverage: red,
+            # naming the loss (it used to only become a ratchet hint).
+            (tree.root / "docs/zh-Hans/design/guide.md").unlink()
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("+ languages: design/guide.md: lost zh-Hans", out)
+            # Recording the loss is a widening: refused without the flag.
+            code, out = tree.run("check-prose-parity", "--tighten", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn("tighten REFUSED", out)
+            self.assertIn("languages: design/guide.md: lost zh-Hans", out)
+            code, out = tree.run("check-prose-parity", "--tighten", "--allow-widen", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            self.assertIn("WIDENED", out)
+            # A translation landing later is a ratchet line, never a failure.
+            tree.write_rel("zh-Hans", "design/guide.md", PARITY_PAGE["zh-Hans"])
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            self.assertIn("ratchet: languages: design/guide.md: gained zh-Hans", out)
+            # A brand-new page in one language only needs registration.
+            tree.write_rel("ja", "design/only-ja.md", PARITY_PAGE["ja"])
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 1, out)
+            self.assertIn(
+                "+ languages: design/only-ja.md: new single-language page (docs/ja/design/only-ja.md)", out
+            )
+            (tree.root / "docs/ja/design/only-ja.md").unlink()
+            # A translation on a third language passes once the single page is
+            # gone (new coverage is free; new single-language pages are not).
+            tree.write_rel("ko", "design/guide.md", PARITY_PAGE["en"])
+            code, out = tree.run("check-prose-parity", "--baseline", str(baseline))
+            self.assertEqual(code, 0, out)
+            self.assertIn("ratchet: languages: design/guide.md: gained ko", out)
         finally:
             tree.close()
 

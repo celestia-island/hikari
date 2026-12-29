@@ -10,10 +10,18 @@ policy allows: a `pull_request` trigger with an explicit `types:` filter, a
 fork guard on anything that compiles, and `timeout-minutes` on every job. This
 checker pins all of it, so editing a lane cannot quietly widen what it does.
 
-The trunk API lane carries three gate steps (`component_parity.py check`,
-`docs_fences.py check-prose` and `docs_fences.py check-prose-parity`); each is
-pinned shut — a missing step, a step that runs something else, or one that
-lets itself be neutralised (`continue-on-error` or a `|| true` tail) fails.
+The trunk API lane carries three gate steps, and each gate is pinned LINE by
+LINE — not just by its `--selftest` warm-up: `component_parity.py check`,
+the `docs_fences.py check-prose` step (selftest line, the unittest line and
+the real `check-prose` run) and the `docs_fences.py check-prose-parity` step
+(selftest line and the real run). Each needle must appear as its own exact
+`run` line in some step, so a gate line that grew a `|| true` / `|| :` /
+`; true` tail no longer matches and fails. A pinned step is also refused a
+`continue-on-error` and ANY step-level `if:` — a gate a condition can keep
+from running is a gate that can be neutralised, statically falsy or not; a
+lane that needs a conditional gate must change its trigger or the pin, in the
+open. Known shape left unpinned by scope: `component_api.py check` (the first
+step predates the pin and has never carried one).
 
 Add a lane here when you add a pull-request workflow. Exit codes: 0 clean,
 1 a lane or a pinned step is missing or off-shape, 2 the YAML cannot be read at
@@ -24,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -35,18 +44,44 @@ LANES = {
     "rust-check.yml": "self-hosted",
 }
 
-# The trunk API lane carries its gates as steps. It is a `push: branches:
-# [master]` lane (not a pull-request lane), so each gate gets a step-shaped
-# pin instead of the trigger-shaped checks below: a step anyone can neutralise
-# is a gate anyone can neutralise. The prose needles include `--selftest` so
-# the prose and prose-parity steps stay distinct (a bare `check-prose` is a
-# prefix of `check-prose-parity`).
-PARITY_NEEDLE = "component_parity.py check"
-PROSE_NEEDLE = "docs_fences.py check-prose --selftest"
-PROSE_PARITY_NEEDLE = "docs_fences.py check-prose-parity --selftest"
+# The trunk API lane's gate commands, pinned as exact run lines. Exact-line
+# matching is what keeps the neighbours apart: `check-prose` is a prefix and
+# a substring of `check-prose-parity`, so a substring search could never tell
+# the two steps (or a selftest-only run) apart. Each gate is pinned by its
+# REAL command line in addition to its `--selftest` warm-up line, and the
+# prose step's unittest line is pinned too.
+PARITY_NEEDLE = "python3 scripts/component_parity.py check"
+PROSE_SELFTEST_NEEDLE = "python3 scripts/docs_fences.py check-prose --selftest"
+PROSE_UNITTEST_NEEDLE = (
+    "HIKARI_DOCS_SKIP_HEAVY=1 python3 -m unittest discover -s scripts/tests -p 'docs_fences_test.py'"
+)
+PROSE_NEEDLE = "python3 scripts/docs_fences.py check-prose"
+PROSE_PARITY_SELFTEST_NEEDLE = "python3 scripts/docs_fences.py check-prose-parity --selftest"
+PROSE_PARITY_NEEDLE = "python3 scripts/docs_fences.py check-prose-parity"
 PINNED_STEPS = {
-    "component-api.yml": (PARITY_NEEDLE, PROSE_NEEDLE, PROSE_PARITY_NEEDLE),
+    "component-api.yml": (
+        PARITY_NEEDLE,
+        PROSE_SELFTEST_NEEDLE,
+        PROSE_UNITTEST_NEEDLE,
+        PROSE_NEEDLE,
+        PROSE_PARITY_SELFTEST_NEEDLE,
+        PROSE_PARITY_NEEDLE,
+    ),
 }
+
+# Which fixture step each needle lives in for the selftest (0-based).
+NEEDLE_STEPS = {
+    PARITY_NEEDLE: 0,
+    PROSE_SELFTEST_NEEDLE: 1,
+    PROSE_UNITTEST_NEEDLE: 1,
+    PROSE_NEEDLE: 1,
+    PROSE_PARITY_SELFTEST_NEEDLE: 2,
+    PROSE_PARITY_NEEDLE: 2,
+}
+
+# The tails and joins that let a failing command report success: `|| true`,
+# `|| :`, `|| exit 0`, `; true`, `; :`.
+_NEUTRALIZED = re.compile(r"\|\|\s*(?:true|:|exit\s+0\b)|;\s*(?:true|:)(?:\s|$)")
 
 ALLOWED_PERMISSIONS = {"contents"}
 
@@ -100,34 +135,64 @@ def problems_of(path: Path, doc: dict, runner_class: str) -> list[str]:
     return out
 
 
-def parity_pin(path: Path, needle: str) -> list[str]:
-    """One pinned gate step in the trunk API lane, pinned shut.
+def _steps(doc: dict) -> list[dict]:
+    jobs = doc.get("jobs") if isinstance(doc, dict) else None
+    return [
+        step
+        for job in (jobs or {}).values()
+        if isinstance(job, dict)
+        for step in (job.get("steps") or [])
+        if isinstance(step, dict)
+    ]
 
-    Three separate ways to disarm a gate, all refused here: a missing step, a
-    step that runs something else, and a step that runs the command but lets
-    it fail (`continue-on-error: true` or a `|| true` tail)."""
+
+def _step_label(step: dict) -> str:
+    return str(step.get("name") or "the pinned step")
+
+
+def parity_pin(path: Path, needle: str) -> list[str]:
+    """One pinned gate command, pinned shut.
+
+    A pinned gate dies four ways, all refused here: the exact command line is
+    missing from every step; the step sets `continue-on-error`; the step
+    carries an `if:` condition (a gate a condition can skip is a gate that
+    can be silenced, statically falsy or not); or a line of its run grew a
+    success-noise tail (`|| true`, `|| :`, `|| exit 0`, `; true`, `; :`)."""
     out: list[str] = []
     try:
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as exc:
         return [f"{path.name}: {exc}"]
-    jobs = doc.get("jobs") if isinstance(doc, dict) else None
-    steps = [
+    steps = _steps(doc)
+    matched = [
         step
-        for job in (jobs or {}).values()
-        if isinstance(job, dict)
-        for step in (job.get("steps") or [])
-        if isinstance(step, dict) and needle in str(step.get("run") or "")
+        for step in steps
+        if needle in [line.strip() for line in str(step.get("run") or "").splitlines() if line.strip()]
     ]
-    if not steps:
-        return [f"{path.name}: no step runs `{needle}`"]
-    for step in steps:
-        label = step.get("name") or "the parity step"
+    if not matched:
+        # Name a tampered gate line precisely instead of only "missing".
+        for step in steps:
+            run = str(step.get("run") or "")
+            if needle in run and _NEUTRALIZED.search(run):
+                out.append(
+                    f"{path.name}: `{_step_label(step)}` runs `{needle}` under a success-noise tail — "
+                    "the gate would always be green"
+                )
+        if not out:
+            out.append(f"{path.name}: no step runs `{needle}` as its own line")
+        return out
+    for step in matched:
+        label = _step_label(step)
         if step.get("continue-on-error") not in (None, False, "false"):
             out.append(f"{path.name}: `{label}` sets `continue-on-error` — the gate would always be green")
+        if "if" in step:
+            out.append(
+                f"{path.name}: `{label}` sets an `if:` condition — a pinned gate must run unconditionally; "
+                "a condition that can skip it is a way to silence it"
+            )
         run = str(step.get("run") or "")
-        if "|| true" in run or "||true" in run:
-            out.append(f"{path.name}: `{label}` ends its command with `|| true` — the gate would always be green")
+        if _NEUTRALIZED.search(run):
+            out.append(f"{path.name}: `{label}` ends a command with a success-noise tail — the gate would always be green")
     return out
 
 
@@ -140,9 +205,10 @@ def pinned_problems(path: Path, needles: tuple[str, ...]) -> list[str]:
 
 
 def selftest() -> int:
-    """Offline fixtures for the pin: the three trunk gates pass clean, and
-    each gate hidden, neutralised with `continue-on-error`, or given a `|| true`
-    tail goes red."""
+    """Offline fixtures for the pin: the clean fixture passes every needle,
+    and each gate hidden, replaced, conditioned (`if:`, falsy or dynamic),
+    neutralised with `continue-on-error` or a success-noise tail — or demoted
+    to its `--selftest` warm-up only — goes red."""
     base = {
         "on": {"push": {"branches": ["master"]}},
         "jobs": {
@@ -153,11 +219,17 @@ def selftest() -> int:
                     {"name": "parity", "run": "python3 scripts/component_parity.py check"},
                     {
                         "name": "prose",
-                        "run": "python3 scripts/docs_fences.py check-prose --selftest\npython3 scripts/docs_fences.py check-prose",
+                        "run": "\n".join(
+                            [
+                                PROSE_SELFTEST_NEEDLE,
+                                PROSE_UNITTEST_NEEDLE,
+                                PROSE_NEEDLE,
+                            ]
+                        ),
                     },
                     {
                         "name": "prose-parity",
-                        "run": "python3 scripts/docs_fences.py check-prose-parity --selftest\npython3 scripts/docs_fences.py check-prose-parity",
+                        "run": PROSE_PARITY_SELFTEST_NEEDLE + "\n" + PROSE_PARITY_NEEDLE,
                     },
                 ],
             }
@@ -201,20 +273,73 @@ def selftest() -> int:
     finally:
         tmp.cleanup()
 
-    for index, needle in enumerate(needles):
-        case(f"missing pinned step ({needle})", lambda steps, i=index: steps.pop(i), needle, "no step runs")
+    def drop_line(needle: str):
+        def mutate(steps: list[dict]) -> None:
+            index = NEEDLE_STEPS[needle]
+            lines = [line for line in str(steps[index]["run"]).splitlines() if line.strip() != needle]
+            steps[index]["run"] = "\n".join(lines)
+
+        return mutate
+
+    for needle in needles:
+        step_index = NEEDLE_STEPS[needle]
+        case(
+            f"missing pinned step ({needle})",
+            lambda steps, i=step_index: steps.pop(i),
+            needle,
+            "no step runs",
+        )
         case(
             f"continue-on-error on pinned step ({needle})",
-            lambda steps, i=index: steps[i].__setitem__("continue-on-error", True),
+            lambda steps, i=step_index: steps[i].__setitem__("continue-on-error", True),
             needle,
             "continue-on-error",
         )
         case(
-            f"|| true on pinned step ({needle})",
-            lambda steps, i=index: steps[i].__setitem__("run", str(steps[i]["run"]) + " || true"),
+            f"if: false on pinned step ({needle})",
+            lambda steps, i=step_index: steps[i].__setitem__("if", "false"),
             needle,
-            "|| true",
+            "sets an `if:` condition",
         )
+        case(
+            f"if: dynamic on pinned step ({needle})",
+            lambda steps, i=step_index: steps[i].__setitem__("if", "${{ github.event_name == 'workflow_dispatch' }}"),
+            needle,
+            "sets an `if:` condition",
+        )
+        case(
+            f"|| true on pinned step ({needle})",
+            lambda steps, i=step_index: steps[i].__setitem__("run", str(steps[i]["run"]) + " || true"),
+            needle,
+            "success-noise tail",
+        )
+        case(
+            f"gate line demoted to selftest only ({needle})",
+            drop_line(needle),
+            needle,
+            "no step runs",
+        )
+
+    # Tail variants beyond `|| true`: the same silences, named the same way.
+    case(
+        "|| : on the parity gate",
+        lambda steps: steps[0].__setitem__("run", PARITY_NEEDLE + " || :"),
+        PARITY_NEEDLE,
+        "success-noise tail",
+    )
+    case(
+        "; true on the parity gate",
+        lambda steps: steps[0].__setitem__("run", PARITY_NEEDLE + "; true"),
+        PARITY_NEEDLE,
+        "success-noise tail",
+    )
+    case(
+        "|| exit 0 on the prose-parity gate",
+        lambda steps: steps[2].__setitem__("run", PROSE_PARITY_SELFTEST_NEEDLE + "\n" + PROSE_PARITY_NEEDLE + " || exit 0"),
+        PROSE_PARITY_NEEDLE,
+        "success-noise tail",
+    )
+
     if failures:
         for failure in failures:
             print(f"error: workflows selftest: {failure}")

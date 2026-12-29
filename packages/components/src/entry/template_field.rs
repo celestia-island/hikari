@@ -61,7 +61,7 @@
 //               [aria-selected] [data-active]              (the edited token)
 //           [p.hk-tpl-rows-empty]
 //       div.hk-tpl-editor-footer
-//         button.hk-btn…ghost sm (trash-2 14 + Remove)
+//         button.hk-btn…danger sm (trash-2 14 + Remove)
 //
 // GRAMMAR REUSE: the template mini-grammar is the SAME public surface the
 // `TemplateText` mirror already ports from `templateGrammar.ts`
@@ -1350,8 +1350,10 @@ pub fn TemplateField(props: TemplateFieldProps) -> Element {
         let remove_wiring = wiring.clone();
         let remove_label = template_field_chip_remove_label();
         let remove_button = rsx! {
+            // The remove verb rides the danger variant (user direction
+            // 2026-12-30), the same face the Vue sheet renders.
             Button {
-                variant: ButtonVariant::Ghost,
+                variant: ButtonVariant::Danger,
                 size: ButtonSize::Sm,
                 children: VNode::Fragment(vec![
                     rsx! {
@@ -2059,9 +2061,11 @@ mod tests {
         assert!(html.contains(r#"aria-selected="true""#), "{html}");
         assert!(html.contains(r#"aria-selected="false""#), "{html}");
         assert!(html.contains(r#"data-active="true""#), "{html}");
-        // The footer: the ghost remove verb with lucide's trash-2 glyph.
+        // The footer: the danger remove verb (user direction 2026-12-30,
+        // same face as the Vue sheet) with lucide's trash-2 glyph.
         assert!(html.contains(r#"class="hk-tpl-editor-footer""#), "{html}");
-        assert!(html.contains("hk-btn-ghost"), "{html}");
+        assert!(html.contains("hk-btn-danger"), "{html}");
+        assert!(!html.contains("hk-btn-ghost"), "{html}");
         assert!(html.contains("lucide-trash-2"), "{html}");
         assert!(html.contains(">Remove<"), "{html}");
     }

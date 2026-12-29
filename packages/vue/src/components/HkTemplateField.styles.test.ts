@@ -17,12 +17,18 @@ import { describe, expect, it } from "vitest";
  *      mobile sheet must keep the panel as the ONE scroll region;
  *   2. the scroll host is a positioning context (`position: relative`)
  *      for the overlay rails;
- *   3. the edit's children align on the shared text BASELINE
- *      (`align-items: baseline` + `align-content: center`) and no chip
- *      rule carries a manual vertical nudge — the flex alignment IS the
- *      fix for the chip-rides-high report, a pixel hack would be a
- *      regression;
- *   4. a curated class list checks TSX→CSS (no unstyled element) and a
+ *   3. the edit's children share ONE line box and center the equal
+ *      boxes (`align-items: center` + `align-content: center`, the
+ *      chip's border box sized to the text line box) and no chip rule
+ *      carries a manual vertical nudge — the equal-box flex alignment
+ *      IS the fix for the chip-rides-low report (2026-12-30, replacing
+ *      the 2026-10-10 baseline contract judged on unequal boxes), a
+ *      pixel hack would be a regression;
+ *   4. the chip editor fills the MOBILE SHEET's width (`max-width:
+ *      none` under `.hk-is-sheet`) while the desktop popover keeps
+ *      its content cap — the capped, left-aligned editor left a dead
+ *      column on the sheet's right side;
+ *   5. a curated class list checks TSX→CSS (no unstyled element) and a
  *      reverse scan flags any `hk-tpl-*`/`hk-template-*` selector in the
  *      sheet that no source file renders (no dead rule).
  */
@@ -162,18 +168,25 @@ describe("HkTemplateField stylesheet contract", () => {
     expect(css).toMatch(/\.hk-tpl-editor-scroll\s*\{[^}]*position:\s*relative/s);
   });
 
-  it("aligns the edit's children on the shared text baseline, never box centers", () => {
-    // The chip's smaller monospace text must share the literal text's
-    // BASELINE (flex-native `align-items: baseline`), not the box
-    // midpoint — centering the box floats the chip's baseline a fraction
-    // above the surrounding text's and reads as the chip riding high
-    // (user report 2026-10-10). Restoring `center` must fail here.
-    expect(css).toMatch(/\.hk-template-field-edit\s*\{[^}]*align-items:\s*baseline/s);
-    expect(css).not.toMatch(/\.hk-template-field-edit\s*\{[^}]*align-items:\s*center/s);
+  it("centers equal-height boxes: one shared line box, never pixel nudges", () => {
+    // The chip's border box must EQUAL the field's text line box (1.5 ×
+    // text-base; the -2px cancels the chip's own 1px border pair) and
+    // the flex row centers the two equal boxes — the 2026-10-10 baseline
+    // contract was judged against unequal boxes, where the 0.8em chip
+    // line hung its surplus space above the shared baseline and read as
+    // the chip riding LOW (user report 2026-12-30). Restoring bare
+    // `baseline` without the unified line box reddens this test
+    // (MUT:E, the mutation ledger in the lane report).
+    expect(css).toMatch(/\.hk-template-field-edit\s*\{[^}]*align-items:\s*center/s);
+    expect(css).not.toMatch(/\.hk-template-field-edit\s*\{[^}]*align-items:\s*baseline/s);
     // The single-line read stays vertically centered in the min-height
-    // box via the LINE centering (align-content) — plain baseline alone
-    // would top-align it in the stretched line.
+    // box via the LINE centering (align-content).
     expect(css).toMatch(/\.hk-template-field-edit\s*\{[^}]*align-content:\s*center/s);
+    // The unified line box rides the SCOPED chip rule; the shared chip
+    // rule keeps its own metrics for the read-only inline renderer.
+    expect(css).toMatch(
+      /\.hk-template-field-edit \.hk-tpl-chip\s*\{[^}]*line-height:\s*calc\(var\(--text-base, 0\.875rem\) \* 1\.5 - 2px\)/s,
+    );
     // The chip editor's current-token line (static chip + description)
     // has been baseline-aligned since introduction — it predates the
     // edit-container fix and stays that way (an R1 review round caught
@@ -181,8 +194,21 @@ describe("HkTemplateField stylesheet contract", () => {
     expect(css).toMatch(/\.hk-tpl-editor-current\s*\{[^}]*align-items:\s*baseline/s);
   });
 
-  it("aligns chips by flex baseline, never by pixel nudges", () => {
-    // The baseline contract is the alignment layout itself: no manual
+  it("fills the mobile sheet's width and keeps the desktop content cap", () => {
+    // The sheet branch must relax the editor's width cap — a capped,
+    // left-aligned editor left a dead column on the sheet's right side
+    // (user report 2026-12-30).
+    expect(css).toMatch(
+      /\.hk-popover-panel\.hk-is-sheet \.hk-tpl-editor\s*\{[^}]*max-width:\s*none/s,
+    );
+    // …while the desktop popover keeps sizing to content under the cap
+    // (deleting the cap rule must fail).
+    expect(css).toMatch(/\.hk-tpl-editor\s*\{[^}]*min-width:\s*16rem/s);
+    expect(css).toMatch(/\.hk-tpl-editor\s*\{[^}]*max-width:\s*min\(22rem, 90vw\)/s);
+  });
+
+  it("keeps chips free of vertical pixel nudges", () => {
+    // The equal-box centering is the alignment layout itself: no manual
     // vertical offsets on the chip inside the edit (a margin/translate
     // hack would re-introduce the drift the alignment fixes, tuned to
     // one font size). The dark-mode and unknown variants ride the same

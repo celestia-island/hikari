@@ -1147,7 +1147,7 @@ export const HkTemplateField = defineComponent({
             </div>
             <div class="hk-tpl-editor-footer">
               <HButton
-                variant="ghost"
+                variant="danger"
                 size="sm"
                 onClick={() => removeChip()}
               >

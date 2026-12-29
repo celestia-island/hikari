@@ -520,7 +520,15 @@ describe("HkStepFlow split-window swap (motion enabled)", () => {
 });
 
 describe("HkStepFlow sticky-header pin strategy", () => {
-  async function mountWithHost(hostAttrs: Record<string, string> | null) {
+  async function mountWithHost(
+    hostAttrs: Record<string, string> | null,
+    // `null` OMITS the prop so the component default applies; `false` opts
+    // out explicitly. MUT:stepflow-null-sentinel — an `undefined`-defaulting
+    // parameter coerces the omission call back into an explicit `true`, and
+    // reverting the component default then reddens nothing (the round-1
+    // adversarial review caught exactly that shape here, PR #2180).
+    sticky: boolean | null = null,
+  ) {
     const container = document.createElement("div");
     const host = document.createElement("div");
     host.className = "hk-scroll-pin-host";
@@ -535,7 +543,7 @@ describe("HkStepFlow sticky-header pin strategy", () => {
           h(HkStepFlow, {
             steps: STEPS,
             modelValue: current.value,
-            stickyHeader: true,
+            ...(sticky === null ? {} : { stickyHeader: sticky }),
             "onUpdate:modelValue": (key: string) => { current.value = key; },
           }, { a: () => h("p", "a"), b: () => h("p", "b"), c: () => h("p", "c"), d: () => h("p", "d") });
       },
@@ -556,5 +564,26 @@ describe("HkStepFlow sticky-header pin strategy", () => {
   it("keeps bleed under a plain host", async () => {
     const tl = await mountWithHost({ "data-scroll-axis": "vertical" });
     expect(tl!.dataset.strategy).toBe("bleed");
+  });
+
+  it("pins by default without the prop (2026-12-29 ruling)", async () => {
+    // No second argument: the prop is omitted, so the COMPONENT default
+    // (true) must engage. MUT:stepflow-default-pin — reverting the component
+    // default to false reddens this case plus both strategy cases below
+    // (verified in PR #2180's mutation rounds: 3 reds, restored 46/46).
+    const tl = await mountWithHost({ "data-pad-cover": "", "data-scroll-axis": "vertical" });
+    expect(tl!.classList.contains("hk-scroll-pin")).toBe(true);
+    expect(tl!.dataset.side).toBe("top");
+    expect(tl!.dataset.strategy).toBe("offset");
+  });
+
+  it("keeps the header in the flow with stickyHeader: false", async () => {
+    const tl = await mountWithHost(
+      { "data-pad-cover": "", "data-scroll-axis": "vertical" },
+      false,
+    );
+    expect(tl!.classList.contains("hk-scroll-pin")).toBe(false);
+    expect(tl!.dataset.side).toBeUndefined();
+    expect(tl!.dataset.strategy).toBeUndefined();
   });
 });

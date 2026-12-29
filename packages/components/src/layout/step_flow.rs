@@ -377,7 +377,10 @@ pub struct StepFlowProps {
     pub timeline_clickable: bool,
 
     /// Vue: `stickyHeader` — pin the header to the scroll host's top.
-    #[default]
+    /// Sticky BY DEFAULT (2026-12-29 user ruling: a stepper header must pin to
+    /// its scroll host's top and never scroll away); `false` opts out and
+    /// keeps the header in the flow.
+    #[default(true)]
     pub sticky_header: bool,
 
     /// Vue: `collapse`, forwarded to the header timeline (default `auto`).
@@ -510,7 +513,9 @@ mod tests {
         assert_eq!(props.current_key, "");
         assert!(!props.hide_timeline);
         assert!(!props.timeline_clickable);
-        assert!(!props.sticky_header);
+        // Sticky BY DEFAULT (2026-12-29 ruling) — the Vue prop default flipped
+        // with it, so both halves agree on pinned-unless-opted-out.
+        assert!(props.sticky_header);
         assert_eq!(props.collapse, TimelineCollapse::Auto);
         assert_eq!(props.sticky_strategy, StepFlowPinStrategy::Bleed);
         assert_eq!(props.direction, StepFlowDirection::Forward);
@@ -719,7 +724,11 @@ mod tests {
         .render_to_html();
 
         assert!(html.contains(r#"class="hk-step-flow host""#), "{html}");
-        assert!(!html.contains("data-sticky-header"), "{html}");
+        // Sticky by default: the default render pins the header (the Vue
+        // mirror's own prop default flipped with it — one ruling, one DOM).
+        assert!(html.contains("data-sticky-header"), "{html}");
+        assert!(html.contains("hk-timeline hk-scroll-pin"), "{html}");
+        assert!(html.contains(r#"data-side="top""#), "{html}");
         // The header is the mirrored timeline, bound to the current step.
         assert!(html.contains("hk-timeline"), "{html}");
         assert_eq!(count(&html, r#"class="hk-timeline-step""#), 4, "{html}");
@@ -811,6 +820,20 @@ mod tests {
         assert!(html.contains("hk-timeline hk-scroll-pin"), "{html}");
         assert!(html.contains(r#"data-side="top""#), "{html}");
         assert!(html.contains(r#"data-strategy="offset""#), "{html}");
+
+        // stickyHeader: false opts out — the header stays in the flow.
+        let html = StepFlow(StepFlowProps {
+            steps: steps(),
+            current_key: "s1".to_string(),
+            sticky_header: false,
+            children: rsx! {
+                p { "body" }
+            },
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!html.contains("data-sticky-header"), "{html}");
+        assert!(!html.contains("hk-scroll-pin"), "{html}");
     }
 
     #[test]

@@ -149,7 +149,7 @@ La mitad de Rust está a mitad de diapositiva y por lo tanto muestra los dos cue
 | `modelValue` | `String` | — | ✓ |
 | `hideTimeline` | `Boolean` | `false` | — |
 | `timelineClickable` | `Boolean` | `false` | — |
-| `stickyHeader` | `Boolean` | `false` | — |
+| `stickyHeader` | `Boolean` | `true` | — |
 | `collapse` | `String as PropType<TimelineCollapse>` | `"auto"` | — |
 
 **Eventos**
@@ -168,7 +168,7 @@ La mitad de Rust está a mitad de diapositiva y por lo tanto muestra los dos cue
 | `current_key` | `String` | `""` | The step currently on stage (Vue: required `modelValue`). |
 | `hide_timeline` | `bool` | `false` | Vue: `hideTimeline` — render the bodies without the header. |
 | `timeline_clickable` | `bool` | `false` | Vue: `timelineClickable` — completed header steps become selectable. |
-| `sticky_header` | `bool` | `false` | Vue: `stickyHeader` — pin the header to the scroll host's top. |
+| `sticky_header` | `bool` | `true` | Vue: `stickyHeader` — pin the header to the scroll host's top. |
 | `collapse` | `TimelineCollapse` | `TimelineCollapse::Auto` | Vue: `collapse`, forwarded to the header timeline (default `auto`). |
 | `sticky_strategy` | `StepFlowPinStrategy` | `StepFlowPinStrategy::Bleed` | Vue's `pinStrategy` ref, as a controlled prop (see the file header). |
 | `direction` | `StepFlowDirection` | `StepFlowDirection::Forward` | Direction of the last navigation (Vue: its own `direction` ref; derive it with `step_flow_direction_from_keys`). |

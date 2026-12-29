@@ -145,7 +145,11 @@ export default defineComponent({
     modelValue: { type: String, required: true },
     hideTimeline: { type: Boolean, default: false },
     timelineClickable: { type: Boolean, default: false },
-    stickyHeader: { type: Boolean, default: false },
+    // Sticky BY DEFAULT (2026-12-29 user ruling: a stepper header must pin to
+    // its scroll host's top and never scroll away — the 新建视图 wizard let the
+    // two-step timeline scroll out of view). `false` opts out and keeps the
+    // header in the flow.
+    stickyHeader: { type: Boolean, default: true },
     collapse: {
       type: String as PropType<TimelineCollapse>,
       default: "auto",

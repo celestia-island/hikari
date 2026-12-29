@@ -264,9 +264,16 @@ export const HkLoginFlow = defineComponent({
     verifyResending: { type: Boolean, default: false },
     passkeyRetryHint: { type: String, default: undefined },
     /** Forwarded to the step-up body's factor picker. A deployment that
-     *  announces exactly one factor (a plain password) passes false — a
-     *  one-option chooser above the field is decoration. */
+     *  announces exactly one factor (a plain password) passes false —
+     *  a one-option chooser above the field is decoration. */
     verifyShowFactorPicker: { type: Boolean, default: true },
+    /** Keep the panel's own card frame — background, border, radius,
+     *  shadow and the one-shot entrance keyframes. An outer surface that
+     *  already owns the frame (a host dialog mounting the sign-in window)
+     *  passes false: only the frame chrome goes away, while the width cap,
+     *  centering and inner spacing stay exactly where they were. Rides the
+     *  root as `data-framed`. */
+    framed: { type: Boolean, default: true },
   },
   emits: {
     "update:modelValue": (_key: string) => true,
@@ -496,7 +503,7 @@ export const HkLoginFlow = defineComponent({
         && (channel.mode === "credentials" || props.verifyFactors.length > 0);
 
       return (
-        <div class="hk-login-flow">
+        <div class="hk-login-flow" data-framed={props.framed ? "true" : "false"}>
           {slots.top?.()}
           {/* The frame box. It carries no transform: a centered host
            * re-centers the taller card, by design (header note).

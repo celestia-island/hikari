@@ -184,6 +184,7 @@ Una regla de representación se deriva del hand-off: un canal de redirección (s
 | `verifyResending` | `Boolean` | `false` | — |
 | `passkeyRetryHint` | `String` | `undefined` | — |
 | `verifyShowFactorPicker` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
 
 **Eventos**
 

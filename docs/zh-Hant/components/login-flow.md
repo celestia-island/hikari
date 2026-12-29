@@ -194,6 +194,8 @@ export default () => (
 
 `logo` 是插槽（頁首的標記），`top` 與 `below` 渲染在卡片自己的框架之外——上面一則通知、下面一行法律聲明——而 `usernameIcon` / `footer` 只在宿主傳它們時才轉發給憑證內容體，因為無條件轉發會遮蔽內容體自己的回落。
 
+外層已經擁有框線的宿主——例如把本流程放進對話框主體的宿主——傳 `framed={false}`：卡片保留自己的寬度上限、置中與內間距，只去掉自身的背景、框線、圓角、陰影與進場動畫。
+
 **僅限 Vue。** `HkLoginFlow` 沒有 Rust 對應件：`packages/components/src` 沒有 `login_flow.rs`、也沒有 `pub fn LoginFlow`，所以 Rust 宿主用 [SignInCard](./sign-in-card.md) 與 [MfaVerifyCard](./mfa-verify-card.md)——確實存在的兩個鏡像——自己組成同樣的畫面。因此本頁每一對 Rust 範例都是因事實而缺席，不是因省略，而上面的行為只描述 Vue 實作。
 
 <!-- api:start -->
@@ -222,6 +224,7 @@ export default () => (
 | `verifyResending` | `Boolean` | `false` | — |
 | `passkeyRetryHint` | `String` | `undefined` | — |
 | `verifyShowFactorPicker` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
 
 **事件**
 

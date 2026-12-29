@@ -194,6 +194,8 @@ export default () => (
 
 `logo`는 슬롯(헤더의 마크)이고, `top`과 `below`는 카드 자체 프레임 밖에서 렌더링되며(위에 공지, 아래에 법적 문구), `usernameIcon` / `footer`는 호스트가 전달할 때만 자격 증명 본문으로 전달되는데, 무조건 전달하면 본문 자체의 폴백을 가리기 때문입니다.
 
+이미 프레임을 가진 바깥 면(이 흐름을 대화상자 본문에 싣는 호스트 등)은 `framed={false}`를 넘깁니다. 카드는 너비 상한·가운데 정렬·안쪽 여백을 유지하고, 배경·테두리·모서리 둥글기·그림자·등장 애니메이션만 걷어냅니다.
+
 **Vue 전용.** `HkLoginFlow`에는 Rust 쌍이 없습니다: `packages/components/src`에 `login_flow.rs`도 `pub fn LoginFlow`도 없으므로 Rust 호스트는 [SignInCard](./sign-in-card.md)와 [MfaVerifyCard](./mfa-verify-card.md) — 실제로 존재하는 두 미러 — 로 같은 화면을 스스로 조합합니다. 따라서 이 페이지의 모든 Rust 예제 쌍은 누락이 아니라 사실상 없으며, 위의 동작은 Vue 구현만 설명합니다.
 
 <!-- api:start -->
@@ -222,6 +224,7 @@ export default () => (
 | `verifyResending` | `Boolean` | `false` | — |
 | `passkeyRetryHint` | `String` | `undefined` | — |
 | `verifyShowFactorPicker` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
 
 **이벤트**
 

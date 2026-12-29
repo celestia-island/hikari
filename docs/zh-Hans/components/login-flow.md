@@ -194,6 +194,8 @@ export default () => (
 
 `logo` 是一个插槽（页头的标记），`top` 与 `below` 渲染在卡片自身外框之外——上方一条告知，下方一条法律声明——而 `usernameIcon` / `footer` 只在宿主传入时转发给凭据主体，因为无条件转发会遮住主体自己的兜底。
 
+外层已经拥有边框的宿主——例如把本流程装进对话框主体的宿主——传 `framed={false}`：卡片保留自己的宽度上限、居中与内间距，只去掉自身的背景、边框、圆角、阴影和入场动画。
+
 **仅 Vue。** `HkLoginFlow` 没有 Rust 孪生：`packages/components/src` 既没有 `login_flow.rs` 也没有 `pub fn LoginFlow`，所以 Rust 宿主得自己用 [SignInCard](./sign-in-card.md) 与 [MfaVerifyCard](./mfa-verify-card.md) 拼出同一个界面——那两件才是确实存在的镜像。因此本页的每一对 Rust 示例都是因为事实不存在而缺席，不是漏写，而上面的行为描述只针对 Vue 实现。
 
 <!-- api:start -->
@@ -222,6 +224,7 @@ export default () => (
 | `verifyResending` | `Boolean` | `false` | — |
 | `passkeyRetryHint` | `String` | `undefined` | — |
 | `verifyShowFactorPicker` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
 
 **事件**
 

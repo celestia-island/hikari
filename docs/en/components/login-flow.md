@@ -194,6 +194,8 @@ export default () => (
 
 `logo` is a slot (the header's mark), `top` and `below` render outside the card's own frame — a notice above it, a legal line below it — and `usernameIcon` / `footer` are forwarded to the credentials body only when the host passes them, because an unconditional forward would shadow the body's own fallbacks.
 
+An outer surface that already owns the frame — a host dialog mounting the flow as its body — passes `framed={false}`: the card keeps its width cap, its centering and its inner spacing, and drops only its own background, border, radius, shadow and entrance keyframes.
+
 **Vue-only.** `HkLoginFlow` has no Rust twin: `packages/components/src` carries no `login_flow.rs` and no `pub fn LoginFlow`, so a Rust host composes the same screen out of [SignInCard](./sign-in-card.md) and [MfaVerifyCard](./mfa-verify-card.md) itself — the two mirrors that do exist. Every Rust example pair on this page is therefore absent by fact, not by omission, and the behaviour above describes the Vue implementation only.
 
 <!-- api:start -->
@@ -222,6 +224,7 @@ export default () => (
 | `verifyResending` | `Boolean` | `false` | — |
 | `passkeyRetryHint` | `String` | `undefined` | — |
 | `verifyShowFactorPicker` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
 
 **Emits**
 

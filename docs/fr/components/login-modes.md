@@ -184,6 +184,7 @@ Une règle d'affichage découle du hand-off : un canal de redirection (sso) n'a 
 | `verifyResending` | `Boolean` | `false` | — |
 | `passkeyRetryHint` | `String` | `undefined` | — |
 | `verifyShowFactorPicker` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
 
 **Événements**
 

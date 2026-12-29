@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: celestia-island/lagrange
-          ref: v0.3.51
+          ref: v0.3.52
           path: lagrange
 
       # The webui lane ends in `cargo run --release` and the live-example

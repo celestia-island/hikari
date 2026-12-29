@@ -6,6 +6,7 @@ component:
   group: typography
   order: 10
   vue: HkIcon
+  rust: HkIcon
 ---
 
 # Icon Значок
@@ -48,6 +49,20 @@ export default () => (
 );
 ```
 
+```hikari rust
+rsx! {
+    div { style: "display:flex;gap:16px;align-items:center;flex-wrap:wrap",
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S16) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S20) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S24) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S32) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S40) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S48) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S64) }
+    }
+}
+```
+
 ## Цветовые тона
 
 `color` называет один из семи тонов темы — `primary`, `secondary`, `accent`, `success`, `warning`, `danger`, `muted` — и добавляет `hk-icon-{tone}`, который читает цветовую переменную палитры. Оставь его незаданным, и глиф сохраняет `currentColor`: значение по умолчанию для глифа, который едет внутри текста или цветной кнопки.
@@ -79,6 +94,21 @@ export default () => (
 );
 ```
 
+```hikari rust
+rsx! {
+    div { style: "display:flex;gap:16px;align-items:center;flex-wrap:wrap",
+        HkIcon { icon: MdiIcon::CheckboxMarkedCircle, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Success) }
+        HkIcon { icon: MdiIcon::Alert, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Warning) }
+        HkIcon { icon: MdiIcon::AlertTriangle, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Danger) }
+        HkIcon { icon: MdiIcon::Information, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Primary) }
+        HkIcon { icon: MdiIcon::Star, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Accent) }
+        HkIcon { icon: MdiIcon::ClockOutline, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Muted) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S24) }
+        HkIcon { icon: MdiIcon::Cog, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Secondary) }
+    }
+}
+```
+
 ## Имена, псевдонимы и наборы
 
 `name` — строка, а не тип: имя вне реестра нигде в библиотеке не является ошибкой типа — `iconByName` отвечает `Info`, поэтому опечатка рисует серую "i" вместо падения. Разрешаются три записи:
@@ -106,6 +136,16 @@ export default () => (
 
 Первые два рисуют один и тот же глиф через две записи — ключ реестра, затем kebab-строку, приведённую к нему. Последние два — смысловые ключи. Ничто здесь не валидируется во время компиляции: имя, которое ни во что не разрешается, молча рендерит запасной `Info`, поэтому проверяй новое имя по реестру (`packages/vue/src/composables/iconRegistry.ts`) перед выпуском.
 
+## Rust-зеркало
+
+Крейт несёт собственное зеркало этого компонента, `HkIcon` (`packages/components/src/utils/icon.rs`): ту же обёртку `span.hk-icon`, те же семь ступеней размера и семь цветовых тонов — скомпилированные из той единственной таблицы стилей, которую поставляет сборка Vue, — и ту же рамку svg lucide вокруг глифа. Отличия лежат ровно там, где контракт Vue требует возможностей времени выполнения, которых нет у типизированного набора значков Rust:
+
+- Глиф — это типизированное перечисление `MdiIcon`, а не строка. Vue разрешает `name` через реестр времени выполнения — с переклейкой kebab-case и безмолвным откатом к `Info`, описанными выше, — тогда как у набора Rust реестра времени выполнения нет: неизвестное имя вообще нельзя записать, и глифом отката служит явный `MdiIcon::Information`.
+- Функциональные ключи `close` / `back` не зеркалятся: их содержимое — необработанная SVG-строка, приходящая из конфигурации хоста во время выполнения, чего закрытое перечисление нести не может. `MdiIcon::Close` рисует тот же глиф, в который разрешается встроенный псевдоним.
+- `color` становится `tone: Option<IconTone>` — те же семь тонов, `None` вместо не заданного `color`; глиф сохраняет `currentColor`.
+- `size` становится `GlyphSize`: `GlyphSize::Rung(IconSize::…)` — общий для обеих половин канал ступеней, а `GlyphSize::Exact(px)` зеркалит канал голого lucide — атрибуты `width`/`height` на svg, без ступени — для сайта, чей двойник Vue кладёт голый lucide.
+- Половина Rust явно называет то, что сайт Vue выражает через CSS хоста и элемент, оборачивающий значок: `svg_class` (атрибут class на самом svg), `mechanism` (`Intrinsic` сохраняет атрибуты размера, `ParentCss` убирает их, так что правилом хоста единолично владеет коробка), `glyph_box` и `svg_attr_host` (едет ли разметка в `span.hk-icon` и в его не рисующем хосте `display:contents`), и `stroke_width` (атрибут stroke-width для отдельного глифа).
+
 <!-- api:start -->
 ## API
 
@@ -118,6 +158,21 @@ export default () => (
 | `name` | `String` | — | ✓ |
 | `size` | <code>Number as PropType&lt;16 &#124; 20 &#124; 24 &#124; 32 &#124; 40 &#124; 48 &#124; 64&gt;</code> | `20` | — |
 | `color` | <code>String as PropType&lt;"primary" &#124; "secondary" &#124; "accent" &#124; "success" &#124; "warning" &#124; "danger" &#124; "muted"&gt;</code> | — | — |
+
+### Rust
+
+**Свойства** — `HkIcon`
+
+| Свойство | Тип | По умолчанию | Описание |
+| --- | --- | --- | --- |
+| `icon` | `MdiIcon` | `MdiIcon::Help` | The glyph (Vue: the `name` string resolved through the lucide registry; here the typed member — see the file header delta). |
+| `size` | `GlyphSize` | `GlyphSize::Rung(IconSize::S20)` | The size: a rung (`GlyphSize::Rung`, Vue's `HkIcon size`) or an exact pixel number (`GlyphSize::Exact`, a raw lucide icon's `size`). |
+| `tone` | `Option<IconTone>` | `None` | The ink tone (Vue: `color`; unset keeps `currentColor`). |
+| `svg_class` | `String` | `String::new()` | Extra classes for the glyph's `<svg>` — Vue's `class` ATTRIBUTE on the lucide component, which lands on the svg and nowhere else (`<ChevronRight size={14} class="hk-dtp-trigger-chev" />`). |
+| `mechanism` | `GlyphMechanism` | `GlyphMechanism::Intrinsic` | WHO sizes the glyph — Vue's four mechanisms (see `GlyphMechanism`). |
+| `glyph_box` | `GlyphBox` | `GlyphBox::Span` | Vue's `slot` prop: wrap the svg in `span.hk-icon` (see `GlyphBox`). |
+| `svg_attr_host` | `bool` | `true` | Whether the `<svg>` is wrapped in the paint-inert `display:contents` host. |
+| `stroke_width` | `Option<String>` | `None` | The svg's own `stroke-width` (Vue: a per-glyph `stroke-width` prop). |
 
 <!-- api:end -->
 

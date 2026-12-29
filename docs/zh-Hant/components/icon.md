@@ -6,6 +6,7 @@ component:
   group: typography
   order: 10
   vue: HkIcon
+  rust: HkIcon
 ---
 
 # Icon 圖示
@@ -48,6 +49,20 @@ export default () => (
 );
 ```
 
+```hikari rust
+rsx! {
+    div { style: "display:flex;gap:16px;align-items:center;flex-wrap:wrap",
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S16) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S20) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S24) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S32) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S40) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S48) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S64) }
+    }
+}
+```
+
 ## 顏色語氣
 
 `color` 指名七個主題語氣之一——`primary`、`secondary`、`accent`、`success`、`warning`、`danger`、`muted`——並加上 `hk-icon-{tone}`，它讀取調色板的顏色變數。不設定時字形保持 `currentColor`：那是騎在文字或著色按鈕裡的字形預設。
@@ -79,6 +94,21 @@ export default () => (
 );
 ```
 
+```hikari rust
+rsx! {
+    div { style: "display:flex;gap:16px;align-items:center;flex-wrap:wrap",
+        HkIcon { icon: MdiIcon::CheckboxMarkedCircle, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Success) }
+        HkIcon { icon: MdiIcon::Alert, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Warning) }
+        HkIcon { icon: MdiIcon::AlertTriangle, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Danger) }
+        HkIcon { icon: MdiIcon::Information, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Primary) }
+        HkIcon { icon: MdiIcon::Star, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Accent) }
+        HkIcon { icon: MdiIcon::ClockOutline, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Muted) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S24) }
+        HkIcon { icon: MdiIcon::Cog, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Secondary) }
+    }
+}
+```
+
 ## 名稱、別名與圖示集
 
 `name` 是字串，不是型別：註冊表外的名稱在函式庫任何地方都不是型別錯誤——`iconByName` 回答 `Info`，所以打錯字會畫出灰色「i」而不是失敗。三種拼法可解析：
@@ -106,6 +136,16 @@ export default () => (
 
 前兩個透過兩種拼法畫出同一個字形——先是註冊表 key，然後是可由 kebab 字串大寫化得到的 key。後兩個是語意 key。這裡沒有任何東西在編譯期驗證：解析不到東西的名稱會默默渲染 `Info` 回落，所以出貨之前請把新名稱對註冊表（`packages/vue/src/composables/iconRegistry.ts`）檢查過。
 
+## Rust 鏡像
+
+crate 把本元件自己的鏡像以 `HkIcon` 隨套件攜帶（`packages/components/src/utils/icon.rs`）：同一個 `span.hk-icon` 外殼、同樣的七階尺寸與七種色調——編譯自 Vue 建置隨套件發布的同一張樣式表——字形外也套著同一個 lucide svg 框架。差異恰好都落在 Vue 契約需要執行期能力、而型別化的 Rust 圖示集合給不出來的地方：
+
+- 字形是型別化的 `MdiIcon` 列舉，不是字串。Vue 的 `name` 走執行期註冊表——含上文描述的 kebab 重拼寫與靜默 `Info` 回落——Rust 集合沒有執行期註冊表：未知名字根本寫不出來，回落字形是顯式的 `MdiIcon::Information`。
+- 功能鍵 `close` / `back` 未鏡像：其負載是執行期從宿主設定抵達的一段原始 SVG 字串，封閉列舉裝不下它。`MdiIcon::Close` 畫的就是內建別名解析到的同一個字形。
+- `color` 變成 `tone: Option<IconTone>`——同樣七種色調，`None` 頂替「不設 `color`」；字形保持 `currentColor`。
+- `size` 變成 `GlyphSize`：`GlyphSize::Rung(IconSize::…)` 是兩側共享的階位通道，`GlyphSize::Exact(px)` 鏡像裸 lucide 通道——svg 上的 `width`/`height` 屬性、不帶階位類——給那些 Vue 側放的是裸 lucide 圖示的站點。
+- Rust 側把 Vue 站點交給宿主 CSS 與包住圖示的元素去表達的東西顯式命名了出來：`svg_class`（svg 自身上的 class 屬性）、`mechanism`（`Intrinsic` 保留尺寸屬性，`ParentCss` 去掉它們，讓宿主規則獨自擁有盒子）、`glyph_box` 與 `svg_attr_host`（標記是否騎在 `span.hk-icon` 及其不參與繪製的 `display:contents` 宿主裡），以及 `stroke_width`（每個字形自己的 stroke-width 屬性）。
+
 <!-- api:start -->
 ## API
 
@@ -118,6 +158,21 @@ export default () => (
 | `name` | `String` | — | ✓ |
 | `size` | <code>Number as PropType&lt;16 &#124; 20 &#124; 24 &#124; 32 &#124; 40 &#124; 48 &#124; 64&gt;</code> | `20` | — |
 | `color` | <code>String as PropType&lt;"primary" &#124; "secondary" &#124; "accent" &#124; "success" &#124; "warning" &#124; "danger" &#124; "muted"&gt;</code> | — | — |
+
+### Rust
+
+**屬性** — `HkIcon`
+
+| 屬性 | 類型 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| `icon` | `MdiIcon` | `MdiIcon::Help` | The glyph (Vue: the `name` string resolved through the lucide registry; here the typed member — see the file header delta). |
+| `size` | `GlyphSize` | `GlyphSize::Rung(IconSize::S20)` | The size: a rung (`GlyphSize::Rung`, Vue's `HkIcon size`) or an exact pixel number (`GlyphSize::Exact`, a raw lucide icon's `size`). |
+| `tone` | `Option<IconTone>` | `None` | The ink tone (Vue: `color`; unset keeps `currentColor`). |
+| `svg_class` | `String` | `String::new()` | Extra classes for the glyph's `<svg>` — Vue's `class` ATTRIBUTE on the lucide component, which lands on the svg and nowhere else (`<ChevronRight size={14} class="hk-dtp-trigger-chev" />`). |
+| `mechanism` | `GlyphMechanism` | `GlyphMechanism::Intrinsic` | WHO sizes the glyph — Vue's four mechanisms (see `GlyphMechanism`). |
+| `glyph_box` | `GlyphBox` | `GlyphBox::Span` | Vue's `slot` prop: wrap the svg in `span.hk-icon` (see `GlyphBox`). |
+| `svg_attr_host` | `bool` | `true` | Whether the `<svg>` is wrapped in the paint-inert `display:contents` host. |
+| `stroke_width` | `Option<String>` | `None` | The svg's own `stroke-width` (Vue: a per-glyph `stroke-width` prop). |
 
 <!-- api:end -->
 

@@ -6,6 +6,7 @@ component:
   group: typography
   order: 10
   vue: HkIcon
+  rust: HkIcon
 ---
 
 # Icon 아이콘
@@ -48,6 +49,20 @@ export default () => (
 );
 ```
 
+```hikari rust
+rsx! {
+    div { style: "display:flex;gap:16px;align-items:center;flex-wrap:wrap",
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S16) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S20) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S24) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S32) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S40) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S48) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S64) }
+    }
+}
+```
+
 ## 색상 톤
 
 `color`는 일곱 가지 테마 톤 중 하나 — `primary`, `secondary`, `accent`, `success`, `warning`, `danger`, `muted` — 를 지정하고 `hk-icon-{tone}`을 추가하며, 이 클래스가 팔레트의 색상 변수를 읽습니다. 설정하지 않으면 글리프는 `currentColor`를 유지합니다: 텍스트나 색상 버튼 안에 들어가는 글리프의 기본값입니다.
@@ -79,6 +94,21 @@ export default () => (
 );
 ```
 
+```hikari rust
+rsx! {
+    div { style: "display:flex;gap:16px;align-items:center;flex-wrap:wrap",
+        HkIcon { icon: MdiIcon::CheckboxMarkedCircle, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Success) }
+        HkIcon { icon: MdiIcon::Alert, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Warning) }
+        HkIcon { icon: MdiIcon::AlertTriangle, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Danger) }
+        HkIcon { icon: MdiIcon::Information, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Primary) }
+        HkIcon { icon: MdiIcon::Star, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Accent) }
+        HkIcon { icon: MdiIcon::ClockOutline, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Muted) }
+        HkIcon { icon: MdiIcon::AutoFix, size: GlyphSize::Rung(IconSize::S24) }
+        HkIcon { icon: MdiIcon::Cog, size: GlyphSize::Rung(IconSize::S24), tone: Some(IconTone::Secondary) }
+    }
+}
+```
+
 ## 이름, 별칭, 팩
 
 `name`은 타입이 아니라 문자열입니다: 레지스트리에 없는 이름은 라이브러리 어디에서도 타입 오류가 되지 않으며 — `iconByName`이 `Info`를 응답하므로 오타는 실패 대신 회색 “i”를 그립니다. 세 가지 표기가 해석됩니다:
@@ -106,6 +136,16 @@ export default () => (
 
 앞의 둘은 서로 다른 두 표기를 통해 같은 글리프를 그립니다 — 레지스트리 키, 그리고 그것으로 대문자화되는 케밥 문자열. 마지막 둘은 의미 키입니다. 여기서 컴파일 시점에 검증되는 것은 없습니다: 아무것으로도 해석되지 않는 이름은 조용히 `Info` 폴백을 렌더링하므로, 새 이름은 출시 전에 레지스트리(`packages/vue/src/composables/iconRegistry.ts`)와 대조해 확인하세요.
 
+## Rust 미러
+
+크레이트는 이 컴포넌트 자신의 미러를 `HkIcon`으로 실어 나릅니다(`packages/components/src/utils/icon.rs`). 같은 `span.hk-icon` 래퍼, 같은 일곱 단계의 크기와 일곱 색조 톤 — Vue 빌드가 제공하는 한 장의 스타일시트에서 컴파일된 것 — 그리고 글리프 주위의 같은 lucide svg 프레임입니다. 차이는 정확히 Vue의 계약이 타입 있는 Rust 아이콘 집합이 가지지 못한 런타임 능력을 요구하는 자리에 모여 있습니다:
+
+- 글리프는 문자열이 아니라 타입 있는 `MdiIcon` 열거형입니다. Vue의 `name`은 런타임 레지스트리(위에서 말한 kebab 재철자와 조용한 `Info` 폴백 포함)를 거치지만, Rust 집합에는 런타임 레지스트리가 없습니다. 모르는 이름은 애초에 적을 수 없고, 폴백 글리프는 명시적인 `MdiIcon::Information`입니다.
+- 기능 키 `close` / `back`는 미러되지 않습니다. 그 페이로드는 런타임에 호스트 설정에서 도착하는 날것의 SVG 문자열인데, 닫힌 열거형은 그것을 나를 수 없습니다. `MdiIcon::Close`는 내장 별칭이 해석되는 바로 그 글리프를 그립니다.
+- `color`는 `tone: Option<IconTone>`이 됩니다. 같은 일곱 톤이며 `None`이 `color` 미설정을 대신합니다; 글리프는 `currentColor`를 유지합니다.
+- `size`는 `GlyphSize`가 됩니다. `GlyphSize::Rung(IconSize::…)`는 두 쪽이 공유하는 단계 채널이고, `GlyphSize::Exact(px)`는 날것 lucide 채널 — svg의 `width`/`height` 속성, 단계 클래스 없음 — 을 미러합니다. Vue 쪽에서 날것의 lucide 아이콘을 놓는 사이트를 위한 것입니다.
+- Rust 쪽은 Vue 사이트가 호스트 CSS와 아이콘을 감싸는 요소에 맡기는 것에 이름을 붙여 명시적으로 들고 있습니다: `svg_class`(svg 자신의 class 속성), `mechanism`(`Intrinsic`은 크기 속성을 유지하고 `ParentCss`는 그것을 떼어 호스트 규칙 혼자 상자를 소유하게 합니다), `glyph_box`와 `svg_attr_host`(마크업이 `span.hk-icon`과 그림에 끼어들지 않는 `display:contents` 호스트에 타는지 여부), 그리고 `stroke_width`(글리프별 stroke-width 속성).
+
 <!-- api:start -->
 ## API
 
@@ -118,6 +158,21 @@ export default () => (
 | `name` | `String` | — | ✓ |
 | `size` | <code>Number as PropType&lt;16 &#124; 20 &#124; 24 &#124; 32 &#124; 40 &#124; 48 &#124; 64&gt;</code> | `20` | — |
 | `color` | <code>String as PropType&lt;"primary" &#124; "secondary" &#124; "accent" &#124; "success" &#124; "warning" &#124; "danger" &#124; "muted"&gt;</code> | — | — |
+
+### Rust
+
+**속성** — `HkIcon`
+
+| 속성 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `icon` | `MdiIcon` | `MdiIcon::Help` | The glyph (Vue: the `name` string resolved through the lucide registry; here the typed member — see the file header delta). |
+| `size` | `GlyphSize` | `GlyphSize::Rung(IconSize::S20)` | The size: a rung (`GlyphSize::Rung`, Vue's `HkIcon size`) or an exact pixel number (`GlyphSize::Exact`, a raw lucide icon's `size`). |
+| `tone` | `Option<IconTone>` | `None` | The ink tone (Vue: `color`; unset keeps `currentColor`). |
+| `svg_class` | `String` | `String::new()` | Extra classes for the glyph's `<svg>` — Vue's `class` ATTRIBUTE on the lucide component, which lands on the svg and nowhere else (`<ChevronRight size={14} class="hk-dtp-trigger-chev" />`). |
+| `mechanism` | `GlyphMechanism` | `GlyphMechanism::Intrinsic` | WHO sizes the glyph — Vue's four mechanisms (see `GlyphMechanism`). |
+| `glyph_box` | `GlyphBox` | `GlyphBox::Span` | Vue's `slot` prop: wrap the svg in `span.hk-icon` (see `GlyphBox`). |
+| `svg_attr_host` | `bool` | `true` | Whether the `<svg>` is wrapped in the paint-inert `display:contents` host. |
+| `stroke_width` | `Option<String>` | `None` | The svg's own `stroke-width` (Vue: a per-glyph `stroke-width` prop). |
 
 <!-- api:end -->
 

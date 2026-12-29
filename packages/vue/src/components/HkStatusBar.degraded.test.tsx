@@ -120,7 +120,8 @@ describe("the status light's degraded state", () => {
     expect(card.textContent).toContain("Connection degraded");
     // 2026-12-29 user direction: the sentence under the heading is gone —
     // the amber heading word alone says "the link works, it is just slow"
-    // (MUT:degraded-hint-lingers: any hint row rendering again goes red).
+    // (MUT:degraded-hint-lingers: these absence pins catch any hint row
+    // that renders again).
     expect(card.querySelector("[data-degraded-hint]")).toBeNull();
     expect(card.textContent).not.toContain("The link is still up");
   });

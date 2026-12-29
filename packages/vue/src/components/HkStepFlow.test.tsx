@@ -523,9 +523,10 @@ describe("HkStepFlow sticky-header pin strategy", () => {
   async function mountWithHost(
     hostAttrs: Record<string, string> | null,
     // `null` OMITS the prop so the component default applies; `false` opts
-    // out explicitly. An `undefined`-defaulting parameter would silently
-    // coerce the omission call back into an explicit `true` — the exact
-    // trap the round-1 adversarial review caught (S1, PR #2180).
+    // out explicitly. MUT:stepflow-null-sentinel — an `undefined`-defaulting
+    // parameter coerces the omission call back into an explicit `true`, and
+    // reverting the component default then reddens nothing (the round-1
+    // adversarial review caught exactly that shape here, PR #2180).
     sticky: boolean | null = null,
   ) {
     const container = document.createElement("div");
@@ -567,7 +568,9 @@ describe("HkStepFlow sticky-header pin strategy", () => {
 
   it("pins by default without the prop (2026-12-29 ruling)", async () => {
     // No second argument: the prop is omitted, so the COMPONENT default
-    // (true) must engage — this is the runtime pin for the flipped default.
+    // (true) must engage. MUT:stepflow-default-pin — reverting the component
+    // default to false reddens this case plus both strategy cases below
+    // (verified in PR #2180's mutation rounds: 3 reds, restored 46/46).
     const tl = await mountWithHost({ "data-pad-cover": "", "data-scroll-axis": "vertical" });
     expect(tl!.classList.contains("hk-scroll-pin")).toBe(true);
     expect(tl!.dataset.side).toBe("top");

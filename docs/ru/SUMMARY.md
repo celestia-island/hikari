@@ -8,6 +8,7 @@
 - [Система StyleStringBuilder](./guides/03-stylestringbuilder-system.md)
 - [Руководство по миграции](./guides/07-migration-guide.md)
 - [Стиль зависимостей](./guides/dependency_style.md)
+- [Font Stacks](./guides/fonts.md)
 - [I18n](./guides/i18n.md)
 - [Руководство по статическим ресурсам](./guides/static_assets_guide.md)
 

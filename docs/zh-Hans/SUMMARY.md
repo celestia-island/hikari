@@ -8,6 +8,7 @@
 - [StyleStringBuilder 系统](./guides/03-stylestringbuilder-system.md)
 - [迁移指南](./guides/07-migration-guide.md)
 - [依赖样式](./guides/dependency_style.md)
+- [Font Stacks](./guides/fonts.md)
 - [I18n](./guides/i18n.md)
 - [静态资源指南](./guides/static_assets_guide.md)
 - [Markdown 编辑器：视图契约](./guides/markdown-editor.md)

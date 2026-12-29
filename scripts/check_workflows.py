@@ -17,8 +17,10 @@ the real `check-prose` run) and the `docs_fences.py check-prose-parity` step
 (selftest line and the real run). Each needle must appear as its own exact
 `run` line in some step, so a gate line that grew a `|| true` / `|| :` /
 `; true` tail no longer matches and fails. A pinned step is also refused a
-`continue-on-error`, ANY step-level `if:`, a JOB-level `if:` on the job that
-carries it, and a run that disables errexit (`set +e` / `set +o errexit`) —
+`continue-on-error`, ANY step-level `if:`, a JOB-level `if:` — on the job
+that carries it or on ANY job of the workflow, because a `needs:`
+predecessor with a falsy `if:` skips the whole chain — and a run that
+disables errexit (`set +e` in any cluster shape, `set +o … errexit`) —
 a gate a condition can keep from running, or whose failure a later line can
 mask, is a gate that can be neutralised, statically falsy or not; a lane
 that needs a conditional gate must change its trigger or the pin, in the
@@ -85,7 +87,22 @@ NEEDLE_STEPS = {
 # `|| :`, `|| exit 0`, `; true`, `; :` — plus errexit being switched off, so
 # a later `true` line can mask a failed gate.
 _NEUTRALIZED = re.compile(r"\|\|\s*(?:true|:|exit\s+0\b)|;\s*(?:true|:)(?:\s|$)")
-_ERREXIT_OFF = re.compile(r"set\s+\+(?:e\b|o\s+errexit)")
+# Errexit goes off in more shapes than `set +e`: `set +eu`, `set +eux`,
+# `set +eo pipefail` and `set +o pipefail +e` all disable it too, so the
+# check runs per `set`-line: if ANY `+cluster` on the line carries an `e`,
+# or the line combines `set +o` with the word `errexit`, errexit is off.
+_ERREXIT_CLUSTER = re.compile(r"\+([A-Za-z]+)")
+
+
+def _run_disables_errexit(run: str) -> bool:
+    for line in run.splitlines():
+        if not re.search(r"\bset\s+\+", line):
+            continue
+        if any("e" in cluster.lower() for cluster in _ERREXIT_CLUSTER.findall(line)):
+            return True
+        if "errexit" in line.lower():
+            return True
+    return False
 
 ALLOWED_PERMISSIONS = {"contents"}
 
@@ -93,7 +110,7 @@ ALLOWED_PERMISSIONS = {"contents"}
 # the pin set asserts its own shape — dropping a needle or a selftest case
 # fails the selftest until the constants are consciously updated together.
 PINNED_NEEDLE_COUNT = 6
-EXPECTED_SELFTEST_CASES = 50
+EXPECTED_SELFTEST_CASES = 54
 
 
 def _triggers(doc: dict) -> dict:
@@ -186,7 +203,7 @@ def parity_pin(path: Path, needle: str) -> list[str]:
         # Name a tampered gate line precisely instead of only "missing".
         for _, _, step in entries:
             run = str(step.get("run") or "")
-            if needle in run and (_NEUTRALIZED.search(run) or _ERREXIT_OFF.search(run)):
+            if needle in run and (_NEUTRALIZED.search(run) or _run_disables_errexit(run)):
                 out.append(
                     f"{path.name}: `{_step_label(step)}` runs `{needle}` under a success-noise tail — "
                     "the gate would always be green"
@@ -211,18 +228,41 @@ def parity_pin(path: Path, needle: str) -> list[str]:
         run = str(step.get("run") or "")
         if _NEUTRALIZED.search(run):
             out.append(f"{path.name}: `{label}` ends a command with a success-noise tail — the gate would always be green")
-        if _ERREXIT_OFF.search(run):
+        if _run_disables_errexit(run):
             out.append(
-                f"{path.name}: `{label}` disables errexit (`set +e`) — a failed gate no longer fails the step"
+                f"{path.name}: `{label}` disables errexit (`set +e` and its variants) — a failed gate no longer fails the step"
+            )
+    return out
+
+
+def _workflow_job_if_problems(path: Path) -> list[str]:
+    """ANY job-level `if:` in the checked workflow is refused — a `needs:`
+    predecessor with a falsy `if:` skips every job chained after it, which is
+    the same silence as a step-level condition, one level up. The trunk lane
+    carries no conditional jobs, so the sweep has no collateral there; a lane
+    that truly needs one changes the pin in the open."""
+    out: list[str] = []
+    try:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        return [f"{path.name}: {exc}"]
+    jobs = doc.get("jobs") if isinstance(doc, dict) else None
+    for job_name, job in (jobs or {}).items():
+        if isinstance(job, dict) and "if" in job:
+            out.append(
+                f"{path.name}: job `{job_name}` sets an `if:` condition — a pinned lane runs every job "
+                "unconditionally; a needs-chain that a condition can skip is a way to silence the gate"
             )
     return out
 
 
 def pinned_problems(path: Path, needles: tuple[str, ...]) -> list[str]:
-    """Every pin failure of one workflow's pinned needles."""
+    """Every pin failure of one workflow: the per-needle step pins plus the
+    workflow-wide job-level `if:` sweep."""
     out: list[str] = []
     for needle in needles:
         out.extend(parity_pin(path, needle))
+    out.extend(_workflow_job_if_problems(path))
     return out
 
 
@@ -400,6 +440,53 @@ def selftest() -> int:
         lambda steps: steps[0].__setitem__("run", PARITY_NEEDLE + "\nset +o errexit\ntrue"),
         PARITY_NEEDLE,
         "disables errexit",
+    )
+    case(
+        "set +eu cluster in the pinned step run",
+        lambda steps: steps[0].__setitem__("run", PARITY_NEEDLE + "\nset +eu\ntrue"),
+        PARITY_NEEDLE,
+        "disables errexit",
+    )
+    case(
+        "set +o pipefail +e in the pinned step run",
+        lambda steps: steps[0].__setitem__("run", PARITY_NEEDLE + "\nset +o pipefail +e\ntrue"),
+        PARITY_NEEDLE,
+        "disables errexit",
+    )
+
+    # The needs-chain bypass: a `needs:` predecessor with an `if:` skips the
+    # whole chain, so ANY job-level `if:` in the workflow is refused.
+    def workflow_case(name: str, mutate_doc, want_fragment: str | None) -> None:
+        doc = copy.deepcopy(base)
+        mutate_doc(doc)
+        tmp, path = worktree_for(doc)
+        try:
+            check(name, pinned_problems(path, needles), want_fragment)
+        finally:
+            tmp.cleanup()
+
+    def add_skipping_dummy(doc: dict) -> None:
+        doc["jobs"]["gate"]["needs"] = ["dummy"]
+        doc["jobs"]["dummy"] = {
+            "if": "false",
+            "runs-on": "ubuntu-latest",
+            "timeout-minutes": 5,
+            "steps": [{"name": "noop", "run": "true"}],
+        }
+
+    workflow_case("a needs: dummy with if: false is refused", add_skipping_dummy, "sets an `if:` condition")
+    workflow_case(
+        "a deploy-stage job with if: is refused",
+        lambda doc: doc["jobs"].__setitem__(
+            "deploy",
+            {
+                "if": "${{ github.ref == 'refs/heads/master' }}",
+                "runs-on": "ubuntu-latest",
+                "timeout-minutes": 5,
+                "steps": [{"name": "noop", "run": "true"}],
+            },
+        ),
+        "sets an `if:` condition",
     )
 
     # The pin set asserts its own shape: a needle dropped from PINNED_STEPS

@@ -128,20 +128,25 @@ heading and a blank line inside a fence never splits a block.
   is what passes). This catches a dropped or duplicated SENTENCE inside one
   paragraph (the length collapses while block counts and the final period
   stay intact) without sentence-level alignment. The bounds are measured on
-  this tree (a seam recheck over all 16245 aligned pairs): the legitimate
-  compression floor is 0.253 for zh-Hans/zh-Hant and 0.273 / 0.283 / 0.30
-  across ja, ko and the remaining languages, so the lower bound sits at 0.24
+  this tree (the code's basis: 16206 kinds-aligned, exemption-filtered pairs
+  are actually evaluated): the legitimate compression floor is 0.253 for
+  zh-Hans/zh-Hant, so the lower bound sits at 0.24
   — 0.013 of margin under the tightest legitimate translation, because at
   the previously considered 0.25 the margin was 0.003, one paraphrase away
   from a false red; every real catch measured so far (menu.md zh-Hant 0.08,
   ko 0.17, logo.md zh-Hans 0.18, a deleted sentence in action-bar.md at
-  0.21) keeps at least 0.03 of headroom below 0.24. The upper bound has no
+  0.21) keeps at least 0.03 of headroom below 0.24. The other languages'
+  in-band minima — es 0.2727, ko 0.3004 — are known undetected
+  missing-sentence residuals rather than compression floors, so they are not
+  floors to design around. The upper bound has no
   legitimate shape above it on this tree and stays at 4.0. Pairs are skipped
   when either side is empty, punct-exempt (below), followed by a fence, or
   when the reference side holds fewer than `LEN_RATIO_MIN_REF` (8) letters —
   a one-character paragraph's ratio is noise, and punct/empty already judge
-  those shapes (2806 aligned pairs carry a sub-8-letter reference and all of
-  them sit inside the band, so the guard suppresses nothing there).
+  those shapes. The sub-8 guard is a synthetic-shape net, not a today net:
+  on this tree ZERO evaluated pairs reach it (3170 aligned pairs carry a
+  sub-8-letter reference before the exemptions — 2797 excluding the
+  reference language — and none of them survives those filters).
 * **Terminal punctuation** — a `para` or `quote` block is prose and must be
   non-empty and end with its language's sentence punctuation. Non-empty means
   at least one letter or digit survives stripping HTML comments, inline code
@@ -952,14 +957,18 @@ JA_SHORT_LABEL_CHARS = 30
 # times them, has lost or duplicated content — the signature of a dropped
 # sentence or a spliced-in copy — without needing sentence-level alignment.
 # The lower bound is 0.24, not 0.25: the measured legitimate floor is 0.253
-# (zh-Hans/zh-Hant; 0.273/0.283/0.30 for the other languages), and 0.25
-# would leave a 0.003 margin that a single paraphrase could cross. The real
+# (zh-Hans/zh-Hant), and 0.25 would leave a 0.003 margin that a single
+# paraphrase could cross. The other languages' in-band minima — es 0.2727,
+# ko 0.3004 — are known UNDETECTED missing-sentence residuals rather than
+# compression floors, so they are not floors to design around. The real
 # catches measured so far sit at 0.08..0.21, so nothing is lost by the
 # margin. Pairs whose reference side holds fewer than LEN_RATIO_MIN_REF
 # letters are skipped: one character moves a tiny paragraph's ratio by 20%+,
-# which is noise, and the punct/empty entries already cover those shapes
-# (2806 aligned sub-8-letter reference pairs exist on this tree and all sit
-# inside the band).
+# which is noise, and the punct/empty entries already cover those shapes.
+# The guard is a synthetic-shape net, not a today net: on this tree ZERO
+# evaluated pairs reach it (3170 aligned pairs carry a sub-8-letter
+# reference before the exemptions — 2797 excluding the reference language —
+# and none of them survives those filters).
 LEN_RATIO_MIN = 0.24
 LEN_RATIO_MAX = 4.0
 LEN_RATIO_MIN_REF = 8

@@ -2018,9 +2018,10 @@ def prose_parity_selftest() -> int:
     )
     # The length ratio skips tiny references: one character moves a 5-letter
     # paragraph's ratio by 20%+, so `Go run.` against a far longer translation
-    # is deliberately not a len-ratio hit. Measured on the real tree: 2806
-    # aligned pairs have a reference side under 8 letters and every one of
-    # them sits inside the band — the guard suppresses nothing there.
+    # is deliberately not a len-ratio hit. Measured on the real tree: 3170
+    # aligned pairs have a reference side under 8 letters (2797 excluding the
+    # en-vs-en reference itself) and none of them reaches this guard — every
+    # such pair is absorbed by the paragraph exemptions above.
     check(
         "a tiny reference paragraph is skipped by the length ratio",
         prose_parity_entries(

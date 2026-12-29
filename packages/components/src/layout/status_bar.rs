@@ -1688,8 +1688,9 @@ mod tests {
         assert!(!status_bar_shows_click_hint(StatusBarConnection::Connecting, false));
     }
 
-    /// The degraded card, rendered: the amber heading word, the one italic
-    /// hint row, and NO retry affordance (no hint row, no retry ladder).
+    /// The degraded card, rendered: the amber heading word alone (the italic
+    /// hint row retired 2026-12-29) and NO retry affordance (no hint row, no
+    /// retry ladder).
     #[test]
     fn status_bar_renders_the_degraded_heading_without_a_retry() {
         let html = StatusBar(StatusBarProps {

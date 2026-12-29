@@ -499,7 +499,6 @@
     "statusBar.connected",
     "statusBar.connecting",
     "statusBar.degraded",
-    "statusBar.degradedHint",
     "statusBar.disconnected",
     "statusBar.engine",
     "statusBar.idle",
@@ -675,7 +674,8 @@
     "board3d.resetView",
     "faceShell.contentMargin",
     "minimap.reset",
-    "minimap3d.resetView"
+    "minimap3d.resetView",
+    "statusBar.degradedHint"
   ],
   "retired_pairs": [
     "minimap3d.resetView"

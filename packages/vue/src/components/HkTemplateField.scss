@@ -85,11 +85,15 @@
   // two equal-height boxes. The earlier baseline contract was measured
   // against UNequal boxes: a 0.8em chip line inside the 1.5× text line
   // hangs its surplus space above the shared baseline, which read as
-  // the chip riding LOW. With equal boxes center and baseline coincide
-  // geometrically, and box centering is the form that stays exact
-  // across font-metric pairs (mono vs the UI face). No pixel nudges —
-  // the alignment IS the fix. `align-content: center` keeps the
-  // single-line read vertically centered inside the min-height box.
+  // the chip riding LOW. Equal boxes make box centering exact WITHOUT
+  // a font-metric term: a glyph baseline sits at L/2+(A−D)/2 inside its
+  // line box and that ratio differs between the mono chip face and the
+  // UI face, so baseline alignment always left a sub-pixel drift for
+  // one of the two — the 10-10 "rides high" and 12-30 "rides low"
+  // reports were its two faces. No pixel nudges — the alignment IS the
+  // fix (dropping the scoped line-height rule reddens the contract
+  // test). `align-content: center` keeps the single-line read
+  // vertically centered inside the min-height box.
   align-items: center;
   align-content: center;
   gap: 2px 3px;

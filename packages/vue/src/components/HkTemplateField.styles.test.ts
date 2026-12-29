@@ -206,8 +206,8 @@ describe("HkTemplateField stylesheet contract", () => {
     expect(css).toMatch(/\.hk-tpl-editor\s*\{[^}]*max-width:\s*min\(22rem, 90vw\)/s);
   });
 
-  it("aligns chips by flex baseline, never by pixel nudges", () => {
-    // The baseline contract is the alignment layout itself: no manual
+  it("keeps chips free of vertical pixel nudges", () => {
+    // The equal-box centering is the alignment layout itself: no manual
     // vertical offsets on the chip inside the edit (a margin/translate
     // hack would re-introduce the drift the alignment fixes, tuned to
     // one font size). The dark-mode and unknown variants ride the same

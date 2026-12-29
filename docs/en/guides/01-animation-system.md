@@ -1,28 +1,28 @@
-# 01-动画系统架构：三大 Builder 联动机制
+# 01-Animation System Architecture: the Three-Builder Mechanism
 
-## 目录
+## Table of Contents
 
-- [概述](#概述)
-- [设计理念](#设计理念)
-- [核心组件](#核心组件)
-- [联动工作机制](#联动工作机制)
-- [完整工作流程](#完整工作流程)
-- [性能优化](#性能优化)
-- [使用示例](#使用示例)
+- [Overview](#overview)
+- [Design Philosophy](#design-philosophy)
+- [Core Components](#core-components)
+- [How the Builders Work Together](#how-the-builders-work-together)
+- [Complete Workflow](#complete-workflow)
+- [Performance Optimizations](#performance-optimizations)
+- [Usage Examples](#usage-examples)
 
-## 概述
+## Overview
 
-Hikari 动画系统采用了**三大 Builder 联动架构**，实现了类似 GSAP 的精细动画控制能力。这个架构将动画的三个维度分离：
+The Hikari animation system uses a **three-builder coordinated architecture** that delivers fine-grained animation control comparable to GSAP. This architecture separates the three dimensions of animation:
 
-1. **ClassesBuilder** - 布局和间距的工具类
-2. **StyleStringBuilder** - 动态样式的内联样式
-3. **AnimationBuilder** - 时间轴和状态机的高级控制
+1. **ClassesBuilder** - utility classes for layout and spacing
+2. **StyleStringBuilder** - inline styles for dynamic styling
+3. **AnimationBuilder** - high-level control of timelines and state machines
 
-这三个组件各司其职，通过精心设计的接口协同工作，实现了从简单过渡到复杂状态机的全覆盖。
+Each of these three components has its own responsibility and works with the others through carefully designed interfaces, covering everything from simple transitions to complex state machines.
 
-## 设计理念
+## Design Philosophy
 
-### 三层分离架构
+### Three-Layer Architecture
 
 ```mermaid
 graph TB
@@ -59,26 +59,26 @@ graph TB
     B3 --> C2
 ```
 
-### 职责分离
+### Separation of Responsibilities
 
-| Builder | 主要职责 | 输出 | 使用场景 |
+| Builder | Primary responsibility | Output | Use cases |
 |---------|-----------|------|----------|
-| **ClassesBuilder** | 静态工具类 | 类名字符串 | 布局、间距、显示控制 |
-| **StyleStringBuilder** | 动态 CSS 样式 | 内联样式字符串 | 覆盖全局样式、动态计算的值 |
-| **AnimationBuilder** | 时间轴和状态机 | 动画闭包/状态更新 | 淡入淡出、缩放、鼠标跟随 |
+| **ClassesBuilder** | Static utility classes | Class-name string | Layout, spacing, display control |
+| **StyleStringBuilder** | Dynamic CSS styles | Inline style string | Overriding global styles, dynamically computed values |
+| **AnimationBuilder** | Timelines and state machines | Animation closures / state updates | Fade in/out, scaling, mouse following |
 
-## 核心组件
+## Core Components
 
-### 1. ClassesBuilder - 工具类生成器
+### 1. ClassesBuilder - Utility Class Generator
 
-**作用**：生成类型安全的工具类名称（如 `hi-flex`, `hi-p-4`）
+**Purpose**: generate type-safe utility class names (for example `hi-flex`, `hi-p-4`)
 
-**特点**：
-- 编译时类型检查
-- 枚举驱动防止拼写错误
-- SCSS 预定义类映射
+**Features**:
+- Compile-time type checking
+- Enum-driven to prevent typos
+- Predefined SCSS class mapping
 
-**API**：
+**API**:
 ```rust
 use hikari_palette::classes::{ClassesBuilder, Display, Flex, Gap};
 
@@ -91,17 +91,17 @@ let classes = ClassesBuilder::new()
 // 输出: "hi-flex hi-flex-col hi-gap-4"
 ```
 
-### 2. StyleStringBuilder - 动态样式构建器
+### 2. StyleStringBuilder - Dynamic Style Builder
 
-**作用**：生成类型安全的内联样式（支持 CSS 变量）
+**Purpose**: generate type-safe inline styles (with CSS variable support)
 
-**特点**：
-- 类型安全的 CSS 属性（`CssProperty` 枚举）
-- 像素值自动转换（`add_px`）
-- CSS 变量支持
-- 紧凑输出（`build_clean`）
+**Features**:
+- Type-safe CSS properties (the `CssProperty` enum)
+- Automatic pixel-value conversion (`add_px`)
+- CSS variable support
+- Compact output (`build_clean`)
 
-**API**：
+**API**:
 ```rust
 use hikari_animation::style::{StyleStringBuilder, CssProperty};
 
@@ -114,18 +114,18 @@ let style = StyleStringBuilder::new()
 // 输出: "opacity:var(--hi-dropdown-opacity);transform:scale(var(--hi-dropdown-scale));transform-origin:top center"
 ```
 
-### 3. AnimationBuilder - 高级动画构建器
+### 3. AnimationBuilder - High-Level Animation Builder
 
-**作用**：声明式动画构建，支持动态值、状态机、时间轴
+**Purpose**: declarative animation construction with support for dynamic values, state machines, and timelines
 
-**特点**：
-- 多元素同时控制
-- 动态值运行时计算
-- 状态机模式
-- requestAnimationFrame 循环
-- 防抖和节流优化
+**Features**:
+- Control multiple elements at once
+- Runtime computation of dynamic values
+- State-machine mode
+- requestAnimationFrame loop
+- Debounce and throttling optimizations
 
-**API**：
+**API**:
 ```rust
 use hikari_animation::{AnimationBuilder, AnimationContext};
 use hikari_animation::style::CssProperty;
@@ -145,11 +145,11 @@ AnimationBuilder::new(&elements)
     .start_animation_loop();
 ```
 
-## 联动工作机制
+## How the Builders Work Together
 
-### 机制一：CSS 变量驱动动画
+### Mechanism 1: CSS Variable-Driven Animation
 
-**原理**：通过切换 class 改变 CSS 变量值，CSS transition 自动处理过渡
+**Principle**: toggling a class changes CSS variable values, and CSS transitions handle the interpolation automatically
 
 ```mermaid
 sequenceDiagram
@@ -167,7 +167,7 @@ sequenceDiagram
     Note over D: 浏览器自动处理<br/>200ms ease-in-out
 ```
 
-**实现示例**：
+**Implementation example**:
 
 ```scss
 // dropdown.scss
@@ -202,9 +202,9 @@ let content_style = StyleStringBuilder::new()
     .build_clean();
 ```
 
-### 机制二：AnimationBuilder 的三种模式
+### Mechanism 2: The Three Modes of AnimationBuilder
 
-#### 模式 A：静态动画（一次性）
+#### Mode A: Static animation (one-shot)
 
 ```mermaid
 sequenceDiagram
@@ -222,7 +222,7 @@ sequenceDiagram
     Note over D: CSS transition 处理动画
 ```
 
-**代码示例**：
+**Code example**:
 ```rust
 AnimationBuilder::new(&elements)
     .add_style("overlay", CssProperty::Opacity, "0.5")
@@ -232,7 +232,7 @@ AnimationBuilder::new(&elements)
     .apply_with_transition("200ms", "ease-in-out");
 ```
 
-#### 模式 B：动态值（每帧计算）
+#### Mode B: Dynamic values (computed every frame)
 
 ```mermaid
 sequenceDiagram
@@ -257,7 +257,7 @@ sequenceDiagram
     Note over A: 返回 stop 函数
 ```
 
-**代码示例**：
+**Code example**:
 ```rust
 AnimationBuilder::new(&elements)
     .add_style_dynamic("button", CssProperty::Transform, |ctx| {
@@ -273,7 +273,7 @@ AnimationBuilder::new(&elements)
     .start_animation_loop();
 ```
 
-#### 模式 C：状态机（带状态变量）
+#### Mode C: State machine (with state variables)
 
 ```mermaid
 sequenceDiagram
@@ -297,7 +297,7 @@ sequenceDiagram
     end
 ```
 
-**代码示例**：
+**Code example**:
 ```rust
 let mut state = AnimationState::new();
 state.set_f64("angle", 0.0);
@@ -319,7 +319,7 @@ AnimationBuilder::new_with_state(&elements, state)
     .start_animation_loop();
 ```
 
-### 机制三：防抖和节流优化
+### Mechanism 3: Debounce and Throttling Optimizations
 
 ```mermaid
 sequenceDiagram
@@ -343,7 +343,7 @@ sequenceDiagram
     end
 ```
 
-**性能优化实现**：
+**Performance optimization implementation**:
 ```rust
 const THROTTLE_MS: f64 = 16.67; // ~60fps
 
@@ -367,7 +367,7 @@ let animation_closure = Closure::wrap(Box::new(move || {
 window.request_animation_frame(&animation_closure)?;
 ```
 
-### 机制四：值缓存避免不必要的 DOM 更新
+### Mechanism 4: Value Caching to Avoid Unnecessary DOM Updates
 
 ```mermaid
 sequenceDiagram
@@ -390,7 +390,7 @@ sequenceDiagram
     end
 ```
 
-**实现示例**：
+**Implementation example**:
 ```rust
 let cached_values: Rc<RefCell<HashMap<String, HashMap<CssProperty, String>>>> =
     Rc::new(RefCell::new(HashMap::new()));
@@ -410,9 +410,9 @@ if cached.as_ref() != Some(&new_value) {
 }
 ```
 
-## 完整工作流程
+## Complete Workflow
 
-### 场景：Dropdown 淡入动画
+### Scenario: Dropdown fade-in animation
 
 ```mermaid
 sequenceDiagram
@@ -458,7 +458,7 @@ sequenceDiagram
     B-->>U: 动画完成
 ```
 
-### 场景：复杂状态机动画（旋转背景）
+### Scenario: Complex state-machine animation (rotating background)
 
 ```mermaid
 sequenceDiagram
@@ -513,11 +513,11 @@ sequenceDiagram
     Note over C: 持续运行...<br/>每一帧都基于上一帧<br/>增量计算，无累积误差
 ```
 
-## 性能优化
+## Performance Optimizations
 
-### 1. 节流（Throttling）
+### 1. Throttling
 
-**原理**：限制更新频率，避免不必要的 DOM 操作
+**Principle**: limit the update frequency to avoid unnecessary DOM operations
 
 ```
 目标帧率：60fps
@@ -525,14 +525,14 @@ sequenceDiagram
 实际更新：只有当 time_since_last_update >= 16.67ms 时才更新
 ```
 
-**效果**：
-- 减少重绘（reflows）
-- 降低 CPU 使用率
-- 保持流畅视觉体验
+**Effects**:
+- Fewer repaints (reflows)
+- Lower CPU usage
+- Keep the visual experience smooth
 
-### 2. 值缓存（Value Caching）
+### 2. Value Caching
 
-**原理**：比较新旧值，只在值变化时更新 DOM
+**Principle**: compare the old and new values and update the DOM only when the value changes
 
 ```
 每帧计算 → 检查缓存 → 值不同？ → 更新 DOM → 更新缓存
@@ -540,28 +540,28 @@ sequenceDiagram
                                跳过
 ```
 
-**效果**：
-- 避免冗余 DOM 操作
-- 减少浏览器重排
-- 提升动画性能
+**Effects**:
+- Avoid redundant DOM operations
+- Reduce browser reflows
+- Improve animation performance
 
-### 3. CSS 变量（CSS Variables）
+### 3. CSS Variables
 
-**原理**：通过切换 class 改变 CSS 变量，利用浏览器 CSS 引擎
+**Principle**: toggle classes to change CSS variables, letting the browser's CSS engine handle the transition
 
 ```
 .hi-dropdown-hidden → --hi-dropdown-opacity: 0
 .hi-dropdown-visible → --hi-dropdown-opacity: 1
 ```
 
-**效果**：
-- CSS transition 由 GPU 加速
-- 无需 JavaScript 动画循环
-- 极小的性能开销
+**Effects**:
+- CSS transitions are GPU-accelerated
+- No JavaScript animation loop required
+- Very small performance overhead
 
-## 使用示例
+## Usage Examples
 
-### 示例 1：淡入淡出（CSS 变量模式）
+### Example 1: Fade in/out (CSS variable mode)
 
 ```rust
 let is_visible = use_signal(|| false);
@@ -602,7 +602,7 @@ let style = StyleStringBuilder::new()
 }
 ```
 
-### 示例 2：鼠标跟随（动态值模式）
+### Example 2: Mouse following (dynamic value mode)
 
 ```rust
 let mut elements = HashMap::new();
@@ -617,7 +617,7 @@ AnimationBuilder::new(&elements)
     .start_animation_loop();
 ```
 
-### 示例 3：旋转渐变（状态机模式）
+### Example 3: Rotating gradient (state-machine mode)
 
 ```rust
 let mut state = AnimationState::new();
@@ -637,7 +637,7 @@ AnimationBuilder::new_with_state(&elements, state)
     .start_animation_loop();
 ```
 
-### 示例 4：组合使用
+### Example 4: Combining the builders
 
 ```rust
 // 1. ClassesBuilder 生成基础布局
@@ -672,13 +672,13 @@ rsx! {
 }
 ```
 
-## 总结
+## Summary
 
-Hikari 动画系统的三大 Builder 联动机制实现了：
+The three-builder coordination of the Hikari animation system delivers:
 
-1. **职责分离**：每个 Builder 负责特定领域
-2. **类型安全**：编译时检查，运行时零开销
-3. **性能优化**：节流、缓存、CSS 变量
-4. **灵活性**：从简单过渡到复杂状态机全覆盖
+1. **Separation of responsibilities**: each Builder owns a specific domain
+2. **Type safety**: compile-time checking with zero runtime overhead
+3. **Performance optimizations**: throttling, caching, and CSS variables
+4. **Flexibility**: full coverage from simple transitions to complex state machines
 
-这套架构既保持了代码的简洁性，又提供了 GSAP 级别的精细控制能力，是现代前端动画的优雅解决方案。
+This architecture keeps the code concise while providing GSAP-grade fine-grained control, making it an elegant solution for modern front-end animation.

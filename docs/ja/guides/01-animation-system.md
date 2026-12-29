@@ -29,23 +29,23 @@ Hikari のアニメーションシステムは、GSAP に匹敵するきめ細�
 
 ```mermaid
 graph TB
-    subgraph "应用层"
-        A[组件]
+    subgraph "Application Layer"
+        A[Component]
     end
 
-    subgraph "Builder 层"
+    subgraph "Builder Layer"
         B1[ClassesBuilder]
         B2[StyleStringBuilder]
         B3[AnimationBuilder]
     end
 
-    subgraph "引擎层"
-        C1[CSS 变量]
+    subgraph "Engine Layer"
+        C1[CSS Variables]
         C2[CSS Transitions]
         C3[requestAnimationFrame]
     end
 
-    subgraph "渲染层"
+    subgraph "Render Layer"
         D[DOM]
     end
 
@@ -91,7 +91,7 @@ let classes = ClassesBuilder::new()
     .add(Gap::Gap4)             // .hi-gap-4
     .build();
 
-// 输出: "hi-flex hi-flex-col hi-gap-4"
+// Output: "hi-flex hi-flex-col hi-gap-4"
 ```
 
 ### 2. StyleStringBuilder - 動的スタイルビルダー
@@ -114,7 +114,7 @@ let style = StyleStringBuilder::new()
     .add(CssProperty::TransformOrigin, "top center")
     .build_clean();
 
-// 输出: "opacity:var(--hi-dropdown-opacity);transform:scale(var(--hi-dropdown-scale));transform-origin:top center"
+// Output: "opacity:var(--hi-dropdown-opacity);transform:scale(var(--hi-dropdown-scale));transform-origin:top center"
 ```
 
 ### 3. AnimationBuilder - 高水準アニメーションビルダー
@@ -133,12 +133,12 @@ let style = StyleStringBuilder::new()
 use hikari_animation::{AnimationBuilder, AnimationContext};
 use hikari_animation::style::CssProperty;
 
-// 静态样式
+// Static styles
 AnimationBuilder::new(&elements)
     .add_style("button", CssProperty::Opacity, "0.8")
     .apply_with_transition("300ms", "ease-in-out");
 
-// 动态值（鼠标跟随）
+// Dynamic values (mouse following)
 AnimationBuilder::new(&elements)
     .add_style_dynamic("button", CssProperty::Transform, |ctx| {
         let x = ctx.mouse_x();
@@ -156,18 +156,18 @@ AnimationBuilder::new(&elements)
 
 ```mermaid
 sequenceDiagram
-    participant C as 组件
+    participant C as Component
     participant S as use_signal
     participant M as use_memo
     participant D as DOM
 
-    C->>S: 创建 is_visible 信号
-    S->>M: 监听 is_visible 变化
-    M->>M: 生成动态 class
-    Note over M: .hi-dropdown-hidden<br/>或 .hi-dropdown-visible
-    M->>D: 更新 class 属性
+    C->>S: Create is_visible signal
+    S->>M: Watch is_visible changes
+    M->>M: Generate dynamic class
+    Note over M: .hi-dropdown-hidden<br/>or .hi-dropdown-visible
+    M->>D: Update class attribute
     D->>D: CSS transition<br/>opacity: 0→1<br/>scale: 0.95→1.0
-    Note over D: 浏览器自动处理<br/>200ms ease-in-out
+    Note over D: Handled automatically by the browser<br/>200ms ease-in-out
 ```
 
 **実装例**:
@@ -211,18 +211,18 @@ let content_style = StyleStringBuilder::new()
 
 ```mermaid
 sequenceDiagram
-    participant C as 组件
+    participant C as Component
     participant A as AnimationBuilder
     participant E as Elements
     participant D as DOM
 
-    C->>A: 创建 AnimationBuilder
-    A->>A: 累积动作<br/>(静态样式、类)
-    C->>A: 调用 apply()
-    A->>E: 遍历所有元素
-    E->>D: 应用样式和类
-    Note over D: 静态值立即生效
-    Note over D: CSS transition 处理动画
+    C->>A: Create AnimationBuilder
+    A->>A: Accumulate actions<br/>(static styles, classes)
+    C->>A: Call apply()
+    A->>E: Iterate over all elements
+    E->>D: Apply styles and classes
+    Note over D: Static values take effect immediately
+    Note over D: CSS transition handles the animation
 ```
 
 **コード例**:
@@ -239,25 +239,25 @@ AnimationBuilder::new(&elements)
 
 ```mermaid
 sequenceDiagram
-    participant C as 组件
+    participant C as Component
     participant A as AnimationBuilder
-    participant F as 闭包
+    participant F as Closure
     participant D as DOM
     participant T as requestAnimationFrame
 
-    C->>A: 创建 AnimationBuilder
-    A->>A: 累积动态值动作
-    C->>A: 调用 start_animation_loop()
-    A->>F: 创建动画循环闭包
-    F->>T: 注册回调
-    loop 每帧执行
-        T->>F: 调用闭包
-        F->>F: 计算动态值<br/>访问 AnimationContext
-        Note over F: 读取鼠标位置、<br/>时间增量等
-        F->>D: 更新 DOM 样式
-        F->>T: 请求下一帧
+    C->>A: Create AnimationBuilder
+    A->>A: Accumulate dynamic-value actions
+    C->>A: Call start_animation_loop()
+    A->>F: Create animation loop closure
+    F->>T: Register callback
+    loop Every frame
+        T->>F: Call closure
+        F->>F: Compute dynamic values<br/>Access AnimationContext
+        Note over F: Read mouse position,<br/>time delta, etc.
+        F->>D: Update DOM styles
+        F->>T: Request next frame
     end
-    Note over A: 返回 stop 函数
+    Note over A: Return stop function
 ```
 
 **コード例**:
@@ -282,21 +282,21 @@ AnimationBuilder::new(&elements)
 sequenceDiagram
     participant S as AnimationState
     participant A as AnimationBuilder
-    participant F as 闭包
+    participant F as Closure
     participant D as DOM
     participant T as requestAnimationFrame
 
-    A->>S: 创建状态容器
+    A->>S: Create state container
     Note over S: angle: 0.0<br/>direction: 1
-    A->>A: 累积状态ful 动作
-    C->>A: 调用 start_animation_loop()
-    A->>F: 创建动画循环
-    loop 每帧执行
-        T->>F: 调用闭包
-        F->>F: 读取状态 (read)
-        Note over F: 计算新值<br/>更新状态 (write)
-        F->>D: 应用样式
-        F->>T: 请求下一帧
+    A->>A: Accumulate stateful actions
+    C->>A: Call start_animation_loop()
+    A->>F: Create animation loop
+    loop Every frame
+        T->>F: Call closure
+        F->>F: Read state (read)
+        Note over F: Compute new value<br/>Update state (write)
+        F->>D: Apply styles
+        F->>T: Request next frame
     end
 ```
 
@@ -308,11 +308,11 @@ state.set_i32("direction", 1);
 
 AnimationBuilder::new_with_state(&elements, state)
     .add_stateful_style("background", CssProperty::BackgroundPosition, |ctx, state| {
-        // 更新角度
+        // Update angle
         let delta = ctx.delta_seconds() * 60.0;
         state.add_f64("angle", delta);
 
-        // 读取角度并计算位置
+        // Read angle and compute position
         let angle = state.get_f64("angle", 0.0);
         let x = 50.0 + 10.0 * angle.cos();
         let y = 50.0 + 10.0 * angle.sin();
@@ -326,22 +326,22 @@ AnimationBuilder::new_with_state(&elements, state)
 
 ```mermaid
 sequenceDiagram
-    participant T as 时间线
+    participant T as Timeline
     participant R as requestAnimationFrame
-    participant C as 闭包
+    participant C as Closure
     participant D as DOM
 
-    Note over T,D: 目标: 60fps (~16.67ms)
-    loop 每次触发
-        R->>C: 执行闭包
-        C->>C: 计算 time_since_last_update
-        alt 更新间隔 < 16.67ms
-            C->>C: 跳过此帧<br/>（节流）
-            C->>R: 继续请求下一帧
-        else 更新间隔 >= 16.67ms
-            C->>D: 更新 DOM 样式
-            C->>C: 记录最后更新时间
-            C->>R: 继续请求下一帧
+    Note over T,D: Target: 60fps (~16.67ms)
+    loop On each trigger
+        R->>C: Execute closure
+        C->>C: Compute time_since_last_update
+        alt Update interval < 16.67ms
+            C->>C: Skip this frame<br/>(throttled)
+            C->>R: Request next frame
+        else Update interval >= 16.67ms
+            C->>D: Update DOM styles
+            C->>C: Record last update time
+            C->>R: Request next frame
         end
     end
 ```
@@ -354,16 +354,16 @@ let animation_closure = Closure::wrap(Box::new(move || {
     let current_time = window.performance().map(|p| p.now()).unwrap_or(0.0);
     let time_since_last_update = current_time - previous_time;
 
-    // 节流：只在足够时间过去后才更新
+    // Throttle: update only after enough time has passed
     if time_since_last_update < THROTTLE_MS {
-        // 跳过此帧
+        // Skip this frame
         return;
     }
 
-    // 更新 DOM
+    // Update DOM
     update_dom_styles();
 
-    // 记录时间
+    // Record the time
     previous_time = current_time;
 }));
 
@@ -375,20 +375,20 @@ window.request_animation_frame(&animation_closure)?;
 ```mermaid
 sequenceDiagram
     participant C as cached_values
-    participant F as 闭包
+    participant F as Closure
     participant D as DOM
 
     Note over C: HashMap<element_name,<br/>HashMap<property, value>>
 
-    loop 每帧执行
-        F->>F: 计算新值
-        alt 值未变化
-            F->>C: 检查缓存
-            C-->>F: 值相同
-            Note over F: 跳过 DOM 更新
-        else 值变化
-            F->>D: 更新 DOM 样式
-            F->>C: 更新缓存
+    loop Every frame
+        F->>F: Compute new value
+        alt Value unchanged
+            F->>C: Check cache
+            C-->>F: Same value
+            Note over F: Skip DOM update
+        else Value changed
+            F->>D: Update DOM styles
+            F->>C: Update cache
         end
     end
 ```
@@ -398,13 +398,13 @@ sequenceDiagram
 let cached_values: Rc<RefCell<HashMap<String, HashMap<CssProperty, String>>>> =
     Rc::new(RefCell::new(HashMap::new()));
 
-// 在动画循环中
+// Inside the animation loop
 let new_value = compute_value(&ctx, &mut state);
 let element_cache = cached_values.borrow();
 let cached = element_cache.get(element_name)?.get(property);
 
 if cached.as_ref() != Some(&new_value) {
-    // 值确实变化了，才更新 DOM
+    // Update the DOM only if the value actually changed
     element.style().set_property(property.as_str(), &new_value);
     element_cache.borrow_mut()
         .entry(element_name.to_string())
@@ -419,46 +419,46 @@ if cached.as_ref() != Some(&new_value) {
 
 ```mermaid
 sequenceDiagram
-    participant U as 用户
-    participant C as 组件
-    participant S as 信号系统
+    participant U as User
+    participant C as Component
+    participant S as Signal System
     participant M as use_memo
     participant D as DOM
-    participant B as CSS 引擎
+    participant B as CSS Engine
 
-    U->>C: 触发 Dropdown 打开
+    U->>C: Trigger Dropdown open
     C->>S: is_visible.set(false)
-    Note over S: 初始状态
+    Note over S: Initial state
 
-    C->>D: 渲染元素
+    C->>D: Render element
     Note over D: class="hi-dropdown hi-dropdown-hidden"<br/>style="opacity:var(--hi-dropdown-opacity);..."
 
-    D->>B: 应用 CSS 规则
+    D->>B: Apply CSS rules
     Note over B: .hi-dropdown-hidden {<br/>  --hi-dropdown-opacity: 0;<br/>  --hi-dropdown-scale: 0.95;<br/>}
 
-    C->>C: use_effect 执行
-    C->>C: requestAnimationFrame 注册
+    C->>C: use_effect executes
+    C->>C: Register requestAnimationFrame
 
-    Note over D: 第 1 帧
-    D->>S: 回调触发
+    Note over D: Frame 1
+    D->>S: Callback fires
     S->>S: is_visible.set(true)
-    Note over S: 状态更新
+    Note over S: State update
 
-    S->>M: 通知 use_memo
-    M->>M: 重新计算 class
+    S->>M: Notify use_memo
+    M->>M: Recompute class
     Note over M: is_visible=true<br/>→ .hi-dropdown-visible
 
-    M->>D: 更新 class 属性
+    M->>D: Update class attribute
     D->>D: class="hi-dropdown hi-dropdown-visible"
 
-    D->>B: CSS 变量值变化
+    D->>B: CSS variable values change
     Note over B: .hi-dropdown-visible {<br/>  --hi-dropdown-opacity: 1;<br/>  --hi-dropdown-scale: 1.0;<br/>}
 
-    B->>B: CSS transition 处理
+    B->>B: CSS transition runs
     Note over B: opacity: 0 → 1<br/>scale: 0.95 → 1.0<br/>duration: 200ms<br/>easing: ease-in-out
 
-    Note over D: 第 2-N 帧
-    B-->>U: 动画完成
+    Note over D: Frame 2-N
+    B-->>U: Animation complete
 ```
 
 ### シナリオ：複雑なステートマシンアニメーション（回転する背景）
@@ -467,53 +467,53 @@ sequenceDiagram
 sequenceDiagram
     participant S as AnimationState
     participant A as AnimationBuilder
-    participant C as 闭包
+    participant C as Closure
     participant T as RAF
     participant D as DOM
 
-    Note over S: 初始状态<br/>angle: 0.0
+    Note over S: Initial state<br/>angle: 0.0
 
-    A->>A: 累积状态ful 动作
+    A->>A: Accumulate stateful actions
     A->>A: start_animation_loop()
 
-    Note over C: 注册动画循环
+    Note over C: Register animation loop
 
-    loop 第 1 帧
-        T->>C: 调用闭包
+    loop Frame 1
+        T->>C: Call closure
         C->>S: state.read()
         Note over S: angle: 0.0
 
-        C->>C: 计算 delta_time
+        C->>C: Compute delta_time
         Note over C: 16.67ms → 0.01667s
 
-        C->>C: 计算新角度
+        C->>C: Compute new angle
         Note over C: 0.0 + 0.01667 * 60 = 1.0
 
         C->>S: state.write()
         Note over S: angle: 1.0
 
-        C->>D: 更新 background-position
+        C->>D: Update background-position
         Note over D: 51.7% 50.0%
 
         C->>T: requestAnimationFrame
     end
 
-    loop 第 2 帧
-        T->>C: 调用闭包
+    loop Frame 2
+        T->>C: Call closure
         C->>S: state.read()
         Note over S: angle: 1.0
 
-        C->>C: 计算 delta_time
+        C->>C: Compute delta_time
         Note over C: 0.01667s
 
-        C->>C: 计算新角度
+        C->>C: Compute new angle
         Note over C: 1.0 + 1.0 = 2.0
 
-        C->>D: 更新 background-position
+        C->>D: Update background-position
         Note over D: 52.5% 50.0%
     end
 
-    Note over C: 持续运行...<br/>每一帧都基于上一帧<br/>增量计算，无累积误差
+    Note over C: Keeps running...<br/>Each frame is computed incrementally<br/>from the previous frame, with no accumulated error
 ```
 
 ## パフォーマンス最適化
@@ -523,9 +523,9 @@ sequenceDiagram
 **原理**: 不要な DOM 操作を避けるために更新頻度を制限する
 
 ```
-目标帧率：60fps
-最小间隔：16.67ms
-实际更新：只有当 time_since_last_update >= 16.67ms 时才更新
+Target frame rate: 60fps
+Minimum interval: 16.67ms
+Actual update: only when time_since_last_update >= 16.67ms
 ```
 
 **効果**:
@@ -538,9 +538,9 @@ sequenceDiagram
 **原理**: 旧値と新値を比較し、値が変わったときだけ DOM を更新する
 
 ```
-每帧计算 → 检查缓存 → 值不同？ → 更新 DOM → 更新缓存
-                               ↓ 值相同
-                               跳过
+Compute every frame → Check cache → Value changed? → Update DOM → Update cache
+                                    ↓ Same value
+                                      Skip
 ```
 
 **効果**:
@@ -574,7 +574,7 @@ use_effect(move || {
         let _ = web_sys::window()
             .unwrap()
             .request_animation_frame(Closure::once_into_js(move || {
-                // 下一帧开始动画
+                // Start the animation on the next frame
             }));
     }
 });
@@ -628,7 +628,7 @@ state.set_f64("angle", 0.0);
 
 AnimationBuilder::new_with_state(&elements, state)
     .add_stateful_style("background", CssProperty::BackgroundPosition, |ctx, state| {
-        let delta = ctx.delta_seconds() * 60.0; // 每秒 60 度
+        let delta = ctx.delta_seconds() * 60.0; // 60 degrees per second
         state.add_f64("angle", delta);
 
         let angle = state.get_f64("angle", 0.0);
@@ -643,20 +643,20 @@ AnimationBuilder::new_with_state(&elements, state)
 ### 例 4：ビルダーの組み合わせ
 
 ```rust
-// 1. ClassesBuilder 生成基础布局
+// 1. ClassesBuilder generates the base layout
 let base_classes = ClassesBuilder::new()
     .add(Display::Flex)
     .add(Flex::FlexCol)
     .add(Gap::Gap4)
     .build();
 
-// 2. StyleStringBuilder 添加动态样式
+// 2. StyleStringBuilder adds dynamic styles
 let style = StyleStringBuilder::new()
     .add(CssProperty::Opacity, "var(--hi-dropdown-opacity)")
     .add(CssProperty::Transform, "scale(var(--hi-dropdown-scale))")
     .build_clean();
 
-// 3. use_memo 动态切换 class
+// 3. use_memo switches the class dynamically
 let full_classes = use_memo(move || {
     format!("{} {}", base_classes, if *is_visible.read() {
         "hi-dropdown-visible"
@@ -665,12 +665,12 @@ let full_classes = use_memo(move || {
     })
 });
 
-// 4. 渲染
+// 4. Render
 rsx! {
     div {
         class: "{full_classes}",
         style: "{style}",
-        "内容"
+        "Content"
     }
 }
 ```

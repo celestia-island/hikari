@@ -13,6 +13,9 @@ import { describe, expect, it } from "vitest";
  * Three sheets used to spell the exiting X's red separately — the
  * window-controls cluster, the titlebar, and (in chest) a host caption's
  * quit button with a plain `color` that never reached the glyph span. Now
+ * (MUT:exit-close-button-color — writing the modifier's white as a
+ * button-level `color` instead of the icon-button token reddens the
+ * modifier test below; run 2026-12-29, restored.)
  * scale.scss declares the wash once (`--hk-window-close-exit-*`), every
  * consumer reads it, and `hk-window-close--exit` offers the wash as a
  * standard modifier on the unified close affordance. The sheets are
@@ -53,7 +56,8 @@ describe("exit-close grammar — one wash for every close that ends a window", (
     );
     expect(hover).toContain(`background: var(--hk-window-close-exit-bg, ${EXIT_RED_COMPILED})`);
     // The glyph turns white through the icon-button's OWN token — a plain
-    // `color` on the button never reaches the inner `.hk-icon-button-icon`.
+    // `color` on the button never reaches the inner `.hk-icon-button-icon`
+    // (MUT:exit-close-button-color).
     expect(hover).toContain("--hi-icon-button-icon-color: var(--hk-window-close-exit-ink, #ffffff)");
     expect(hover).not.toMatch(/(^|\s)color\s*:/);
     // Press keeps the wash (no flash to a second ground), via the active token.

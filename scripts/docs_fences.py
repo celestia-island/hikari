@@ -153,6 +153,61 @@ heading and a blank line inside a fence never splits a block.
   on this tree ZERO evaluated pairs reach it (3170 aligned pairs carry a
   sub-8-letter reference before the exemptions — 2797 excluding the
   reference language — and none of them survives those filters).
+* **Sentence count** — where sections align, both blocks pass the
+  terminal-punctuation test (below) and the pair survives the length-ratio
+  eligibility filters above, the translation must not carry FEWER sentences
+  than the reference: a gap is an entry
+  `sentences[<key>.<j>]:got=<got>,want=<want>`. A sentence is a run ending in
+  its language's terminator — the same sets as terminal punctuation:
+  `.!?…` for en, es, fr, ru, ko; `。！？…` for zh-Hans, zh-Hant, ja;
+  `.؟!…` for ar — counted after the non-boundary dots are masked out:
+  abbreviations (`e.g.`, `etc.`, `т.д.`, `pág.`, `No.` …), version numbers
+  (`v0.55.635`), decimals and units (`1.25rem`, `0.3s`), numeric ranges
+  (`0..8`), dotted identifiers (`E.164`, `foo.md`), file paths,
+  URLs/emails/autolinks, inline code spans, images, parenthesized quoted
+  literals and HTML comments. Consecutive terminators (`...`, `?!`, `……`)
+  count once; `…` counts only when it closes a sentence, not when it
+  enumerates; `!`/`?` count only at a real boundary (`!=`, `?=` and
+  quoted UI labels such as `"?" chip` / `need an account? link` are not).
+  The count is a HEURISTIC, not a syntactic parse: a new text shape (a new
+  abbreviation, a code-shaped quote) can miscount and needs a fixture in the
+  selftest.
+  ONLY THE GAP DIRECTION is enforced (`got < want`). The trade-off is
+  measured on this tree (the sent-probe audit, 14251 usable aligned pairs):
+  strict equality would add 2527 entries over 265 pages, and 96.2% of them
+  (2432: ja 1381, ko 1051) are ja/ko splitting one English sentence into
+  several — normal translation grammar, not a dropped sentence; a `|Δ|≤1`
+  tolerance (1180 entries, still 96% ja+ko) misses every single-sentence
+  deletion; a 50% relative band (1310 entries) catches none of the 62
+  gap-direction hits. The gap direction adds 62 entries over 26 pages:
+  47 are real dropped sentences (the L14710 residual — a paragraph that lost
+  its final sentence while the closing punctuation stays intact now turns
+  red) and 15 are legal two-into-one merges (zh-Hans 7, zh-Hant 3, ko 2,
+  ar 1, es 1, fr 1). Those 15 are TRANSLATION-STYLE DIFFERENCES, not
+  mistranslation: the baseline records them so the ratchet holds them, and
+  they are the honest noise cost of comparing sentence counts without a
+  parser. They are `adaptive-dialog.md` [ko]
+  `one-contract-two-shells.6`, `attachment-strip.md` [zh-Hans/zh-Hant]
+  `getting-started.2`, `collapse.md` [ko] `the-children-twice.0`,
+  `data-table.md` [zh-Hans/zh-Hant] `range-selection.0`,
+  `expansion-panel.md` [zh-Hans] `controlled-open-the-two-states.1`,
+  `notification-bell.md` [zh-Hans] `notificationbell.0`,
+  `persistent-toast-group.md` [zh-Hans] `import.3`, `quote.md` [zh-Hans]
+  `title-and-description.0`, `table.md` [ar/es/fr]
+  `custom-column-headers-2026-12-20-user-ruling.1` and
+  `design/dock-placement.md` [zh-Hans/zh-Hant] `the-edge-gap.4`. The entry
+  carries got/want, so a further deletion under the same key changes its
+  value and lands as a new `+` entry (value drift is the ratchet).
+  Registered residuals, not bugs: (1) `got > want` is NOT limited — a ja/ko
+  sentence split never fails, but a deletion that leaves the split at or
+  above the reference count stays green (17.3% of evaluated pairs; for ja
+  only 14.5% of pairs sit at Δ=0); (2) a half-sentence cut inside one sentence
+  is invisible here (only a length ratio below 0.24 sees it); (3) pages or
+  sections whose headings/blocks/kinds do not align never enter the sentence
+  comparison (the structural rules own them); (4) pairs where either block is
+  empty, exempt, followed by a fence, has fewer than 8 reference letters or
+  fails the terminal-punctuation test are skipped (`punct`/`empty` already
+  judge those shapes).
 * **Terminal punctuation** — a `para` or `quote` block is prose and must be
   non-empty and end with its language's sentence punctuation. Non-empty means
   at least one letter or digit survives stripping HTML comments, inline code
@@ -225,7 +280,8 @@ heading and a blank line inside a fence never splits a block.
   `want=…`, `blocks[<key>]:got=…,want=…`, `kinds[<key>]:got=…,want=…`,
   `blocks-total:got=…,want=…`, `list-items[<key>]:got=…,want=…`,
   `table-rows[<key>]:got=…,want=…`, `len-ratio[<key>.<j>]:got=…,want=…`,
-  `punct[<key>.<j>]:…`, `empty[<key>.<j>]:kind`). The section KEY is derived
+  `sentences[<key>.<j>]:got=…,want=…`, `punct[<key>.<j>]:…`,
+  `empty[<key>.<j>]:kind`). The section KEY is derived
   from the REFERENCE language's heading text, not its ordinal: the preamble
   is `preamble`; every heading is a slug of its heading text (NFKC, `*` / `_`
   / backtick stripped, lowercased, runs of non-Unicode-word characters made
@@ -238,7 +294,7 @@ heading and a blank line inside a fence never splits a block.
   `entry-key-format` marker is missing or different (e.g. an old
   ordinal-keyed file) is refused with exit 2 and the migration instruction
   (`check-prose-parity --tighten --allow-widen` once) instead of printing a
-  1465-entry diff. A current
+  1527-entry diff. A current
   entry absent from the baseline
   fails (`+ …`); a baseline entry the tree no longer reports is printed as
   `ratchet: … 可收紧`; a duplicate baseline entry fails; a non-empty baseline
@@ -257,7 +313,7 @@ heading and a blank line inside a fence never splits a block.
   1194 added / 1194 ratchet entries under the old ordinal keys and 0 under
   the slug keys). The remaining failure surfaces are explicit:
   1. Pages whose heading level lists differ (56 pages / 103 language copies
-     at the last audit, carrying 498 of the 1465 entries as `headings[...]`)
+     at the last audit, carrying 498 of the 1527 entries as `headings[...]`)
      still compare headings BY POSITION: the key names the reference section
      the position belongs to, but it is not a semantic pairing, and the
      misalignment itself is not fixed.
@@ -272,10 +328,11 @@ heading and a blank line inside a fence never splits a block.
      (23 entries on this tree: `system/animation.md` 10 and
      `system/palette.md` 13).
   4. A block inserted INSIDE a section shifts the `<j>` ordinal of
-     `punct[<key>.<j>]` / `len-ratio[<key>.<j>]` entries below it (42
-     block-level entries were registered at the last audit, 2.9% — a
-     deliberate trade-off: no block fingerprints). `blocks-total` (76
-     entries) is page-wide and stays stable.
+     `punct[<key>.<j>]` / `len-ratio[<key>.<j>]` /
+     `sentences[<key>.<j>]` entries below it (42 block-level entries were
+     registered before the sentence rule and it adds 62: 104 of the 1527
+     entries, 6.8% — a deliberate trade-off: no block fingerprints).
+     `blocks-total` (76 entries) is page-wide and stays stable.
   5. A translated section with no reference section uses an `own-<slug>`
      fallback key; when the reference later grows a heading at that position
      the key becomes the reference slug. That is a real structure change.
@@ -967,7 +1024,7 @@ PROSE_PARITY_BASELINE = Path(__file__).resolve().parent / "prose_parity_baseline
 # The entry-key generation marker in the baseline: section keys are slugs of
 # the REFERENCE language's heading texts (`section-slug-v1`), not ordinals.
 # A baseline without this exact marker is refused instead of being read as an
-# ordinal-keyed file and producing a 1465-entry diff.
+# ordinal-keyed file and producing a 1527-entry diff.
 ENTRY_KEY_FORMAT_KEY = "entry-key-format"
 PROSE_ENTRY_KEY_FORMAT = "section-slug-v1"
 
@@ -1043,6 +1100,33 @@ JA_SHORT_LABEL_CHARS = 30
 LEN_RATIO_MIN = 0.24
 LEN_RATIO_MAX = 4.0
 LEN_RATIO_MIN_REF = 8
+
+# The masking shapes of the sentence counter (`_sentence_text`): every entry
+# is text whose dots are NOT sentence boundaries and must not be counted as
+# terminators. Each replacement leaves `_SENTENCE_PLACEHOLDER` (a
+# non-letter), so the `…` lookahead never reads the first letter of a
+# placeholder as the start of the next sentence. A fresh text shape (a new
+# abbreviation or a code-shaped quote) can still slip through: the count is a
+# heuristic, not a parser, and the selftest pins these shapes.
+_SENTENCE_PLACEHOLDER = "\x01"
+_SENTENCE_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
+_SENTENCE_PAREN_QUOTE = re.compile(r'([（(]\s*)[“"«]([^”"»]*)[”"»]')
+_SENTENCE_CODE_SPAN = re.compile(r"(?<!`)(`+)([\s\S]*?)(?<!`)\1(?!`)")
+_SENTENCE_BARE_URL = re.compile(r"\b(?:https?|ftp|mailto|file|data):[^\s<>()\[\]]+")
+_SENTENCE_EMAIL = re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
+_SENTENCE_ABBREV = re.compile(
+    r"(?<![\w])(?:"
+    r"e\.g\.|i\.e\.|etc\.|vs\.|et\s+al\.|cfr?\.|Mr\.|Mrs\.|Ms\.|Dr\.|Prof\."
+    r"|approx\.|Fig\.|No\.|p\.\s*ex\.|p\.\s*ej\.|pág\.|núm\.|art\."
+    r"|т\.\s*е\.|т\.\s*д\.|т\.\s*п\.|см\.|напр\.|рис\.|стр\.|г\.|др\."
+    r")"
+)
+_SENTENCE_VERSION = re.compile(r"(?<![\w])v?\d+(?:\.\d+)+(?:[-+][\w.]+)?", flags=re.IGNORECASE)
+_SENTENCE_DOTTED = re.compile(r"\b[A-Za-z_][\w-]*(?:\.[\w-]+)+")
+_SENTENCE_PATH = re.compile(r"(?<![\w])/(?:[\w.-]+/)*[\w.-]+")
+_SENTENCE_DECIMAL = re.compile(r"(?<![\w])\d+(?:[.,]\d+)+(?:[A-Za-z%µ]+)?")
+_SENTENCE_RANGE = re.compile(r"(?<![\w])\d+(?:%|°)?(?:\.\.|…)\d+(?:%|°)?")
+_SENTENCE_DOTFILE = re.compile(r"(?<![\w])[.][A-Za-z_][\w-]+")
 
 
 @dataclass
@@ -1339,6 +1423,140 @@ def _prose_block_ends_sentence(block: ProseBlock, lang: str) -> tuple[bool, str]
     return candidate[-1] in endings, candidate[-1]
 
 
+def _sentence_text(block: ProseBlock) -> str:
+    """The block's text with every non-sentence dot masked out, for
+    `_prose_sentence_count`: HTML comments, images, parenthesized quoted
+    literals, inline code spans, URLs/emails/autolinks, link targets,
+    abbreviations, versions, dotted identifiers, paths, decimals and ranges
+    become `_SENTENCE_PLACEHOLDER` (quote prefixes stripped first, emphasis /
+    code markers and zero-width characters removed as in every other prose
+    helper)."""
+    lines = block.lines
+    if block.kind == "quote":
+        lines = [_QUOTE_PREFIX.sub("", line) for line in lines]
+    text = "\n".join(lines)
+    mark = _SENTENCE_PLACEHOLDER
+    text = _HTML_COMMENT.sub(" ", text)
+    text = _SENTENCE_IMAGE.sub(f" {mark} ", text)
+    text = _SENTENCE_PAREN_QUOTE.sub(lambda match: match.group(1) + mark, text)
+    text = _SENTENCE_CODE_SPAN.sub(f" {mark} ", text)
+    text = _LINK_TARGET.sub("]", text)
+    text = _AUTOLINK.sub(f" {mark} ", text)
+    text = _SENTENCE_BARE_URL.sub(f" {mark} ", text)
+    text = _SENTENCE_EMAIL.sub(f" {mark} ", text)
+    text = _SENTENCE_ABBREV.sub(f" {mark} ", text)
+    text = _SENTENCE_VERSION.sub(f" {mark} ", text)
+    text = _SENTENCE_DOTTED.sub(f" {mark} ", text)
+    text = _SENTENCE_PATH.sub(f" {mark} ", text)
+    text = _SENTENCE_DECIMAL.sub(f" {mark} ", text)
+    text = _SENTENCE_RANGE.sub(f" {mark} ", text)
+    text = _SENTENCE_DOTFILE.sub(f" {mark} ", text)
+    for char in "`*_\u200b\u200c\u200d\ufeff":
+        text = text.replace(char, "")
+    return text
+
+
+def _sentence_start(char: str) -> bool:
+    """Whether a character can open the next sentence after `…`: an uppercase
+    letter, a non-ASCII letter (CJK/Arabic words have no case), a digit or an
+    opening quote."""
+    if char.isupper() or char.isdigit() or char in "\"“「『":
+        return True
+    return not char.isascii() and char.isalpha()
+
+
+def _ellipsis_ends_sentence(text: str, index: int) -> bool:
+    """`…` closes a sentence only when the text after closing brackets/quotes
+    ends or starts a new sentence after whitespace. An enumeration
+    (`a`, `b`, …) or a quoted ellipsis before `)`/`”` is not a
+    sentence end."""
+    length = len(text)
+    cursor = index + 1
+    while cursor < length and text[cursor] == "…":
+        cursor += 1
+    while cursor < length and text[cursor] in _CLOSING_PUNCT:
+        cursor += 1
+    if cursor >= length:
+        return True
+    if text[cursor].isspace():
+        while cursor < length and text[cursor].isspace():
+            cursor += 1
+        if cursor >= length:
+            return True
+        if text[cursor] in _CLOSING_PUNCT or text[cursor] in ".!?！？。،؛;:":
+            return False
+        return _sentence_start(text[cursor])
+    return False
+
+
+def _ascii_terminator_ends_sentence(text: str, index: int) -> bool:
+    """`!`/`?` close a sentence only at a real boundary: after optional
+    closing brackets/quotes the text ends or continues after whitespace with
+    an uppercase letter, a digit, an opening quote or a non-ASCII letter.
+    `!=`, `<=`, `"?" chip`, `need an account? link` and
+    `"which screen is this?": mount it` are not sentence ends."""
+    length = len(text)
+    cursor = index + 1
+    # A consecutive terminator run (`?!`, `!?`) counts once, like `...` and
+    # `……`: the first !/? is the boundary, the rest collapse into it (the
+    # caller's `previous_end` does the same for `.`; this skip is what lets
+    # the first of `?!` see the whitespace after the run).
+    while cursor < length and text[cursor] in "!?":
+        cursor += 1
+    while cursor < length and text[cursor] in _CLOSING_PUNCT:
+        cursor += 1
+    if cursor >= length:
+        return True
+    char = text[cursor]
+    if char.isascii() and (char.isalnum() or char == "_"):
+        return False
+    if not char.isspace():
+        return False
+    while cursor < length and text[cursor].isspace():
+        cursor += 1
+    if cursor >= length:
+        return True
+    following = text[cursor]
+    if following.isupper() or following.isdigit() or following in "\"“「『":
+        return True
+    return ord(following) > 127 and following.isalpha()
+
+
+def _prose_sentence_count(block: ProseBlock, lang: str) -> int:
+    """How many sentences the block carries in `lang`: its language's
+    terminators (`SENTENCE_END`) over `_sentence_text`, with consecutive
+    terminators (`...`, `?!`, `……`) counted once, an ASCII `.` never ending
+    inside a word/number, and `…`/`!`/`?` only at a real sentence boundary.
+    A heuristic count, not a syntactic parse (see `_sentence_text`)."""
+    endings = SENTENCE_END.get(lang, DEFAULT_SENTENCE_END)
+    text = _sentence_text(block)
+    count = 0
+    previous_end = False
+    length = len(text)
+    for index, char in enumerate(text):
+        if char not in endings:
+            previous_end = False
+            continue
+        ends = True
+        if char == "…":
+            ends = _ellipsis_ends_sentence(text, index)
+        elif char == ".":
+            following = text[index + 1] if index + 1 < length else ""
+            if following.isascii() and (following.isalnum() or following == "_"):
+                ends = False
+        elif char in "!?":
+            if index + 1 < length and text[index + 1] == "=":
+                ends = False
+            elif index > 0 and text[index - 1] in "<>=!?":
+                ends = False
+            else:
+                ends = _ascii_terminator_ends_sentence(text, index)
+        if ends and not previous_end:
+            count += 1
+        previous_end = ends
+    return count
+
+
 def _list_item_count(block: ProseBlock) -> int:
     """How many list items a `list` block holds: lines that start a list marker
     after leading whitespace (nested items included; continuation lines do not
@@ -1369,9 +1587,11 @@ def prose_parity_entries(
     """Every prose-parity entry one language's page carries: its heading level
     list against the reference, its per-section block counts, block-kind
     sequences, list-item and table-row counts, paragraph length ratios (or
-    the total block count when the heading lists differ), and its own
-    punctuation/emptiness entries. The reference language calls it with its
-    own sections too, so its own punctuation is held to the same rule."""
+    the total block count when the heading lists differ), sentence-count
+    gaps (only when the translation has fewer sentences than the reference),
+    and its own punctuation/emptiness entries. The reference language calls
+    it with its own sections too, so its own punctuation is held to the same
+    rule."""
     sections = _split_prose_sections(text)
     if ref_sections is None:
         ref_sections = _split_prose_sections(text if ref_text is None else ref_text)
@@ -1427,6 +1647,29 @@ def prose_parity_entries(
                         entries.append(
                             f"len-ratio[{key}.{block_index}]:got={ratio:.2f},want={LEN_RATIO_MIN:.2f}..{LEN_RATIO_MAX:.2f}"
                         )
+                    # Sentence count shares the ratio's pairing eligibility
+                    # (the loop's filters above) and additionally requires
+                    # BOTH blocks to pass the terminal-punctuation test: a
+                    # block the punct rule already names has a broken boundary
+                    # and counting its sentences would double-flag it. Only
+                    # the GAP direction is limited (got < want): ja/ko split
+                    # one English sentence into several as normal translation
+                    # grammar (ja 1381, ko 1048 pairs on this tree), so strict
+                    # equality would flood the baseline with 2527 entries
+                    # (96.2% of them ja+ko). The gap direction keeps the 62
+                    # honest entries (47 real dropped sentences plus 15 legal
+                    # two-into-one merges registered as translation-style
+                    # differences); got/want in the entry makes a further
+                    # deletion ratchet.
+                    block_ends, _ = _prose_block_ends_sentence(block, lang)
+                    ref_ends, _ = _prose_block_ends_sentence(ref_block, ref_lang)
+                    if block_ends and ref_ends:
+                        got_sentences = _prose_sentence_count(block, lang)
+                        ref_sentences = _prose_sentence_count(ref_block, ref_lang)
+                        if got_sentences > 0 and ref_sentences > 0 and got_sentences < ref_sentences:
+                            entries.append(
+                                f"sentences[{key}.{block_index}]:got={got_sentences},want={ref_sentences}"
+                            )
             got_items = sum(_list_item_count(block) for block in section.blocks if block.kind == "list")
             want_items = sum(_list_item_count(block) for block in ref_section.blocks if block.kind == "list")
             if got_items != want_items:
@@ -1615,7 +1858,7 @@ def load_prose_parity_baseline(
     before the coverage ratchet existed — reads as an empty map). The
     top-level `entry-key-format` marker must equal `PROSE_ENTRY_KEY_FORMAT`;
     a baseline without it (an old ordinal-keyed file) is a DocError carrying
-    the migration instruction, not a silent 1465-entry diff. `allow_legacy`
+    the migration instruction, not a silent 1527-entry diff. `allow_legacy`
     lets `--tighten` READ the old file so the migration rewrite can compare
     its coverage and then write the new format. A missing or malformed
     baseline is a DocError (exit 2), never an empty allowance."""
@@ -1868,8 +2111,8 @@ def run_prose_parity(
 def prose_parity_selftest() -> int:
     """The prose-parity gate's own pins, offline: each rule has a positive and
     a negative fixture (missing/extra paragraph, empty paragraph, missing and
-    changed heading, wrong sentence ending per language, exemptions, baseline
-    hit/ratchet/widening)."""
+    changed heading, wrong sentence ending per language, exemptions, sentence
+    count gap direction and its masking shapes, baseline hit/ratchet/widening)."""
     failures = 0
     cases = 0
 
@@ -2267,6 +2510,121 @@ def prose_parity_selftest() -> int:
             ref_lang="en",
         ),
         ["kinds[s]:got=para,quote,para,fence,want=para,para,para,fence"],
+    )
+
+    # The sentence count: only the gap direction (got < want) is limited. The
+    # missing-sentence fixture, the equal fixture, the ja split shape (legal
+    # got > want), the punct-failing skip and the slug key each pin one edge.
+    sentence_ref = "# T\n\n## S\n\nThe component resolves its breakpoints at runtime and renders the matching branch on every update. It keeps the layout stable when the window is resized.\n"
+    sentence_sections = _split_prose_sections(sentence_ref)
+    check(
+        "a translation that dropped a sentence is caught by the sentence count",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n组件在运行时解析断点并在每次更新时渲染对应的分支，而且窗口尺寸变化时仍然保持布局稳定。\n",
+            ref_sections=sentence_sections,
+            ref_lang="en",
+        ),
+        ["sentences[s.0]:got=1,want=2"],
+    )
+    check(
+        "a translation with the same sentence count passes",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n组件在运行时解析断点并在每次更新时渲染对应的分支。窗口尺寸变化时仍然保持布局稳定。\n",
+            ref_sections=sentence_sections,
+            ref_lang="en",
+        ),
+        [],
+    )
+    split_ref = "# T\n\n## S\n\nThe component resolves its breakpoints at runtime and renders the matching branch on every update.\n"
+    check(
+        "a ja translation splitting one sentence into several passes (gap-only)",
+        prose_parity_entries(
+            "ja",
+            "# T\n\n## S\n\nコンポーネントは実行時にブレークポイントを解決します。更新のたびに対応する分岐を描画します。画面幅の変化にも追従します。\n",
+            ref_sections=_split_prose_sections(split_ref),
+            ref_lang="en",
+        ),
+        [],
+    )
+    check(
+        "a translation with more sentences than the reference is not a gap",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n第一句。第二句。\n",
+            ref_sections=_split_prose_sections("# T\n\n## S\n\nOne sentence.\n"),
+            ref_lang="en",
+        ),
+        [],
+    )
+    check(
+        "a block failing terminal punctuation is not also counted",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## S\n\n组件在运行时解析断点并渲染对应的分支而且更新时保持不变\n",
+            ref_sections=_split_prose_sections(
+                "# T\n\n## S\n\nThe component resolves its breakpoints at runtime. It renders the matching branch on every update.\n"
+            ),
+            ref_lang="en",
+        ),
+        ["punct[s.0]:'变'"],
+    )
+    check(
+        "a sentence gap is keyed by the reference section slug",
+        prose_parity_entries(
+            "zh-Hans",
+            "# T\n\n## 形状\n\n组件在运行时解析断点并在每次更新时渲染对应的分支，而且窗口尺寸变化时仍然保持布局稳定。\n",
+            ref_sections=_split_prose_sections(
+                "# T\n\n## Shape Guide\n\nThe component resolves its breakpoints at runtime and renders the matching branch on every update. It keeps the layout stable when the window is resized.\n"
+            ),
+            ref_lang="en",
+        ),
+        ["sentences[shape-guide.0]:got=1,want=2"],
+    )
+    # The counting shapes: non-boundary dots (versions, units, decimals,
+    # ranges, abbreviations, dotted identifiers, paths, URLs, emails, code
+    # spans, quoted ellipses) never split a sentence; consecutive terminators
+    # count once; `…`, `!` and `?` close only at a real boundary; the
+    # language-specific terminators (CJK/Arabic) count.
+    def sentence_count(text: str, lang: str = "en") -> int:
+        block = _split_prose_sections(f"# T\n\n## S\n\n{text}\n")[2].blocks[0]
+        return _prose_sentence_count(block, lang)
+
+    sentence_shapes = [
+        ("version, unit and abbreviation dots do not split", "The release v0.55.635 ships at 1.25rem with a 0.3s fade, e.g. `a.b` and https://example.com/x.y (see foo.md).", "en", 1),
+        ("a decimal and a question/answer pair count as sentences", "Is this on? Yes. It runs at 0.5s.", "en", 3),
+        ("a quoted UI label followed by a colon is not a sentence end", 'The mount answers "which screen is this?": mount it once. The label is a "?" chip.', "en", 2),
+        ("a comparison operator is not a sentence end", "Compare a != b when the check fails. Then continue.", "en", 2),
+        ("a three-dot run counts once", "Wait... Then go.", "en", 2),
+        ("a two-character !? run counts once", "Is it on?! Yes.", "en", 2),
+        ("ranges, dotted identifiers and versions do not split", "Ranges 0..8 and 1…4 stay. Dotted E.164 and HkDataTable.rangeSelect stay. Done.", "en", 3),
+        ("an email address does not split", "Send mail to a.b@example.com and end.", "en", 1),
+        ("multi-backtick code spans mask their dots", "Use ``a.b.c`` and `` x? `` here. Done.", "en", 2),
+        ("a parenthesized quoted literal masks its ellipsis", "The note (“see v1.0 ...”) stays.", "en", 1),
+        ("an enumeration ellipsis does not close a sentence", "Pick a, b, … and pass it. Done.", "en", 2),
+        ("CJK terminators count separately", "第一句。第二句！第三句？", "zh-Hans", 3),
+        ("a CJK sentence after an ellipsis is counted", "前文…… 下一句。", "zh-Hans", 2),
+        ("an Arabic question mark ends a sentence", "جملة؟ سؤال.", "ar", 2),
+    ]
+    for name, text, lang, want in sentence_shapes:
+        check(f"sentence count shape: {name}", sentence_count(text, lang), want)
+
+    # The ratchet keeps got/want in the entry, so a further deletion lands as
+    # a new `+` and the old value is a ratchet hint.
+    old_sentence = {"a.md": {"zh-Hans": ["sentences[s.0]:got=2,want=3"]}}
+    added_sentence, tightened_sentence, _ = compare_prose_baseline(
+        old_sentence, {"a.md": {"zh-Hans": ["sentences[s.0]:got=1,want=3"]}}
+    )
+    check(
+        "a changed sentence count is a new entry",
+        added_sentence,
+        ["+ a.md [zh-Hans]: sentences[s.0]:got=1,want=3"],
+    )
+    check(
+        "the old sentence count entry is a ratchet hint",
+        tightened_sentence,
+        ["ratchet: a.md [zh-Hans]: sentences[s.0]:got=2,want=3 可收紧"],
     )
 
     # The section keys: a section inserted in EVERY language leaves the key of

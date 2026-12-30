@@ -2756,8 +2756,8 @@ describe("label first-line anchoring", () => {
     // the 163rd and re-grounds it in the same change; the marker layer lands
     // as the 164th. The mirror and both lanes are co-pinned in the Rust
     // `vue_mirror_drift_tests` registry needle; the sheet-channel wiring
-    // (#3504-era screening fix, L14735) lands HkCodeEditor as the 165th and
-    // HkFilePicker as the 166th import so both mirrors reach a channel.)
+    // (screening L14735) lands HkCodeEditor as the 165th and HkFilePicker
+    // as the 166th import so both mirrors reach a channel.)
     expect(imported.length, "mirror imports the regex reads").toBe(166);
     expect(imported.length, "mirror imports in the host stylesheet").toBeGreaterThan(100);
     const at = (name: string) => imported.indexOf(name);

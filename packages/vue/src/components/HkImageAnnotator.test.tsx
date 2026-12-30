@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { compile } from "sass";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
 
-import HkImageAnnotator from "./HkImageAnnotator";
+import HkImageAnnotator, { annotationColorSwatch } from "./HkImageAnnotator";
 import type {
   HkImageAnnotationShape,
   HkImageAnnotationTool,
@@ -527,11 +528,13 @@ describe("HkImageAnnotator selection, history and editing", () => {
 
   // The recolour half of a host's colour picker (user direction 2026-12-30:
   // red / green / blue / yellow / black / white). MUT:annotation-recolor
-  // (leave the shape's colour) reddens the first case; MUT:annotation-
-  // recolor-history (skip pushPast) reddens its undo; MUT:annotation-
-  // recolor-noop (push history for an unchanged colour) reddens the
-  // no-op case; MUT:annotation-recolor-unselected (recolour the first shape
-  // instead of the selection) reddens the last.
+  // (leave the shape's colour) reddens the first case;
+  // MUT:annotation-recolor-history (skip pushPast) reddens its undo;
+  // MUT:annotation-recolor-noop (push history for an unchanged colour)
+  // reddens the no-op case; MUT:annotation-recolor-unselected (recolour the
+  // first shape instead of the selection) reddens the last;
+  // MUT:annotation-recolor-gesture (drop the in-flight guard) reddens the
+  // gesture case below.
   it("recolours the selected shape as one undo step and leaves history alone otherwise", async () => {
     const other: HkImageAnnotationShape = { ...baseArrow, id: "a1" };
     const s = mountAnnotator({ tool: "select", shapes: [baseRect, other] });
@@ -557,6 +560,43 @@ describe("HkImageAnnotator selection, history and editing", () => {
     expect(s.annot().redo()).toBe(true);
     await nextTick();
     expect(s.shapes.value[0].color).toBe("#2563eb");
+  });
+
+  it("refuses to recolour underneath an in-flight gesture and leaves history alone", async () => {
+    // A move gesture emits its live frame every pointermove; a recolour
+    // on that frame would push an uncommitted shape into history and be
+    // clobbered by the release. The keyboard path waits the same way.
+    // MUT:annotation-recolor-gesture (drop the guard) reddens every line.
+    const s = mountAnnotator({ tool: "select", shapes: [baseRect] });
+    const node = s.svg().querySelector('[data-annotation-id="s1"]')!;
+    node.dispatchEvent(pEvent("pointerdown", 1, 10, 20));
+    s.svg().dispatchEvent(pEvent("pointermove", 1, 30, 40));
+    expect(s.annot().setSelectedColor("#2563eb")).toBe(false);
+    expect(s.annot().canUndo).toBe(false);
+    s.svg().dispatchEvent(pEvent("pointerup", 1, 30, 40));
+    await nextTick();
+    expect(s.shapes.value[0]).toMatchObject({ x: 30, y: 40, color: "#e11d48" });
+    expect(s.annot().canUndo).toBe(true);
+  });
+
+  // The picker swatch is a host-facing building block; its class carries
+  // the geometry. Pinned on the COMPILED sheet because Vitest stubs CSS —
+  // a renamed class left every DOM test green (review R2 extra mutation).
+  // MUT:annotation-swatch-class (rename the VNode's class or the sheet's
+  // selector) reddens this case.
+  it("renders a picker swatch whose class the compiled sheet styles", () => {
+    const sheet = compile(resolve(here, "HkImageAnnotator.scss"), { style: "expanded" }).css.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(sheet).toMatch(/\.hk-annotation-swatch\s*\{[^}]*background: var\(--hk-swatch, transparent\)/);
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    containers.push(root);
+    const app = createApp({ render: () => annotationColorSwatch("#2563eb") });
+    mounted.push(app);
+    app.mount(root);
+    const el = root.querySelector<HTMLElement>(".hk-annotation-swatch");
+    expect(el, "the VNode wears the class the sheet styles").not.toBeNull();
+    expect(el!.style.getPropertyValue("--hk-swatch")).toBe("#2563eb");
+    expect(el!.getAttribute("aria-hidden")).toBe("true");
   });
 
   // A tool change or Escape in the middle of a move puts the shape back —

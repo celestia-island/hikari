@@ -30,7 +30,7 @@ component:
 - `collapsed`（默认 `false`）是 `v-model:collapsed`——收起状态。从把手展开会发出 `false`；Escape 或外部 pointerdown 会发出 `true`；
 - `sheetOnMobile`（默认 `false`）会转发给每个座位的 `HkPopover`：在移动端宽度（<768px）下，打开的座位面板会停靠为底部面板——可点击遮罩、`aria-modal` 面板、带关闭按钮的标题栏——而不是锚定弹出层。桌面宽度与 v1 拨号盘卡片保持不变。
 - `open`（默认 `undefined`）是 `v-model:open`——由宿主拥有的打开座位键。省略时 Dock 保持内部单开座位状态；传入时（包括 `null`）Dock 跟随该 prop，用户操作会发出 `update:open` 而不是直接修改状态，因此宿主可以在连接时自动打开键盘之类的座位；
-- `popPadding`（默认 `undefined`）向每个座位的 `HkPopover`（`padding`）转发共享容器内边距档位。不设置时精确保持弹出层自己的内边距；设为 `"md"` 或 `"lg"` 就给面板主体标准内容边距，无需宿主 CSS 覆盖。
+- `popPadding`（默认 `undefined`）向每个座位的 `HkPopover`（`padding`）转发共享容器内边距档位。不设置时精确保持弹出层自己的内边距；任意 `HkPad` 档位（`"none"`、`"xs"`、`"sm"`、`"md"`、`"lg"`）就给面板主体该标准内容边距，无需宿主 CSS 覆盖。
 
 ```tsx
 import {
@@ -229,7 +229,7 @@ export default () => (
 
 `badge` 通过 `HkCornerBadge` 基元渲染标准角标计数：超过 `max` 时显示“9+”，为零时隐藏。除非宿主提供 `label` 为计数提供无障碍名称，否则角标保持装饰性（aria-hidden）。
 
-`open` 是 `v-model:open`：不传时 Dock 保持内部单开座位状态，绑定 `open` 后则跟随该 prop，按压座位、Escape 与外部关闭会发出 `update:open`（关闭发出 `null`）。`popPadding` 向每个座位弹出层转发共享容器内边距档位，而在手机宽度（<768px）下 Dock 栏保持单行、32px 紧凑座位、横向滚动与隐藏滚动条。
+`open` 是 `v-model:open`：不传时 Dock 保持内部单开座位状态，绑定 `open` 后则跟随该 prop，按压座位、Escape 与外部关闭会发出 `update:open`（关闭发出 `null`）。`popPadding` 向每个座位弹出层转发共享容器内边距档位（`none`、`xs`、`sm`、`md` 或 `lg`），而在手机宽度（<768px）下 Dock 栏保持单行、32px 紧凑座位、横向滚动与隐藏滚动条。
 
 ## 无障碍
 

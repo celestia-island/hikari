@@ -33,7 +33,7 @@ La forma de Rust es una función simple, `ListRow(ListRowProps { … })`; dentro
 
 ## Anatomía: icono, columna principal y final
 
-La fila es una línea flex de hasta tres celdas. `icon` (Vue: cualquier componente de icono) se renderiza dentro del `HkIconChip` estándar, y `iconTone` elige su tinte de la paleta de la tarjeta de estadísticas: `primary` por defecto, más `success`, `warning`, `error`, `info` y `muted`. La columna principal sigue: `title` y `subtitle` reciben cada uno su línea y ambos se recortan con puntos suspensivos en lugar de ensanchar la fila, y el slot predeterminado se renderiza bajo ellos como el cuerpo de forma libre de la fila. La celda final es el slot `trailing`, empujado al borde en línea y renderizado solo cuando el slot contiene algo.
+La fila es una línea flex de hasta cinco celdas. `icon` (Vue: cualquier componente de icono) se renderiza dentro del `HkIconChip` estándar, y `iconTone` elige su tinte de la paleta de la tarjeta de estadísticas: `primary` por defecto, más `success`, `warning`, `error`, `info` y `muted`. La columna principal sigue: `title` y `subtitle` reciben cada uno su línea y ambos se recortan con puntos suspensivos en lugar de ensanchar la fila, y el slot predeterminado se renderiza bajo ellos como el cuerpo de forma libre de la fila. La celda final es el slot `trailing`, empujado al borde en línea y renderizado solo cuando el slot contiene algo.
 
 Omitir `icon` descarta del todo la celda del chip, así que la columna principal empieza en el sangrado propio de la fila. Vue tipa `icon` como componente y lo monta al tamaño de glifo propio del chip; el espejo de Rust toma un `MdiIcon` tipado y renderiza el mismo chip, así que las dos formas producen cajas idénticas con cableado de glifo distinto.
 

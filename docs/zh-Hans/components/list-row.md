@@ -33,7 +33,7 @@ Rust 形态是普通函数 `ListRow(ListRowProps { … })`；在 `rsx!` 里元�
 
 ## 解剖：图标、主列与尾部
 
-这一行是一条最多三个格子的 flex 行。`icon`（Vue：任意图标组件）渲染在标准的 `HkIconChip` 里，`iconTone` 从统计卡片调色板里取出它的色调——默认 `primary`，另有 `success`、`warning`、`error`、`info` 与 `muted`。接下来是主列：`title` 与 `subtitle` 各占一行，两者都省略号截断而不是把行撑宽，默认插槽在它们下方渲染，作为行的自由形式表体。尾部格子是 `trailing` 插槽，被推到行内末端，只在插槽确实带了东西时才渲染。
+这一行是一条最多五个格子的 flex 行。`icon`（Vue：任意图标组件）渲染在标准的 `HkIconChip` 里，`iconTone` 从统计卡片调色板里取出它的色调——默认 `primary`，另有 `success`、`warning`、`error`、`info` 与 `muted`。接下来是主列：`title` 与 `subtitle` 各占一行，两者都省略号截断而不是把行撑宽，默认插槽在它们下方渲染，作为行的自由形式表体。尾部格子是 `trailing` 插槽，被推到行内末端，只在插槽确实带了东西时才渲染。
 
 省略 `icon` 会整格去掉芯片，于是主列从行自身的内缩处开始。Vue 把 `icon` 类型化为组件，并以芯片自身字形尺寸挂载它；Rust 镜像接受有类型的 `MdiIcon` 并渲染同一个芯片，所以两种形态产出相同的盒子，只是字形的管线不同。
 

@@ -40,7 +40,7 @@ import {
 - `collapsed` (`false` por defecto) es `v-model:collapsed` — el estado plegado. Desplegarse desde el asa emite `false`; Escape o un pointerdown exterior emite `true`;
 - `sheetOnMobile` (`false` por defecto) se reenvía al `HkPopover` de cada asiento: en anchos móviles (<768px), el panel abierto del asiento se acopla como hoja inferior — velo clicable, panel `aria-modal`, banda de título con cierre — en lugar del popover anclado. Los anchos de escritorio y la tarjeta del dial v1 no cambian.
 - `open` (`undefined` por defecto) es `v-model:open` — la clave del asiento abierto propiedad del host. Si se omite, el dock conserva su estado interno de un solo asiento abierto; si se pasa (incluido `null`), el dock sigue la prop y las acciones del usuario emiten `update:open` en lugar de mutar, de modo que el host puede abrir automáticamente un asiento como el teclado al conectar;
-- `popPadding` (`undefined` por defecto) reenvía un escalón de relleno de contenedor compartido al `HkPopover` (`padding`) de cada asiento. Sin definir, conserva exactamente el inset propio del popover; `"md"` o `"lg"` da al cuerpo del panel el marco de contenido estándar sin sobrescritura CSS del host.
+- `popPadding` (`undefined` por defecto) reenvía un escalón de relleno de contenedor compartido al `HkPopover` (`padding`) de cada asiento. Sin definir, conserva exactamente el inset propio del popover; cualquier escalón `HkPad` (`"none"`, `"xs"`, `"sm"`, `"md"`, `"lg"`) da al cuerpo del panel ese marco de contenido estándar sin sobrescritura CSS del host.
 
 El slot predeterminado son los controles de vista del host (ajustar/rellenar, un bloqueo de horizontal), renderizados como una fila dentro de la tarjeta bajo el pad — y, en la forma de barra del dock, como el asiento de cabeza de la barra.
 
@@ -233,7 +233,7 @@ export default () => (
 
 `badge` renderiza una marca de recuento en esquina estándar mediante la primitiva `HkCornerBadge`: la marca se limita a `max` («9+») y se oculta en cero. Permanece decorativa (aria-hidden) salvo que el host aporte `label`, que nombra el recuento para las tecnologías de asistencia.
 
-`open` es `v-model:open`: si se omite, el dock conserva su estado interno de un solo asiento abierto, mientras que un `open` enlazado sigue la prop y las pulsaciones de asiento, Escape y el cierre exterior emiten `update:open` (un cierre emite `null`). `popPadding` reenvía un escalón de relleno de contenedor compartido a cada popover de asiento, y en anchos de teléfono (<768px) la barra se mantiene en una sola fila con asientos compactos de 32px, desplazamiento horizontal y barra de desplazamiento oculta.
+`open` es `v-model:open`: si se omite, el dock conserva su estado interno de un solo asiento abierto, mientras que un `open` enlazado sigue la prop y las pulsaciones de asiento, Escape y el cierre exterior emiten `update:open` (un cierre emite `null`). `popPadding` reenvía un escalón de relleno de contenedor compartido (`none`, `xs`, `sm`, `md`, `lg`) a cada popover de asiento, y en anchos de teléfono (<768px) la barra se mantiene en una sola fila con asientos compactos de 32px, desplazamiento horizontal y barra de desplazamiento oculta.
 
 ## Accesibilidad
 

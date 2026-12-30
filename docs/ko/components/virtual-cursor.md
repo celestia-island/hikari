@@ -20,7 +20,7 @@ component:
 
 ```tsx
 import { HkVirtualCursor, MASK_LEFT, MASK_MIDDLE, MASK_RIGHT } from "@celestia-island/hikari";
-import type { RemoteViewport } from "@celestia-island/hikari";
+import type { RemoteViewport, VirtualCursorSize } from "@celestia-island/hikari";
 ```
 
 `MASK_LEFT`(`0b001`), `MASK_MIDDLE`(`0b010`), `MASK_RIGHT`(`0b100`)는 원격 전선에서 쓰는 것과 같은 버튼 마스크입니다. `buttons`는 살아 있는 마스크를 받고 `press`는 내려가거나 올라가는 단일 비트를 보고합니다.
@@ -177,7 +177,7 @@ export default () => (
 
 `size`는 커서 배율을 정합니다 — "sm", "md"(기본), "lg", 또는 md 형상의 배율로 쓰는 숫자(1 = md, 즉 1.5는 1.5배 크기). md 기준은 기존의 18×27 화살표와 30×24 로브이며, md 기본은 렌더되는 모든 픽셀을 변경하지 않습니다.
 
-컴포넌트는 md 값 1을 출발점으로 `--hk-virtual-cursor-scale` 사용자 속성을 글리프에 하나 씁니다. 화살표와 로브는 크기, 범례 글씨, 로브 반지름을 여기에 곱하므로 포인터 전체가 함께 확대됩니다. 유한하지 않거나 0 이하인 숫자는 커서를 붕괴시키는 대신 md로 되돌아갑니다.
+컴포넌트는 해석된 배율이 md와 다를 때만 `--hk-virtual-cursor-scale` 사용자 속성을 글리프에 하나 씁니다(스타일시트의 대체값은 1). 화살표와 로브는 크기, 범례 글씨, 로브 반지름을 여기에 곱하므로 포인터 전체가 함께 확대됩니다. 유한하지 않거나 0 이하인 숫자는 커서를 붕괴시키는 대신 md로 되돌아갑니다.
 
 ## 접근성
 

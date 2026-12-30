@@ -20,7 +20,7 @@ component:
 
 ```tsx
 import { HkVirtualCursor, MASK_LEFT, MASK_MIDDLE, MASK_RIGHT } from "@celestia-island/hikari";
-import type { RemoteViewport } from "@celestia-island/hikari";
+import type { RemoteViewport, VirtualCursorSize } from "@celestia-island/hikari";
 ```
 
 `MASK_LEFT` (`0b001`), `MASK_MIDDLE` (`0b010`) y `MASK_RIGHT` (`0b100`) son la misma máscara de botón que usa el cable remoto; `buttons` toma la máscara viva y `press` informa de un solo bit que baja o sube.
@@ -177,7 +177,7 @@ El ejemplo es el interactivo: mantenga un lóbulo y la máscara viaja de ida y v
 
 `size` fija la escala del cursor: «sm», «md» (por defecto), «lg», o un número usado como multiplicador de la geometría md (1 = md, así que 1.5 es una vez y media mayor). La base md es la flecha histórica de 18×27 sobre lóbulos de 30×24; el valor md por defecto no cambia ningún píxel renderizado.
 
-El componente escribe una propiedad personalizada `--hk-virtual-cursor-scale` en el glifo, partiendo del valor md 1, y tanto la flecha como sus lóbulos multiplican por ella sus dimensiones, el texto de leyenda y el radio de los lóbulos, de modo que todo el puntero escala junto. Un número no finito o no positivo recae en md en lugar de colapsar el cursor.
+El componente solo escribe una propiedad personalizada `--hk-virtual-cursor-scale` en el glifo cuando la escala resuelta difiere de md (la hoja de estilos recae en 1), y tanto la flecha como sus lóbulos multiplican por ella sus dimensiones, el texto de leyenda y el radio de los lóbulos, de modo que todo el puntero escala junto. Un número no finito o no positivo recae en md en lugar de colapsar el cursor.
 
 ## Accesibilidad
 

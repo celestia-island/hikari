@@ -20,7 +20,7 @@ component:
 
 ```tsx
 import { HkVirtualCursor, MASK_LEFT, MASK_MIDDLE, MASK_RIGHT } from "@celestia-island/hikari";
-import type { RemoteViewport } from "@celestia-island/hikari";
+import type { RemoteViewport, VirtualCursorSize } from "@celestia-island/hikari";
 ```
 
 `MASK_LEFT`（`0b001`）、`MASK_MIDDLE`（`0b010`）、`MASK_RIGHT`（`0b100`）はリモートのワイヤーが使うのと同じボタンマスクです。`buttons` はライブのマスクを取り、`press` は単一のビットの押下ないし解放を報告します。
@@ -177,7 +177,7 @@ export default () => (
 
 `size` はカーソルのスケールを設定します——"sm"、"md"（既定）、"lg"、または md の幾何に対する倍率として使う数値（1 = md、つまり 1.5 は 1.5 倍の大きさ）。md の基準は従来の 18×27 の矢印と 30×24 のローブで、md の既定は描画されるすべてのピクセルを変えません。
 
-コンポーネントは md 値 1 を起点に `--hk-virtual-cursor-scale` カスタムプロパティを字形へ 1 つ書き込み、矢印とそのローブは寸法、凡例文字、ローブの角丸をそれに掛けるので、ポインタ全体が一緒に拡縮します。有限でない、または正でない数値はカーソルを潰す代わりに md へフォールバックします。
+コンポーネントは解決されたスケールが md と異なるときだけ `--hk-virtual-cursor-scale` カスタムプロパティを字形へ書き込み（スタイルシートのフォールバックは 1）、矢印とそのローブは寸法、凡例文字、ローブの角丸をそれに掛けるので、ポインタ全体が一緒に拡縮します。有限でない、または正でない数値はカーソルを潰す代わりに md へフォールバックします。
 
 ## アクセシビリティ
 

@@ -40,7 +40,7 @@ import {
 - `collapsed` (default `false`) is `v-model:collapsed` — the milled state. Expanding from the handle emits `false`; Escape or an outside pointerdown emits `true`;
 - `sheetOnMobile` (default `false`) is forwarded to each seat's `HkPopover`: on mobile-width viewports (<768px) an opened seat panel docks as a bottom sheet — clickable scrim, `aria-modal` panel, title band with close — instead of the anchored popover. Desktop widths and the v1 dial card are unchanged.
 - `open` (default `undefined`) is `v-model:open` — the host-owned open seat key. When omitted the dock keeps its internal single-open-seat state; when passed (including `null`) the dock follows the prop and user actions emit `update:open` instead of mutating, so a host can auto-open a seat such as the keyboard on connect;
-- `popPadding` (default `undefined`) forwards a shared container-padding step to every seat's `HkPopover` (`padding`). Unset keeps the popover's own inset exactly; `"md"` or `"lg"` gives the panel body the standard content frame without a host CSS override.
+- `popPadding` (default `undefined`) forwards a shared container-padding step to every seat's `HkPopover` (`padding`). Unset keeps the popover's own inset exactly; any `HkPad` step (`"none"`, `"xs"`, `"sm"`, `"md"`, `"lg"`) gives the panel body that standard content frame without a host CSS override.
 
 The default slot is the host's own view controls (fit/fill, a landscape lock), rendered as a row inside the card under the pad — or, in the dock-bar shape, as the bar's leading seat.
 
@@ -235,7 +235,7 @@ export default () => (
 
 `badge` renders a standard corner count mark through the `HkCornerBadge` primitive: the mark caps at `max` ("9+") and hides at zero. It stays decorative (aria-hidden) unless the host supplies `label`, which names the count for assistive technology.
 
-`open` is `v-model:open`: leave it out and the dock keeps its internal single-open-seat state, while a bound `open` follows the prop and seat presses, Escape and outside dismissal emit `update:open` (a close emits `null`). `popPadding` forwards a shared container-padding step to every seat popover, and on phone-width viewports (<768px) the bar stays on one row with compact 32px seats, horizontal scrolling and a hidden scrollbar.
+`open` is `v-model:open`: leave it out and the dock keeps its internal single-open-seat state, while a bound `open` follows the prop and seat presses, Escape and outside dismissal emit `update:open` (a close emits `null`). `popPadding` forwards a shared container-padding step (`none`, `xs`, `sm`, `md`, `lg`) to every seat popover, and on phone-width viewports (<768px) the bar stays on one row with compact 32px seats, horizontal scrolling and a hidden scrollbar.
 
 ## Accessibility
 

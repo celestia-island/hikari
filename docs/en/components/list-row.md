@@ -33,7 +33,7 @@ The Rust form is a plain function, `ListRow(ListRowProps { … })`; inside `rsx!
 
 ## Anatomy: icon, main column and trailing
 
-The row is a flex line of up to three cells. `icon` (Vue: any icon component) renders inside the standard `HkIconChip`, and `iconTone` picks its tint from the stat-card palette — `primary` by default, plus `success`, `warning`, `error`, `info` and `muted`. The main column follows: `title` and `subtitle` each get their own line and both ellipsize rather than widening the row, and the default slot renders under them as the row's free-form body. The trailing cell is the `trailing` slot, pushed to the inline end and rendered only when the slot carries something.
+The row is a flex line of up to five cells. `icon` (Vue: any icon component) renders inside the standard `HkIconChip`, and `iconTone` picks its tint from the stat-card palette — `primary` by default, plus `success`, `warning`, `error`, `info` and `muted`. The main column follows: `title` and `subtitle` each get their own line and both ellipsize rather than widening the row, and the default slot renders under them as the row's free-form body. The trailing cell is the `trailing` slot, pushed to the inline end and rendered only when the slot carries something.
 
 Leaving `icon` out drops the chip cell entirely, so the main column starts at the row's own inset. Vue types `icon` as a component and mounts it at the chip's own glyph size; the Rust mirror takes a typed `MdiIcon` and renders the same chip, so the two forms produce identical boxes with different glyph plumbing.
 

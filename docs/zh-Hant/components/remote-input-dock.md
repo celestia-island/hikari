@@ -40,7 +40,7 @@ import {
 - `collapsed`（預設 `false`）是 `v-model:collapsed`——收起狀態。從把手展開會送出 `false`；Escape 或外部 pointerdown 會送出 `true`；
 - `sheetOnMobile`（預設 `false`）會轉發給每個座席的 `HkPopover`：在行動裝置寬度（<768px）下，開啟的座席面板會停靠為底部面板——可點擊遮罩、`aria-modal` 面板、帶關閉按鈕的標題列——而不是錨定彈出層。桌面寬度與 v1 撥號盤卡片維持不變。
 - `open`（預設 `undefined`）是 `v-model:open`——由宿主擁有的開啟座席鍵。省略時 Dock 維持內部的單一開啟座席狀態；傳入時（包含 `null`）Dock 跟隨該 prop，使用者操作會送出 `update:open` 而不是直接變更狀態，因此宿主可在連線時自動開啟鍵盤之類的座席；
-- `popPadding`（預設 `undefined`）會向每個座席的 `HkPopover`（`padding`）轉發共享容器內距等級。不設定時精確維持彈出層自己的內距；設為 `"md"` 或 `"lg"` 就給面板主體標準內容邊框，無需宿主 CSS 覆寫。
+- `popPadding`（預設 `undefined`）會向每個座席的 `HkPopover`（`padding`）轉發共享容器內距等級。不設定時精確維持彈出層自己的內距；任一 `HkPad` 等級（`"none"`、`"xs"`、`"sm"`、`"md"`、`"lg"`）就給面板主體該標準內容邊框，無需宿主 CSS 覆寫。
 
 預設插槽是宿主自己的檢視控制（貼合／填滿、橫向鎖定），在卡片內鍵盤下方渲染成一列——在 Dock 列形態裡則渲染成橫條的前導座席。
 
@@ -233,7 +233,7 @@ export default () => (
 
 `badge` 透過 `HkCornerBadge` 基礎元件渲染標準角落計數標記：超過 `max` 時顯示「9+」，為零時隱藏。除非宿主提供 `label` 為計數命名，否則標記維持裝飾性（aria-hidden）。
 
-`open` 是 `v-model:open`：不傳時 Dock 維持內部的單一開啟座席狀態，綁定 `open` 後則跟隨該 prop，而按下座席、Escape 與外部關閉會送出 `update:open`（關閉送出 `null`）。`popPadding` 會把共享容器內距等級轉發給每個座席彈出層，而在手機寬度（<768px）下，Dock 列維持單列、32px 緊湊座席、水平捲動與隱藏捲軸。
+`open` 是 `v-model:open`：不傳時 Dock 維持內部的單一開啟座席狀態，綁定 `open` 後則跟隨該 prop，而按下座席、Escape 與外部關閉會送出 `update:open`（關閉送出 `null`）。`popPadding` 會把共享容器內距等級（`none`、`xs`、`sm`、`md` 或 `lg`）轉發給每個座席彈出層，而在手機寬度（<768px）下，Dock 列維持單列、32px 緊湊座席、水平捲動與隱藏捲軸。
 
 ## 無障礙
 

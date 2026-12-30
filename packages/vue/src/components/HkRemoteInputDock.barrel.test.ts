@@ -53,8 +53,9 @@ describe("the public barrel", () => {
   });
 
   it("exports the cursor size TYPE from the barrel", () => {
-    // Type-only pin (the HkVirtualMousePadButtonsSlot shape): the named
-    // import above is TS2305 if the barrel drops the export.
+    // Type-only pin (the HkVirtualMousePadButtonsSlot shape): the runtime
+    // assertion below sees nothing, so the pin is vue-tsc — dropping the
+    // barrel export turns the named import above into TS2724.
     const sizes: VirtualCursorSize[] = ["sm", "md", "lg", 1.25];
     expect(sizes).toHaveLength(4);
   });

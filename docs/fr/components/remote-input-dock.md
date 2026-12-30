@@ -40,7 +40,7 @@ import {
 - `collapsed` (`false` par défaut) est `v-model:collapsed` — l'état replié. Se déployer depuis la poignée émet `false` ; Escape ou un pointerdown extérieur émet `true` ;
 - `sheetOnMobile` (`false` par défaut) est transmis au `HkPopover` de chaque siège : sur les largeurs mobiles (<768px), le panneau ouvert du siège s'ancre en feuille inférieure — voile cliquable, panneau `aria-modal`, bande de titre avec fermeture — au lieu du popover ancré. Les largeurs de bureau et la carte du cadran v1 restent inchangées.
 - `open` (`undefined` par défaut) est `v-model:open` — la clé du siège ouvert appartenant à l'hôte. Omis, le dock garde son état interne de siège ouvert unique ; fourni (y compris `null`), le dock suit la prop et les actions utilisateur émettent `update:open` au lieu de muter, si bien qu'un hôte peut ouvrir automatiquement un siège comme le clavier à la connexion ;
-- `popPadding` (`undefined` par défaut) transmet un palier de marge intérieure partagé au `HkPopover` (`padding`) de chaque siège. Non défini, il conserve exactement l'inset propre du popover ; `"md"` ou `"lg"` donne au corps du panneau le cadre de contenu standard sans surcharge CSS de l'hôte.
+- `popPadding` (`undefined` par défaut) transmet un palier de marge intérieure partagé au `HkPopover` (`padding`) de chaque siège. Non défini, il conserve exactement l'inset propre du popover ; n'importe quel palier `HkPad` (`"none"`, `"xs"`, `"sm"`, `"md"`, `"lg"`) donne au corps du panneau ce cadre de contenu standard sans surcharge CSS de l'hôte.
 
 Le slot par défaut, ce sont les contrôles de vue propres à l'hôte (ajuster / remplir, un verrouillage en paysage), rendus comme une rangée dans la carte sous le pavé — et, dans la forme barre de dock, comme le siège de tête de la barre.
 
@@ -233,7 +233,7 @@ export default () => (
 
 `badge` rend une marque de comptage en coin standard via la primitive `HkCornerBadge` : la marque plafonne à `max` (« 9+ ») et disparaît à zéro. Elle reste décorative (aria-hidden) sauf si l'hôte fournit `label`, qui nomme le comptage pour les technologies d'assistance.
 
-`open` est `v-model:open` : omis, le dock garde son état interne de siège ouvert unique, tandis qu'un `open` lié suit la prop et les appuis sur les sièges, Escape et la fermeture extérieure émettent `update:open` (une fermeture émet `null`). `popPadding` transmet un palier de marge intérieure partagé à chaque popover de siège, et sur les largeurs téléphone (<768px) la barre tient sur une ligne avec des sièges compacts de 32px, un défilement horizontal et une barre de défilement masquée.
+`open` est `v-model:open` : omis, le dock garde son état interne de siège ouvert unique, tandis qu'un `open` lié suit la prop et les appuis sur les sièges, Escape et la fermeture extérieure émettent `update:open` (une fermeture émet `null`). `popPadding` transmet un palier de marge intérieure partagé (`none`, `xs`, `sm`, `md`, `lg`) à chaque popover de siège, et sur les largeurs téléphone (<768px) la barre tient sur une ligne avec des sièges compacts de 32px, un défilement horizontal et une barre de défilement masquée.
 
 ## Accessibilité
 

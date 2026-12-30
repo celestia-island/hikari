@@ -20,7 +20,7 @@ component:
 
 ```tsx
 import { HkVirtualCursor, MASK_LEFT, MASK_MIDDLE, MASK_RIGHT } from "@celestia-island/hikari";
-import type { RemoteViewport } from "@celestia-island/hikari";
+import type { RemoteViewport, VirtualCursorSize } from "@celestia-island/hikari";
 ```
 
 `MASK_LEFT` (`0b001`), `MASK_MIDDLE` (`0b010`) and `MASK_RIGHT` (`0b100`) are the same button mask the remote wire uses; `buttons` takes the live mask and `press` reports a single bit going down or up.
@@ -177,7 +177,7 @@ The sample is the interactive one: hold a lobe and the mask round-trips through 
 
 `size` sets the cursor scale: "sm", "md" (the default), "lg", or a number used as a multiplier of the md geometry (1 = md, so 1.5 is one and a half times larger). The md base is the historical 18×27 arrow over 30×24 lobes; the md default leaves every rendered pixel unchanged.
 
-The component writes one `--hk-virtual-cursor-scale` custom property on the glyph, starting from the md value of 1, and the arrow and its lobes multiply their dimensions, legend text and lobe radius by it, so the whole pointer scales together. A non-finite or non-positive number falls back to md instead of collapsing the cursor.
+The component writes a `--hk-virtual-cursor-scale` custom property on the glyph only when the resolved scale differs from md (the sheet falls back to 1), and the arrow and its lobes multiply their dimensions, legend text and lobe radius by it, so the whole pointer scales together. A non-finite or non-positive number falls back to md instead of collapsing the cursor.
 
 ## Accessibility
 

@@ -368,7 +368,16 @@ fn resolve_use(base_rel: &str, url: &str) -> Option<String> {
         for part in p.split('/') {
             match part {
                 "." => {}
-                ".." if out.pop().is_none() => return None,
+                ".." => {
+                    // A guarded arm does not consume the popped segment: when
+                    // the guard's pop succeeded the match fell through to the
+                    // catch-all and pushed ".." back verbatim, so no relative
+                    // import ever collapsed and its target never entered the
+                    // closure (screening L14735). Pop in the arm body instead.
+                    if out.pop().is_none() {
+                        return None;
+                    }
+                }
                 other => out.push(other),
             }
         }
@@ -1177,19 +1186,7 @@ fn every_sheet_sits_on_a_channel() {
     let (pairs, problems) = referenced_pairs();
     assert!(problems.is_empty(), "{problems:?}");
     let refs: BTreeSet<String> = pairs.iter().map(|(sheet, _)| sheet.clone()).collect();
-    // `_surface-card.scss` is @used by the HkBoard / HkBoard3D mirrors via
-    // "../styles/surface-card", but the textual resolver keeps the ".."
-    // segment in the returned key (canonical only folds a leading ..), so
-    // the partial lands under a key the directory-walk universe never
-    // carries. Seed it into the closure explicitly — the assert's own
-    // "extend the closure argument" escape (screening L14735).
-    let closure = {
-        let mut seed = refs.clone();
-        seed.insert("src/styles/vue-mirror/styles/_surface-card.scss".to_string());
-        use_closure(&seed)
-    };
-    for k in closure.iter().filter(|k| k.contains("polyfill") || k.contains("surface-card") || k.contains("HkBoard")) { eprintln!("PROBE-KEY {}", k); }
-    eprintln!("PROBE-CLOSURE-SIZE {}", closure.len());
+    let closure = use_closure(&refs);
     let allow: BTreeSet<&str> = OFF_CHANNEL.iter().map(|(n, _)| *n).collect();
 
     let off_channel: Vec<&String> = universe

@@ -183,20 +183,20 @@ describe("HkEditableTable slot contract", () => {
 describe("HkEditableTable add / remove intents", () => {
   it("renders the add band and emits add", () => {
     const { container, emitted } = mount({ canAdd: true });
-    const add = container.querySelector<HTMLButtonElement>(".hk-editable-table-add")!;
-    expect(add.textContent).toContain("Add row");
+    const add = container.querySelector<HTMLButtonElement>('button[aria-label="Add row"]')!;
+    expect(add.classList.contains("hk-icon-button")).toBe(true);
     add.click();
     expect(emitted).toEqual([{ event: "add", args: [] }]);
   });
 
   it("localizes the add label and honors an override", () => {
     const { container } = mount({ canAdd: true, addLabel: "Add tier" });
-    expect(container.querySelector(".hk-editable-table-add")!.textContent).toContain("Add tier");
+    expect(container.querySelector('button[aria-label="Add tier"]')).toBeTruthy();
   });
 
   it("renders no add affordance unless asked", () => {
     const { container } = mount();
-    expect(container.querySelector(".hk-editable-table-add")).toBeNull();
+    expect(container.querySelector('button[aria-label="Add row"]')).toBeNull();
   });
 
   it("renders the trailing remove column and emits the pressed row", () => {
@@ -233,7 +233,7 @@ describe("HkEditableTable add / remove intents", () => {
 
   it("disables the affordances in read-only mode", () => {
     const { container, emitted } = mount({ canAdd: true, canRemove: () => true, disabled: true });
-    const add = container.querySelector<HTMLButtonElement>(".hk-editable-table-add")!;
+    const add = container.querySelector<HTMLButtonElement>('button[aria-label="Add row"]')!;
     expect(add.disabled).toBe(true);
     add.click();
     expect(emitted).toHaveLength(0);
@@ -324,7 +324,8 @@ describe("HkEditableTable source contract", () => {
   });
 
   it("keeps the actions affordance inside the component", () => {
-    expect(source).toContain("hk-editable-table-add");
+    expect(source).toContain("hk-editable-table-footer");
+    expect(source).toContain("canAdd");
     expect(source).not.toMatch(/page-chrome|createAction/i);
   });
 });

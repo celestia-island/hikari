@@ -1,6 +1,6 @@
 // AI-generated: developed with the DeepSeek Harness agent (model DeepSeek V4.1 Flash); human-directed.
 import { computed, defineComponent, useId, type PropType } from "vue";
-import { Plus, Trash2 } from "lucide-vue-next";
+import { Trash2 } from "lucide-vue-next";
 
 import { useI18n } from "../i18n/context";
 import HkIconButton from "./HkIconButton";
@@ -292,15 +292,14 @@ export default defineComponent({
           )}
           {props.canAdd && (
             <div class="hk-editable-table-footer">
-              <button
-                type="button"
-                class="hk-editable-table-add"
+              <HkIconButton
+                size={24}
+                variant="ghost"
+                icon="plus"
                 disabled={props.disabled}
+                aria-label={addLabel.value}
                 onClick={() => emit("add")}
-              >
-                <Plus size={14} aria-hidden="true" />
-                <span>{addLabel.value}</span>
-              </button>
+              />
             </div>
           )}
         </div>

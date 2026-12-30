@@ -182,7 +182,7 @@ export default () => (
 
 ## 新增、移除與尾端欄
 
-`canAdd` 在網格下方渲染新增帶；按壓發出不帶負載的 `add`，由宿主附加自己的草稿列。`canRemove` 是**逐列閘門**：只要提供它，就渲染一個合成尾端欄（寬 48px、右對齊、以螢幕閱讀器專用的「Row actions」標籤作表頭），而每一列得到一顆 ghost 垃圾桶按鈕，除非閘門對它回傳 `false`。移除按鈕在整個表格停用時停用、停止傳播好讓 `HkTable` 的複製層與列處理器永看不到那次按壓，並以它所渲染的那一列發出 `remove(row, index)`——宿主可以依身分過濾，而不是信任索引。
+`canAdd` 在網格下方渲染標準新增動詞——小標題的 24px ghost 加號純圖示按鈕（可存取名來自 addLabel） `add`，由宿主附加自己的草稿列。`canRemove` 是**逐列閘門**：只要提供它，就渲染一個合成尾端欄（寬 48px、右對齊、以螢幕閱讀器專用的「Row actions」標籤作表頭），而每一列得到一顆 ghost 垃圾桶按鈕，除非閘門對它回傳 `false`。移除按鈕在整個表格停用時停用、停止傳播好讓 `HkTable` 的複製層與列處理器永看不到那次按壓，並以它所渲染的那一列發出 `remove(row, index)`——宿主可以依身分過濾，而不是信任索引。
 
 `addLabel`、`emptyText`、`caption` 與預設字串都經由函式庫的 i18n 表（`hikari::editableTable.*`）本地化；傳 `emptyText` 是網格說出比「No rows yet」更具體內容的方式。
 

@@ -35,10 +35,15 @@ the collapsed form; the page keeps owning its own create dialog.
 Below 640 px the label collapses into the icon square (`collapseLabel`), and
 the accessible name keeps the same string.
 
-**In-context adds are exempt.** A plus that adds a row to a sub-list inside an
+**In-context adds stay out of the page action bar.** A plus that adds a row to a sub-list inside an
 editor, dialog, wizard, or card ("add a model row", "add a member", "add a
-mount scheme") is part of that local grammar, not the page's create action,
-and stays where it is.
+mount scheme") is part of that local grammar, not the page's create action.
+Its standard form is the section header's add verb: an `HkSectionHeader` above the list with
+`add` set — a 24px ghost plus icon button at the trailing edge of the section title<|place_holder_mm_span_0442|>,
+whose accessible name defaults to the title and emits `add`. When the trigger needs more than
+the verb carries (an anchored menu's `aria-haspopup` / `aria-expanded`, a span anchor), keep
+the same standard button in the `actions` slot with those attributes; never fall back to a
+labelled button under the list.
 
 ## The primary rule
 

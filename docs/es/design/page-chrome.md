@@ -39,11 +39,11 @@ diálogo de creación.
 Por debajo de 640 px la etiqueta se repliega en cuadro de icono
 (`collapseLabel`), y el nombre accesible conserva la misma cadena.
 
-**Las adiciones en contexto están exentas.** Un más que añade una fila a una
+**Las adiciones en contexto quedan fuera de la barra de acciones de la página.** Un más que añade una fila a una
 sublista dentro de un editor, diálogo, asistente o tarjeta («añadir una fila
 de modelo», «añadir un miembro», «añadir un montaje») forma parte de la
-gramática local, no de la acción de creación de la página — se queda donde
-está.
+gramática local, no de la acción de creación de la página. Su forma estándar es el verbo de añadido del encabezado de sección: un `HkSectionHeader`
+sobre la lista con `add` — un botón icono más fantasma de 24 px en el borde final del título de la sección, cuyo nombre accesible por defecto es el título, que emite `add`. Cuando el disparador necesita más de lo que el verbo lleva (el `aria-haspopup` / `aria-expanded` de un menú anclado, un ancla de span), mantén el mismo botón estándar en la ranura `actions` y lleva esos atributos; nunca vuelvas a un botón etiquetado bajo la lista.
 
 ## La regla de acción principal
 

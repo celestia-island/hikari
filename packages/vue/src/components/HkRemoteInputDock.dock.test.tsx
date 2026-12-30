@@ -657,3 +657,217 @@ describe("HkRemoteInputDock escape ownership (delta-3)", () => {
     expect(trigger.getAttribute("aria-expanded"), "the seat stays open").toBe("true");
   });
 });
+
+describe("HkRemoteInputDock seat state (active, badge and controlled open)", () => {
+  async function settle(): Promise<void> {
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    await nextTick();
+  }
+
+  function seatsOf(container: HTMLElement): HTMLButtonElement[] {
+    return [...container.querySelectorAll<HTMLButtonElement>(".hk-remote-input-dock__item-btn")];
+  }
+
+  it("marks a persistent active seat primary with data-active and aria-current", () => {
+    // MUT:dock-active-seat — dropping item.active from the seat highlight
+    // (variant, data-active or aria-current) reddens this pin.
+    const mounted = mountDock({ items: [seat("mouse", { active: true }), seat("keys")] });
+    const [active, idle] = seatsOf(mounted.container);
+    expect(active!.classList.contains("hk-icon-button-primary")).toBe(true);
+    expect(active!.getAttribute("data-active")).toBe("true");
+    expect(active!.getAttribute("aria-current")).toBe("true");
+    expect(active!.getAttribute("aria-expanded"), "active is not the open state").toBe("false");
+    expect(idle!.classList.contains("hk-icon-button-secondary")).toBe(true);
+    expect(idle!.hasAttribute("data-active")).toBe(false);
+    expect(idle!.hasAttribute("aria-current")).toBe(false);
+    // A seat without a badge carries no HkCornerBadge anchor wrapper.
+    expect(mounted.container.querySelector(".hk-corner-badge-anchor")).toBeNull();
+  });
+
+  it("counts an open seat as active and keeps a persistent seat active after closing", async () => {
+    const mounted = mountDock(
+      { items: [seat("mouse"), seat("keys", { active: true })] },
+      {
+        "mouse-panel": () => h("div", { "data-probe": "mouse" }, "mouse panel"),
+        "keys-panel": () => h("div", { "data-probe": "keys" }, "keys panel"),
+      },
+    );
+    const seats = () => seatsOf(mounted.container);
+    seats()[0]!.click();
+    await nextTick();
+    expect(seats()[0]!.getAttribute("data-active")).toBe("true");
+    expect(seats()[0]!.getAttribute("aria-current")).toBe("true");
+    // Closing the popover drops the open seat back to idle.
+    seats()[0]!.click();
+    await nextTick();
+    expect(seats()[0]!.classList.contains("hk-icon-button-secondary")).toBe(true);
+    expect(seats()[0]!.hasAttribute("data-active")).toBe(false);
+    expect(seats()[0]!.hasAttribute("aria-current")).toBe(false);
+    // A persistent active seat keeps its highlight when its panel closes.
+    seats()[1]!.click();
+    await nextTick();
+    seats()[1]!.click();
+    await nextTick();
+    expect(seats()[1]!.classList.contains("hk-icon-button-primary")).toBe(true);
+    expect(seats()[1]!.getAttribute("data-active")).toBe("true");
+    expect(seats()[1]!.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("renders the item badge through HkCornerBadge, decorative unless labelled", () => {
+    const mounted = mountDock({
+      items: [
+        seat("mouse", { badge: { count: 12, max: 9 } }),
+        seat("keys", { badge: { count: 2, label: "2 pending" } }),
+      ],
+    });
+    const badges = [...mounted.container.querySelectorAll<HTMLElement>(".hk-corner-badge")];
+    expect(badges).toHaveLength(2);
+    expect(badges[0]!.textContent).toBe("9+");
+    expect(badges[0]!.getAttribute("aria-hidden")).toBe("true");
+    expect(badges[0]!.getAttribute("aria-label")).toBeNull();
+    expect(badges[1]!.textContent).toBe("2");
+    expect(badges[1]!.getAttribute("aria-hidden")).toBeNull();
+    expect(badges[1]!.getAttribute("role")).toBe("img");
+    expect(badges[1]!.getAttribute("aria-label")).toBe("2 pending");
+    // The mark anchors on the seat button itself (the HkCornerBadge
+    // wrapper sits inside the tooltip wrapper).
+    expect(
+      mounted.container.querySelector(
+        ".hk-remote-input-dock__item .hk-corner-badge-anchor .hk-remote-input-dock__item-btn",
+      ),
+    ).not.toBeNull();
+  });
+
+  it("follows a host-owned open prop and emits update:open on user actions", async () => {
+    // MUT:dock-controlled-open — ignoring the open prop (internal state
+    // only) reddens the auto-open assertion; mutating internal state
+    // instead of emitting reddens the emit assertions.
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const open = ref<string | null>(null);
+    const emits: Array<string | null> = [];
+    const app = createApp({
+      setup: () => () =>
+        h(
+          HkRemoteInputDock,
+          {
+            items: [seat("mouse"), seat("keys")],
+            open: open.value,
+            "onUpdate:open": (next: string | null) => {
+              emits.push(next);
+              open.value = next;
+            },
+          },
+          {
+            "mouse-panel": () => h("div", { "data-probe": "mouse" }, "mouse panel"),
+            "keys-panel": () => h("div", { "data-probe": "keys" }, "keys panel"),
+          },
+        ),
+    });
+    mounts.push(app);
+    app.mount(container);
+
+    // The host auto-opens a seat without any seat press.
+    open.value = "keys";
+    await nextTick();
+    expect(panel("keys")?.textContent).toBe("keys panel");
+    const seats = () => seatsOf(container);
+    expect(seats()[1]!.getAttribute("aria-expanded")).toBe("true");
+    expect(seats()[1]!.getAttribute("data-active")).toBe("true");
+    expect(emits).toEqual([]);
+
+    // A seat press emits the next key instead of mutating the prop.
+    // (The open panel's own outside-click dismissal runs first and emits
+    // null; the pressed seat then emits its key.)
+    seats()[0]!.click();
+    await nextTick();
+    expect(emits).toEqual([null, "mouse"]);
+    expect(open.value).toBe("mouse");
+    expect(panel("mouse")?.textContent).toBe("mouse panel");
+    expect(panel("keys")).toBeNull();
+
+    // Pressing the open seat again closes it by emitting null.
+    seats()[0]!.click();
+    await settle();
+    expect(emits).toEqual([null, "mouse", null]);
+    expect(open.value).toBeNull();
+    expect(panel("mouse")).toBeNull();
+    expect(seats()[0]!.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("a host that ignores update:open keeps the prop in charge", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const emits: Array<string | null> = [];
+    const app = createApp({
+      setup: () => () =>
+        h(
+          HkRemoteInputDock,
+          {
+            items: [seat("mouse")],
+            open: null,
+            "onUpdate:open": (next: string | null) => emits.push(next),
+          },
+          { "mouse-panel": () => h("div", { "data-probe": "mouse" }, "mouse panel") },
+        ),
+    });
+    mounts.push(app);
+    app.mount(container);
+    need<HTMLButtonElement>(container, ".hk-remote-input-dock__item-btn").click();
+    await nextTick();
+    expect(emits).toEqual(["mouse"]);
+    expect(panel("mouse"), "the controlled prop still says closed").toBeNull();
+    expect(container.querySelector(".hk-remote-input-dock__item-btn")?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("keeps Escape and outside-click closing in controlled mode (emits update:open(null))", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const open = ref<string | null>(null);
+    const emits: Array<string | null> = [];
+    const app = createApp({
+      setup: () => () =>
+        h(
+          HkRemoteInputDock,
+          {
+            items: [seat("mouse")],
+            open: open.value,
+            "onUpdate:open": (next: string | null) => {
+              emits.push(next);
+              open.value = next;
+            },
+          },
+          { "mouse-panel": () => h("div", { "data-probe": "mouse" }, "mouse panel") },
+        ),
+    });
+    mounts.push(app);
+    app.mount(container);
+
+    // Escape aimed at the open seat closes it in controlled mode.
+    open.value = "mouse";
+    await nextTick();
+    expect(panel("mouse")).not.toBeNull();
+    const trigger = need<HTMLButtonElement>(container, ".hk-remote-input-dock__item-btn");
+    trigger.focus();
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await settle();
+    expect(panel("mouse")).toBeNull();
+    expect(emits).toEqual([null]);
+    expect(open.value).toBeNull();
+
+    // An outside click (the popover's own backdrop dismissal) closes it.
+    open.value = "mouse";
+    await nextTick();
+    expect(panel("mouse")).not.toBeNull();
+    document.body.click();
+    await settle();
+    expect(panel("mouse")).toBeNull();
+    expect(emits).toEqual([null, null]);
+    expect(open.value).toBeNull();
+  });
+
+});

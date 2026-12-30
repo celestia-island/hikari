@@ -16,6 +16,7 @@ import {
 } from "vue";
 
 import { useI18n } from "../i18n/context";
+import HkCornerBadge from "./HkCornerBadge";
 import HkDockBar from "./HkDockBar";
 import HkIconButton from "./HkIconButton";
 import HkPopover from "./HkPopover";
@@ -50,6 +51,15 @@ let dockSeq = 0;
  *    `sheetOnMobile` is forwarded to each seat's HkPopover, so on
  *    mobile-width viewports an opted-in dock opens its seat panels as
  *    bottom sheets instead of anchored popovers.
+ *
+ *    A seat is ACTIVE when its popover is open or the host marks it
+ *    persistent-active (`item.active`): the primary variant plus
+ *    `data-active` and `aria-current` (the seat opens a panel, so the
+ *    current-destination semantics fit). An optional item badge rides
+ *    the HkCornerBadge primitive, aria-hidden unless the host names it.
+ *    The open seat is UNCONTROLLED by default; a host that binds
+ *    `v-model:open` owns it (auto-opening the keyboard seat on connect),
+ *    and every close path emits `update:open(null)` instead of mutating.
  *
  * `collapsed` mills either shape down to a thin bottom-edge handle
  * (full host width) — the takeover state of a remote session. A press on
@@ -118,10 +128,19 @@ export default defineComponent({
      * dial card is unaffected.
      */
     sheetOnMobile: { type: Boolean, default: false },
+    /**
+     * The open seat's key — v-model:open. When undefined the dock keeps
+     * its internal single-open-seat state; when the host passes `open`
+     * (including `null`) the dock follows the prop and USER actions
+     * (seat press, Escape, outside dismissal) emit `update:open` instead
+     * of mutating, so the host can drive it (e.g. auto-open a seat).
+     */
+    open: { type: String as PropType<string | null>, default: undefined },
   },
   emits: {
     "update:mode": (_mode: "direct" | "virtual") => true,
     "update:collapsed": (_collapsed: boolean) => true,
+    "update:open": (_open: string | null) => true,
   },
   setup(props, { emit, slots }) {
     const { t } = useI18n();
@@ -129,6 +148,13 @@ export default defineComponent({
     const open = ref(false);
     /** The dock bar's open popover seat (one at a time). */
     const openKey = ref<string | null>(null);
+    /** True when the host owns the open seat through v-model:open. */
+    const openControlled = computed(() => props.open !== undefined);
+    /** The seat whose panel is open: the host's prop when controlled,
+     *  else the internal state (`undefined` on the prop = uncontrolled). */
+    const seatOpenKey = computed<string | null>(() =>
+      props.open !== undefined ? (props.open ?? null) : openKey.value,
+    );
     /** The milled handle was grabbed open by a bottom-edge interaction.
      *  The `collapsed` prop is the host's mill state; the grab is the
      *  LOCAL open that a handle interaction buys, so a host that only
@@ -187,7 +213,7 @@ export default defineComponent({
     let docArmed = false;
 
     function syncDocListeners() {
-      const want = open.value || grabbed.value || openKey.value !== null;
+      const want = open.value || grabbed.value || seatOpenKey.value !== null;
       if (want === docArmed) return;
       docArmed = want;
       if (want) {
@@ -226,9 +252,9 @@ export default defineComponent({
       // closing the seat underneath it would be the same bug the teleported
       // panels are protected from.
       if (e.defaultPrevented) return;
-      if (openKey.value !== null) {
+      if (seatOpenKey.value !== null) {
         // No inner layer can reach this handler, so the key is the dock's.
-        openKey.value = null;
+        clearSeatOpen();
         syncDocListeners();
         e.preventDefault();
         e.stopPropagation();
@@ -258,8 +284,8 @@ export default defineComponent({
     function onDocKeydownDelegated(e: KeyboardEvent) {
       if (e.key !== "Escape" || props.hidden) return;
       if (e.defaultPrevented) return;
-      if (openKey.value !== null) {
-        openKey.value = null;
+      if (seatOpenKey.value !== null) {
+        clearSeatOpen();
         syncDocListeners();
         return;
       }
@@ -273,7 +299,7 @@ export default defineComponent({
       // dismissal stands down while any bit is held.
       if (held.value !== 0) return;
       // The popover backdrop owns this press (it closes the panel).
-      if (openKey.value !== null) return;
+      if (seatOpenKey.value !== null) return;
       if (open.value) {
         setOpen(false);
         return;
@@ -285,16 +311,32 @@ export default defineComponent({
       open.value = next;
       if (!next) {
         releaseAll();
-        openKey.value = null;
+        clearSeatOpen();
       }
       syncDocListeners();
+    }
+
+    /** Change the open seat: emit when the host owns the prop, mutate the
+     *  internal state when it does not. */
+    function applySeatOpen(next: string | null) {
+      if (openControlled.value) {
+        emit("update:open", next);
+        return;
+      }
+      openKey.value = next;
+    }
+
+    /** Close the open seat (if any) through the same controlled path. */
+    function clearSeatOpen() {
+      if (seatOpenKey.value !== null) applySeatOpen(null);
+      if (!openControlled.value) openKey.value = null;
     }
 
     /** A bottom-edge interaction expanded a milled dock. */
     function expandDock() {
       if (props.hidden || !props.collapsed || grabbed.value) return;
       grabbed.value = true;
-      openKey.value = null;
+      clearSeatOpen();
       syncDocListeners();
       emit("update:collapsed", false);
     }
@@ -303,7 +345,7 @@ export default defineComponent({
     function collapseDock() {
       if (!grabbed.value) return;
       grabbed.value = false;
-      openKey.value = null;
+      clearSeatOpen();
       // The interaction is over: a pointer-driven expansion must not leave
       // its flag behind, or the NEXT keyboard focus on the handle takes the
       // pointer early-return and silently does nothing.
@@ -367,12 +409,12 @@ export default defineComponent({
      *  for the panel alone. */
     function setItemOpen(item: HkRemoteDockItem, next: boolean) {
       if (next && item.disabled) return;
-      openKey.value = next ? item.key : null;
+      applySeatOpen(next ? item.key : null);
       syncDocListeners();
     }
     function toggleItem(item: HkRemoteDockItem) {
       if (item.disabled) return;
-      setItemOpen(item, openKey.value !== item.key);
+      setItemOpen(item, seatOpenKey.value !== item.key);
     }
 
     /** The named slot behind one seat (the host's panel). */
@@ -404,7 +446,7 @@ export default defineComponent({
         if (open.value) setOpen(false);
         grabbed.value = false;
         resetPointerExpansion();
-        openKey.value = null;
+        clearSeatOpen();
         syncDocListeners();
       },
     );
@@ -417,7 +459,7 @@ export default defineComponent({
         if (open.value) setOpen(false);
         grabbed.value = false;
         resetPointerExpansion();
-        openKey.value = null;
+        clearSeatOpen();
         syncDocListeners();
       },
     );
@@ -427,12 +469,19 @@ export default defineComponent({
       () => props.items,
       (items) => {
         if (items.length > 0 && open.value) setOpen(false);
-        if (openKey.value !== null && !items.some((item) => item.key === openKey.value)) {
-          openKey.value = null;
+        const openSeat = seatOpenKey.value;
+        if (openSeat !== null && !items.some((item) => item.key === openSeat)) {
+          clearSeatOpen();
           syncDocListeners();
         }
       },
     );
+    // Controlled open: the host's prop is the source of truth, so the
+    // dismissal listeners arm and disarm with it (the internal path arms
+    // them synchronously in setItemOpen already; this call is idempotent).
+    watch(seatOpenKey, () => {
+      syncDocListeners();
+    });
     // actions vanishing mid-hold (the session dropped): the disabled
     // pad would swallow the pointerup — release what it held.
     watch(
@@ -499,45 +548,66 @@ export default defineComponent({
             {slots.default ? (
               <div class="hk-remote-input-dock__lead">{slots.default()}</div>
             ) : null}
-            {props.items.map((item) => (
-              <div
-                key={item.key}
-                class="hk-remote-input-dock__item"
-                data-open={openKey.value === item.key || undefined}
-                ref={bindAnchor(item.key)}
-              >
-                <HkTooltip text={item.label} placement="top">
-                  <HkIconButton
-                    size={36}
-                    variant={openKey.value === item.key ? "primary" : "secondary"}
-                    class="hk-remote-input-dock__item-btn"
-                    aria-label={item.label}
-                    aria-haspopup="dialog"
-                    aria-expanded={openKey.value === item.key}
-                    aria-controls={
-                      openKey.value === item.key ? popoverPanelId(item.key) : undefined
-                    }
-                    disabled={item.disabled}
-                    onClick={() => toggleItem(item)}
-                  >
-                    {h(item.icon, { size: 18, "aria-hidden": "true" })}
-                  </HkIconButton>
-                </HkTooltip>
-                <HkPopover
-                  modelValue={openKey.value === item.key}
-                  onUpdate:modelValue={(value: boolean) => setItemOpen(item, value)}
-                  anchorRef={anchorEls.get(item.key) ?? null}
-                  placement="top"
-                  offset={6}
-                  title={item.label}
-                  sheetOnMobile={props.sheetOnMobile}
+            {props.items.map((item) => {
+              const isOpen = seatOpenKey.value === item.key;
+              // An open seat counts as active: the primary variant and
+              // aria-current follow the popover, while `item.active`
+              // keeps the highlight after the panel closes.
+              const isActive = isOpen || item.active === true;
+              const seatButton = (
+                <HkIconButton
+                  size={36}
+                  variant={isActive ? "primary" : "secondary"}
+                  class="hk-remote-input-dock__item-btn"
+                  data-active={isActive ? "true" : undefined}
+                  aria-label={item.label}
+                  aria-haspopup="dialog"
+                  aria-expanded={isOpen}
+                  aria-current={isActive ? "true" : undefined}
+                  aria-controls={isOpen ? popoverPanelId(item.key) : undefined}
+                  disabled={item.disabled}
+                  onClick={() => toggleItem(item)}
                 >
-                  <div class="hk-remote-input-dock__pop" id={popoverPanelId(item.key)}>
-                    {dockSlot(item)}
-                  </div>
-                </HkPopover>
-              </div>
-            ))}
+                  {h(item.icon, { size: 18, "aria-hidden": "true" })}
+                </HkIconButton>
+              );
+              return (
+                <div
+                  key={item.key}
+                  class="hk-remote-input-dock__item"
+                  data-open={isOpen || undefined}
+                  ref={bindAnchor(item.key)}
+                >
+                  <HkTooltip text={item.label} placement="top">
+                    {item.badge ? (
+                      <HkCornerBadge
+                        count={item.badge.count}
+                        max={item.badge.max}
+                        label={item.badge.label}
+                        placement="top-right"
+                      >
+                        {seatButton}
+                      </HkCornerBadge>
+                    ) : (
+                      seatButton
+                    )}
+                  </HkTooltip>
+                  <HkPopover
+                    modelValue={isOpen}
+                    onUpdate:modelValue={(value: boolean) => setItemOpen(item, value)}
+                    anchorRef={anchorEls.get(item.key) ?? null}
+                    placement="top"
+                    offset={6}
+                    title={item.label}
+                    sheetOnMobile={props.sheetOnMobile}
+                  >
+                    <div class="hk-remote-input-dock__pop" id={popoverPanelId(item.key)}>
+                      {dockSlot(item)}
+                    </div>
+                  </HkPopover>
+                </div>
+              );
+            })}
             </div>
           </HkDockBar>
         </div>

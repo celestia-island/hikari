@@ -5,6 +5,8 @@ import {
   useVirtualPadGestures,
   type VirtualPadGestureOptions,
 } from "./useVirtualPadGestures";
+import * as barrel from "../index";
+import type { VirtualPadGestureOptions as BarrelOptions } from "../index";
 import { useVirtualPointer, type VirtualPointerSinks } from "./useVirtualPointer";
 import {
   LONG_PRESS_MIN_MS,
@@ -120,6 +122,13 @@ afterEach(() => {
 });
 
 describe("useVirtualPadGestures", () => {
+  it("exports the composable and its options type from the public barrel", () => {
+    expect(typeof barrel.useVirtualPadGestures).toBe("function");
+    // The named type import is the compiler pin for the type-only export.
+    const options: BarrelOptions = { longPressMs: 1 };
+    expect(options.longPressMs).toBe(1);
+  });
+
   it("a quick still touch tap is a transient LEFT click pair (MUT:pad-tap-clicks)", () => {
     vi.useFakeTimers();
     const f = mount();

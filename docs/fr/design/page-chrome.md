@@ -39,11 +39,11 @@ création.
 Sous 640 px, le libellé se replie en carré d'icône (`collapseLabel`), et le nom
 accessible garde la même chaîne.
 
-**Les ajouts contextuels sont exemptés.** Un plus qui ajoute une ligne à une
+**Les ajouts contextuels restent hors de la barre d'actions de la page.** Un plus qui ajoute une ligne à une
 sous-liste dans un éditeur, une boîte de dialogue, un assistant ou une carte
 (« ajouter une ligne de modèle », « ajouter un membre », « ajouter un montage »)
-fait partie de la grammaire locale, pas de l'action de création de la page —
-il reste où il est.
+fait partie de la grammaire locale, pas de l'action de création de la page. Sa forme standard est le verbe d'ajout de l'en-tête de section : un `HkSectionHeader`
+au-dessus de la liste avec `add` — un bouton icône plus fantôme de 24 px au bord final du titre de la section, dont le nom accessible prend par défaut le titre, qui émet `add`. Quand le déclencheur a besoin de plus que le verbe (le `aria-haspopup` / `aria-expanded` d'un menu ancré, une ancre span), garde le même bouton standard dans la fente `actions` avec ces attributs ; ne reviens jamais à un bouton étiqueté sous la liste.
 
 ## La règle de l'action principale
 

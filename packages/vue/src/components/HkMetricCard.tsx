@@ -8,20 +8,28 @@ import "./HkMetricCard.scss";
 export type MetricTone = StatTone;
 
 /**
- * HkMetricCard — one live metric as a ring read-out with a hidden trend
- * chart behind it.
+ * HkMetricCard — one live metric as a ring read-out over a static trend
+ * sheet.
  *
- * REST: the ring (left ~1/3) carries the value; the trend chart peeks out
- * of the right two-thirds under a gradient fade off the card surface.
- * HOVER / TAP: the ring fades and slides out; the chart slides into the
- * freed third and the fade dissolves — the full series with grid + axes.
+ * The chart is a FULL-WIDTH sheet pinned to the card's expanded (open)
+ * geometry and never re-projects: rest and open draw the same window on
+ * the same plot, so the sheet's right portion — the part that reads past
+ * the ring at rest — is pixel-stable across the whole reveal. Expansion
+ * (hover / mouse-enter, tap on touch) only slides the ring plate away and
+ * dissolves the fade, REVEALING the sheet's left portion; it does not
+ * stretch, shift or restyle the drawing (2026-12-30 user direction: the
+ * card is a covered sheet, not a fan — the right half must never move).
+ * The reveal rides a clip on the chart layer: the left edge animates from
+ * the ring column to the final inset while the painted SVG stays fixed.
  * Mouse drives hover; touch/pen taps toggle, tapping elsewhere dismisses.
  * Both directions animate through the same transition, so leaving is the
  * entering animation played backwards.
- * The chart's rolling window can widen while the card is expanded via
- * `openTimeWindowMs` (absent → the resting `timeWindowMs` stays in effect),
- * so the wider chart reveals more history instead of stretching the resting
- * timeframe.
+ * `openTimeWindowMs` stays as an escape hatch for hosts that want a
+ * different window while expanded (absent → the resting `timeWindowMs`
+ * stays in effect). NOTE: a window swap re-projects the sheet and breaks
+ * the pixel-stable right half — pass one window that covers the whole
+ * sheet (the node dashboard now always passes the wider one) unless a
+ * style change mid-reveal is actually wanted.
  *
  * ```tsx
  * <HkMetricCard label="CPU" icon={Cpu} tone="info" pct={23} value="23%"
@@ -30,6 +38,7 @@ export type MetricTone = StatTone;
  * ```
  *
  * AI-generated (glm-5.3-flash via DeepSeek Harness), 2026-12-21 — SySL-1.0 §2.3.
+ * Reveal rework (static sheet + clip reveal), 2026-12-30.
  */
 export default defineComponent({
   name: "HkMetricCard",
@@ -84,19 +93,27 @@ export default defineComponent({
      *  pointerdown. */
     const open = ref(false);
     const root = ref<HTMLElement | null>(null);
-    const chartRoot = ref<HTMLElement | null>(null);
+    /** The sheet measurement root: the layer at its FINAL (open) geometry
+     *  in both states, so the sheet's viewBox never re-projects when the
+     *  clip reveal plays (the chart layer's own clip does not resize the
+     *  box, so observing it would also work — this sibling keeps the
+     *  contract explicit and unclipped). */
+    const chartMeasureRoot = ref<HTMLElement | null>(null);
     const chartWidth = ref(640);
     let chartObserver: ResizeObserver | null = null;
     onMounted(() => {
-      if (!chartRoot.value || typeof ResizeObserver === "undefined") return;
+      if (!chartMeasureRoot.value || typeof ResizeObserver === "undefined") return;
       chartObserver = new ResizeObserver((entries) => {
         const width = entries[0]?.contentRect.width ?? 0;
-        // Match the viewBox to the CSS pixel width: preserveAspectRatio=none
-        // then scales by 1, so axes stay readable instead of being squeezed
-        // or cropped off a fixed 640px surface.
+        // Match the viewBox to the OPEN sheet's CSS pixel width:
+        // preserveAspectRatio=none then scales by 1 in the open state, so
+        // axes stay readable instead of being squeezed or cropped off a
+        // fixed 640px surface — and the reveal never re-projects the
+        // sheet, because the measured box is the sheet layer itself,
+        // whose geometry does not animate (the clip edge does).
         if (width > 0) chartWidth.value = Math.round(width);
       });
-      chartObserver.observe(chartRoot.value);
+      chartObserver.observe(chartMeasureRoot.value);
     });
     onBeforeUnmount(() => chartObserver?.disconnect());
 
@@ -176,10 +193,11 @@ export default defineComponent({
         onPointerleave={onPointerLeave}
         onPointerdown={onPointerDown}
       >
-        <div ref={chartRoot} class="hk-metric-card__chart">
+        <div class="hk-metric-card__chart">
           <HkTrendChart {...chartProps.value} />
           <div class="hk-metric-card__fade" aria-hidden="true" />
         </div>
+        <div ref={chartMeasureRoot} class="hk-metric-card__sheet-box" aria-hidden="true" />
         <div class="hk-metric-card__face">
           <div class="hk-metric-card__label">
             {props.icon ? <span class="hk-metric-card__label-icon">{h(props.icon, { size: 13 })}</span> : null}

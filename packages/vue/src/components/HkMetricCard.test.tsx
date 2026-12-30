@@ -165,7 +165,7 @@ describe("HkMetricCard", () => {
     expect(ticks()).toEqual(["600000", "900000", "1200000"]);
   });
 
-  it("matches the SVG viewBox to the measured chart width", async () => {
+  it("matches the SVG viewBox to the measured OPEN sheet width", async () => {
     let callback: ResizeObserverCallback | null = null;
     const disconnect = vi.fn();
     class ObservedBox {
@@ -185,8 +185,62 @@ describe("HkMetricCard", () => {
       }));
       await nextTick();
       expect(el.querySelector(".hk-trend-chart__svg")?.getAttribute("viewBox")).toBe("0 0 318 112");
+      // MUT:sheet-measure-root — the viewBox rides the STATIC sheet box
+      // (final geometry in both states), not the clipped chart layer.
+      expect(el.querySelector(".hk-metric-card__sheet-box")).not.toBeNull();
       mounts.find((item) => item.container === el)?.app.unmount();
       expect(disconnect).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps the sheet geometry constant across the reveal (no re-projection)", async () => {
+    // 2026-12-30 reveal rework: the chart is a static sheet — the polyline
+    // and ticks must be IDENTICAL in rest and open; only the clip changes.
+    let callback: ResizeObserverCallback | null = null;
+    const disconnect = vi.fn();
+    class ObservedBox {
+      constructor(cb: ResizeObserverCallback) { callback = cb; }
+      observe(target: Element) {
+        callback?.([
+          { target, contentRect: { width: 320 } },
+        ] as unknown as ResizeObserverEntry[], this as unknown as ResizeObserver);
+      }
+      unobserve() {}
+      disconnect() { disconnect(); }
+    }
+    vi.stubGlobal("ResizeObserver", ObservedBox);
+    try {
+      const el = mount(h(HkMetricCard, {
+        label: "CPU", value: "20%", pct: 20, height: "112px",
+        pens: [{
+          label: "cpu",
+          data: [
+            { time: 0, value: 10 },
+            { time: 600_000, value: 30 },
+            { time: 1_200_000, value: 20 },
+          ],
+        }],
+        now: 1_200_000, timeWindowMs: 1_200_000,
+        xTickCount: 3, xTickFormat: (time) => String(time),
+      }));
+      await nextTick();
+      const card = el.querySelector(".hk-metric-card") as HTMLElement;
+      const snapshot = () => ({
+        viewBox: el.querySelector(".hk-trend-chart__svg")?.getAttribute("viewBox"),
+        points: el.querySelector(".hk-trend-chart__line")?.getAttribute("points"),
+        ticks: [...el.querySelectorAll(".hk-trend-chart__x-tick")].map((n) => n.textContent),
+      });
+      const rest = snapshot();
+      // MUT:sheet-static-open — opening must not re-project the sheet:
+      // any viewBox/points/tick change across the reveal reds this pin.
+      card.dispatchEvent(pointer("pointerenter", "mouse"));
+      await nextTick();
+      expect(snapshot()).toEqual(rest);
+      card.dispatchEvent(pointer("pointerleave", "mouse"));
+      await nextTick();
+      expect(snapshot()).toEqual(rest);
     } finally {
       vi.unstubAllGlobals();
     }

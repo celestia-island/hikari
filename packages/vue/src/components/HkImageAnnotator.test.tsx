@@ -579,6 +579,27 @@ describe("HkImageAnnotator selection, history and editing", () => {
     expect(s.annot().canUndo).toBe(true);
   });
 
+  it("refuses to recolour underneath an in-flight drawing draft", async () => {
+    // The other half of the guard (review round 2, mutation X1 survived
+    // without it): a rect tool's drag keeps a DRAFT, not a gesture, until
+    // the release commits it — a recolour meanwhile answers false and
+    // leaves history alone.
+    // MUT:annotation-recolor-draft (`if (gesture) return false` only)
+    // reddens this case.
+    const s = mountAnnotator({ tool: "rect" });
+    s.svg().dispatchEvent(pEvent("pointerdown", 1, 10, 10));
+    await nextTick();
+    s.svg().dispatchEvent(pEvent("pointermove", 1, 60, 60));
+    await nextTick();
+    expect(s.svg().querySelector(".is-draft")).not.toBeNull();
+    expect(s.annot().setSelectedColor("#2563eb")).toBe(false);
+    expect(s.annot().canUndo).toBe(false);
+    s.svg().dispatchEvent(pEvent("pointerup", 1, 60, 60));
+    await nextTick();
+    expect(s.shapes.value).toHaveLength(1);
+    expect(s.shapes.value[0]).toMatchObject({ color: "#e11d48" });
+  });
+
   // The picker swatch is a host-facing building block; its class carries
   // the geometry. Pinned on the COMPILED sheet because Vitest stubs CSS —
   // a renamed class left every DOM test green (review R2 extra mutation).

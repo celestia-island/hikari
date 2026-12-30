@@ -1,0 +1,107 @@
+# Opens the one-line docs-lane pin bump PR when a lagrange release arrives.
+# Fired by lagrange's release workflow via repository_dispatch
+# (event_type: lagrange-released). Merging the PR re-renders the docs site:
+# docs.yml runs on every trunk push touching it.
+name: Docs lane lagrange pin bump
+
+on:
+  repository_dispatch:
+    types: [lagrange-released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "lagrange tag to pin (e.g. v0.3.53)"
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    name: Open the pin-bump PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Resolve the tag
+        id: tag
+        env:
+          DISPATCH_TAG: ${{ github.event.client_payload.tag }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          tag="${DISPATCH_TAG:-${INPUT_TAG:-}}"
+          if [ -z "$tag" ]; then
+            echo "::error::no lagrange tag given (dispatch payload empty and no workflow input)"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Mint the app installation token
+        id: app-token
+        env:
+          NODE_USE_ENV_PROXY: "1"
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.ARTIFACTS_APP_ID }}
+          private-key: ${{ secrets.ARTIFACTS_APP_PRIVATE_KEY }}
+          owner: celestia-island
+          repositories: hikari
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: The tag exists on the lagrange repo
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if ! git ls-remote --tags origin "refs/tags/$TAG" | grep -q "refs/tags/$TAG$"; then
+            echo "::error::$TAG not found on celestia-island/lagrange"
+            exit 1
+          fi
+
+      - name: Bump the docs.yml pin
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          before=$(grep -c "ref: v" .github/workflows/docs.yml || true)
+          if [ "$before" -ne 1 ]; then
+            echo "::error::expected exactly one 'ref: v' pin in docs.yml, found $before — bump by hand"
+            exit 1
+          fi
+          sed -i "s|ref: v[0-9.]*|ref: $TAG|" .github/workflows/docs.yml
+          grep -n "ref: $TAG" .github/workflows/docs.yml
+
+      - name: Create the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          branch="chore-lagrange-$VERSION"
+          git config user.name "entelecheia-ci-adaptor"
+          git config user.email "entelecheia-ci-adaptor@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -am "⬆️ Pin the docs lane to lagrange $TAG."
+          git push origin "$branch"
+          pr=$(gh pr create \
+            --repo celestia-island/hikari \
+            --head "$branch" \
+            --title "⬆️ Pin the docs lane to lagrange $TAG." \
+            --body "Automated docs-lane pin bump fired by the lagrange $TAG release dispatch.
+
+          - Claims: the docs site re-renders through lagrange $TAG on the next trunk push of docs.yml.
+          - Artifact: the one-line `ref: $TAG` pin change in this diff; the dispatch run that fired this PR is the trigger evidence.
+          - Enforcement: `gate` — the docs deploy itself (LAGRANGE_LIVE_STRICT=1 + the shell-artifact assertions in docs.yml) is the gate that must go green on merge.")
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+
+      - name: Enable auto-merge
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR: ${{ steps.pr.outputs.pr }}
+        run: gh pr merge --repo celestia-island/hikari --auto --squash "$PR"

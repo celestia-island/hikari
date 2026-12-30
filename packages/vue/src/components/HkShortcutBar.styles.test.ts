@@ -7,20 +7,24 @@ import { describe, expect, it } from "vitest";
 /**
  * Compiled-stylesheet guard for the shortcut chip bar: a single
  * horizontally scrollable row (no wrap, hidden scrollbar, contained
- * horizontal overscroll) of house-styled buttons with a focus ring.
+ * horizontal overscroll) of house-styled buttons with an inset focus ring
+ * and component-scoped keycap chrome for its HkKbd chords.
  *
  * MUT: dropping `overflow-x: auto` / `flex-wrap: nowrap` fails the one-row
  * case; dropping the hidden scrollbar rule fails the scrollbar case.
+ * MUT:shortcutbar-focus-inset — restoring a positive outline-offset fails
+ * the focus-ring case. MUT:shortcutbar-chord-chrome — dropping the keycap
+ * border/background fails the chord-chrome case.
  */
 const componentDir = resolve(dirname(fileURLToPath(import.meta.url)));
 const css = compile(resolve(componentDir, "HkShortcutBar.scss")).css;
-const flat = css.replace(/\n/g, " ");
+const flat = css.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\n/g, " ");
 
 function ruleBody(selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = flat.match(new RegExp(`(?:^|\\n| )${escaped}\\s*\\{([^}]*)\\}`));
+  const match = flat.match(new RegExp(`(?:^|[;}])\\s*${escaped}\\s*\\{([^}]*)\\}`));
   if (!match) throw new Error(`rule ${selector} must exist in the compiled sheet`);
-  return match[1].replace(/\/\*[\s\S]*?\*\//g, " ");
+  return match[1];
 }
 
 function declaration(body: string, property: string): string | null {
@@ -50,7 +54,21 @@ describe("HkShortcutBar stylesheet contract (compiled)", () => {
     expect(declaration(body, "cursor")).toBe("pointer");
     const focus = ruleBody(".hk-shortcut-bar__item:focus-visible");
     expect(focus).toMatch(/outline:\s*2px solid rgb\(var\(--color-primary\)/);
+    // Inset ring, because the bar clips vertically at the buttons' 2rem
+    // height and horizontally at the scroll edges.
+    expect(declaration(focus, "outline-offset")).toBe("-2px");
     expect(declaration(ruleBody(".hk-shortcut-bar__item:disabled"), "cursor")).toBe("default");
+  });
+
+  it("paints keycap chrome for its chord from existing tokens", () => {
+    const chord = ruleBody(".hk-shortcut-bar__chord");
+    expect(declaration(chord, "display")).toBe("inline-flex");
+    const key = ruleBody(".hk-shortcut-bar__chord .hk-kbd-key");
+    expect(declaration(key, "border")).toBe("1px solid rgb(var(--color-border))");
+    expect(declaration(key, "border-radius")).toBe("var(--radius-sm, 4px)");
+    expect(declaration(key, "padding")).toBe("0 var(--space-4, 0.25rem)");
+    expect(declaration(key, "background")).toMatch(/color-mix\(in srgb,/);
+    expect(declaration(key, "font-size")).toBe("var(--text-2xs, 0.625rem)");
   });
 
   it("never uses the transition shorthand that animates every property", () => {

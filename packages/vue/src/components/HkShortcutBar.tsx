@@ -34,7 +34,8 @@ export interface HkShortcutBarItem {
  * `ariaLabel` (host-localized), and every item is a native
  * `<button type="button">`, so focus, Tab order and Enter/Space
  * activation come from the platform. The chord rides HkKbd, which is
- * aria-hidden by contract — the label is the accessible name.
+ * aria-hidden by contract and wears this bar's keycap chrome — the
+ * label is the accessible name.
  */
 export default defineComponent({
   name: "HkShortcutBar",
@@ -54,7 +55,14 @@ export default defineComponent({
     function renderIcon(icon: unknown) {
       if (icon == null) return null;
       if (isVNode(icon)) return icon;
-      if (typeof icon === "function" || (typeof icon === "object" && icon !== null)) {
+      if (typeof icon === "function") {
+        return h(icon as Component, { size: 14, "aria-hidden": true });
+      }
+      if (
+        typeof icon === "object" &&
+        icon !== null &&
+        ("render" in icon || "setup" in icon || "template" in icon || "__name" in icon)
+      ) {
         return h(icon as Component, { size: 14, "aria-hidden": true });
       }
       return null;
@@ -80,23 +88,30 @@ export default defineComponent({
           aria-disabled={props.disabled || undefined}
           data-disabled={props.disabled || undefined}
         >
-          {props.items.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              class="hk-shortcut-bar__item"
-              disabled={props.disabled || item.disabled}
-              onClick={() => activate(item)}
-            >
-              {item.icon != null && (
-                <span class="hk-shortcut-bar__icon" aria-hidden="true">
-                  {renderIcon(item.icon)}
-                </span>
-              )}
-              <span class="hk-shortcut-bar__label">{item.label}</span>
-              {item.chord && <HkKbd keys={item.chord} size="sm" />}
-            </button>
-          ))}
+          {props.items.map((item) => {
+            const iconNode = item.icon == null ? null : renderIcon(item.icon);
+            return (
+              <button
+                key={item.key}
+                type="button"
+                class="hk-shortcut-bar__item"
+                disabled={props.disabled || item.disabled}
+                onClick={() => activate(item)}
+              >
+                {iconNode && (
+                  <span class="hk-shortcut-bar__icon" aria-hidden="true">
+                    {iconNode}
+                  </span>
+                )}
+                <span class="hk-shortcut-bar__label">{item.label}</span>
+                {item.chord && (
+                  <span class="hk-shortcut-bar__chord">
+                    <HkKbd keys={item.chord} size="sm" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       );
     };

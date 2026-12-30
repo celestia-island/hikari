@@ -99,6 +99,27 @@ describe("HkShortcutBar", () => {
     }
   });
 
+  it("ignores invalid icon values instead of rendering an empty icon slot", () => {
+    const c = mount(
+      h(HkShortcutBar, {
+        ariaLabel: "Shortcuts",
+        items: [
+          { key: "a", label: "Plain" },
+          { key: "b", label: "String icon", icon: "sparkles" },
+          { key: "c", label: "Number icon", icon: 42 },
+          { key: "d", label: "Object icon", icon: {} },
+        ],
+      }),
+    );
+    expect(c.querySelectorAll(".hk-shortcut-bar__icon").length).toBe(0);
+    expect(itemButtons(c).map((b) => b.textContent)).toEqual([
+      "Plain",
+      "String icon",
+      "Number icon",
+      "Object icon",
+    ]);
+  });
+
   it("emits action with the clicked item", () => {
     const seen: HkShortcutBarItem[] = [];
     const c = mount(
@@ -158,6 +179,12 @@ describe("HkShortcutBar", () => {
       expect(button.disabled).toBe(true);
       button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     }
+    expect(seen).toEqual([]);
+    // Drop the native attribute too: the bar-level props.disabled guard
+    // itself must refuse a synthetic dispatch that reaches the handler.
+    const first = itemButtons(c)[0];
+    first.removeAttribute("disabled");
+    first.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(seen).toEqual([]);
   });
 

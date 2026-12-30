@@ -61,7 +61,10 @@
 
   &:focus-visible {
     outline: 2px solid rgb(var(--color-primary) / 70%);
-    outline-offset: 1px;
+    /* Inset ring: the bar clips vertically (overflow-y: hidden) at the
+     * buttons' exact 2rem height, so an outer offset clips the ring top
+     * and bottom and at the horizontal scroll edges. */
+    outline-offset: -2px;
   }
 
   &:disabled {
@@ -86,4 +89,45 @@
 
 .hk-shortcut-bar__label {
   line-height: 1.4;
+}
+
+/* HkKbd ships no stylesheet by design (host-styled keycaps), so the bar
+ * paints the keycap chrome for its own chord from existing tokens —
+ * border, radius, padding and a subtle surface — while keeping HkKbd's
+ * semantic <kbd> markup and aria-hidden contract intact. */
+.hk-shortcut-bar__chord {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: rgb(var(--color-muted));
+  font-size: var(--text-2xs, 0.625rem);
+  line-height: 1;
+
+  .hk-kbd {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2, 0.125rem);
+    line-height: 1;
+  }
+
+  .hk-kbd-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.125rem;
+    block-size: 1.125rem;
+    padding: 0 var(--space-4, 0.25rem);
+    border: 1px solid rgb(var(--color-border));
+    border-radius: var(--radius-sm, 4px);
+    background: color-mix(in srgb, var(--hi-color-border, #646464) 18%, rgb(var(--color-surface, var(--color-background))));
+    color: rgb(var(--color-text));
+    font-size: var(--text-2xs, 0.625rem);
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .hk-kbd-sep {
+    margin-inline: var(--space-2, 0.125rem);
+    color: rgb(var(--color-muted));
+  }
 }

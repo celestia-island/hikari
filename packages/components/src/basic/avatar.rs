@@ -18,7 +18,6 @@
 use crate::prelude::*;
 use crate::styled::StyledComponent;
 
-
 // DIVERGENCE NOTE (2026-12-18, avatar-ink-canvas): the Vue face renders the
 // avatar initial on a canvas (HkAvatarGlyph, ink-box centred for old-engine
 // / CJK-metric phones); THIS Rust face keeps the SSR text span - the two

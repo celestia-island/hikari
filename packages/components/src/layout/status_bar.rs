@@ -1673,19 +1673,35 @@ mod tests {
     /// The pill's tap rule, state by state: only a lane-less state retries.
     #[test]
     fn status_bar_click_rules_only_retry_a_dead_lane() {
-        assert!(status_bar_retries_on_click(StatusBarConnection::Disconnected));
+        assert!(status_bar_retries_on_click(
+            StatusBarConnection::Disconnected
+        ));
         assert!(status_bar_retries_on_click(StatusBarConnection::Connecting));
-        assert!(status_bar_retries_on_click(StatusBarConnection::Reconnecting));
+        assert!(status_bar_retries_on_click(
+            StatusBarConnection::Reconnecting
+        ));
         // The link works in these three: a retry cannot improve it.
         assert!(!status_bar_retries_on_click(StatusBarConnection::Connected));
         assert!(!status_bar_retries_on_click(StatusBarConnection::Degraded));
         assert!(!status_bar_retries_on_click(StatusBarConnection::Idle));
 
         // The "Click to retry" row belongs to the disconnected fallback alone.
-        assert!(status_bar_shows_click_hint(StatusBarConnection::Disconnected, false));
-        assert!(!status_bar_shows_click_hint(StatusBarConnection::Disconnected, true));
-        assert!(!status_bar_shows_click_hint(StatusBarConnection::Degraded, false));
-        assert!(!status_bar_shows_click_hint(StatusBarConnection::Connecting, false));
+        assert!(status_bar_shows_click_hint(
+            StatusBarConnection::Disconnected,
+            false
+        ));
+        assert!(!status_bar_shows_click_hint(
+            StatusBarConnection::Disconnected,
+            true
+        ));
+        assert!(!status_bar_shows_click_hint(
+            StatusBarConnection::Degraded,
+            false
+        ));
+        assert!(!status_bar_shows_click_hint(
+            StatusBarConnection::Connecting,
+            false
+        ));
     }
 
     /// The degraded card, rendered: the amber heading word alone (the italic
@@ -1713,7 +1729,10 @@ mod tests {
         }
         // …and the card carries no retry: a degraded link already answered.
         assert!(!html.contains("Click to retry"), "{html}");
-        assert!(!html.contains("Retrying"), "a degraded link has no retry ladder: {html}");
+        assert!(
+            !html.contains("Retrying"),
+            "a degraded link has no retry ladder: {html}"
+        );
         assert!(!html.contains("hk-countdown-digit"), "{html}");
         // The hint row retired 2026-12-29 (the Vue test's MUT:degraded-hint-lingers
         // twin): the amber heading word alone carries the verdict — no italic

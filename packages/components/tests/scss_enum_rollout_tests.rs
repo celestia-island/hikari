@@ -1076,8 +1076,9 @@ fn rollout_batch1_enums_match_the_scanner_in_both_directions() {
         // 82 while rows kept landing (#1992-#1998 added three, #2035 pinned
         // them); the batch-1 driver had been red on this pin since before
         // this change, and HkImageAnnotator is the row that crosses it here;
-        // #2132's sibling marker layer adds the next.
-        88,
+        // #2132's sibling marker layer adds the next; #2181's HkRateTag
+        // (transfer-rate readout) adds the one after that.
+        89,
     );
     for (sheet, compiled_set, count) in batch_entries() {
         if compiled_set.len() != count {

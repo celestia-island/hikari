@@ -184,7 +184,11 @@ pub fn media_slider_root_classes(disabled: bool, class: &str) -> String {
 pub fn media_slider_root_classes_for(is_range: bool, disabled: bool, class: &str) -> String {
     let base = media_slider_root_classes(disabled, class);
     if is_range {
-        base.replacen("hk-media-slider", "hk-media-slider hk-media-slider--range", 1)
+        base.replacen(
+            "hk-media-slider",
+            "hk-media-slider hk-media-slider--range",
+            1,
+        )
     } else {
         base
     }
@@ -315,7 +319,10 @@ pub fn media_slider_key_step(
     let step = if shift { 0.01 } else { 0.05 };
     let base = if which_end { end } else { start };
     let next = (base + dir * step).clamp(0.0, 1.0);
-    Some((which_end, media_slider_clamp_end(which_end, next, start, end)))
+    Some((
+        which_end,
+        media_slider_clamp_end(which_end, next, start, end),
+    ))
 }
 thread_local! {
     /// WHICH end of a range slider is being dragged (keyed like the drag
@@ -384,8 +391,8 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
             return;
         }
         if let Some(ratio) = media_slider_pointer_ratio(event.client_x, event.current_target) {
-            let which_end = MEDIA_SLIDER_DRAG_END
-                .with(|m| *m.borrow().get(&drag_key_move).unwrap_or(&false));
+            let which_end =
+                MEDIA_SLIDER_DRAG_END.with(|m| *m.borrow().get(&drag_key_move).unwrap_or(&false));
             commit_move(which_end, ratio, start_move, end_move);
         }
     };
@@ -417,7 +424,10 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
     let selection_style = format!(
         "left:{};width:{}",
         media_slider_rail_pos(props.ratio, MEDIA_SLIDER_RAIL_INSET_PX),
-        media_slider_rail_width((end_value - props.ratio).max(0.0), MEDIA_SLIDER_RAIL_INSET_PX)
+        media_slider_rail_width(
+            (end_value - props.ratio).max(0.0),
+            MEDIA_SLIDER_RAIL_INSET_PX
+        )
     );
     // Vue's `onThumbKey` / `onThumbDown`: a thumb press claims its OWN
     // end (even when the two overlap) and stops the track's nearest-end
@@ -429,13 +439,9 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
         if disabled {
             return;
         }
-        if let Some((end, value)) = media_slider_key_step(
-            &event.key,
-            event.shift_key,
-            which_end,
-            key_start,
-            key_end,
-        ) {
+        if let Some((end, value)) =
+            media_slider_key_step(&event.key, event.shift_key, which_end, key_start, key_end)
+        {
             event.prevent_default();
             key_commit(end, value, key_start, key_end);
         }
@@ -459,16 +465,24 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
     let (down_s, down_e) = (thumb_down.clone(), thumb_down.clone());
     let (key_s, key_e) = (thumb_key.clone(), thumb_key.clone());
     let thumb_down_start = move |e: PointerEvent| {
-        if is_range { down_s(false, e) }
+        if is_range {
+            down_s(false, e)
+        }
     };
     let thumb_key_start = move |e: KeyboardEvent| {
-        if is_range { key_s(false, e) }
+        if is_range {
+            key_s(false, e)
+        }
     };
     let thumb_down_end = move |e: PointerEvent| {
-        if is_range { down_e(true, e) }
+        if is_range {
+            down_e(true, e)
+        }
     };
     let thumb_key_end = move |e: KeyboardEvent| {
-        if is_range { key_e(true, e) }
+        if is_range {
+            key_e(true, e)
+        }
     };
     let root_class = media_slider_root_classes_for(is_range, disabled, &props.class);
     let start_word = hikari_i18n::t("components.hk.mediaSlider.start", "start");
@@ -599,16 +613,37 @@ mod tests {
     fn media_slider_key_step_moves_the_chosen_end_and_ignores_other_keys() {
         // Right / left on the chosen end, Shift's finer step, clamped
         // to the other end in range mode; other keys are left to the host.
-        assert_eq!(media_slider_key_step("ArrowRight", false, false, 0.2, 0.8), Some((false, 0.25)));
-        assert_eq!(media_slider_key_step("ArrowLeft", false, true, 0.2, 0.8), Some((true, 0.75)));
-        assert_eq!(media_slider_key_step("ArrowRight", true, true, 0.2, 0.8), Some((true, 0.81)));
+        assert_eq!(
+            media_slider_key_step("ArrowRight", false, false, 0.2, 0.8),
+            Some((false, 0.25))
+        );
+        assert_eq!(
+            media_slider_key_step("ArrowLeft", false, true, 0.2, 0.8),
+            Some((true, 0.75))
+        );
+        assert_eq!(
+            media_slider_key_step("ArrowRight", true, true, 0.2, 0.8),
+            Some((true, 0.81))
+        );
         // The end cannot step past its start.
-        assert_eq!(media_slider_key_step("ArrowLeft", false, true, 0.2, 0.22), Some((true, 0.2)));
+        assert_eq!(
+            media_slider_key_step("ArrowLeft", false, true, 0.2, 0.22),
+            Some((true, 0.2))
+        );
         assert_eq!(media_slider_key_step("Enter", false, false, 0.2, 0.8), None);
         // Saturates at the ends of the track.
-        assert_eq!(media_slider_key_step("ArrowRight", false, false, 0.98, 0.99), Some((false, 0.99)));
-        assert_eq!(media_slider_key_step("ArrowLeft", false, true, 0.01, 0.02), Some((true, 0.01)));
-        assert_eq!(media_slider_key_step("ArrowLeft", false, false, 0.01, 0.8), Some((false, 0.0)));
+        assert_eq!(
+            media_slider_key_step("ArrowRight", false, false, 0.98, 0.99),
+            Some((false, 0.99))
+        );
+        assert_eq!(
+            media_slider_key_step("ArrowLeft", false, true, 0.01, 0.02),
+            Some((true, 0.01))
+        );
+        assert_eq!(
+            media_slider_key_step("ArrowLeft", false, false, 0.01, 0.8),
+            Some((false, 0.0))
+        );
     }
 
     #[test]
@@ -745,11 +780,25 @@ mod tests {
         slider_thumbs(&vnode, &mut all);
         assert_eq!(all.len(), 2, "the range renders two thumbs");
         // The end thumb's own press handler must exist and stay silent.
-        slider_fire(all[1], "pointerdown", PointerEvent::new().client_x(160).buttons(1).current_target(11));
+        slider_fire(
+            all[1],
+            "pointerdown",
+            PointerEvent::new()
+                .client_x(160)
+                .buttons(1)
+                .current_target(11),
+        );
         assert!(log.borrow().is_empty(), "a thumb press emits nothing");
         // The first MOVE commits that end.
         let root = slider_element(&vnode, "hk-media-slider").expect("root");
-        slider_fire(root, "pointermove", PointerEvent::new().client_x(160).buttons(1).current_target(11));
+        slider_fire(
+            root,
+            "pointermove",
+            PointerEvent::new()
+                .client_x(160)
+                .buttons(1)
+                .current_target(11),
+        );
         let m = log.borrow().clone();
         assert_eq!(m.len(), 1, "the first move emits once: {m:?}");
         assert!(m[0].0, "the dragged end is the END: {m:?}");
@@ -766,18 +815,42 @@ mod tests {
         slider_thumbs(&vnode, &mut all);
         let root = slider_element(&vnode, "hk-media-slider").expect("root");
         // Press the end thumb, then release: the dragged end is cleared.
-        slider_fire(all[1], "pointerdown", PointerEvent::new().client_x(160).buttons(1).current_target(12));
+        slider_fire(
+            all[1],
+            "pointerdown",
+            PointerEvent::new()
+                .client_x(160)
+                .buttons(1)
+                .current_target(12),
+        );
         slider_fire(root, "pointerup", PointerEvent::new().client_x(160));
         // A press that CANNOT measure inserts no end but still arms the drag...
         set_test_rect(12, 0.0);
-        slider_fire(root, "pointerdown", PointerEvent::new().client_x(100).buttons(1).current_target(12));
+        slider_fire(
+            root,
+            "pointerdown",
+            PointerEvent::new()
+                .client_x(100)
+                .buttons(1)
+                .current_target(12),
+        );
         // ...and the next measurable move must fall back to the START, not the
         // stale end.
         set_test_rect(12, 200.0);
-        slider_fire(root, "pointermove", PointerEvent::new().client_x(100).buttons(1).current_target(12));
+        slider_fire(
+            root,
+            "pointermove",
+            PointerEvent::new()
+                .client_x(100)
+                .buttons(1)
+                .current_target(12),
+        );
         let log = log.borrow().clone();
         assert_eq!(log.len(), 1, "one emission: {log:?}");
-        assert!(!log[0].0, "the stale end must not survive pointerup: {log:?}");
+        assert!(
+            !log[0].0,
+            "the stale end must not survive pointerup: {log:?}"
+        );
         slider_fire(root, "pointerup", PointerEvent::new().client_x(100));
     }
 
@@ -789,19 +862,68 @@ mod tests {
         set_test_rect(13, 10.0);
         let (vnode, log) = slider_range_with_log("thin-rail");
         let root = slider_element(&vnode, "hk-media-slider").expect("root");
-        slider_fire(root, "pointerdown", PointerEvent::new().client_x(5).buttons(1).current_target(13));
-        slider_fire(root, "pointermove", PointerEvent::new().client_x(5).buttons(1).current_target(13));
-        assert!(log.borrow().is_empty(), "a rail too thin to measure emits nothing: {:?}", log.borrow());
-        slider_fire(root, "pointerup", PointerEvent::new().client_x(5).current_target(13));
+        slider_fire(
+            root,
+            "pointerdown",
+            PointerEvent::new()
+                .client_x(5)
+                .buttons(1)
+                .current_target(13),
+        );
+        slider_fire(
+            root,
+            "pointermove",
+            PointerEvent::new()
+                .client_x(5)
+                .buttons(1)
+                .current_target(13),
+        );
+        assert!(
+            log.borrow().is_empty(),
+            "a rail too thin to measure emits nothing: {:?}",
+            log.borrow()
+        );
+        slider_fire(
+            root,
+            "pointerup",
+            PointerEvent::new().client_x(5).current_target(13),
+        );
         // The threshold is the two insets exactly: 12px is still too thin,
         // 13px reports a position.
         set_test_rect(13, 12.0);
-        slider_fire(root, "pointerdown", PointerEvent::new().client_x(6).buttons(1).current_target(13));
-        assert!(log.borrow().is_empty(), "12px is still too thin: {:?}", log.borrow());
+        slider_fire(
+            root,
+            "pointerdown",
+            PointerEvent::new()
+                .client_x(6)
+                .buttons(1)
+                .current_target(13),
+        );
+        assert!(
+            log.borrow().is_empty(),
+            "12px is still too thin: {:?}",
+            log.borrow()
+        );
         set_test_rect(13, 13.0);
-        slider_fire(root, "pointerdown", PointerEvent::new().client_x(6).buttons(1).current_target(13));
-        assert_eq!(log.borrow().len(), 1, "13px reports a position: {:?}", log.borrow());
-        slider_fire(root, "pointerup", PointerEvent::new().client_x(6).current_target(13));
+        slider_fire(
+            root,
+            "pointerdown",
+            PointerEvent::new()
+                .client_x(6)
+                .buttons(1)
+                .current_target(13),
+        );
+        assert_eq!(
+            log.borrow().len(),
+            1,
+            "13px reports a position: {:?}",
+            log.borrow()
+        );
+        slider_fire(
+            root,
+            "pointerup",
+            PointerEvent::new().client_x(6).current_target(13),
+        );
     }
 
     #[test]
@@ -814,22 +936,65 @@ mod tests {
         let root = slider_element(&vnode, "hk-media-slider").expect("root");
         // Press the END thumb, then a move with no held button: the drag
         // ended elsewhere and the dragged end must go with it.
-        slider_fire(all[1], "pointerdown", PointerEvent::new().client_x(160).buttons(1).current_target(14));
-        slider_fire(root, "pointermove", PointerEvent::new().client_x(160).buttons(0).current_target(14));
-        assert!(log.borrow().is_empty(), "a buttonless move emits nothing: {:?}", log.borrow());
+        slider_fire(
+            all[1],
+            "pointerdown",
+            PointerEvent::new()
+                .client_x(160)
+                .buttons(1)
+                .current_target(14),
+        );
+        slider_fire(
+            root,
+            "pointermove",
+            PointerEvent::new()
+                .client_x(160)
+                .buttons(0)
+                .current_target(14),
+        );
+        assert!(
+            log.borrow().is_empty(),
+            "a buttonless move emits nothing: {:?}",
+            log.borrow()
+        );
         // The stale END can only show through the unmeasurable-press path:
         // a press that cannot measure inserts no end but still arms the drag,
         // so a surviving END would make the next move drag the END. With
         // the release-elsewhere clear it falls back to the START.
         set_test_rect(14, 0.0);
-        slider_fire(root, "pointerdown", PointerEvent::new().client_x(50).buttons(1).current_target(14));
-        assert!(log.borrow().is_empty(), "an unmeasurable press emits nothing: {:?}", log.borrow());
+        slider_fire(
+            root,
+            "pointerdown",
+            PointerEvent::new()
+                .client_x(50)
+                .buttons(1)
+                .current_target(14),
+        );
+        assert!(
+            log.borrow().is_empty(),
+            "an unmeasurable press emits nothing: {:?}",
+            log.borrow()
+        );
         set_test_rect(14, 200.0);
-        slider_fire(root, "pointermove", PointerEvent::new().client_x(50).buttons(1).current_target(14));
+        slider_fire(
+            root,
+            "pointermove",
+            PointerEvent::new()
+                .client_x(50)
+                .buttons(1)
+                .current_target(14),
+        );
         let log = log.borrow().clone();
         assert_eq!(log.len(), 1, "one emission: {log:?}");
-        assert!(!log[0].0, "the stale END must not survive a release elsewhere: {log:?}");
-        slider_fire(root, "pointerup", PointerEvent::new().client_x(160).current_target(14));
+        assert!(
+            !log[0].0,
+            "the stale END must not survive a release elsewhere: {log:?}"
+        );
+        slider_fire(
+            root,
+            "pointerup",
+            PointerEvent::new().client_x(160).current_target(14),
+        );
     }
 
     #[test]
@@ -854,8 +1019,10 @@ mod tests {
             .collect();
         assert_eq!(labels, vec!["start".to_string(), "end".to_string()]);
         assert!(
-            all.iter()
-                .all(|el| el.attributes.iter().any(|(k, v)| k == "tabindex" && v == "0")),
+            all.iter().all(|el| el
+                .attributes
+                .iter()
+                .any(|(k, v)| k == "tabindex" && v == "0")),
             "an enabled range keeps both thumbs as Tab stops"
         );
         // Disabled: no Tab stops.
@@ -867,7 +1034,11 @@ mod tests {
         });
         let mut off_thumbs = Vec::new();
         slider_thumbs(&off, &mut off_thumbs);
-        assert_eq!(off_thumbs.len(), 2, "a disabled range still renders both thumbs");
+        assert_eq!(
+            off_thumbs.len(),
+            2,
+            "a disabled range still renders both thumbs"
+        );
         assert!(
             off_thumbs
                 .iter()
@@ -905,10 +1076,14 @@ mod tests {
         // Each thumb's name sits on the thumb that carries its value:
         // "start" with 25, "end" with 75 (not just both words somewhere).
         let start_at = html.find("Segment start").expect("start label");
-        let val_at = html[start_at..].find("aria-valuenow=\"25\"").expect("25 after start");
+        let val_at = html[start_at..]
+            .find("aria-valuenow=\"25\"")
+            .expect("25 after start");
         assert!(val_at < 200, "the start label and its value are one thumb");
         let end_at = html.find("Segment end").expect("end label");
-        let end_val = html[end_at..].find("aria-valuenow=\"75\"").expect("75 after end");
+        let end_val = html[end_at..]
+            .find("aria-valuenow=\"75\"")
+            .expect("75 after end");
         assert!(end_val < 200, "the end label and its value are one thumb");
         assert!(html.contains("aria-valuemin=\"25\""));
     }

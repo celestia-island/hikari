@@ -96,8 +96,9 @@ pub use crate::basic::{
     DatePickerProps, DateTagProps, DateTimePickerProps, FileBrowserDialogProps, FileFieldProps,
     FilePickerFieldProps, FileUploadProps, IconButtonGroupProps, IconButtonProps, IconChipProps,
     InputProps, KbdProps, LabelProps, OtpInputProps, PhoneInputProps, RadioGroupProps,
-    RollingNumberProps, SearchInputProps, SelectProps, SliderFieldProps, SliderProps, SwitchProps,
-    TagInputProps, TemplateTextProps, TextareaProps, TimeZoneGlobeProps, TokenInputProps,
+    RateTagProps, RollingNumberProps, SearchInputProps, SelectProps, SliderFieldProps, SliderProps,
+    SwitchProps, TagInputProps, TemplateTextProps, TextareaProps, TimeZoneGlobeProps,
+    TokenInputProps,
 };
 // Data component Props
 pub use crate::data::{

@@ -99,9 +99,9 @@ impl StyleRegistry {
             FileFieldComponent, FilePickerFieldComponent, FileUploadComponent, IconButtonComponent,
             IconButtonGroupComponent, IconChipComponent, InputComponent, KbdComponent,
             LabelComponent, OtpInputComponent, PhoneInputComponent, RadioGroupComponent,
-            RollingNumberComponent, SearchInputComponent, SelectComponent, SliderComponent,
-            SliderFieldComponent, SwitchComponent, TagInputComponent, TemplateTextComponent,
-            TextareaComponent, TimeZoneGlobeComponent, TokenInputComponent,
+            RateTagComponent, RollingNumberComponent, SearchInputComponent, SelectComponent,
+            SliderComponent, SliderFieldComponent, SwitchComponent, TagInputComponent,
+            TemplateTextComponent, TextareaComponent, TimeZoneGlobeComponent, TokenInputComponent,
         };
         // The glyph primitive (Vue `HkIcon`). Registered FIRST of the family
         // that consumes it: `HkIcon.scss` is the only source of `.hk-icon` and
@@ -129,6 +129,7 @@ impl StyleRegistry {
         DatePickerComponent::register(self);
         ColorPickerComponent::register(self);
         DateTagComponent::register(self);
+        RateTagComponent::register(self);
         DateTimePickerComponent::register(self);
         FabComponent::register(self);
         FileBrowserDialogComponent::register(self);

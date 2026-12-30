@@ -88,6 +88,7 @@
 - [Píldora de estado](./components/status-pill.md)
 - [Fila de estado](./components/status-row.md)
 - [Etiqueta de fecha](./components/date-tag.md)
+- [Etiqueta de velocidad](./components/rate-tag.md)
 - [Dígito de cuenta atrás](./components/countdown-digit.md)
 - [Número de cuenta atrás](./components/countdown-number.md)
 - [Número rodante](./components/rolling-number.md)

@@ -89,6 +89,7 @@
 - [状态胶囊](./components/status-pill.md)
 - [状态行](./components/status-row.md)
 - [日期标签](./components/date-tag.md)
+- [速率标签](./components/rate-tag.md)
 - [倒计时位](./components/countdown-digit.md)
 - [倒计时数字](./components/countdown-number.md)
 - [滚动数字](./components/rolling-number.md)

@@ -11,6 +11,25 @@ import {
 } from "./remoteInputTypes";
 import "./HkVirtualCursor.scss";
 
+/** Cursor scale: a named step or a NUMBER as a multiplier of the md
+ *  geometry (1 = md: an 18x27 arrow over 30x24 lobes). The `md` default
+ *  keeps every pixel the component rendered before `size` existed. */
+export type VirtualCursorSize = "sm" | "md" | "lg" | number;
+
+/** Named steps → scale multiplier (md = 1). */
+const NAMED_CURSOR_SCALE: Record<"sm" | "md" | "lg", number> = {
+  sm: 0.75,
+  md: 1,
+  lg: 1.5,
+};
+
+/** Resolve a size prop to one positive multiplier; a non-finite or
+ *  non-positive number falls back to md instead of collapsing the cursor. */
+function cursorScale(size: VirtualCursorSize): number {
+  if (typeof size === "number") return Number.isFinite(size) && size > 0 ? size : 1;
+  return NAMED_CURSOR_SCALE[size] ?? 1;
+}
+
 /**
  * HkVirtualCursor — the rendered half of the virtual mouse (2026-11-15
  * remote-control direction: a pointer that MOVES with the finger
@@ -56,6 +75,11 @@ export default defineComponent({
      *  needs a left and a right most); the virtual mouse pad's follow mode
      *  opts in, because its contract is the THREE-button set. */
     middle: { type: Boolean, default: false },
+    /** Cursor size: "sm" | "md" | "lg" or a number as a scale multiplier
+     *  relative to md (1 = md: 18x27 arrow, 30x24 lobes). Drives one CSS
+     *  custom property on the glyph so the arrow and its lobes scale
+     *  together; md (the default) leaves the rendered pixels unchanged. */
+    size: { type: [String, Number] as PropType<VirtualCursorSize>, default: "md" },
   },
   emits: {
     /** A lobe press (mask bit) went down (true) or up (false). */
@@ -76,6 +100,14 @@ export default defineComponent({
     const leftHeld = computed(() => (props.buttons & MASK_LEFT) !== 0);
     const middleHeld = computed(() => (props.buttons & MASK_MIDDLE) !== 0);
     const rightHeld = computed(() => (props.buttons & MASK_RIGHT) !== 0);
+    const scale = computed(() => cursorScale(props.size));
+    /** The md scale writes no inline property at all, keeping the default
+     *  glyph style byte-identical to the pre-size component. */
+    const glyphStyle = computed<Record<string, string>>(() => {
+      const style: Record<string, string> = { left: `${leftPct.value}%`, top: `${topPct.value}%` };
+      if (scale.value !== 1) style["--hk-virtual-cursor-scale"] = String(scale.value);
+      return style;
+    });
 
     /** One holder per bit: a lobe never TAKES OVER a bit another
      *  surface (the dock pad, a host-side hold) already holds — its
@@ -104,10 +136,7 @@ export default defineComponent({
 
     return () => (
       <div class="hk-virtual-cursor" aria-label={props.label} role="presentation">
-        <div
-          class="hk-virtual-cursor__glyph"
-          style={{ left: `${leftPct.value}%`, top: `${topPct.value}%` }}
-        >
+        <div class="hk-virtual-cursor__glyph" style={glyphStyle.value}>
           {/* The pointer arrow: hotspot at the glyph's top-left. */}
           <svg class="hk-virtual-cursor__arrow" viewBox="0 0 12 18" aria-hidden="true">
             <path d="M1 1 L1 14 L4.6 10.8 L7 16 L9.2 15 L6.8 9.9 L11 9.4 Z" />

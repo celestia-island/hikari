@@ -19,6 +19,7 @@ interface CursorProps {
   viewport: { width: number; height: number };
   buttons?: number;
   label?: string;
+  size?: "sm" | "md" | "lg" | number;
 }
 
 /** Mount an HkVirtualCursor through a wrapper app and collect press
@@ -144,5 +145,30 @@ describe("HkVirtualCursor", () => {
     right!.dispatchEvent(new Event("pointerleave", { bubbles: true }));
     await nextTick();
     expect(presses).toEqual([[0b100, true], [0b100, false]]);
+  });
+
+  it("defaults to md without writing a scale property (pixels unchanged)", () => {
+    const { glyph } = mountCursor({ x: 10, y: 10, viewport: { width: 100, height: 100 } });
+    expect(glyph.style.getPropertyValue("--hk-virtual-cursor-scale")).toBe("");
+    const explicit = mountCursor({ x: 10, y: 10, viewport: { width: 100, height: 100 }, size: "md" });
+    expect(explicit.glyph.style.getPropertyValue("--hk-virtual-cursor-scale")).toBe("");
+  });
+
+  it("named and numeric sizes drive the scale custom property", () => {
+    const sm = mountCursor({ x: 10, y: 10, viewport: { width: 100, height: 100 }, size: "sm" });
+    expect(sm.glyph.style.getPropertyValue("--hk-virtual-cursor-scale")).toBe("0.75");
+    const lg = mountCursor({ x: 10, y: 10, viewport: { width: 100, height: 100 }, size: "lg" });
+    expect(lg.glyph.style.getPropertyValue("--hk-virtual-cursor-scale")).toBe("1.5");
+    const numeric = mountCursor({ x: 10, y: 10, viewport: { width: 100, height: 100 }, size: 1.25 });
+    expect(numeric.glyph.style.getPropertyValue("--hk-virtual-cursor-scale")).toBe("1.25");
+    const unit = mountCursor({ x: 10, y: 10, viewport: { width: 100, height: 100 }, size: 1 });
+    expect(unit.glyph.style.getPropertyValue("--hk-virtual-cursor-scale"), "1 is the md scale").toBe("");
+  });
+
+  it("a degenerate numeric size falls back to md", () => {
+    for (const size of [0, -2, Number.NaN]) {
+      const { glyph } = mountCursor({ x: 10, y: 10, viewport: { width: 100, height: 100 }, size });
+      expect(glyph.style.getPropertyValue("--hk-virtual-cursor-scale")).toBe("");
+    }
   });
 });

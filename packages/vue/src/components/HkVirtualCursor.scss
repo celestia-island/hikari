@@ -23,8 +23,11 @@
 }
 
 .hk-virtual-cursor__arrow {
-  width: 18px;
-  height: 27px;
+  /* md geometry: 18x27, scaled as one unit by --hk-virtual-cursor-scale
+   * (set by the `size` prop; the fallback 1 keeps every md pixel exactly
+   * where it was before the prop existed). */
+  width: calc(18px * var(--hk-virtual-cursor-scale, 1));
+  height: calc(27px * var(--hk-virtual-cursor-scale, 1));
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 55%));
   pointer-events: none;
 
@@ -50,8 +53,10 @@
   pointer-events: auto;
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 24px;
+  /* The lobes ride the same scale token as the arrow so the whole cursor
+   * grows/shrinks together (md: 30x24, text 10px). */
+  width: calc(30px * var(--hk-virtual-cursor-scale, 1));
+  height: calc(24px * var(--hk-virtual-cursor-scale, 1));
   /* Same doctrine as the arrow: the lobes ride the remote screen, not
    * the page, so they speak a fixed dark-glass face (a theme-tinted
    * pill vanishes on the remote black in dark themes and glares in
@@ -59,10 +64,10 @@
   border: 1px solid rgb(255 255 255 / 28%);
   background: rgb(0 0 0 / 55%);
   color: rgb(255 255 255 / 92%);
-  font-size: 10px;
+  font-size: calc(10px * var(--hk-virtual-cursor-scale, 1));
   font-weight: 650;
   line-height: 1;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--hk-virtual-cursor-scale, 1));
   vertical-align: top;
   cursor: pointer;
   touch-action: none;

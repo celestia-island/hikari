@@ -1,4 +1,4 @@
-import { defineComponent, h, isVNode, type Component, type PropType } from "vue";
+import { defineComponent, h, isVNode, useId, type Component, type PropType } from "vue";
 
 import "./HkActionTileGrid.scss";
 
@@ -12,7 +12,8 @@ export interface HkActionTileItem {
   label: string;
   /** Optional lucide-style component or a Vue VNode; rendered decorative. */
   icon?: unknown;
-  /** Optional supporting line under the label. */
+  /** Optional supporting line under the label; hidden from the accessible
+   *  name and linked as the button's `aria-describedby`. */
   description?: string;
   /** Retires this tile while the rest of the grid stays live. */
   disabled?: boolean;
@@ -37,7 +38,9 @@ export type ActionTileGridColumns = 2 | 3 | 4;
  * Accessibility: the root is a `role="group"` named by the required
  * `label` (host-localized); each tile is a native `<button type="button">`
  * with `disabled` forwarding to the platform attribute, so focus and
- * Enter/Space activation come free.
+ * Enter/Space activation come free. The visible description is
+ * `aria-hidden` so the accessible name stays exactly the label, while an
+ * `aria-describedby` link keeps it available as the button's description.
  */
 export default defineComponent({
   name: "HkActionTileGrid",
@@ -59,12 +62,23 @@ export default defineComponent({
     action: (_item: HkActionTileItem) => true,
   },
   setup(props, { emit }) {
+    // useId() must run synchronously in setup; it is SSR-safe and keeps the
+    // per-tile description ids unique inside one app.
+    const baseId = useId();
+
     /** Render a component or VNode icon; anything else stays empty. The
      *  wrapper is aria-hidden, so the icon is always decorative. */
     function renderIcon(icon: unknown) {
       if (icon == null) return null;
       if (isVNode(icon)) return icon;
-      if (typeof icon === "function" || (typeof icon === "object" && icon !== null)) {
+      if (typeof icon === "function") {
+        return h(icon as Component, { size: 18, "aria-hidden": true });
+      }
+      if (
+        typeof icon === "object" &&
+        icon !== null &&
+        ("render" in icon || "setup" in icon || "template" in icon || "__name" in icon)
+      ) {
         return h(icon as Component, { size: 18, "aria-hidden": true });
       }
       return null;
@@ -100,26 +114,37 @@ export default defineComponent({
                 : undefined
             }
           >
-            {props.items.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                class="hk-action-tile"
-                data-tone={item.tone === "danger" ? "danger" : undefined}
-                disabled={item.disabled}
-                onClick={() => activate(item)}
-              >
-                {item.icon != null && (
-                  <span class="hk-action-tile__icon" aria-hidden="true">
-                    {renderIcon(item.icon)}
-                  </span>
-                )}
-                <span class="hk-action-tile__label">{item.label}</span>
-                {item.description && (
-                  <span class="hk-action-tile__description">{item.description}</span>
-                )}
-              </button>
-            ))}
+            {props.items.map((item, index) => {
+              const iconNode = item.icon == null ? null : renderIcon(item.icon);
+              const descriptionId = item.description ? `${baseId}-description-${index}` : undefined;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  class="hk-action-tile"
+                  data-tone={item.tone === "danger" ? "danger" : undefined}
+                  disabled={item.disabled}
+                  aria-describedby={descriptionId}
+                  onClick={() => activate(item)}
+                >
+                  {iconNode && (
+                    <span class="hk-action-tile__icon" aria-hidden="true">
+                      {iconNode}
+                    </span>
+                  )}
+                  <span class="hk-action-tile__label">{item.label}</span>
+                  {item.description && (
+                    <span
+                      id={descriptionId}
+                      class="hk-action-tile__description"
+                      aria-hidden="true"
+                    >
+                      {item.description}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       );

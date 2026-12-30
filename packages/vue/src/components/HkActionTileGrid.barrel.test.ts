@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as barrel from "../index";
-import type { ActionTileGridColumns, HkActionTileItem } from "../index";
+import type { ActionTileGridColumns, ActionTileGridTone, HkActionTileItem } from "../index";
 import { asIndexable } from "../utils/typing";
 
 /**
@@ -20,7 +20,9 @@ describe("the public barrel", () => {
   it("exports the item payload and column TYPEs from the barrel", () => {
     const item: HkActionTileItem = { key: "desktop", label: "Show desktop", tone: "danger" };
     const columns: ActionTileGridColumns = 2;
+    const tone: ActionTileGridTone = "danger";
     expect(item.key).toBe("desktop");
     expect(columns).toBe(2);
+    expect(tone).toBe("danger");
   });
 });

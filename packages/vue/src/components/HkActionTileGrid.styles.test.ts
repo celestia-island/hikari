@@ -6,11 +6,15 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Compiled-stylesheet guard for the action tile grid: fixed and adaptive
- * grid tracks, the danger tone reusing existing tokens, and the tile
- * button shape (icon over label, focus ring).
+ * grid tracks with narrow-viewport collapse, the dense spacing contract,
+ * the danger tone reusing existing tokens, and the tile button shape
+ * (icon over label, focus ring).
  *
  * MUT: dropping the fluid minmax template fails the adaptive case;
  * repainting the danger tone with a raw colour fails the token case.
+ * MUT:tilegrid-dense — swapping the dense gap/padding fails the dense case.
+ * MUT:tilegrid-responsive-columns — changing either media collapse target
+ * fails the responsive case.
  */
 const componentDir = resolve(dirname(fileURLToPath(import.meta.url)));
 const css = compile(resolve(componentDir, "HkActionTileGrid.scss")).css;
@@ -26,6 +30,23 @@ function ruleBody(selector: string): string {
 function declaration(body: string, property: string): string | null {
   const hits = [...body.matchAll(new RegExp(`(?:^|[;\\s])${property}\\s*:\\s*([^;]+);`, "g"))];
   return hits.length ? hits[hits.length - 1][1].trim() : null;
+}
+
+/** Body of one `@media (condition) { ... }` block, brace-counted so its
+ *  nested rules stay inside the slice. */
+function mediaBody(condition: string): string {
+  const start = flat.indexOf(`@media (${condition}) {`);
+  if (start < 0) throw new Error(`media block @media (${condition}) must exist`);
+  const open = flat.indexOf("{", start);
+  let depth = 0;
+  for (let i = open; i < flat.length; i += 1) {
+    if (flat[i] === "{") depth += 1;
+    else if (flat[i] === "}") {
+      depth -= 1;
+      if (depth === 0) return flat.slice(open + 1, i);
+    }
+  }
+  throw new Error(`unbalanced media block @media (${condition})`);
 }
 
 describe("HkActionTileGrid stylesheet contract (compiled)", () => {
@@ -50,6 +71,30 @@ describe("HkActionTileGrid stylesheet contract (compiled)", () => {
     );
     expect(fluid).toBe(
       "repeat(auto-fill, minmax(min(var(--hk-action-tile-grid-item-min, 200px), 100%), 1fr))",
+    );
+  });
+
+  it("tightens dense grid gap and dense tile padding/gap", () => {
+    const denseGrid = ruleBody(".hk-action-tile-grid__grid[data-dense]");
+    expect(declaration(denseGrid, "gap")).toBe("var(--space-6, 0.375rem)");
+    const denseTile = ruleBody(".hk-action-tile-grid__grid[data-dense] .hk-action-tile");
+    expect(declaration(denseTile, "padding")).toBe("var(--space-8, 0.5rem)");
+    expect(declaration(denseTile, "gap")).toBe("var(--space-4, 0.25rem)");
+  });
+
+  it("collapses fixed columns at 640px and 420px", () => {
+    const at640 = mediaBody("max-width: 640px");
+    expect(at640).toContain('.hk-action-tile-grid__grid[data-cols="3"]');
+    expect(at640).toContain('.hk-action-tile-grid__grid[data-cols="4"]');
+    expect(at640.replace(/\s+/g, " ")).toContain(
+      "grid-template-columns: repeat(2, minmax(0, 1fr))",
+    );
+    const at420 = mediaBody("max-width: 420px");
+    expect(at420).toContain('.hk-action-tile-grid__grid[data-cols="2"]');
+    expect(at420).toContain('.hk-action-tile-grid__grid[data-cols="3"]');
+    expect(at420).toContain('.hk-action-tile-grid__grid[data-cols="4"]');
+    expect(at420.replace(/\s+/g, " ")).toContain(
+      "grid-template-columns: minmax(0, 1fr)",
     );
   });
 

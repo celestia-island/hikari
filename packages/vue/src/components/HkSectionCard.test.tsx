@@ -153,4 +153,47 @@ describe("HkSectionCard", () => {
     expect(c.querySelector(".hk-section-header-count")!.textContent).toBe("3");
     expect(c.querySelector(".hk-section-header-description")).toBeNull();
   });
+
+  it("forwards the add verb into the heading with the title as its accessible name", () => {
+    const seen: MouseEvent[] = [];
+    const c = mountCard({
+      title: "Shortcuts",
+      add: true,
+      onAdd: (event: MouseEvent) => seen.push(event),
+    }, { default: () => h("span", "row") });
+    const add = c.querySelector<HTMLButtonElement>(".hk-section-header [data-hk-section-add]")!;
+    expect(add).toBeTruthy();
+    expect(add.getAttribute("aria-label")).toBe("Shortcuts");
+    expect(add.classList.contains("hk-icon-button-24")).toBe(true);
+    expect(add.classList.contains("hk-icon-button-ghost")).toBe(true);
+    expect(add.disabled).toBe(false);
+    expect(c.querySelector(".hk-card")!.querySelector("[data-hk-section-add]")).toBeNull();
+    add.click();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toBeInstanceOf(MouseEvent);
+  });
+
+  it("honors addDisabled and addLabel, and renders add before custom actions", () => {
+    const seen: number[] = [];
+    const c = mountCard({
+      title: "T",
+      add: true,
+      addDisabled: true,
+      addLabel: "Add shortcut",
+      onAdd: () => seen.push(1),
+    }, { actions: () => h("button", { class: "probe-action" }, "Export") });
+    const add = c.querySelector<HTMLButtonElement>("[data-hk-section-add]")!;
+    expect(add.disabled).toBe(true);
+    expect(add.getAttribute("aria-label")).toBe("Add shortcut");
+    add.click();
+    expect(seen).toHaveLength(0);
+    const cluster = c.querySelector(".hk-section-header-actions")!;
+    const children = Array.from(cluster.children);
+    expect(children[0]!.matches("[data-hk-section-add]")).toBe(true);
+    expect(children[1]!.classList.contains("probe-action")).toBe(true);
+
+    const plain = mountCard({ title: "T" });
+    expect(plain.querySelector("[data-hk-section-add]")).toBeNull();
+    expect(plain.querySelector(".hk-section-header-actions")).toBeNull();
+  });
 });

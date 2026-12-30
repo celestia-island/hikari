@@ -56,7 +56,9 @@ Le premier consommateur est le dock de chargement de l'espace de travail : les l
 ```hikari tsx
 import { HkRateTag, HkTag } from "@celestia-island/hikari";
 
-<HkTag size="sm" class="s-loading-dock__speed" aria-hidden="true">
-  <HkRateTag bytesPerSecond={entry.speed} />
-</HkTag>
+export default () => (
+  <HkTag size="sm" class="s-loading-dock__speed" aria-hidden="true">
+    <HkRateTag bytesPerSecond={1258291.2} />
+  </HkTag>
+);
 ```

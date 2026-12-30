@@ -89,6 +89,27 @@ mod tests {
     }
 
     #[test]
+    fn rate_tag_renders_the_vue_shell() {
+        // The DOM contract, one-to-one with the Vue render output (mut lane
+        // F2/OBS-A): the three-segment shell with the "/" and the "s".
+        let html = RateTag(RateTagProps {
+            bytes_per_second: 1024.0 * 1024.0 * 1.2,
+        })
+        .render_to_html();
+        for needle in [
+            "hk-rate-tag",
+            "hk-rate-tag__value",
+            "hk-rate-tag__sep",
+            "hk-rate-tag__unit",
+            "/",
+            "s",
+            "1.2 MiB",
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+    }
+
+    #[test]
     fn value_segment_uses_the_shared_canonical_formatter() {
         // The IEC ladder, probed against the Vue figures.
         assert_eq!(attachment_strip_format_bytes(0.0), "0 B");

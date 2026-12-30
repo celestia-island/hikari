@@ -138,44 +138,44 @@ pub fn AvatarButton(props: AvatarButtonProps) -> Element {
     let on_click = props.on_click.clone();
 
     rsx! {
-        button {
-            class: "s-admin-header-avatar",
-            "aria-label": props.label.clone(),
-            "aria-haspopup": props.popup.map(AvatarButtonPopup::aria_value),
-            "aria-expanded": avatar_button_expanded_attr(props.expanded),
-            onclick: move |event: MouseEvent| {
-                if let Some(handler) = on_click.as_ref() {
-                    handler.call(event);
-                }
-            },
-            if image {
-                img {
-                    class: "s-admin-header-avatar-img",
-                    src: props.avatar_url.clone(),
-                    alt: props.username.clone(),
-                    onerror: move |_event: Box<dyn EventData>| {
-                        if let Some(handler) = on_error.as_ref() {
-                            handler.call(());
-                        }
-                    },
-                }
-            } else {
-                
-// DIVERGENCE NOTE (2026-12-18, avatar-ink-canvas): the Vue face renders the
-// avatar initial on a canvas (HkAvatarGlyph, ink-box centred for old-engine
-// / CJK-metric phones); THIS Rust face keeps the SSR text span - the two
-// faces differ in glyph rendering on engines without text-box support.
-// No surface-parity fixture covers the avatar, so nothing gates this
-// split today; if a Rust-hosted face ever needs the canvas, port
-// packages/vue/src/components/avatarInk.ts and HkAvatarGlyph.tsx.
+            button {
+                class: "s-admin-header-avatar",
+                "aria-label": props.label.clone(),
+                "aria-haspopup": props.popup.map(AvatarButtonPopup::aria_value),
+                "aria-expanded": avatar_button_expanded_attr(props.expanded),
+                onclick: move |event: MouseEvent| {
+                    if let Some(handler) = on_click.as_ref() {
+                        handler.call(event);
+                    }
+                },
+                if image {
+                    img {
+                        class: "s-admin-header-avatar-img",
+                        src: props.avatar_url.clone(),
+                        alt: props.username.clone(),
+                        onerror: move |_event: Box<dyn EventData>| {
+                            if let Some(handler) = on_error.as_ref() {
+                                handler.call(());
+                            }
+                        },
+                    }
+                } else {
 
-// Letter fallback on the shared avatar primitive — the same
-                // filled-circle grammar on every face (user report
-                // 2026-09-12: 前后台头像不一致).
-                span { class: "s-user-avatar", "{initial}" }
+    // DIVERGENCE NOTE (2026-12-18, avatar-ink-canvas): the Vue face renders the
+    // avatar initial on a canvas (HkAvatarGlyph, ink-box centred for old-engine
+    // / CJK-metric phones); THIS Rust face keeps the SSR text span - the two
+    // faces differ in glyph rendering on engines without text-box support.
+    // No surface-parity fixture covers the avatar, so nothing gates this
+    // split today; if a Rust-hosted face ever needs the canvas, port
+    // packages/vue/src/components/avatarInk.ts and HkAvatarGlyph.tsx.
+
+    // Letter fallback on the shared avatar primitive — the same
+                    // filled-circle grammar on every face (user report
+                    // 2026-09-12: 前后台头像不一致).
+                    span { class: "s-user-avatar", "{initial}" }
+                }
             }
         }
-    }
 }
 
 impl StyledComponent for AvatarButtonComponent {

@@ -94,11 +94,11 @@ pub use crate::basic::ArrowProps;
 pub use crate::basic::{
     AvatarProps, BadgeProps, ButtonProps, CardProps, CheckboxProps, ColorPickerProps,
     DatePickerProps, DateTagProps, DateTimePickerProps, FileBrowserDialogProps, FileFieldProps,
-    RateTagProps,
     FilePickerFieldProps, FileUploadProps, IconButtonGroupProps, IconButtonProps, IconChipProps,
     InputProps, KbdProps, LabelProps, OtpInputProps, PhoneInputProps, RadioGroupProps,
-    RollingNumberProps, SearchInputProps, SelectProps, SliderFieldProps, SliderProps, SwitchProps,
-    TagInputProps, TemplateTextProps, TextareaProps, TimeZoneGlobeProps, TokenInputProps,
+    RateTagProps, RollingNumberProps, SearchInputProps, SelectProps, SliderFieldProps, SliderProps,
+    SwitchProps, TagInputProps, TemplateTextProps, TextareaProps, TimeZoneGlobeProps,
+    TokenInputProps,
 };
 // Data component Props
 pub use crate::data::{

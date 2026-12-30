@@ -701,7 +701,10 @@ mod tests {
         assert_eq!(props.probe_state, ConnectionStateInput::Disconnected);
         assert_eq!(props.transport_tier.as_deref(), Some("unknown"));
         assert_eq!(props.latency_ms, None);
-        assert!(props.quality.is_none(), "the inert probe measured no quality");
+        assert!(
+            props.quality.is_none(),
+            "the inert probe measured no quality"
+        );
         assert!(!props.degraded, "the inert probe claims no degraded link");
         assert_eq!(props.attempt_number, 0);
         assert_eq!(props.retry_total, 0);
@@ -920,8 +923,14 @@ mod tests {
         assert_eq!(connection_quality_from_latency(None), None);
         assert_eq!(connection_quality_from_latency(Some(f64::NAN)), None);
         assert_eq!(connection_quality_from_latency(Some(-1.0)), None);
-        assert_eq!(connection_quality_from_latency(Some(0.0)), Some("excellent"));
-        assert_eq!(connection_quality_from_latency(Some(120.0)), Some("excellent"));
+        assert_eq!(
+            connection_quality_from_latency(Some(0.0)),
+            Some("excellent")
+        );
+        assert_eq!(
+            connection_quality_from_latency(Some(120.0)),
+            Some("excellent")
+        );
         assert_eq!(connection_quality_from_latency(Some(120.5)), Some("good"));
         assert_eq!(connection_quality_from_latency(Some(350.0)), Some("good"));
         assert_eq!(connection_quality_from_latency(Some(350.5)), Some("fair"));
@@ -945,12 +954,7 @@ mod tests {
         );
         // An EMPTY probe verdict is no verdict: the ladder answers.
         assert_eq!(
-            connection_quality_derived(
-                ConnectionStateInput::Connected,
-                "ws",
-                Some(20.0),
-                Some(""),
-            ),
+            connection_quality_derived(ConnectionStateInput::Connected, "ws", Some(20.0), Some(""),),
             "excellent"
         );
         // 2. A measurement classifies by the shared thresholds.
@@ -977,7 +981,12 @@ mod tests {
             "poor"
         );
         assert_eq!(
-            connection_quality_derived(ConnectionStateInput::Disconnected, "ws", Some(20.0), Some("good")),
+            connection_quality_derived(
+                ConnectionStateInput::Disconnected,
+                "ws",
+                Some(20.0),
+                Some("good")
+            ),
             "unknown"
         );
     }
@@ -986,12 +995,36 @@ mod tests {
     /// degraded (a broken link is disconnected, red outranks yellow).
     #[test]
     fn connection_is_degraded_reads_the_probe_flag_state_and_quality() {
-        assert!(connection_is_degraded(ConnectionStateInput::Degraded, "good", false));
-        assert!(connection_is_degraded(ConnectionStateInput::Connected, "good", true));
-        assert!(connection_is_degraded(ConnectionStateInput::Connected, "poor", false));
-        assert!(!connection_is_degraded(ConnectionStateInput::Connected, "good", false));
-        assert!(!connection_is_degraded(ConnectionStateInput::Disconnected, "poor", true));
-        assert!(!connection_is_degraded(ConnectionStateInput::Reconnecting, "poor", true));
+        assert!(connection_is_degraded(
+            ConnectionStateInput::Degraded,
+            "good",
+            false
+        ));
+        assert!(connection_is_degraded(
+            ConnectionStateInput::Connected,
+            "good",
+            true
+        ));
+        assert!(connection_is_degraded(
+            ConnectionStateInput::Connected,
+            "poor",
+            false
+        ));
+        assert!(!connection_is_degraded(
+            ConnectionStateInput::Connected,
+            "good",
+            false
+        ));
+        assert!(!connection_is_degraded(
+            ConnectionStateInput::Disconnected,
+            "poor",
+            true
+        ));
+        assert!(!connection_is_degraded(
+            ConnectionStateInput::Reconnecting,
+            "poor",
+            true
+        ));
     }
 
     /// The light's full rule, probe verdicts included (Vue's
@@ -1000,22 +1033,42 @@ mod tests {
     fn connection_status_with_probe_reads_the_degraded_verdicts() {
         // The probe's own degraded state wins outright.
         assert_eq!(
-            connection_status_with_probe(false, ConnectionStateInput::Degraded, false, Some("fair")),
+            connection_status_with_probe(
+                false,
+                ConnectionStateInput::Degraded,
+                false,
+                Some("fair")
+            ),
             StatusBarConnection::Degraded
         );
         // A CONNECTED probe turns amber when it flagged a fallback lane…
         assert_eq!(
-            connection_status_with_probe(false, ConnectionStateInput::Connected, true, Some("good")),
+            connection_status_with_probe(
+                false,
+                ConnectionStateInput::Connected,
+                true,
+                Some("good")
+            ),
             StatusBarConnection::Degraded
         );
         // …or when the derived quality is poor…
         assert_eq!(
-            connection_status_with_probe(false, ConnectionStateInput::Connected, false, Some("poor")),
+            connection_status_with_probe(
+                false,
+                ConnectionStateInput::Connected,
+                false,
+                Some("poor")
+            ),
             StatusBarConnection::Degraded
         );
         // …and stays green otherwise.
         assert_eq!(
-            connection_status_with_probe(false, ConnectionStateInput::Connected, false, Some("good")),
+            connection_status_with_probe(
+                false,
+                ConnectionStateInput::Connected,
+                false,
+                Some("good")
+            ),
             StatusBarConnection::Connected
         );
         // `idle` still has the last word over every probe verdict.
@@ -1024,7 +1077,12 @@ mod tests {
             StatusBarConnection::Idle
         );
         assert_eq!(
-            connection_status_with_probe(false, ConnectionStateInput::Reconnecting, true, Some("poor")),
+            connection_status_with_probe(
+                false,
+                ConnectionStateInput::Reconnecting,
+                true,
+                Some("poor")
+            ),
             StatusBarConnection::Reconnecting
         );
         assert_eq!(

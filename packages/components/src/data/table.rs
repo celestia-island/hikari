@@ -1109,7 +1109,8 @@ pub fn Table(props: TableProps) -> Element {
         // already sets white-space: nowrap for every column — the
         // emission would be inert decoration.) A pinned header also carries
         // its logical inset so the stack stays aligned with the body.
-        let header_style = table_cell_style(column, sticky_offsets[column_index], true, props.headerless);
+        let header_style =
+            table_cell_style(column, sticky_offsets[column_index], true, props.headerless);
 
         // Vue renders the indicator only while this column OWNS the sort.
         let sort_icon = if is_sorted {

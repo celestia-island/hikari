@@ -439,8 +439,10 @@ fn batch2_entries() -> Vec<(
         (
             "HkImageAnnotator",
             {
-                let names: std::collections::BTreeSet<&str> =
-                    ImageAnnotatorSheet::ALL.iter().map(|v| v.as_str()).collect();
+                let names: std::collections::BTreeSet<&str> = ImageAnnotatorSheet::ALL
+                    .iter()
+                    .map(|v| v.as_str())
+                    .collect();
                 names
             },
             ImageAnnotatorSheet::COUNT,
@@ -448,8 +450,10 @@ fn batch2_entries() -> Vec<(
         (
             "HkImageMarkerLayer",
             {
-                let names: std::collections::BTreeSet<&str> =
-                    ImageMarkerLayerSheet::ALL.iter().map(|v| v.as_str()).collect();
+                let names: std::collections::BTreeSet<&str> = ImageMarkerLayerSheet::ALL
+                    .iter()
+                    .map(|v| v.as_str())
+                    .collect();
                 names
             },
             ImageMarkerLayerSheet::COUNT,

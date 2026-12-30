@@ -95,7 +95,7 @@ export default () => (
 
 ## التفاعل
 
-لا تملك الترويسة حالة ولا تُطلق شيئاً: فإجراء في فتحة `actions` عنصر تحكم خاص بالمضيف يوصله هو. والمسرح أدناه يضع `HkButton` عادية هناك ويعدّ ضغطاتها في موضع الاستدعاء، وهو عقد التفاعل كله في هذا المكوّن.
+لا تملك الترويسة حالة، وحدثها الخاص الوحيد هو فعل الإضافة المحلي: يُصدر `add` الحدث `add` عند ضغط زر الزائد القياسي. وكل ما في فتحة `actions` يبقى عنصر تحكم خاصاً بالمضيف يوصله هو. والمسرح أدناه يضع `HkButton` عادية هناك ويعدّ ضغطاتها في موضع الاستدعاء، وهو عقد التفاعل كله للفتحة.
 
 ```hikari tsx
 import { ref } from "vue";
@@ -124,6 +124,34 @@ export default () => {
   );
 };
 ```
+
+## فعل الإضافة المحلي
+
+يرسم `add` فعل الإضافة المحلي القياسي: زر أيقونة زائد شبحي بحجم 24px في مقدمة مجموعة الإجراءات، يُصدر `add`. وزر الأيقونة فقط يجب أن يعلن على ماذا يعمل، لذا اسمه المتاح الافتراضي هو عنوان القسم، و`addDisabled` يعطّله، والإجراءات المخصصة تُرسم بعده. هذه قواعد «أضف واحداً آخر» لقائمة داخل المحررات والحواريات والمعالجات والبطاقات: زر الإضافة المعنون تحت القائمة هو الشكل المتقاعد. والإنشاء على مستوى الصفحة يبقى من شريط إجراءات الصفحة ولا يأتي هنا أبداً.
+
+```hikari tsx
+import { ref } from "vue";
+import { HkSectionHeader } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "20px", maxWidth: "420px" };
+
+export default () => {
+  const templates = ref(["https://example.com/a.css"]);
+  return (
+    <div style={column}>
+      <HkSectionHeader
+        title="Mirror URL templates"
+        variant="micro"
+        add
+        addDisabled={templates.value.length >= 8}
+        onAdd={() => { templates.value.push("https://example.com/new.css"); }}
+      />
+    </div>
+  );
+};
+```
+
 <!-- api:start -->
 ## API
 
@@ -140,6 +168,15 @@ export default () => {
 | `count` | `String` | `undefined` | — |
 | `variant` | `String as PropType<SectionHeaderVariant>` | `"default"` | — |
 | `dense` | `Boolean` | `false` | — |
+| `add` | `Boolean` | `false` | — |
+| `addDisabled` | `Boolean` | `false` | — |
+| `addLabel` | `String` | `undefined` | — |
+
+**الأحداث**
+
+| الحدث | الحمولة |
+| --- | --- |
+| `add` | `MouseEvent` |
 
 <!-- api:end -->
 
@@ -149,6 +186,7 @@ export default () => {
 - و`count` span داخل عنصر العنوان، فيُقرأ العدّاد جزءاً من اسم العنوان ("Members 12 total"). فأبقه قصيراً بما لا يطمر العنوان.
 - و`description` `<p>` بجانب العنوان لا جزءاً منه، فالنص المساعد الطويل لا يطيل اسم العنوان؛ وفتحة `description` تتصرف التصرف نفسه.
 - والأيقونة البادئة ترميز زخرفي بلا نص وبلا دور، فلا تكون المؤشر الوحيد لما هو القسم أبداً: فالعنوان يحمل المعنى.
+- فعل الإضافة زر أيقونة فقط اسمه المتاح الافتراضي هو عنوان القسم، فيعلن القسم الذي يعمل عليه؛ و`addLabel` يعيد تعيينه عندما يجب أن يختلف اسم الفعل عن العنوان.
 
 ## المكوّنات ذات الصلة
 

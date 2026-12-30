@@ -95,7 +95,7 @@ export default () => (
 
 ## Interaction
 
-L'en-tête ne possède aucun état et n'émet rien : une action dans le slot `actions` est le contrôle propre à l'hôte, câblé par lui. La scène ci-dessous y place un `HkButton` ordinaire et compte ses pressions au site d'appel, ce qui est tout le contrat d'interaction de ce composant.
+L'en-tête ne possède aucun état, et son seul événement propre est le verbe d'ajout local : `add` émet `add` quand le bouton plus standard est pressé. Tout ce qui est dans le slot `actions` reste le contrôle propre à l'hôte, câblé par lui. La scène ci-dessous y place un `HkButton` ordinaire et compte ses pressions au site d'appel, ce qui est tout le contrat d'interaction du slot.
 
 ```hikari tsx
 import { ref } from "vue";
@@ -125,6 +125,33 @@ export default () => {
 };
 ```
 
+## Verbe d'ajout local
+
+`add` rend le verbe d'ajout local standardisé : un bouton icône plus fantôme de 24 px au bord initial du groupe d'actions, qui émet `add`. Un bouton d'icône seule doit annoncer sur quoi il agit, donc son nom accessible prend par défaut le `title` de la section (`addLabel` le remplace) et `addDisabled` le désactive. Les `actions` personnalisées se rendent après lui. C'est la grammaire du « ajouter un de plus » d'une liste dans les éditeurs, dialogues, assistants et cartes : le bouton d'ajout étiqueté sous la liste est la forme retirée. Une création au niveau page appartient toujours à la barre d'actions de la page, jamais ici.
+
+```hikari tsx
+import { ref } from "vue";
+import { HkSectionHeader } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "20px", maxWidth: "420px" };
+
+export default () => {
+  const templates = ref(["https://example.com/a.css"]);
+  return (
+    <div style={column}>
+      <HkSectionHeader
+        title="Mirror URL templates"
+        variant="micro"
+        add
+        addDisabled={templates.value.length >= 8}
+        onAdd={() => { templates.value.push("https://example.com/new.css"); }}
+      />
+    </div>
+  );
+};
+```
+
 <!-- api:start -->
 ## API
 
@@ -141,6 +168,15 @@ export default () => {
 | `count` | `String` | `undefined` | — |
 | `variant` | `String as PropType<SectionHeaderVariant>` | `"default"` | — |
 | `dense` | `Boolean` | `false` | — |
+| `add` | `Boolean` | `false` | — |
+| `addDisabled` | `Boolean` | `false` | — |
+| `addLabel` | `String` | `undefined` | — |
+
+**Événements**
+
+| Événement | Argument |
+| --- | --- |
+| `add` | `MouseEvent` |
 
 <!-- api:end -->
 
@@ -150,6 +186,7 @@ export default () => {
 - `count` est un `span` dans l'élément de titre, si bien qu'un compte est lu comme partie du nom du titre (« Members 12 total »). Gardez-le assez court pour qu'il n'enterre pas le titre.
 - `description` est un `<p>` à côté du titre plutôt qu'une partie de lui, donc un long texte d'aide n'allonge pas le nom du titre ; le slot `description` se comporte de la même façon.
 - L'icône de tête est du balisage décoratif sans texte ni rôle, donc elle n'est jamais le seul indice de ce qu'est la section : c'est le titre qui porte le sens.
+- Le verbe d'ajout est un bouton d'icône seule dont le nom accessible prend par défaut le titre de la section, donc il annonce la section sur laquelle il agit ; `addLabel` le remplace quand le nom du verbe doit différer du titre.
 
 ## Composants associés
 

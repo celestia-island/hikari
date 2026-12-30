@@ -95,7 +95,7 @@ export default () => (
 
 ## Interacción
 
-La cabecera no posee estado y no emite nada: una acción en el slot `actions` es un control propio del host, cableado por el host. El escenario de abajo pone ahí un `HkButton` corriente y cuenta sus pulsaciones en el sitio de llamada, que es todo el contrato de interacción de este componente.
+La cabecera no posee estado, y su único evento propio es el verbo de añadido local: `add` emite `add` cuando se pulsa el botón más estándar. Todo lo del slot `actions` sigue siendo un control propio del host, cableado por el host. El escenario de abajo pone ahí un `HkButton` corriente y cuenta sus pulsaciones en el sitio de llamada, que es todo el contrato de interacción del slot.
 
 ```hikari tsx
 import { ref } from "vue";
@@ -125,6 +125,33 @@ export default () => {
 };
 ```
 
+## Verbo de añadido local
+
+`add` renderiza el verbo de añadido local estandarizado: un botón icono más fantasma de 24 px en el borde inicial del clúster de acciones, que emite `add`. Un botón de solo icono debe anunciar sobre qué actúa, así que su nombre accesible toma por defecto el `title` de la sección (`addLabel` lo sustituye) y `addDisabled` lo deshabilita. Las `actions` personalizadas se renderizan después. Esta es la gramática del «añadir uno más» de una lista dentro de editores, diálogos, asistentes y tarjetas: el botón de añadido con etiqueta bajo la lista es la forma retirada. Un alta a nivel de página sigue perteneciendo a la barra de acciones de la página, nunca aquí.
+
+```hikari tsx
+import { ref } from "vue";
+import { HkSectionHeader } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "20px", maxWidth: "420px" };
+
+export default () => {
+  const templates = ref(["https://example.com/a.css"]);
+  return (
+    <div style={column}>
+      <HkSectionHeader
+        title="Mirror URL templates"
+        variant="micro"
+        add
+        addDisabled={templates.value.length >= 8}
+        onAdd={() => { templates.value.push("https://example.com/new.css"); }}
+      />
+    </div>
+  );
+};
+```
+
 <!-- api:start -->
 ## API
 
@@ -141,6 +168,15 @@ export default () => {
 | `count` | `String` | `undefined` | — |
 | `variant` | `String as PropType<SectionHeaderVariant>` | `"default"` | — |
 | `dense` | `Boolean` | `false` | — |
+| `add` | `Boolean` | `false` | — |
+| `addDisabled` | `Boolean` | `false` | — |
+| `addLabel` | `String` | `undefined` | — |
+
+**Eventos**
+
+| Evento | Argumento |
+| --- | --- |
+| `add` | `MouseEvent` |
 
 <!-- api:end -->
 
@@ -150,6 +186,7 @@ export default () => {
 - `count` es un `span` dentro del elemento de título, así que un recuento se lee como parte del nombre del título («Members 12 total»). Manténgalo lo bastante corto para que no sepulte el título.
 - `description` es un `<p>` al lado del título en lugar de parte de él, así que un texto de ayuda largo no alarga el nombre del título; el slot `description` se comporta igual.
 - El icono inicial es marcado decorativo sin texto y sin rol, así que nunca es la única pista de qué es la sección: el título transporta el significado.
+- El verbo de añadido es un botón de solo icono cuyo nombre accesible toma por defecto el título de la sección, así que anuncia la sección sobre la que actúa; `addLabel` lo sustituye cuando el nombre del verbo debe diferir del título.
 
 ## Componentes relacionados
 

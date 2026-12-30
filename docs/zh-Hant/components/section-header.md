@@ -95,7 +95,7 @@ export default () => (
 
 ## 互動
 
-頁首不擁有狀態，也不發出任何東西：`actions` 插槽裡的動作是宿主自己的控制項，由宿主接線。下面的舞台在那裡放一顆普通 `HkButton` 並在呼叫點計數它的按壓，那就是這個元件的整個互動契約。
+頁首不擁有狀態，它唯一自己的事件是局部添加動詞：`add` 在標準加號按鈕被按下時發出 `add`。`actions` 插槽裡的動作仍是宿主自己的控制項，由宿主接線。下面的舞台在那裡放一顆普通 `HkButton` 並在呼叫點計數它的按壓，那就是這個插槽的整個互動契約。
 
 ```hikari tsx
 import { ref } from "vue";
@@ -125,6 +125,33 @@ export default () => {
 };
 ```
 
+## 局部添加動詞
+
+`add` 渲染標準化的局部添加動詞：actions 簇前端的 24px ghost 加號純圖示按鈕，按下時發出 `add`。純圖示按鈕必須播報它作用於什麼，所以它的可存取名預設取分區標題 `title`（`addLabel` 可覆蓋），`addDisabled` 負責停用。自訂 `actions` 渲染在它之後。這就是編輯器、對話框、精靈與卡片裡列表「加一行」的文法——列表下方的帶標題添加按鈕是已退役的形態。頁面級主建立仍屬頁面動作區，永遠不在這裡。
+
+```hikari tsx
+import { ref } from "vue";
+import { HkSectionHeader } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "20px", maxWidth: "420px" };
+
+export default () => {
+  const templates = ref(["https://example.com/a.css"]);
+  return (
+    <div style={column}>
+      <HkSectionHeader
+        title="Mirror URL templates"
+        variant="micro"
+        add
+        addDisabled={templates.value.length >= 8}
+        onAdd={() => { templates.value.push("https://example.com/new.css"); }}
+      />
+    </div>
+  );
+};
+```
+
 <!-- api:start -->
 ## API
 
@@ -141,6 +168,15 @@ export default () => {
 | `count` | `String` | `undefined` | — |
 | `variant` | `String as PropType<SectionHeaderVariant>` | `"default"` | — |
 | `dense` | `Boolean` | `false` | — |
+| `add` | `Boolean` | `false` | — |
+| `addDisabled` | `Boolean` | `false` | — |
+| `addLabel` | `String` | `undefined` | — |
+
+**事件**
+
+| 事件 | 負載 |
+| --- | --- |
+| `add` | `MouseEvent` |
 
 <!-- api:end -->
 
@@ -150,6 +186,7 @@ export default () => {
 - `count` 是標題元素裡的 `span`，所以計數被讀成標題名稱的一部分（「Members 12 total」）。請保持夠簡短，不要埋掉標題。
 - `description` 是標題旁的 `<p>` 而不是它的一部分，所以長輔助文字不延長標題名稱；`description` 插槽行為相同。
 - 前導圖示是沒有文字也沒有角色的裝飾標記，所以它永不是區段是什麼的唯一提示：標題承載意義。
+- 添加動詞是純圖示按鈕，其可存取名預設取區段標題，因此它會播報自己作用於哪個區段；當動詞的名稱必須與標題不同時用 `addLabel` 覆蓋。
 
 ## 相關元件
 

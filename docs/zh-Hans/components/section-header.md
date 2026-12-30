@@ -95,7 +95,7 @@ export default () => (
 
 ## 交互
 
-页头不持有状态，也不发出任何事件：`actions` 插槽里的动作是宿主自己的控件，由宿主接线。下面这个舞台在那里放了一个普通 `HkButton`，并在调用处统计它的按下次数——这就是这个组件全部的交互契约。
+页头不持有状态，它唯一自己的事件是局部添加动词：`add` 在标准加号按钮被按下时发出 `add`。`actions` 插槽里的动作仍是宿主自己的控件，由宿主接线。下面这个舞台在那里放了一个普通 `HkButton`，并在调用处统计它的按下次数——这就是这个插槽全部的交互契约。
 
 ```hikari tsx
 import { ref } from "vue";
@@ -125,6 +125,33 @@ export default () => {
 };
 ```
 
+## 局部添加动词
+
+`add` 渲染标准化的局部添加动词：actions 簇前端的 24px ghost 加号纯图标按钮，按下时发出 `add`。纯图标按钮必须播报它作用于什么，所以它的可访问名默认取分区标题 `title`（`addLabel` 可覆盖），`addDisabled` 负责禁用。自定义 `actions` 渲染在它之后。这就是编辑器、对话框、向导和卡片里列表「加一行」的语法——列表下方的带标题添加按钮是已退役的形态。页面级主创建仍属页面动作区，永远不在这里。
+
+```hikari tsx
+import { ref } from "vue";
+import { HkSectionHeader } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "20px", maxWidth: "420px" };
+
+export default () => {
+  const templates = ref(["https://example.com/a.css"]);
+  return (
+    <div style={column}>
+      <HkSectionHeader
+        title="Mirror URL templates"
+        variant="micro"
+        add
+        addDisabled={templates.value.length >= 8}
+        onAdd={() => { templates.value.push("https://example.com/new.css"); }}
+      />
+    </div>
+  );
+};
+```
+
 <!-- api:start -->
 ## API
 
@@ -141,6 +168,15 @@ export default () => {
 | `count` | `String` | `undefined` | — |
 | `variant` | `String as PropType<SectionHeaderVariant>` | `"default"` | — |
 | `dense` | `Boolean` | `false` | — |
+| `add` | `Boolean` | `false` | — |
+| `addDisabled` | `Boolean` | `false` | — |
+| `addLabel` | `String` | `undefined` | — |
+
+**事件**
+
+| 事件 | 载荷 |
+| --- | --- |
+| `add` | `MouseEvent` |
 
 <!-- api:end -->
 
@@ -150,6 +186,7 @@ export default () => {
 - `count` 是标题元素里的一个 `span`，所以计数会作为标题名的一部分读出（「Members 12 total」）。请保持简短，别把标题淹没。
 - `description` 是标题旁的 `<p>` 而不是它的一部分，所以较长的辅助文字不会拉长标题名；`description` 插槽的行为相同。
 - 前置图标是没有文本、没有角色的装饰标记，所以它永远不是「这个分区是什么」的唯一提示：含义由标题承载。
+- 添加动词是纯图标按钮，其可访问名默认取分区标题，因此它会播报自己作用于哪个分区；当动词的名字必须与标题不同时用 `addLabel` 覆盖。
 
 ## 相关组件
 

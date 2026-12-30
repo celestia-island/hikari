@@ -95,7 +95,7 @@ export default () => (
 
 ## Interaction
 
-The header owns no state and emits nothing: an action in the `actions` slot is the host's own control, wired by the host. The stage below puts an ordinary `HkButton` there and counts its presses at the call site, which is the whole interaction contract of this component.
+The header owns no state, and its only own event is the local add verb: `add` emits `add` when the standard plus button is pressed. Everything in the `actions` slot remains the host's own control, wired by the host. The stage below puts an ordinary `HkButton` there and counts its presses at the call site, which is the whole interaction contract of the slot.
 
 ```hikari tsx
 import { ref } from "vue";
@@ -125,6 +125,33 @@ export default () => {
 };
 ```
 
+## Local add verb
+
+`add` renders the standardized local add verb: a 24px ghost plus icon button at the leading edge of the actions cluster, emitting `add`. An icon-only button must announce what it acts on, so its accessible name defaults to the section `title` (`addLabel` overrides), and `addDisabled` gates it. Custom `actions` render after it. This is the grammar for a list's "add one more" inside editors, dialogs, wizards and cards — a labeled add button under the list is the retired form. A page-level create still belongs to the page action bar and never here.
+
+```hikari tsx
+import { ref } from "vue";
+import { HkSectionHeader } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "20px", maxWidth: "420px" };
+
+export default () => {
+  const templates = ref(["https://example.com/a.css"]);
+  return (
+    <div style={column}>
+      <HkSectionHeader
+        title="Mirror URL templates"
+        variant="micro"
+        add
+        addDisabled={templates.value.length >= 8}
+        onAdd={() => { templates.value.push("https://example.com/new.css"); }}
+      />
+    </div>
+  );
+};
+```
+
 <!-- api:start -->
 ## API
 
@@ -141,6 +168,15 @@ export default () => {
 | `count` | `String` | `undefined` | — |
 | `variant` | `String as PropType<SectionHeaderVariant>` | `"default"` | — |
 | `dense` | `Boolean` | `false` | — |
+| `add` | `Boolean` | `false` | — |
+| `addDisabled` | `Boolean` | `false` | — |
+| `addLabel` | `String` | `undefined` | — |
+
+**Emits**
+
+| Event | Payload |
+| --- | --- |
+| `add` | `MouseEvent` |
 
 <!-- api:end -->
 
@@ -150,6 +186,7 @@ export default () => {
 - `count` is a `span` inside the heading element, so a count is read as part of the heading name ("Members 12 total"). Keep it short enough that it does not bury the title.
 - `description` is a `<p>` beside the heading rather than part of it, so long helper text does not lengthen the heading name; the `description` slot behaves the same way.
 - The leading icon is decorative markup with no text and no role, so it is never the only cue for what the section is: the heading carries the meaning.
+- The add verb is an icon-only button whose accessible name defaults to the section title, so it announces the section it acts on; `addLabel` overrides it when the verb's name must differ from the heading.
 
 ## Related components
 

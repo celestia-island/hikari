@@ -34,7 +34,7 @@ use hikari_components::prelude::*; // WindowControlsProps, rsx!, VNode
 
 ## The two modes
 
-`standard` renders three `button.hk-window-controls__btn` with 16px Lucide glyphs (the restore glyph is smaller, 14px), comfortable gaps and a small rounded red wash on the close button's hover. `flush` adds the `hk-window-controls--flush` modifier, drops the radius, stretches each button to the host's height and shrinks the glyphs to 14 / 12 / 14px. Only `flush` ever produces a modifier class — there is no `--standard`.
+`standard` renders three `button.hk-window-controls__btn` with 16px Lucide glyphs (the restore glyph is smaller, 14px), comfortable gaps and a small rounded red wash on the close button's hover. `flush` adds the `hk-window-controls--flush` modifier, drops the radius, stretches each button to the host's height and shrinks the glyphs to 14 / 12 / 14px. Only `flush` ever produces a modifier class — there is no `--standard`. The same exit wash is a standard modifier a host's own caption can put on an `HkIconButton`: `hk-window-close--exit`, beside the shared `hk-window-close` class, paints the red ground and a white glyph from the one `--hk-window-close-exit-*` token pair this cluster and the titlebar's close also read.
 
 The root carries `data-tauri-drag-region="false"`, which is what keeps the cluster's own clicks from being swallowed as window drags by the surrounding caption bar.
 

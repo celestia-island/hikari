@@ -227,12 +227,16 @@ describe("HkTitleBar stylesheet contract", () => {
     // under the default dark preset (the wowsp/momoi field report). The
     // token is read with its fallback at the use site rather than declared
     // on .hk-titlebar, so a host's :root assignment actually wins - a local
-    // declaration would beat the inherited value (the momoi follow-up).
+    // declaration would beat the inherited value (the momoi follow-up). The
+    // fallback itself chains to the shared exit-close ink (2026-12-30), so
+    // a host that repaints the wash ink moves this X too; it is still never
+    // the theme's on-solid colour. MUT:titlebar-ink-unshared — flattening
+    // the chain back to `#ffffff` reddens both pins below.
     const hover = ruleBody(css, ".hk-titlebar .hk-titlebar-btn-close:hover");
-    expect(hover).toContain("color: var(--hk-tb-close-ink, #ffffff)");
+    expect(hover).toContain("color: var(--hk-tb-close-ink, var(--hk-window-close-exit-ink, #ffffff))");
     expect(hover).not.toContain("--hi-color-text-on-danger");
     const active = ruleBody(css, ".hk-titlebar .hk-titlebar-btn-close:active");
-    expect(active).toContain("color: var(--hk-tb-close-ink, #ffffff)");
+    expect(active).toContain("color: var(--hk-tb-close-ink, var(--hk-window-close-exit-ink, #ffffff))");
     const scss = readFileSync(resolve(componentDir, "HkTitleBar.scss"), "utf8");
     expect(scss).not.toMatch(/^\s*--hk-tb-close-ink:/m);
   });

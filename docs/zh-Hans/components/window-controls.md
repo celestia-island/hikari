@@ -34,7 +34,7 @@ use hikari_components::prelude::*; // WindowControlsProps, rsx!, VNode
 
 ## 两种模式
 
-`standard` 渲染三个 `button.hk-window-controls__btn`，配 16px Lucide 字形（还原字形小一些，14px）、舒适的间距，以及关闭按钮悬停时一小片圆角红底。`flush` 加上 `hk-window-controls--flush` 修饰，去掉圆角、把每个按钮拉伸到宿主高度、并把字形缩到 14 / 12 / 14px。只有 `flush` 会产出修饰类——不存在 `--standard`。
+`standard` 渲染三个 `button.hk-window-controls__btn`，配 16px Lucide 字形（还原字形小一些，14px）、舒适的间距，以及关闭按钮悬停时一小片圆角红底。`flush` 加上 `hk-window-controls--flush` 修饰，去掉圆角、把每个按钮拉伸到宿主高度、并把字形缩到 14 / 12 / 14px。只有 `flush` 会产出修饰类——不存在 `--standard`。同一套退出红洗也是宿主自有标题栏可用的标准修饰类：在 `HkIconButton` 上与共用的 `hk-window-close` 并列写 `hk-window-close--exit`，即从本簇与标题栏关闭钮共读的同一对 `--hk-window-close-exit-*` 令牌取出红底与白色字形。
 
 根上带 `data-tauri-drag-region="false"`，正是它让这一簇自己的点击不被周围的标题带当成窗口拖拽吞掉。
 

@@ -22,12 +22,14 @@ component:
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 ```
 
-`HkVirtualMousePad` prend quatre props et aucun événement :
+`HkVirtualMousePad` prend cinq props et un événement :
 
 - `mode` (`"follow"` ou `"planar"`, requis) choisit le modèle d'interaction ;
 - `pointer` (un `UseVirtualPointer`, requis) est l'UNIQUE machine d'état de pointeur de l'hôte ;
 - `viewport` (un `RemoteViewport`, requis) est l'espace en pixels distants où vit le pointeur ;
 - `buttonsTarget` (un `HTMLElement`, facultatif) est l'endroit où se rend le siège à trois boutons d'un pad planar — typiquement un siège de la barre de dock.
+- `gestures` ("move" ou "full", par défaut "move") choisit la grammaire de gestes : "move" est la surface de déplacement seul décrite plus haut, "full" ajoute le tap, le maintien, le glissement après maintien et le glisser à la souris ;
+- `activity` est émis à chaque pointerdown sur la racine du pad (dans les deux modes), pour que l'hôte rende le focus clavier à son canevas.
 
 ## Les deux modèles
 
@@ -82,6 +84,19 @@ export default defineComponent({
 
 L'exemple peint une « surface de session » sans dimensions avec `position: relative` parce que le pad est un overlay absolu : il couvre son bloc conteneur, et c'est cette boîte qui met à l'échelle chaque glissement.
 
+## Gestes du pointeur
+
+`gestures="full"` ajoute la grammaire complète partagée par les pads de bureau distant ; le pad l'implémente avec le composable exporté `useVirtualPadGestures`, qui pilote le même état `useVirtualPointer` :
+
+- un TAP tactile — relâché dans `TAP_MAX_MS` et avec moins de `TAP_MAX_TRAVEL_PX` de déplacement — envoie une paire transitoire de clic GAUCHE via `pointer.click` ;
+- un MOUVEMENT tactile qui franchit le seuil de déplacement avant la fin du maintien est le déplacement tactile : il glisse le pointeur sans bit de bouton ;
+- un maintien immobile de `LONG_PRESS_MIN_MS` puis relâché envoie une paire transitoire de clic DROIT ;
+- un maintien qui bouge après `LONG_PRESS_MIN_MS` devient un glisser au bouton GAUCHE : le pad presse GAUCHE une fois, glisse avec le bit maintenu et le relâche sur pointerup ou pointercancel ;
+- un appui principal de souris physique démarre un glisser au bouton GAUCHE immédiatement, et le relâchement d'un bouton secondaire ne l'arrête pas.
+
+La propriété et l'identité suivent la règle « un détenteur par bit » : le reconnaisseur ne presse un bit que si aucune autre surface ne le tient déjà, ne relâche que les bits qu'il a pressés et associe le geste à son `pointerId`, si bien qu'un second doigt ne rejoint ni ne termine jamais le premier glisser. Le blur de fenêtre, un document masqué, `lostpointercapture`, `pointercancel` et un changement de mode de geste relâchent uniquement les bits du reconnaisseur et abandonnent le geste ; un appui sur un bouton reste à ce bouton. L'événement `activity` se déclenche à chaque pointerdown sur la racine du pad dans les deux modes, pour que l'hôte rende le focus clavier à son canevas.
+
+La signature du composable est `useVirtualPadGestures(host, pointer, enabled, opts?)` : `host` est la ref de l'élément du pad, `pointer` est le `UseVirtualPointer` de l'hôte, `enabled` active ou coupe la grammaire, et les seuils optionnels `{ longPressMs, tapMaxMs, travelPx }` valent par défaut les constantes partagées `LONG_PRESS_MIN_MS`, `TAP_MAX_MS` et `TAP_MAX_TRAVEL_PX`. Il renvoie `{ reset() }`, qui abandonne un geste en cours et relâche ses bits.
 ## Un seul état de pointeur, un seul détenteur par bit
 
 Le pad produit trois sortes de transitions, toutes via le pointeur que l'hôte passe : `state` est lu (position et bits tenus), `nudge` est appelé par un glissement, et `press` par un lobe de bouton. Les sinks de l'hôte voient donc chaque trame — une seconde machine d'état partielle diviserait la vérité, c'est pourquoi le pad prend `pointer` en prop au lieu d'appeler lui-même le composable.
@@ -141,6 +156,13 @@ export default defineComponent({
 | `pointer` | `Object as PropType<UseVirtualPointer>` | — | ✓ |
 | `viewport` | `Object as PropType<RemoteViewport>` | — | ✓ |
 | `buttonsTarget` | <code>Object as PropType&lt;HTMLElement &#124; null&gt;</code> | `null` | — |
+| `gestures` | <code>String as PropType&lt;"move" &#124; "full"&gt;</code> | `"move"` | — |
+
+**Événements**
+
+| Événement | Argument |
+| --- | --- |
+| `activity` | — |
 
 <!-- api:end -->
 

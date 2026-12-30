@@ -22,12 +22,14 @@ component:
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 ```
 
-يأخذ `HkVirtualMousePad` أربع خصائص ولا يُصدر أحداثًا:
+يأخذ `HkVirtualMousePad` خمس خصائص وحدثًا واحدًا:
 
 - `mode` (`"follow"` أو `"planar"`، مطلوب) يختار نموذج التفاعل؛
 - `pointer` (`UseVirtualPointer`، مطلوب) هو آلة حالة المؤشر **الوحيدة** للمضيف؛
 - `viewport` (`RemoteViewport`، مطلوب) هو فضاء البكسل البعيد الذي يعيش فيه المؤشر؛
 - `buttonsTarget` (`HTMLElement`، اختياري) هو موضع عرض مقعد الأزرار الثلاثة للوح planar — عادةً مقعد في شريط الرصيف.
+- `gestures` ("move" أو "full"، الافتراضي "move") يختار قواعد الإيماءات: "move" هي سطح التحريك فقط الموصوف أعلاه، و"full" تضيف النقر والتثبيت والسحب بعد التثبيت والسحب بالفأرة؛
+- `activity` يُصدر عند كل pointerdown على جذر اللوح (في الوضعين)، ليتمكن المضيف من إعادة تركيز الكيبورد إلى لوحته.
 
 ## النموذجان
 
@@ -82,6 +84,19 @@ export default defineComponent({
 
 يرسم المثال «سطح جلسة» بلا أبعاد مع `position: relative` لأن اللوح طبقة مطلقة: يغطي كتلة احتوائه، ومن ذلك الصندوق يُقاس كل سحب.
 
+## إيماءات المؤشر
+
+`gestures="full"` تضيف قواعد المؤشر الكاملة التي تتشاركها ألواح سطح المكتب البعيد؛ ينفّذها اللوح عبر الـ composable المصدَّر `useVirtualPadGestures` الذي يقود حالة `useVirtualPointer` نفسها:
+
+- **نقرة** لمسية — تُفلت خلال `TAP_MAX_MS` وبحركة أقل من `TAP_MAX_TRAVEL_PX` — ترسل زوج نقر أيسر عابرًا واحدًا عبر `pointer.click`؛
+- **حركة** لمسية تتجاوز حد الحركة قبل انقضاء التثبيت هي حركة لوحة اللمس: تحرّك المؤشر دون أي بت زر؛
+- التثبيت الساكن لمدة `LONG_PRESS_MIN_MS` ثم الإفلات يرسل زوج نقر أيمن عابرًا واحدًا؛
+- التثبيت الذي يتحرك بعد `LONG_PRESS_MIN_MS` يصبح سحبًا بالزر الأيسر: يضغط اللوح الأيسر مرة واحدة، ويحرّك والبت مثبت، ويفلته عند pointerup أو pointercancel؛
+- الضغط الأساسي لفأرة فيزيائية يبدأ سحب الزر الأيسر فورًا، وإفلات زر ثانوي لا ينهيه.
+
+تتبع الملكية والهوية قاعدة «مالك واحد لكل بت»: لا يضغط المتعرّف على بت إلا إذا لم تكن أي سطح أخرى تحمله، ولا يفلت إلا البتات التي ضغطها، ويربط الإيماءة بـ `pointerId` الخاص بها فلا تنضم إصبع ثانية إلى السحب الأول ولا تنهيه. فقدان تركيز النافذة وإخفاء المستند و`lostpointercapture` و`pointercancel` وتغيير نمط الإيماءة كلها تفلت بتات المتعرّف وحده وتُسقط الإيماءة؛ أما الضغط على زر فيبقى لذلك الزر. حدث `activity` يُطلق عند كل pointerdown على جذر اللوح في الوضعين، ليتمكن المضيف من إعادة تركيز الكيبورد إلى لوحته.
+
+توقيع الـ composable هو `useVirtualPadGestures(host, pointer, enabled, opts?)`: `host` هو ref عنصر اللوح، و`pointer` هو `useVirtualPointer` الخاص بالمضيف، و`enabled` يتحكم في القواعد، والحدود الاختيارية `{ longPressMs, tapMaxMs, travelPx }` تساوي افتراضيًا الثوابت المشتركة `LONG_PRESS_MIN_MS` و`TAP_MAX_MS` و`TAP_MAX_TRAVEL_PX`. ويعيد `{ reset() }` الذي يُسقط الإيماءة الجارية ويفلت بتاتها.
 ## حالة مؤشر واحدة، ومالك واحد لكل بت
 
 يُنتج اللوح ثلاثة أنواع من الانتقالات كلها عبر المؤشر الذي يمرّره المضيف: تُقرأ `state` (الموضع والبتات المضغوطة)، ويُستدعى `nudge` من السحب، و`press` من فص الزر. لذلك ترى مغاسل المضيف كل إطار — وآلة حالة جزئية ثانية ستشقّ الحقيقة، ولهذا يأخذ اللوح `pointer` كخاصية بدل أن يستدعي التركيب بنفسه.
@@ -141,6 +156,13 @@ export default defineComponent({
 | `pointer` | `Object as PropType<UseVirtualPointer>` | — | ✓ |
 | `viewport` | `Object as PropType<RemoteViewport>` | — | ✓ |
 | `buttonsTarget` | <code>Object as PropType&lt;HTMLElement &#124; null&gt;</code> | `null` | — |
+| `gestures` | <code>String as PropType&lt;"move" &#124; "full"&gt;</code> | `"move"` | — |
+
+**الأحداث**
+
+| الحدث | الحمولة |
+| --- | --- |
+| `activity` | — |
 
 <!-- api:end -->
 

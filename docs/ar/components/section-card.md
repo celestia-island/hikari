@@ -168,6 +168,12 @@ rsx! {
     }
 }
 ```
+## فعل الإضافة
+
+`add` يمرّر فعل الإضافة المحلي القياسي للعنوان: زر زائد شبح 24px في مقدمة مجموعة إجراءات العنوان. اسمه الذي تنطق به قارئات الشاشة يأخذ `title` القسم افتراضيًا، و`addLabel` يستبدله، و`addDisabled` يعطّله، والنقر يرسل `add` مع حدث الفأرة — فلا يبني القسم هذا الزر يدويًا في فتحة `actions`. وفي مرآة Rust الفعل نفسه هو `add` و`add_disabled` و`add_label` و`on_add`.
+
+تُعرض `actions` المخصّصة بعد زر الإضافة، وبلا `add` أو `actions` لا يرسم العنوان أي مجموعة إجراءات.
+
 <!-- api:start -->
 ## API
 
@@ -186,6 +192,15 @@ rsx! {
 | `error` | `String` | `undefined` | — |
 | `loading` | `Boolean` | `false` | — |
 | `padded` | `Boolean` | `false` | — |
+| `add` | `Boolean` | `false` | — |
+| `addDisabled` | `Boolean` | `false` | — |
+| `addLabel` | `String` | `undefined` | — |
+
+**الأحداث**
+
+| الحدث | الحمولة |
+| --- | --- |
+| `add` | `MouseEvent` |
 
 ### Rust
 
@@ -202,6 +217,10 @@ rsx! {
 | `error` | `Option<String>` | `None` | Hard failure: replaces the body with an alert (empty string = no error, Vue truthiness). |
 | `loading` | `bool` | `false` | In-flight: replaces the body with a centred spinner — pass it for the FIRST load, not every refetch, or it blanks a table the user is reading (the documented difference from the scaffold). |
 | `padded` | `bool` | `false` | Body padding for non-table content (tables stay flush). |
+| `add` | `bool` | `false` | Standard local-add verb (Vue: `add`): render the 24px ghost plus button in the header's action cluster. |
+| `add_disabled` | `bool` | `false` | Disable the add verb's button (Vue: `addDisabled`). |
+| `add_label` | `Option<String>` | `None` | Accessible name override for the add verb (Vue: `addLabel`); defaults to the section title. |
+| `on_add` | `Option<EventHandler<MouseEvent>>` | `None` | Add-verb click handler (Vue: the `add` emit). |
 | `actions` | `Option<Element>` | `None` | Right-aligned cluster beside the title (Vue: the header's `actions` slot). |
 | `description` | `Option<Element>` | `None` | Description fallback when `hint` is unset (Vue: the header's `description` slot). |
 | `footer` | `Option<Element>` | `None` | Trailing notes under the card (placeholder grammars, "what this list feeds" details) with the same rhythm. |

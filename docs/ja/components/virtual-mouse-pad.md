@@ -22,12 +22,14 @@ component:
 import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 ```
 
-`HkVirtualMousePad` は 4 つのプロップを取り、イベントは出しません:
+`HkVirtualMousePad` は 5 つのプロップと 1 つのイベントを受け取ります:
 
 - `mode`（`"follow"` または `"planar"`、必須）が操作モデルを選びます。
 - `pointer`（`UseVirtualPointer`、必須）はホストの唯一のポインター状態機械です。
 - `viewport`（`RemoteViewport`、必須）はポインターが住むリモートのピクセル空間です。
 - `buttonsTarget`（`HTMLElement`、任意）は planar の 3 ボタン座席を描く場所で、通常はドックバーの 1 席です。
+- `gestures`（"move" または "full"、既定 "move"）がジェスチャーの文法を選びます。"move" は上記の移動専用の面、"full" はタップ、ホールド、ホールドドラッグ、マウスドラッグを追加します。
+- `activity` はパッド根の pointerdown ごとに（どちらのモードでも）発火し、ホストはキーボードフォーカスをキャンバスへ戻せます。
 
 ## 2 つのモデル
 
@@ -82,6 +84,19 @@ export default defineComponent({
 
 例が `position: relative` の「寸法のないセッション面」を描いているのは、パッドが絶対配置のオーバーレイだからです。包含ブロックを覆い、すべてのドラッグはそのボックスから換算されます。
 
+## ポインタージェスチャー
+
+`gestures="full"` はリモートデスクトップのパッドが共有する完全なポインター文法を追加します。パッドはエクスポートされた `useVirtualPadGestures` composable で実装し、同じ `useVirtualPointer` 状態を駆動します:
+
+- タッチ**タップ**——`TAP_MAX_MS` 以内に `TAP_MAX_TRAVEL_PX` 未満の移動で放す——は `pointer.click` で一時的な左クリックの対を 1 つ送ります。
+- ホールド時間が尽きる前に移動閾値を超えたタッチ**移動**はタッチパッド移動で、ボタンビットなしでポインターを動かします。
+- 静止したまま `LONG_PRESS_MIN_MS` 保持してから放すと、一時的な右クリックの対を 1 つ送ります。
+- `LONG_PRESS_MIN_MS` 経過後に動き出したホールドは左ボタンドラッグになり、パッドは左ボタンを一度押し、ビットを押したまま動かし、pointerup または pointercancel で放します。
+- 物理マウスの主ボタン押下は即座に左ボタンドラッグを始め、副ボタンの解放はそれを終わらせません。
+
+所有権と同一性は「1 ビットに 1 人の持ち主」規則に従います。認識器は他の面がまだ持っていないビットだけを押し、自分が押したビットだけを放し、ジェスチャーを `pointerId` に紐付けるので、2 本目の指が最初のドラッグに参加したり終わらせたりしません。ウィンドウのブラー、ドキュメントの非表示、`lostpointercapture`、`pointercancel`、ジェスチャーモードの切り替えはすべて認識器自身のビットだけを放してジェスチャーを破棄します。ボタン上の押下はそのボタンに任せます。`activity` イベントはどちらのモードでもパッド根の pointerdown ごとに発火し、ホストはキーボードフォーカスをキャンバスへ戻せます。
+
+composable のシグネチャは `useVirtualPadGestures(host, pointer, enabled, opts?)` です。`host` はパッド要素の ref、`pointer` はホストの `UseVirtualPointer`、`enabled` は文法のゲート、任意の `{ longPressMs, tapMaxMs, travelPx }` 閾値の既定値は共有定数 `LONG_PRESS_MIN_MS`、`TAP_MAX_MS`、`TAP_MAX_TRAVEL_PX` です。戻り値は `{ reset() }` で、進行中のジェスチャーを破棄してビットを放します。
 ## 1 つのポインター状態、1 ビットに 1 つの持ち主
 
 パッドは 3 種類の遷移を、すべてホストが渡したポインター経由で起こします。`state` を読み（ポインター位置と押されているビット）、ドラッグから `nudge` を呼び、ボタンのローブから `press` を呼びます。だからホストの sink はすべてのフレームを見ます。二つ目の部分的な状態機械は真実を分岐させるので、パッドはコンポジションを自分で呼ばず `pointer` をプロップで受け取ります。
@@ -141,6 +156,13 @@ export default defineComponent({
 | `pointer` | `Object as PropType<UseVirtualPointer>` | — | ✓ |
 | `viewport` | `Object as PropType<RemoteViewport>` | — | ✓ |
 | `buttonsTarget` | <code>Object as PropType&lt;HTMLElement &#124; null&gt;</code> | `null` | — |
+| `gestures` | <code>String as PropType&lt;"move" &#124; "full"&gt;</code> | `"move"` | — |
+
+**イベント**
+
+| イベント | ペイロード |
+| --- | --- |
+| `activity` | — |
 
 <!-- api:end -->
 

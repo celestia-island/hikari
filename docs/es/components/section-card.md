@@ -169,6 +169,12 @@ rsx! {
 }
 ```
 
+## El verbo de añadir
+
+`add` reenvía el verbo de añadir local estándar del encabezado: un botón más fantasma de 24 px al frente del grupo de acciones del encabezado. Su nombre accesible toma por defecto el `title` de la sección, `addLabel` lo sustituye, `addDisabled` lo desactiva, y un clic emite `add` con el evento de ratón — así una sección ya no construye a mano ese botón en su slot `actions`. En el espejo Rust el mismo verbo es `add`, `add_disabled`, `add_label` y `on_add`.
+
+Las `actions` personalizadas se renderizan después del botón de añadir, y sin `add` ni `actions` el encabezado no renderiza grupo de acciones alguno.
+
 <!-- api:start -->
 ## API
 
@@ -187,6 +193,15 @@ rsx! {
 | `error` | `String` | `undefined` | — |
 | `loading` | `Boolean` | `false` | — |
 | `padded` | `Boolean` | `false` | — |
+| `add` | `Boolean` | `false` | — |
+| `addDisabled` | `Boolean` | `false` | — |
+| `addLabel` | `String` | `undefined` | — |
+
+**Eventos**
+
+| Evento | Argumento |
+| --- | --- |
+| `add` | `MouseEvent` |
 
 ### Rust
 
@@ -203,6 +218,10 @@ rsx! {
 | `error` | `Option<String>` | `None` | Hard failure: replaces the body with an alert (empty string = no error, Vue truthiness). |
 | `loading` | `bool` | `false` | In-flight: replaces the body with a centred spinner — pass it for the FIRST load, not every refetch, or it blanks a table the user is reading (the documented difference from the scaffold). |
 | `padded` | `bool` | `false` | Body padding for non-table content (tables stay flush). |
+| `add` | `bool` | `false` | Standard local-add verb (Vue: `add`): render the 24px ghost plus button in the header's action cluster. |
+| `add_disabled` | `bool` | `false` | Disable the add verb's button (Vue: `addDisabled`). |
+| `add_label` | `Option<String>` | `None` | Accessible name override for the add verb (Vue: `addLabel`); defaults to the section title. |
+| `on_add` | `Option<EventHandler<MouseEvent>>` | `None` | Add-verb click handler (Vue: the `add` emit). |
 | `actions` | `Option<Element>` | `None` | Right-aligned cluster beside the title (Vue: the header's `actions` slot). |
 | `description` | `Option<Element>` | `None` | Description fallback when `hint` is unset (Vue: the header's `description` slot). |
 | `footer` | `Option<Element>` | `None` | Trailing notes under the card (placeholder grammars, "what this list feeds" details) with the same rhythm. |

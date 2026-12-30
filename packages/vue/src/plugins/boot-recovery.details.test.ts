@@ -51,7 +51,7 @@ const DEFAULT_SCRIPT_SHA256 =
   // always asserted below against bootRecoveryScript() itself, so a stale
   // pin reds the lane before any publish — verified by this file's four
   // digest tests. MUT:boot-script-digest
-  "d8f5055f66d79462cc8595392e8983572b0eae1a77a58e6b400e905d5db42a59";
+  "6b9ec65411e31640a86ac74490ef143442a9931a27bbdbaba253769f8d8bdafd";
 /** The heal-only script's bytes (the other shape a host may hash). */
 const HEAL_ONLY_SCRIPT_SHA256 =
   "bee06d4652e55708d8b130fec11ff8ede54d4eafb944ef0d18f7be5a76b3dca6";

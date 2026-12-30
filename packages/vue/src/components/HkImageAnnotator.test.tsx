@@ -581,9 +581,10 @@ describe("HkImageAnnotator selection, history and editing", () => {
 
   it("refuses to recolour underneath an in-flight drawing draft", async () => {
     // A drawing tool's drag keeps a DRAFT, not a gesture, until the release
-    // commits it — and the selection SURVIVES the tool switch (only the
-    // select tool's empty press clears it), so a recolour during the draft
-    // would repaint the previously selected shape under the user's hand.
+    // commits it — and the selection SURVIVES the tool switch (the tool
+    // watcher only abandons gestures; nothing clears the selection on a
+    // drawing press), so a recolour during the draft would repaint the
+    // previously selected shape under the user's hand.
     // MUT:annotation-recolor-draft (`if (gesture) return false` only —
     // the draft half dropped) reddens the first assertion.
     const s = mountAnnotator({ tool: "select", shapes: [baseRect] });

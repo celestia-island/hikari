@@ -83,7 +83,7 @@
 //
 // Deltas vs Vue (documented, not accidental):
 //   * THE RESPONSIVE CONTENT-GUTTER CHROME IS VUE-RUNTIME ONLY: the drag
-//     rails, the manual per-side widths (persisted through the browser's
+//     rails, the manual shared width (persisted through the browser's
 //     storage) and the inner edge glow live in the Vue composable
 //     (components/contentGutter.ts). The mirror renders the same
 //     responsive formula for an UNSET `content_padding` (see
@@ -486,7 +486,7 @@ pub const CONTENT_GUTTER_FORMULA: &str = "clamp(16px, 4vw, 128px)";
 /// vertical clearance and the responsive gutter on both sides — or no side
 /// gutter at all when a canvas page bleed below the breakpoint. `Some(pad)`
 /// is the host's verbatim verdict, bled per the opt-in. Delta [D]: the
-/// manual per-side overrides are Vue-runtime state (the drag rails), so the
+/// manual shared-width override is Vue-runtime state (the drag rails), so the
 /// mirror always renders the formula for the responsive shell — a Rust host
 /// that wants a fixed width passes `Some`.
 pub fn face_shell_render_padding(
@@ -594,7 +594,7 @@ pub struct FaceShellProps {
     pub content_padding: Option<String>,
 
     /// The responsive gutter is drag-adjustable in the Vue runtime (the
-    /// drag rails, the manual per-side widths and the inner glow are
+    /// drag rails, the manual shared width and the inner glow are
     /// runtime chrome the mirror does not render — delta [D] in the
     /// component doc). Declared for prop parity; the mirror's DOM is the
     /// same responsive padding without the chrome.

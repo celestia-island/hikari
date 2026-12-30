@@ -5,7 +5,11 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, h, nextTick, reactive, type DefineComponent } from "vue";
 
-import { CONTENT_GUTTER_FORMULA_CSS, CONTENT_GUTTER_STORAGE_KEY } from "./contentGutter";
+import {
+  CONTENT_GUTTER_FORMULA_CSS,
+  CONTENT_GUTTER_LEGACY_STORAGE_KEY,
+  CONTENT_GUTTER_STORAGE_KEY,
+} from "./contentGutter";
 import { HkAdminShell } from "./HkAdminShell";
 import { HkFaceShell } from "./HkFaceShell";
 
@@ -23,10 +27,11 @@ import { HkFaceShell } from "./HkFaceShell";
  *    endGutterDrag contract); a move with no button held (capture lost,
  *    release landed off the rail) ENDS the drag instead of resizing from
  *    a hover; a second pointer never steals the first drag (MUT:gutter-single-owner).
- * 3. Double-click resets one side; the keyboard moves the focused rail.
+ * 3. The gutters are symmetric: ONE shared width drives BOTH sides, so a
+ *    drag, keyboard step or reset on either rail moves both together.
  * 4. The inner glow (HkEdgeGlow) lights on hover AND during the drag.
  * 5. Phones and stage faces carry no chrome; a face flipped INTO the
- *    adjustable document shape hydrates the saved widths, and a flip
+ *    adjustable document shape hydrates the saved shared width, and a flip
  *    OUT disarms the in-flight state (both real host behaviors).
  * 6. SSR parity: the server HTML carries NO rails (the mounted gate),
  *    so the first client pass matches and no aria number can mismatch.
@@ -189,7 +194,7 @@ describe("HkFaceShell content gutters", () => {
     // a phone IS pinned, but the PUBLISHED variables were not — dropping
     // the isDesktop gate from mainGutterStyle left 25/25 green while a
     // phone with a saved desktop value would resolve the manual width.
-    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ left: 96 }));
+    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ width: 96 }));
     const c = await mountShell({ contentBleedOnMobile: false }, 390);
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("");
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("");
@@ -216,18 +221,25 @@ describe("HkFaceShell content gutters", () => {
     left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 60, pointerId: 1, buttons: 1 }));
     await nextTick();
     // happy-dom reports zero rects, so main.left = 0: the live value IS 60.
+    // Both sides read the SAME shared value: the right gutter moves with the
+    // left one instead of staying at the formula.
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("60px");
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe("60px");
     left.dispatchEvent(new PE("pointermove", { clientX: 44, pointerId: 1, buttons: 1 }));
     await nextTick();
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("44px");
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe("44px");
     // The committed write happens on RELEASE, not per move.
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
     left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
     await nextTick();
-    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 44 }));
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ width: 44 }));
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("44px");
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe("44px");
     // MUT:gutter-drag-persists — dropping the commit reds the storage pin.
     // MUT:gutter-live-var — not publishing the drag value reds the var pin.
+    // MUT:gutter-symmetric-shared — publishing the dragged side only reds
+    // the paired right-gutter pin.
   });
 
   it("a plain click (down + up, no move) is NOT a resize and commits nothing", async () => {
@@ -240,8 +252,10 @@ describe("HkFaceShell content gutters", () => {
     await nextTick();
     // The adv lane probed the old shape persisting {"left":80} here.
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
-    // The visual width returns to what governed before the click.
+    // The visual width returns to what governed before the click — on both
+    // sides.
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
     // MUT:gutter-click-commits-nothing — a down+up that pins a width reds.
   });
 
@@ -255,6 +269,7 @@ describe("HkFaceShell content gutters", () => {
     await nextTick();
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
   });
 
   it("a move with no button held (capture lost) ends the drag instead of resizing from hover", async () => {
@@ -265,16 +280,19 @@ describe("HkFaceShell content gutters", () => {
     left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 60, pointerId: 1, buttons: 1 }));
     await nextTick();
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("60px");
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe("60px");
     // Capture was lost and the release landed elsewhere; the pointer now
     // merely HOVERS the rail (no button held).
     left.dispatchEvent(new PE("pointermove", { clientX: 100, pointerId: 1, buttons: 0 }));
     await nextTick();
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
     // A subsequent genuine hover-move also resizes nothing.
     left.dispatchEvent(new PE("pointermove", { clientX: 120, pointerId: 1, buttons: 0 }));
     await nextTick();
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
     // MUT:gutter-hover-resize — the missing buttons guard reds both pins.
   });
 
@@ -312,8 +330,9 @@ describe("HkFaceShell content gutters", () => {
     // The owner finishes normally afterwards.
     left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
     await nextTick();
-    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 44 }));
-    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ width: 44 }));
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("44px");
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("44px");
   });
 
   it("a drag clamps into [16px, min(128px, 10vw)] live — including across a mid-drag resize", async () => {
@@ -329,6 +348,7 @@ describe("HkFaceShell content gutters", () => {
     await nextTick();
     // 10vw of 1200 is 120 — the share caps below the absolute 128.
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("120px");
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe("120px");
     // The viewport narrows while the drag is held (still desktop): the
     // LIVE value re-clamps on read — var, aria readout and COMMIT agree
     // (a resize as the last event before release stores the CLAMPED
@@ -336,10 +356,12 @@ describe("HkFaceShell content gutters", () => {
     setWidth(1060);
     await nextTick();
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("106px");
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe("106px");
     expect(left.getAttribute("aria-valuenow")).toBe("106");
+    expect(railOf(c, "right")!.getAttribute("aria-valuenow")).toBe("106");
     left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
     await nextTick();
-    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 106 }));
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ width: 106 }));
     // MUT:gutter-live-reclamp — committing the RAW live value (120)
     // reds this storage pin.
     // The 16px floor bites during the drag too, and a floor drag that
@@ -347,35 +369,97 @@ describe("HkFaceShell content gutters", () => {
     left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 1, pointerId: 1, buttons: 1 }));
     await nextTick();
     expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("16px");
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe("16px");
     left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
     await nextTick();
-    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 106 }));
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ width: 106 }));
+  });
+
+  it("a drag on the right rail moves BOTH gutters together", async () => {
+    const c = await mountShell({}, 2000);
+    const main = mainOf(c);
+    main.getBoundingClientRect = () =>
+      ({ left: 0, right: 2000, top: 0, bottom: 800, width: 2000, height: 800, x: 0, y: 0 }) as DOMRect;
+    const right = railOf(c, "right")!;
+    const PE = pointerCtor();
+    right.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 1900, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    // rect.right - clientX = 2000 - 1900 = 100 on the right; the left gutter
+    // follows the same shared value instead of staying at the formula.
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe("100px");
+    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("100px");
+    right.dispatchEvent(new PE("pointermove", { clientX: 1880, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe("120px");
+    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("120px");
+    right.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
+    await nextTick();
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ width: 120 }));
+    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("120px");
+  });
+
+  it("a legacy per-side payload migrates to one shared width on hydrate", async () => {
+    localStorage.setItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY, JSON.stringify({ left: 96, right: 40 }));
+    const c = await mountShell({}, 2000);
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("96px");
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("96px");
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ width: 96 }));
+    expect(localStorage.getItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY)).toBeNull();
+  });
+
+  it("a literally-keyed v1 payload migrates — the released key strings are the contract", async () => {
+    // Seed the RAW literals an 0.55.648 device has on disk (not the
+    // imported constants): renaming either constant must leave this red.
+    localStorage.setItem("hikari:face-shell.content-gutters:v1", JSON.stringify({ left: 64 }));
+    const c = await mountShell({}, 2000);
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("64px");
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("64px");
+    expect(localStorage.getItem("hikari:face-shell.content-gutters:v2")).toBe(JSON.stringify({ width: 64 }));
+    expect(localStorage.getItem("hikari:face-shell.content-gutters:v1")).toBeNull();
+    // MUT:gutter-legacy-key-literal — renaming the legacy constant reds
+    // this pin while every constant-mediated test stays green.
   });
 
   it("the committed value hydrates on the next mount — per-device persistence", async () => {
-    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ left: 96 }));
+    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ width: 96 }));
     const c = await mountShell({}, 2000);
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("96px");
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("96px");
     const left = railOf(c, "left")!;
+    const right = railOf(c, "right")!;
     expect(left.getAttribute("aria-valuenow")).toBe("96");
+    expect(right.getAttribute("aria-valuenow")).toBe("96");
   });
 
   it("a stored value still respects the live viewport cap on read", async () => {
-    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ right: 128 }));
+    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ width: 128 }));
     const c = await mountShell({}, 1200);
-    // Saved at a wide screen; 10vw of 1200 is 120 — shrunk without a rewrite.
+    // Saved at a wide screen; 10vw of 1200 is 120 — shrunk without a rewrite,
+    // on both sides.
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("120px");
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("120px");
   });
 
-  it("double-click resets one side to the formula and drops its stored value", async () => {
-    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ left: 96, right: 40 }));
+  it("double-click resets the shared width on both sides and drops its stored value", async () => {
+    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ width: 96 }));
     const c = await mountShell({}, 2000);
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("96px");
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("96px");
     const left = railOf(c, "left")!;
     left.dispatchEvent(new MouseEvent("dblclick"));
     await nextTick();
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
-    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("40px");
-    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ right: 40 }));
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
+    // The RIGHT rail's double-click is the same reset: resetting one edge
+    // never leaves the other at the old width.
+    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ width: 40 }));
+    const c2 = await mountShell({}, 2000);
+    railOf(c2, "right")!.dispatchEvent(new MouseEvent("dblclick"));
+    await nextTick();
+    expect(mainOf(c2).style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    expect(mainOf(c2).style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
     // MUT:gutter-dblclick-reset — a no-op reset reds this pin.
   });
 
@@ -384,31 +468,37 @@ describe("HkFaceShell content gutters", () => {
     const left = railOf(c, "left")!;
     left.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
     await nextTick();
-    // The formula on a 2000px viewport is 4vw = 80; ArrowRight widens to 88.
+    // The formula on a 2000px viewport is 4vw = 80; ArrowRight widens to 88
+    // on BOTH sides.
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("88px");
-    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 88 }));
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("88px");
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ width: 88 }));
     left.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", shiftKey: true }));
     await nextTick();
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("72px");
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("72px");
     // The right rail moves the OTHER way with the same key: ArrowRight
-    // narrows the right gutter (80 -> 72).
+    // narrows the shared gutter (72 -> 64), and the left follows.
     const right = railOf(c, "right")!;
     right.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
     await nextTick();
-    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("72px");
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("64px");
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("64px");
     // Non-arrow keys are not resize intents.
     right.dispatchEvent(new KeyboardEvent("keydown", { key: "End" }));
     await nextTick();
-    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("72px");
-    // Delete/Backspace is the keyboard twin of the double-click reset
-    // (the adv lane's residual: keyboard-only operators could never
-    // leave the manual override).
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("64px");
+    // Delete/Backspace is the keyboard twin of the double-click reset: it
+    // resets the shared width on BOTH sides (the adv lane's residual:
+    // keyboard-only operators could never leave the manual override).
     right.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete" }));
     await nextTick();
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
-    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ left: 72 }));
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
     right.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace" }));
     await nextTick();
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe(CONTENT_GUTTER_FORMULA_CSS);
     expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe(CONTENT_GUTTER_FORMULA_CSS);
     // MUT:gutter-keyboard-reset — removing the Delete/Backspace branch
     // (the early arrow-only return) reds both reset assertions.
@@ -437,10 +527,10 @@ describe("HkFaceShell content gutters", () => {
     expect(right.getAttribute("data-lit")).toBeNull();
   });
 
-  it("a face flipped INTO the adjustable document shape hydrates the saved widths", async () => {
+  it("a face flipped INTO the adjustable document shape hydrates the saved shared width", async () => {
     // chest AdminLayout drives contentMode from the view: a stage-first
     // mount must hydrate when the host flips it to document mid-session.
-    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ left: 96 }));
+    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ width: 96 }));
     const props = reactive<Record<string, unknown>>({ navTitle: "Navigation", contentMode: "stage" });
     setWidth(2000);
     const container = document.createElement("div");
@@ -460,6 +550,7 @@ describe("HkFaceShell content gutters", () => {
     (props as { contentMode: string }).contentMode = "document";
     await nextTick();
     expect(mainOf(container).style.getPropertyValue("--s-content-gutter-l")).toBe("96px");
+    expect(mainOf(container).style.getPropertyValue("--s-content-gutter-r")).toBe("96px");
     expect(railOf(container, "left")).toBeTruthy();
     // MUT:gutter-late-hydrate — the single-shot onMounted reds this pin.
   });
@@ -492,6 +583,9 @@ describe("HkFaceShell content gutters", () => {
     (props as { contentMode: string }).contentMode = "document";
     await nextTick();
     expect(mainOf(container).style.getPropertyValue("--s-content-gutter-l")).toBe(
+      CONTENT_GUTTER_FORMULA_CSS,
+    );
+    expect(mainOf(container).style.getPropertyValue("--s-content-gutter-r")).toBe(
       CONTENT_GUTTER_FORMULA_CSS,
     );
     expect(railOf(container, "left")!.getAttribute("data-lit")).toBeNull();

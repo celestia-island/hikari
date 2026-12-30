@@ -188,7 +188,7 @@ rsx! { div { {mobile_face()} } }
 
 ## 响应式内容边距
 
-不传 `contentPadding` 的壳渲染自己的响应式几何：上下留白 `1.5rem`，左右内容边距跟随视口——`clamp(16px, 4vw, 128px)`，从手机的 16px 下限增长到大屏的 128px。每条内容边缘还带一根拖拽轨：拖动它即为这台设备设定手动宽度，实时钳制在 `[16px, min(128px, 10vw)]`（宽屏上保存的值随视口变窄而收缩），按侧持久化进主题存储，双击轨道、或在轨道聚焦时按 Delete/Backspace 即恢复公式默认。轨道是真正的 separator：方向键移动它（Shift 步进更大），当前宽度就是 separator 的值。 轨道按侧命名以便辅助技术读取，separator 的值带 px 单位，聚焦轨道按 Delete/Backspace 即复位该侧。
+不传 `contentPadding` 的壳渲染自己的响应式几何：上下留白 `1.5rem`，左右内容边距跟随视口——`clamp(16px, 4vw, 128px)`，从手机的 16px 下限增长到大屏的 128px。每条内容边缘还带一根拖拽轨：拖动任意一根即为一台设备设定同一个手动宽度——左右两条内容边距一起变动并保持相等——实时钳制在 `[16px, min(128px, 10vw)]`（宽屏上保存的值随视口变窄而收缩），以这个单一值持久化进主题存储，双击任意轨道、或在轨道聚焦时按 Delete/Backspace 即恢复公式默认。轨道是真正的 separator：方向键移动它（Shift 步进更大），共享的当前宽度就是 separator 的值。轨道按侧命名以便辅助技术读取，separator 的值带 px 单位，聚焦轨道按 Delete/Backspace 即复位这条共享边距。
 
 悬停轨道——拖动时亦然——会点亮共享的 [EdgeGlow](./edge-glow.md) 画师，在内容边缘内侧晕出一道淡淡的内发光。轨道与发光只存在于桌面文档布局：手机保留公式的 16px 下限、不带任何 chrome；舞台（stage）面完全自有几何；传了显式 `contentPadding` 的壳按字面采纳、永不渲染轨道——显式 padding 是宿主的裁决。`contentPaddingAdjustable`（默认开）供想要响应式 padding 但不要拖拽 chrome 的宿主关闭。Delta [D]：Rust 镜像渲染同一响应式 padding 公式，但拖拽轨、手动宽度与内发光是 Vue 运行时 chrome，镜像不复现。
 
@@ -246,7 +246,7 @@ rsx! { div { {mobile_face()} } }
 | `drawer_panel_class` | `Option<String>` | `None` | Extra class for the mobile nav drawer's panel. |
 | `content_mode` | `FaceShellContentMode` | `FaceShellContentMode::Document` | Content host mode (document &#124;&#124; stage). |
 | `content_padding` | `Option<String>` | `None` | Content-area padding, applied INSIDE the scroll viewport. |
-| `content_padding_adjustable` | `bool` | `true` | The responsive gutter is drag-adjustable in the Vue runtime (the drag rails, the manual per-side widths and the inner glow are runtime chrome the mirror does not render — delta &#91;D&#93; in the component doc). |
+| `content_padding_adjustable` | `bool` | `true` | The responsive gutter is drag-adjustable in the Vue runtime (the drag rails, the manual shared width and the inner glow are runtime chrome the mirror does not render — delta &#91;D&#93; in the component doc). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage: `Some(key)` swaps pages through the family crossfade, `None` renders the slot bare. |
 | `content_bleed_on_mobile` | `bool` | `false` | Whether the content on screen is a CANVAS that must span the full phone width (opt-in, per page — never a shell-wide rule). |
 | `scroll_scope` | `bool` | `true` | Whether to render the composed view's scroll-scope MARKERS: `data-hk-scroll-scope="true"` on the shell root (`div.s-admin-shell`) and `data-hk-scroll-role="primary"` on the content viewport (`div.s-admin-shell-scroll`). |

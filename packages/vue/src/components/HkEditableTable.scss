@@ -60,18 +60,6 @@
   margin-top: var(--space-8);
 }
 
-  &:focus-visible {
-    outline: none;
-    border-color: rgb(var(--color-focused-border));
-    box-shadow: var(--shadow-focus);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-
 /* ── read-only mode ──────────────────────────────────────────────── */
 .hk-editable-table[data-disabled] {
   /* Editors are gone (display slots render instead); the trailing cell and

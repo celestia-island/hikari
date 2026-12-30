@@ -376,9 +376,7 @@ fn resolve_use(base_rel: &str, url: &str) -> Option<String> {
                     // its target never entered the closure (screening
                     // L14735). Pop in the arm body instead.
                     // MUT:sheet-canonical-pop
-                    if out.pop().is_none() {
-                        return None;
-                    }
+                    out.pop()?;
                 }
                 other => out.push(other),
             }

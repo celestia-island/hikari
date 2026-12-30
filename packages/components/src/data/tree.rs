@@ -13,7 +13,7 @@
 //   div.hk-tree [data-size=sm] [host class] role=tree tabindex=0
 //       [aria-activedescendant=…]
 //     div.hk-tree-node                                   (key = item id)
-//       div.hk-tree-row id={idPrefix + itemId}
+//       div.hk-tree-row [id={idPrefix + itemId}]
 //           role=treeitem [aria-level=N]
 //           [data-status] [data-selected] [aria-selected] [data-selection]
 //           [data-loading] [data-active]
@@ -23,7 +23,7 @@
 //           ── or, for a leaf ──
 //           span.hk-tree-leaf
 //         span.hk-tree-icon [.icon-class]?                  (icon; the svg
-//                                                            carries no size)
+//                                          carries width=13 height=13)
 //         span.hk-tree-label
 //           span.hk-tree-label-tag?  " "?  {label text}
 //       div.hk-tree-children (style: --guide-left={depth × indent + 16}px)
@@ -53,7 +53,11 @@
 //     on the focusable root (`role=tree`, `tabindex=0`,
 //     `aria-activedescendant`), so a keyboard user can walk, expand, collapse
 //     and select. Row ids are `id_prefix + item.id`; a host mounting several
-//     trees should give each one a prefix.
+//     trees should give each one a prefix. The ids exist ONLY for
+//     `aria-activedescendant`, so a render carries them exactly while the
+//     cursor is active (`active_key` set) — a cursor-less render emits no
+//     row ids at all, which keeps an unprefixed item id from becoming a
+//     page-level `#{id}` style target in embedding hosts.
 //   * lazy loading is a mirror EXTENSION (Vue always receives the whole tree):
 //     a node declared as a parent with no children loaded yet carries
 //     [`TreeItem::expandable`], renders the parent chevron, and an EXPANSION
@@ -63,13 +67,16 @@
 //     sheet has no spinner). Nothing is allocated or remembered here — the
 //     host fills `children` and drops the key.
 //   * the row's leading icon is a typed `MdiIcon` (Vue takes a component),
-//     rendered through the glyph primitive as a Shape C site: Vue writes
-//     `h(IconComp, { size: 13 })` inside `span.hk-tree-icon`, and the sheet's
-//     size ladder (`.hk-tree[data-size="xs|sm|md"] … .hk-tree-icon { width:
-//     14px | 16px | 18px }`) OVERRIDES that inline 13 — so the mirror emits no
-//     size on the svg at all and the `data-size` ladder decides, exactly as it
-//     does in Vue (the `size: 13` is Vue's own inert number; see the study's
-//     §2 M3 and §3 row 11).
+//     rendered through the glyph primitive as an EXACT site: Vue writes
+//     `h(IconComp, { size: 13 })` inside `span.hk-tree-icon`, and the svg
+//     carries `width="13" height="13"`. The sheet's size ladder
+//     (`.hk-tree[data-size="xs|sm|md"] … .hk-tree-icon { width:
+//     14px | 16px | 18px }`) sizes the icon BOX — the span — and no rule in
+//     the sheet sizes the svg, so the attribute is NOT overridden: Vue paints
+//     a 13×13 glyph centered in the 14/16/18px ladder box, and the mirror
+//     must carry the same pair to paint the same (the earlier "ladder
+//     overrides the attribute, so emit none" reading targeted the box rule at
+//     the svg and left the mirror's glyph to replaced-element default sizing).
 //   * `TreeNodeRow`'s `slots.row` custom row renderer is not mirrored: the
 //     row body is data (`icon` / `status` / `tag` / `tagLabel` / `label`).
 //   * a row click also reports the active row (the keyboard cursor follows the
@@ -599,7 +606,9 @@ pub struct TreeProps {
     pub loading_keys: Vec<String>,
 
     /// Prefix for the row ids (`id_prefix + item.id`), so several trees on one
-    /// page keep `aria-activedescendant` unique.
+    /// page keep `aria-activedescendant` unique. Row ids ride a render only
+    /// while the cursor is active (`active_key` set) — the ids exist for
+    /// `aria-activedescendant` and for nothing else.
     #[default]
     pub id_prefix: String,
 
@@ -684,15 +693,15 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
         parts.push(rsx! {
             span {
                 class: icon_classes,
-                // Shape C: `.hk-tree-icon` is sized by the root's `data-size`
-                // ladder (14 / 16 / 18px), so the svg carries no width/height
-                // — a frozen number here would freeze one rung and hide a
-                // retuned one. Vue's `size: 13` on the same glyph is inert
-                // for exactly this reason (subtree 14 > lucide's attribute).
+                // Exact channel: Vue's `h(IconComp, { size: 13 })` puts the
+                // pair on the svg itself, and the sheet's ladder sizes the
+                // `.hk-tree-icon` BOX around it — no rule sizes the svg, so
+                // the attribute is the glyph's real size and must be emitted
+                // (see the header bullet).
                 HkIcon {
                     icon,
                     size: GlyphSize::Exact(13),
-                    mechanism: GlyphMechanism::ParentCss,
+                    mechanism: GlyphMechanism::Intrinsic,
                     glyph_box: GlyphBox::Svg,
                     svg_attr_host: false,
                 }
@@ -734,8 +743,11 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
         div {
             class: "hk-tree-row",
             // `aria-activedescendant` on the root points here, so the row id is
-            // the host-prefixed item id.
-            id: format!("{}{}", ctx.id_prefix, item.id),
+            // the host-prefixed item id — and it exists only while a cursor is
+            // active: the ids back `aria-activedescendant` alone, and emitting
+            // them unconditionally would turn an unprefixed item id into a
+            // page-level `#{id}` style target in an embedding host.
+            id: ctx.active.is_some().then(|| format!("{}{}", ctx.id_prefix, item.id)),
             "role": "treeitem",
             "aria-level": depth + 1,
             "data-status": item.status.as_deref(),
@@ -1195,8 +1207,56 @@ mod tests {
         // Collapsed sibling stays out of the DOM; the closed parent shows the
         // leaf-less chevron without `data-open`.
         assert!(!html.contains(">Jobs<"), "{html}");
+        // No cursor is active, so the render carries no row ids at all — an
+        // unprefixed item id ("app") must not become a page-level style
+        // target in an embedding host.
+        assert!(!html.contains(" id=\""), "{html}");
+        assert!(!html.contains("aria-activedescendant"), "{html}");
         // No invented checkbox markup on the tree rows.
         assert!(!html.contains("hk-tree-checkbox"), "{html}");
+    }
+
+    #[test]
+    fn tree_row_ids_exist_only_while_a_cursor_is_active() {
+        // The row ids back `aria-activedescendant` alone, so they ride a
+        // render exactly while the cursor is active: every visible row gets
+        // the host-prefixed id and the root points at the active one.
+        let html = Tree(TreeProps {
+            nodes: sample_nodes(),
+            expanded_keys: vec!["app".to_string()],
+            id_prefix: "t-".to_string(),
+            active_key: Some("app-api".to_string()),
+            ..Default::default()
+        })
+        .render_to_html();
+        for needle in [
+            "id=\"t-app\"",
+            "id=\"t-app-api\"",
+            "id=\"t-docs\"",
+            "aria-activedescendant=\"t-app-api\"",
+            "data-active=\"true\"",
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+    }
+
+    #[test]
+    fn tree_row_icon_carries_vue_s_exact_13_pair() {
+        // Vue: `h(IconComp, { size: 13 })` inside `span.hk-tree-icon`. The
+        // sheet's ladder sizes the BOX; no rule sizes the svg, so the pair is
+        // the glyph's real size and must be in the markup.
+        let html = Tree(TreeProps {
+            nodes: vec![TreeItem::new("pkg", "Package").icon(MdiIcon::Package)],
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains(r#"width="13" height="13""#), "{html}");
+        assert!(html.contains(r#"class="hk-tree-icon""#), "{html}");
+        assert!(
+            html.contains(r#"class="lucide lucide-package-icon lucide-package""#),
+            "{html}"
+        );
+        assert!(!html.contains("hk-icon-1"), "no rung class: {html}");
     }
 
     #[test]

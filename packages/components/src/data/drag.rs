@@ -351,7 +351,13 @@ pub fn DragDropTree(props: DragDropTreeProps) -> Element {
     let root_target_leave = drop_target.clone();
 
     rsx! {
-        div { class: format!("hk-drag-drop-tree {}", props.class),
+        // Vue appends the extra class only when it is non-empty.
+        div {
+            class: if props.class.is_empty() {
+                "hk-drag-drop-tree".to_string()
+            } else {
+                format!("hk-drag-drop-tree {}", props.class)
+            },
             onmouseup: move |_event: MouseEvent| {
                 pending_press_clear();
                 root_dragged.set(None);
@@ -638,6 +644,10 @@ mod tests {
     fn drag_tree_renders_its_handle_and_the_recursive_rows() {
         let html = render();
         assert!(html.contains("hk-drag-drop-tree"), "{html}");
+        // The root class joins the extra class only when non-empty (Vue's
+        // conditional join): a bare tree carries no trailing space.
+        assert!(html.contains("class=\"hk-drag-drop-tree\""), "{html}");
+        assert!(!html.contains("hk-drag-drop-tree \""), "{html}");
         assert!(html.contains("hk-drag-handle"), "{html}");
         assert!(html.contains("hk-drag-handle-icon"), "{html}");
         assert!(html.contains("Alpha"), "the root row must paint: {html}");

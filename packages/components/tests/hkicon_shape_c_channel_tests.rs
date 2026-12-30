@@ -8,11 +8,17 @@
 //! * a wrapper rule one level up (study M3):
 //!   `.hk-fab-icon svg { width: calc($dim * 0.48) }`,
 //!   `.hk-fab-mini-icon svg { width: 14px }`,
-//!   `.hk-tree-icon { width: 14px | 16px | 18px }`,
 //!   `.hk-checkbox-icon { width: 14px }`;
 //! * a CSS-variable ladder (study M4):
 //!   `span.hk-icon-button-icon svg { width: var(--hi-icon-button-icon-size) }`
 //!   with `--hi-icon-button-icon-size: var(--hi-icon-size-xs)` on the rungs.
+//!
+//! NOT a member, re-audited: the TREE row glyph. `.hk-tree-icon
+//! { width: 14px | 16px | 18px }` sizes the icon BOX (the span) and NO rule
+//! in the sheet sizes the svg — so Vue's `size: 13` attribute is the glyph's
+//! real size (a 13×13 drawing inside the centered ladder box), not an
+//! overridden hint. The tree glyph is therefore an exact-channel site, pinned
+//! by `tree_row_glyphs_carry_vue_s_exact_13_pair` below.
 //!
 //! A frozen px number there paints the right size exactly once — the theme
 //! that retunes the variable moves Vue and leaves Rust behind. The channel's
@@ -241,18 +247,17 @@ fn fab_glyphs_are_sized_by_the_sheet_not_by_a_number() {
     assert_eq!(FabSize::Lg.glyph_px(), 24); // 50 × 0.48 = 24.0
 }
 
-/// `Tree` — the study's named fail-fast case. Vue writes `h(IconComp,
-/// { size: 13 })` and its sheet OVERRIDES it with the `data-size` ladder
-/// (`.hk-tree[data-size="xs|sm|md"] … .hk-tree-icon { width: 14px|16px|18px }`).
-/// Vue paints 14/16/18, never 13; the mirror pinned one rung (16) and could
-/// therefore never follow a retuned ladder step (gated by MUT:S6 on tree,
-/// measured by the reviewer's frozen-13 revert).
+/// `Tree` — re-audited: the ladder rule targets the `.hk-tree-icon` BOX and
+/// nothing targets the svg, so Vue's `h(IconComp, { size: 13 })` attribute IS
+/// the glyph's size (a 13×13 drawing inside the 14/16/18px box). The mirror
+/// renders the exact channel and the box keeps following `data-size`.
 ///
-/// MUT: `size: GlyphSize::Exact(13)` + `mechanism: Intrinsic` (the svg gets
-/// `width="13"`), or `GlyphSize::Rung(IconSize::S16)` (a frozen `hk-icon-16`
-/// rung no `data-size` step can move).
+/// MUT: dropping the pair again (`mechanism: GlyphMechanism::ParentCss`) reds
+/// on the missing `width="13"`; moving the glyph to a rung
+/// (`GlyphSize::Rung(IconSize::S16)`) reds on the `hk-icon-16` class, which
+/// no `data-size` step can move either.
 #[test]
-fn tree_row_glyphs_carry_no_size_and_follow_the_data_size_ladder() {
+fn tree_row_glyphs_carry_vue_s_exact_13_pair() {
     for (size, ladder_step) in [
         (TreeSize::Xs, "xs"),
         (TreeSize::Sm, "sm"),
@@ -268,9 +273,16 @@ fn tree_row_glyphs_carry_no_size_and_follow_the_data_size_ladder() {
             "the ladder step must reach the root: {html}"
         );
         assert!(html.contains(r#"class="hk-tree-icon""#), "{html}");
-        assert_no_svg_size_attributes(&html, "tree");
-        // Vue's inert 13 is not painted, and neither is a rung.
-        assert!(!html.contains(r#"width="13""#), "{html}");
+        // Vue's raw lucide glyph: the exact pair rides the svg itself.
+        assert!(
+            html.contains(r#"width="13" height="13""#),
+            "the tree glyph carries Vue's size: 13 pair: {html}"
+        );
+        assert!(
+            html.contains(r#"class="lucide lucide-package-icon lucide-package""#),
+            "the glyph frame is lucide's: {html}"
+        );
+        // Neither a rung (a different mechanism) nor a wrapper box class.
         for rung in RUNGS {
             assert!(!html.contains(rung), "a tree glyph claims {rung}: {html}");
         }

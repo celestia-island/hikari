@@ -14,7 +14,7 @@
 //                      span.s-jt-key  span.s-jt-colon
 //                      span.s-jv-{null|bool|num|str}   span.s-jt-type
 //     collapsed:     div.s-jt-row[data-parent]  (style: padding-left)
-//                      span.s-jt-toggle[data-parent] > div.hk-icon.s-jt-chevron
+//                      span.s-jt-toggle[data-parent] > span > svg.s-jt-chevron
 //                      span.s-jt-key  span.s-jt-colon
 //                      span.s-jt-indent  span.s-jt-preview
 //     expanded:      div.s-jt-group[data-open]
@@ -664,12 +664,18 @@ fn json_toggle_node(is_parent: bool) -> VNode {
     if is_parent {
         // One right-pointing glyph; the sheet rotates it from the group's
         // `data-open` with the same fold tokens Vue uses. Swapping icons
-        // would teleport on click and cannot animate.
+        // would teleport on click and cannot animate. Vue's glyph is the raw
+        // lucide `ChevronRight size={10} class="s-jt-chevron"`: the class
+        // rides the SVG (the rotation rule's target) and the svg carries the
+        // 10px width/height pair — the exact channel, not a boxed legacy Icon.
         toggle = toggle.attr("data-parent", "").child(rsx! {
-            Icon {
+            HkIcon {
                 icon: MdiIcon::ChevronRight,
-                size: 10,
-                class: "s-jt-chevron".to_string(),
+                size: GlyphSize::Exact(10),
+                svg_class: "s-jt-chevron".to_string(),
+                mechanism: GlyphMechanism::Intrinsic,
+                glyph_box: GlyphBox::Svg,
+                svg_attr_host: false,
             }
         });
     } else {
@@ -1150,6 +1156,19 @@ mod tests {
         assert!(html.contains("s-jt-group"), "{html}");
         assert!(html.contains("data-open"), "{html}");
         assert!(html.contains("s-jt-chevron"), "{html}");
+        // The chevron is Vue's EXACT channel: the svg itself carries the
+        // rotation class and the 10px pair — not the retired boxed legacy
+        // Icon (a div.hk-icon wrapping a 24x24 svg). MUT:json-tree-chevron-exact.
+        assert!(
+            html.contains("width=\"10\" height=\"10\""),
+            "the chevron svg carries the 10px pair: {html}"
+        );
+        assert!(
+            html.contains(
+                "class=\"lucide s-jt-chevron lucide-chevron-right-icon lucide-chevron-right\""
+            ),
+            "the rotation class rides the svg itself: {html}"
+        );
     }
 
     #[test]

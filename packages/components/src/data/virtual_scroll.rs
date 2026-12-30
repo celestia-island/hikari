@@ -131,7 +131,12 @@ pub fn VirtualTree(props: VirtualTreeProps) -> Element {
 
     rsx! {
         div {
-            class: format!("hk-virtual-tree {}", props.class),
+            // Vue appends the extra class only when it is non-empty.
+            class: if props.class.is_empty() {
+                "hk-virtual-tree".to_string()
+            } else {
+                format!("hk-virtual-tree {}", props.class)
+            },
             style: "position: relative; overflow: hidden; height: {props.height};",
 
             div { style: "position: absolute; top: 0; left: 0; right: 0; height: {total_height}px; pointer-events: none;" }
@@ -174,5 +179,33 @@ impl StyledComponent for VirtualScrollComponent {
 
     fn name() -> &'static str {
         "virtual-scroll"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The virtual tree's root class joins the extra class only when
+    /// non-empty — Vue's conditional join (no trailing space). MUT:virtual-tree-root-class.
+    #[test]
+    fn virtual_tree_root_class_has_no_trailing_space() {
+        let props = || VirtualTreeProps {
+            data: vec![],
+            height: "400px".to_string(),
+            item_height: 32,
+            overscan: 5,
+            class: String::new(),
+            on_scroll: None,
+        };
+        let html = VirtualTree(props()).render_to_html();
+        assert!(html.contains("class=\"hk-virtual-tree\""), "{html}");
+        assert!(!html.contains("hk-virtual-tree \""), "{html}");
+        let html = VirtualTree(VirtualTreeProps {
+            class: "extra".to_string(),
+            ..props()
+        })
+        .render_to_html();
+        assert!(html.contains("class=\"hk-virtual-tree extra\""), "{html}");
     }
 }

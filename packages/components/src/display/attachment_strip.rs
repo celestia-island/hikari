@@ -192,10 +192,10 @@ pub fn attachment_strip_item_is_ready(item: &AttachmentStripItem) -> bool {
 fn js_to_fixed_1(value: f64) -> String {
     if value >= 1e21 {
         let exponential = format!("{:e}", value);
-        if let Some((mantissa, exponent)) = exponential.split_once('e') {
-            if !exponent.starts_with('-') {
-                return format!("{mantissa}e+{exponent}");
-            }
+        if let Some((mantissa, exponent)) = exponential.split_once('e')
+            && !exponent.starts_with('-')
+        {
+            return format!("{mantissa}e+{exponent}");
         }
         return exponential;
     }

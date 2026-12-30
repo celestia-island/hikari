@@ -62,7 +62,9 @@ pub fn TreeNode(props: TreeNodeProps) -> Element {
         .add_if(TreeNodeClass::TreeNodeSelected, || props.selected)
         .add_if(TreeNodeClass::TreeNodeDisabled, || props.disabled)
         .add_if(TreeNodeClass::TreeNodeParent, || has_children)
-        .add_raw(&props.class)
+        // Vue appends the extra class only when it is non-empty; an
+        // unconditional raw add would leave a trailing space in the attribute.
+        .add_if_raw(&props.class, || !props.class.is_empty())
         .build();
 
     let node_key = props.node_key.clone();
@@ -184,5 +186,66 @@ mod tests {
             !css.contains("CSS generation failed"),
             "scss compilation failed for the mirrored tree-node sheet"
         );
+    }
+
+    /// Vue's arrow is ONE right chevron (`ChevronRight size={14}`) that the
+    /// sheet rotates from `.hk-tree-node-arrow-expanded svg` — exact channel
+    /// (14px pair on the svg), never the boxed legacy Icon and never a
+    /// down-variant swap. The class list joins conditionally (no trailing
+    /// space). MUT:tree-node-arrow-exact.
+    #[test]
+    fn tree_node_arrow_renders_the_exact_channel_chevron() {
+        let html = TreeNode(TreeNodeProps {
+            node_key: "k".into(),
+            label: "L".into(),
+            node_children: Some(vec![]),
+            expanded: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            html.contains("hk-tree-node-arrow hk-tree-node-arrow-expanded"),
+            "{html}"
+        );
+        assert!(
+            !html.contains("hk-tree-node-arrow  "),
+            "no double space in the arrow class: {html}"
+        );
+        assert!(
+            html.contains("width=\"14\" height=\"14\""),
+            "the arrow svg carries the 14px pair: {html}"
+        );
+        assert!(
+            html.contains("lucide-chevron-right"),
+            "the arrow is the lucide ChevronRight: {html}"
+        );
+        assert!(!html.contains("hk-icon "), "boxed legacy icon: {html}");
+        assert!(
+            !html.contains("class=\"hk-icon\""),
+            "bare icon box flip: {html}"
+        );
+        assert!(html.contains("aria-hidden=\"true\""), "{html}");
+    }
+
+    /// The node class joins the extra class only when non-empty: a bare node
+    /// emits `class="hk-tree-node"` with no trailing space.
+    #[test]
+    fn tree_node_class_has_no_trailing_space() {
+        let html = TreeNode(TreeNodeProps {
+            node_key: "k".into(),
+            label: "L".into(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains("class=\"hk-tree-node\""), "{html}");
+        let html = TreeNode(TreeNodeProps {
+            node_key: "k".into(),
+            label: "L".into(),
+            class: "extra".into(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains("hk-tree-node extra"), "{html}");
+        assert!(!html.contains("hk-tree-node  "), "{html}");
     }
 }

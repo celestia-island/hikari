@@ -88,6 +88,7 @@
 - [Pastille d'état](./components/status-pill.md)
 - [Ligne d'état](./components/status-row.md)
 - [Étiquette de date](./components/date-tag.md)
+- [Étiquette de débit](./components/rate-tag.md)
 - [Chiffre de compte à rebours](./components/countdown-digit.md)
 - [Nombre de compte à rebours](./components/countdown-number.md)
 - [Nombre roulant](./components/rolling-number.md)

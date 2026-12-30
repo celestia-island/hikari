@@ -88,6 +88,7 @@
 - [상태 필](./components/status-pill.md)
 - [상태 행](./components/status-row.md)
 - [날짜 태그](./components/date-tag.md)
+- [레이트 태그](./components/rate-tag.md)
 - [카운트다운 숫자](./components/countdown-digit.md)
 - [카운트다운 수치](./components/countdown-number.md)
 - [롤링 숫자](./components/rolling-number.md)

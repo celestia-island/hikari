@@ -88,6 +88,7 @@
 - [حبّة الحالة](./components/status-pill.md)
 - [صف الحالة](./components/status-row.md)
 - [وسم تاريخ](./components/date-tag.md)
+- [وسم السرعة](./components/rate-tag.md)
 - [رقم عدّ تنازلي](./components/countdown-digit.md)
 - [عدد عدّ تنازلي](./components/countdown-number.md)
 - [رقم متدحرج](./components/rolling-number.md)

@@ -96,6 +96,7 @@ impl StyleRegistry {
             ArrowComponent, AvatarComponent, BadgeComponent, ButtonComponent, CanvasComponent,
             CardComponent, CheckboxComponent, ColorPickerComponent, DatePickerComponent,
             DateTagComponent, DateTimePickerComponent, FabComponent, FileBrowserDialogComponent,
+            RateTagComponent,
             FileFieldComponent, FilePickerFieldComponent, FileUploadComponent, IconButtonComponent,
             IconButtonGroupComponent, IconChipComponent, InputComponent, KbdComponent,
             LabelComponent, OtpInputComponent, PhoneInputComponent, RadioGroupComponent,
@@ -129,6 +130,7 @@ impl StyleRegistry {
         DatePickerComponent::register(self);
         ColorPickerComponent::register(self);
         DateTagComponent::register(self);
+        RateTagComponent::register(self);
         DateTimePickerComponent::register(self);
         FabComponent::register(self);
         FileBrowserDialogComponent::register(self);

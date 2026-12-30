@@ -86,6 +86,7 @@ include_scss!("src/styles/vue-mirror/components/HkPopover.scss", enum_name: Popo
 include_scss!("src/styles/vue-mirror/components/HkPopupSelect.scss", enum_name: PopupSelectSheet);
 include_scss!("src/styles/vue-mirror/components/HkProgressRing.scss", enum_name: ProgressRingSheet);
 include_scss!("src/styles/vue-mirror/components/HkRadio.scss", enum_name: RadioSheet);
+include_scss!("src/styles/vue-mirror/components/HkRateTag.scss", enum_name: RateTagSheet);
 include_scss!("src/styles/vue-mirror/components/HkSelectionGrid.scss", enum_name: SelectionGridSheet);
 include_scss!("src/styles/vue-mirror/components/HkSelectionWaterfall.scss", enum_name: SelectionWaterfallSheet);
 include_scss!("src/styles/vue-mirror/components/HkSelect.scss", enum_name: SelectSheet);
@@ -691,6 +692,15 @@ fn batch2_entries() -> Vec<(
             RadioSheet::COUNT,
         ),
         (
+            "HkRateTag",
+            {
+                let names: std::collections::BTreeSet<&str> =
+                    RateTagSheet::ALL.iter().map(|v| v.as_str()).collect();
+                names
+            },
+            RateTagSheet::COUNT,
+        ),
+        (
             "HkSelectionGrid",
             {
                 let names: std::collections::BTreeSet<&str> =
@@ -967,7 +977,7 @@ fn rollout_batch2_scanned_atoms_are_compiled_subset() {
     // duplicate) reds the count and uniqueness pins (rvs4b2b M2b/M4b).
     // Coverage pin (batch-1 style): the driver is blind to table rows it
     // does not iterate, so the batch size itself is pinned.
-    assert_eq!(batch2_entries().len(), 88, "batch coverage shrank");
+    assert_eq!(batch2_entries().len(), 89, "batch coverage shrank");
     // The MEMBER SET from this side too (the pin is shared by #[path]): a row
     // swapped out of batch 2 is named here, not only in the batch-1 driver.
     // MUT: batch-member-dropped -- same anchor as the batch-1 call.

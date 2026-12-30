@@ -88,6 +88,7 @@
 - [狀態藥丸](./components/status-pill.md)
 - [狀態列](./components/status-row.md)
 - [日期標籤](./components/date-tag.md)
+- [速率標籤](./components/rate-tag.md)
 - [倒數位](./components/countdown-digit.md)
 - [倒數數字](./components/countdown-number.md)
 - [滾動數字](./components/rolling-number.md)

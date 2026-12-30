@@ -88,6 +88,7 @@
 - [Пилюля статуса](./components/status-pill.md)
 - [Строка состояния](./components/status-row.md)
 - [Дата-бейдж](./components/date-tag.md)
+- [Бейдж скорости](./components/rate-tag.md)
 - [Цифра обратного отсчёта](./components/countdown-digit.md)
 - [Число обратного отсчёта](./components/countdown-number.md)
 - [Прокручивающееся число](./components/rolling-number.md)

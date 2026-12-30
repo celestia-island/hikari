@@ -63,6 +63,7 @@ components/HkDatePicker.scss	components/HkDatePicker.scss
 components/HkDateTimePicker.scss	components/HkDateTimePicker.scss
 components/HkPickerPane.scss	components/HkPickerPane.scss
 components/HkDateTag.scss	components/HkDateTag.scss
+components/HkRateTag.scss	components/HkRateTag.scss
 components/HkSliderField.scss	components/HkSliderField.scss
 components/HkSearchInput.scss	components/HkSearchInput.scss
 components/HkFileField.scss	components/HkFileField.scss

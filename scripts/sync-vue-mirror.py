@@ -146,6 +146,7 @@ ADVANCED_SHEETS: list[str] = [
     "HkDateTimePicker.scss",
     "HkPickerPane.scss",
     "HkDateTag.scss",
+    "HkRateTag.scss",
     "HkSliderField.scss",
     "HkSearchInput.scss",
     "HkFileField.scss",

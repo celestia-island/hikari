@@ -979,6 +979,7 @@ export { HkSolarLocationSetting as HSolarLocationSetting } from "./components/Hk
 export { HkSolarLocationEditor as HSolarLocationEditor } from "./components/HkSolarLocationEditor";
 export { HkDateTag as HDateTag } from "./components/HkDateTag";
 export { HkRateTag as HRateTag } from "./components/HkRateTag";
+export { HkRateTag as HkRateTag } from "./components/HkRateTag";
 export { HkAuthCard as HAuthCard } from "./components/HkAuthCard";
 export { HkSignInCard as HSignInCard } from "./components/HkSignInCard";
 export { default as HAuthSubmitButton } from "./components/HkAuthSubmitButton";

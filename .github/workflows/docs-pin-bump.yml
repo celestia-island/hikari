@@ -56,10 +56,13 @@ jobs:
 
       - name: The tag exists on the lagrange repo
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          if ! git ls-remote --tags origin "refs/tags/$TAG" | grep -q "refs/tags/$TAG$"; then
+          # Ask the lagrange repo itself (public, unauthenticated): the app
+          # token is scoped to THIS repo and has no lagrange access, and the
+          # checkout's origin is hikari, not lagrange.
+          if ! GIT_TERMINAL_PROMPT=0 git ls-remote --tags \
+            https://github.com/celestia-island/lagrange.git "refs/tags/$TAG" | grep -q "refs/tags/$TAG$"; then
             echo "::error::$TAG not found on celestia-island/lagrange"
             exit 1
           fi

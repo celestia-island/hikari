@@ -580,12 +580,14 @@ describe("HkImageAnnotator selection, history and editing", () => {
   });
 
   it("refuses to recolour underneath an in-flight drawing draft", async () => {
-    // The other half of the guard (review round 2, mutation X1 survived
-    // without it): a rect tool's drag keeps a DRAFT, not a gesture, until
-    // the release commits it — a recolour meanwhile answers false and
-    // leaves history alone.
-    // MUT:annotation-recolor-draft (`if (gesture) return false` only)
-    // reddens this case.
+    // A rect tool's drag keeps a DRAFT, not a gesture, until the release
+    // commits it; a recolour meanwhile answers false and leaves history
+    // alone. This is a behaviour lock, not a mutation anchor: a draft is
+    // never the selection, so the `draft.value` half of the guard is
+    // redundant with the no-selection path (review round 2, probe X1 —
+    // `if (gesture) return false` alone still passes this case, because
+    // selectedShape is null under a draft). The half stays as the
+    // documented contract, mirroring the keyboard path's guard.
     const s = mountAnnotator({ tool: "rect" });
     s.svg().dispatchEvent(pEvent("pointerdown", 1, 10, 10));
     await nextTick();

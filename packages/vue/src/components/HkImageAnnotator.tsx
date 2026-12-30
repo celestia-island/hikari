@@ -389,8 +389,10 @@ export default defineComponent({
     function setSelectedColor(color: string): boolean {
       // History acts on the COMMITTED model: a draft or a move/resize
       // gesture in flight is not part of it yet (it commits on release),
-      // so a recolour underneath it would push an uncommitted frame and be
-      // clobbered by the release — the same wait the keyboard path keeps.
+      // so a recolour underneath a gesture would push an uncommitted frame
+      // and be clobbered by the release — the same wait the keyboard path
+      // keeps. (Under a DRAFT the selection is already empty, so that half
+      // is the contract spelled out, not a second gate.)
       if (draft.value || gesture) return false;
       const target = selectedShape.value;
       if (!target || (target.color ?? props.color) === color) return false;

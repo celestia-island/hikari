@@ -1802,6 +1802,10 @@ export type {
 } from "./composables/useVirtualPointer";
 export { useRemoteTouchGestures } from "./composables/useRemoteTouchGestures";
 export type { TouchGestureHandlers } from "./composables/useRemoteTouchGestures";
+export { useVirtualPadGestures } from "./composables/useVirtualPadGestures";
+export type {
+  VirtualPadGestureOptions,
+} from "./composables/useVirtualPadGestures";
 export { useOrientationLock } from "./composables/useOrientationLock";
 
 export {

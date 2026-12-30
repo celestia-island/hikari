@@ -220,6 +220,10 @@ mod tests {
             "the arrow is the lucide ChevronRight: {html}"
         );
         assert!(!html.contains("hk-icon "), "boxed legacy icon: {html}");
+        assert!(
+            !html.contains("class=\"hk-icon\""),
+            "bare icon box flip: {html}"
+        );
         assert!(html.contains("aria-hidden=\"true\""), "{html}");
     }
 

@@ -100,12 +100,6 @@ jobs:
           git checkout -b "$branch"
           git commit -am "⬆️ Pin the docs lane to lagrange $TAG."
           git push origin "$branch"
-          pr=$(gh pr create \
-            --repo celestia-island/hikari \
-            --head "$branch" \
-            --title "⬆️ Pin the docs lane to lagrange $TAG." \
-          # Single quotes: the body carries backticks that a double-quoted
-          # string would execute as command substitutions.
           body='Automated docs-lane pin bump fired by the lagrange release dispatch ('"$TAG"').
           - Claims: the docs site re-renders through lagrange '"$TAG"' on the next trunk push of docs.yml.
           - Artifact: the one-line `ref: '"$TAG"'` pin change in this diff; the dispatch run that fired this PR is the trigger evidence.

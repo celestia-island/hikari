@@ -16,7 +16,8 @@ component:
 - `tool` يقوده المضيف (`select`، `rect`، `ellipse`، `arrow`)؛ `select` يحرّك الأشكال ويغيّر حجمها من مقابضها ويلغي الاختيار عند الضغط على فراغ. الأدوات الأخرى ترسم شكلًا جديدًا بالسحب.
 - مراجع بكسلات الشاشة تُحوَّل عبر `zoom`: `strokeWidth` هو عرض الخط الجديد على الشاشة (يُحفظ في الشكل ببكسلات الصورة)، والمسودة الأقصر من أربع بكسلات شاشة تُهمل، والمقابض تبقى عشر بكسلات شاشة عند أي تكبير.
 - ما دامت اللوحة في التركيز: Delete/Backspace يحذف الشكل المحدد، وEscape يلغي مسودة أو يمسح الاختيار، وCtrl/Cmd+Z يتراجع، وShift+Ctrl/Cmd+Z (أو Ctrl+Y) يعيد.
-- شريط الأدوات ملك المضيف: قُد `tool`، واستدعِ `undo()` و`redo()` و`deleteSelected()` و`clearSelection()` المكشوفة، واقرأ `canUndo` / `canRedo` المكشوفتين لحالات التعطيل.
+- شريط الأدوات ملك المضيف: قُد `tool`، واستدعِ `undo()` و`redo()` و`deleteSelected()` و`setSelectedColor(color)` و`clearSelection()` المكشوفة، واقرأ `canUndo` / `canRedo` المكشوفتين لحالات التعطيل.
+- منتقي اللون تخطيطه من المضيف وتغذيته من hikari: `ANNOTATION_COLOR_PRESETS` هي لوحة اللبشات الستة (أحمر / أخضر / أزرق / أصفر / أسود / أبيض، وبمقدمة `DEFAULT_ANNOTATION_COLOR`)، و`annotationColorSwatch(color)` يرسم لبشة واحدة لخاصية `icon` في مجموعة أزرار الأيقونات، و`setSelectedColor` يعيد تلوين الشكل المحدد كخطوة تراجع واحدة — ويجيب `false` حين لا شيء محدد، فيكتفي المضيف حينها بحفظ اللون افتراضيًا للخطوط الجديدة.
 - صدّر بـ `exportAnnotatedImage(src, shapes, options)` (أو `renderAnnotatedImageCanvas(image, shapes, options)` المتزامن): تُرسم الصورة الأصلية أولًا، ثم الأشكال بترتيب المصفوفة، ثم الأرقام أخيرًا عند نقطة شارة كل شكل. الصورة الأصلية لا تُعدَّل أبدًا — أرسل الأصل والنسخة المعلَّقة جنبًا إلى جنب. مرّر `numberOffset` لبدء الشارات من رقم متسلسل عندما يغطي إرسال واحد عدة صور.
 - `[D]` Vue فقط: لا توجد مرآة Rust لهذا المكوّن.
 
@@ -96,6 +97,47 @@ export default {
   },
 };
 ```
+
+## اختيار لون
+
+اللوحة واللبشة وإعادة التلوين كلها من المكتبة؛ والمضيف يوصّلها في `HIconButtonGroup` ويسمّي اللبشات من مفاتيح hikari الستة نفسها.
+
+```hikari tsx
+import { ref } from "vue";
+import {
+  ANNOTATION_COLOR_PRESETS,
+  annotationColorSwatch,
+  HIconButtonGroup,
+  useI18n,
+} from "@celestia-island/hikari";
+
+const color = ref<string>(ANNOTATION_COLOR_PRESETS[0]);
+const annotator = ref<{ setSelectedColor: (color: string) => boolean } | null>(null);
+const { t } = useI18n();
+
+// The six names travel with every hikari bundle; the key order is the palette's.
+const NAMES = ["red", "green", "blue", "yellow", "black", "white"];
+const palette = ANNOTATION_COLOR_PRESETS.map((hex, index) => ({
+  key: hex,
+  label: t(`hikari::attachment.annotate.color.${NAMES[index]}`, hex),
+  icon: annotationColorSwatch(hex),
+}));
+
+// A press recolours the selection when there is one; either way it becomes
+// the colour of the next stroke.
+function pick(next: string | string[]) {
+  const hex = Array.isArray(next) ? next[0] : next;
+  if (!hex) return;
+  annotator.value?.setSelectedColor(hex);
+  color.value = hex;
+}
+
+export default () => (
+  <HIconButtonGroup mode="single" options={palette} modelValue={color.value} onUpdate:modelValue={pick} size="sm" />
+);
+```
+
+والمضيف الذي يريد ألوانًا أخرى يمرر قائمته الخاصة — فالإعدادات المسبقة لوحة، لا قيد.
 
 <!-- api:start -->
 ## API

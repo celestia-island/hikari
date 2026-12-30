@@ -16,7 +16,8 @@ component:
 - `tool` est piloté par l'hôte (`select`, `rect`, `ellipse`, `arrow`) ; `select` déplace les formes, les redimensionne par leurs poignées et désélectionne sur un appui à vide. Les autres outils dessinent une nouvelle forme au glisser.
 - Les références en pixels d'écran passent par `zoom` : `strokeWidth` est la largeur écran d'un trait neuf (stockée par forme en pixels d'image), un brouillon plus court que quatre pixels d'écran est écarté, et les poignées restent à dix pixels d'écran quel que soit le zoom.
 - Quand le canevas a le focus : Delete/Backspace supprime la forme sélectionnée, Escape annule un brouillon ou vide la sélection, Ctrl/Cmd+Z annule et Shift+Ctrl/Cmd+Z (ou Ctrl+Y) rétablit.
-- L'hôte possède la barre d'outils : pilotez `tool`, appelez les `undo()`, `redo()`, `deleteSelected()` et `clearSelection()` exposés, et lisez les `canUndo` / `canRedo` exposés pour les états désactivés.
+- L'hôte possède la barre d'outils : pilotez `tool`, appelez les `undo()`, `redo()`, `deleteSelected()`, `setSelectedColor(color)` et `clearSelection()` exposés, et lisez les `canUndo` / `canRedo` exposés pour les états désactivés.
+- Le sélecteur de couleur est à l'hôte de l'agencer et à hikari de le nourrir : `ANNOTATION_COLOR_PRESETS` est la palette de six échantillons (rouge / vert / bleu / jaune / noir / blanc, menés par `DEFAULT_ANNOTATION_COLOR`), `annotationColorSwatch(color)` rend un échantillon pour l'`icon` d'un groupe de boutons d'icônes, et `setSelectedColor` repeint la forme sélectionnée en une seule étape d'annulation — répondant `false` quand rien n'est sélectionné, si bien que l'hôte ne garde alors la couleur que comme valeur par défaut des traits nouveaux.
 - Exportez avec `exportAnnotatedImage(src, shapes, options)` (ou le synchrone `renderAnnotatedImageCanvas(image, shapes, options)`) : l'image d'origine est dessinée d'abord, les formes suivent dans l'ordre du tableau, les numéros sont dessinés en dernier au point de badge de chaque forme. L'image d'origine n'est jamais modifiée — envoyez l'original et la copie annotée côte à côte. Passez `numberOffset` pour commencer les badges à un numéro courant quand un envoi couvre plusieurs images.
 - `[D]` Vue uniquement : il n'y a pas de miroir Rust pour ce composant.
 
@@ -96,6 +97,47 @@ export default {
   },
 };
 ```
+
+## Choisir une couleur
+
+La palette, l'échantillon et la repeinte viennent tous de la bibliothèque ; l'hôte les câble dans un `HIconButtonGroup` et nomme les échantillons d'après les six clés de hikari elles-mêmes.
+
+```hikari tsx
+import { ref } from "vue";
+import {
+  ANNOTATION_COLOR_PRESETS,
+  annotationColorSwatch,
+  HIconButtonGroup,
+  useI18n,
+} from "@celestia-island/hikari";
+
+const color = ref<string>(ANNOTATION_COLOR_PRESETS[0]);
+const annotator = ref<{ setSelectedColor: (color: string) => boolean } | null>(null);
+const { t } = useI18n();
+
+// The six names travel with every hikari bundle; the key order is the palette's.
+const NAMES = ["red", "green", "blue", "yellow", "black", "white"];
+const palette = ANNOTATION_COLOR_PRESETS.map((hex, index) => ({
+  key: hex,
+  label: t(`hikari::attachment.annotate.color.${NAMES[index]}`, hex),
+  icon: annotationColorSwatch(hex),
+}));
+
+// A press recolours the selection when there is one; either way it becomes
+// the colour of the next stroke.
+function pick(next: string | string[]) {
+  const hex = Array.isArray(next) ? next[0] : next;
+  if (!hex) return;
+  annotator.value?.setSelectedColor(hex);
+  color.value = hex;
+}
+
+export default () => (
+  <HIconButtonGroup mode="single" options={palette} modelValue={color.value} onUpdate:modelValue={pick} size="sm" />
+);
+```
+
+Un hôte qui veut d'autres couleurs passe sa propre liste — les préréglages sont une palette, pas une contrainte.
 
 <!-- api:start -->
 ## API

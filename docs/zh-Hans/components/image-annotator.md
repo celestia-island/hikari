@@ -16,7 +16,8 @@ component:
 - `tool` 由宿主驱动（`select`、`rect`、`ellipse`、`arrow`）；`select` 移动形状、用控制点缩放、在空白处按下取消选择；其它工具拖动即画一个新形状。
 - 屏幕像素参考值经 `zoom` 换算：`strokeWidth` 是新画的笔画在屏幕上的宽度（按图像像素存进形状），短于四个屏幕像素的草稿被丢弃，控制点在任何缩放下都保持十个屏幕像素。
 - 画布聚焦时：Delete/Backspace 删除选中形状，Escape 取消草稿或清空选择，Ctrl/Cmd+Z 撤销，Shift+Ctrl/Cmd+Z（或 Ctrl+Y）重做。
-- 工具栏归宿主：驱动 `tool`，调用暴露的 `undo()`、`redo()`、`deleteSelected()`、`clearSelection()`，读取暴露的 `canUndo` / `canRedo` 决定禁用态。
+- 工具栏归宿主：驱动 `tool`，调用暴露的 `undo()`、`redo()`、`deleteSelected()`、`setSelectedColor(color)`、`clearSelection()`，读取暴露的 `canUndo` / `canRedo` 决定禁用态。
+- 取色器的布局归宿主，数据供给归 hikari：`ANNOTATION_COLOR_PRESETS` 是六块色样的调色板（红 / 绿 / 蓝 / 黄 / 黑 / 白，以 `DEFAULT_ANNOTATION_COLOR` 打头），`annotationColorSwatch(color)` 为图标按钮组的 `icon` 渲染一块色样，`setSelectedColor` 把选中的形状重绘为一步撤销——没有选中任何东西时返回 `false`，宿主于是只需把该颜色留存为新笔画的默认值。
 - 用 `exportAnnotatedImage(src, shapes, options)`（或同步的 `renderAnnotatedImageCanvas(image, shapes, options)`）导出：先画原图，再按数组顺序画形状，最后在每个形状的徽标点画编号。原图永不被改——把原图和标注副本并排发出。一张发送跨多张图片时，传 `numberOffset` 让徽标从连续编号的某个值起步。
 - `[D]` 仅 Vue：该组件没有 Rust 镜像。
 
@@ -96,6 +97,47 @@ export default {
   },
 };
 ```
+
+## 选取颜色
+
+调色板、色样和重绘都来自库本身；宿主把它们接进 `HIconButtonGroup`，并用 hikari 自己的六个键给色样命名。
+
+```hikari tsx
+import { ref } from "vue";
+import {
+  ANNOTATION_COLOR_PRESETS,
+  annotationColorSwatch,
+  HIconButtonGroup,
+  useI18n,
+} from "@celestia-island/hikari";
+
+const color = ref<string>(ANNOTATION_COLOR_PRESETS[0]);
+const annotator = ref<{ setSelectedColor: (color: string) => boolean } | null>(null);
+const { t } = useI18n();
+
+// The six names travel with every hikari bundle; the key order is the palette's.
+const NAMES = ["red", "green", "blue", "yellow", "black", "white"];
+const palette = ANNOTATION_COLOR_PRESETS.map((hex, index) => ({
+  key: hex,
+  label: t(`hikari::attachment.annotate.color.${NAMES[index]}`, hex),
+  icon: annotationColorSwatch(hex),
+}));
+
+// A press recolours the selection when there is one; either way it becomes
+// the colour of the next stroke.
+function pick(next: string | string[]) {
+  const hex = Array.isArray(next) ? next[0] : next;
+  if (!hex) return;
+  annotator.value?.setSelectedColor(hex);
+  color.value = hex;
+}
+
+export default () => (
+  <HIconButtonGroup mode="single" options={palette} modelValue={color.value} onUpdate:modelValue={pick} size="sm" />
+);
+```
+
+想要其它颜色的宿主传自己的列表即可——预设是一块调色板，不是约束。
 
 <!-- api:start -->
 ## API

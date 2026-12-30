@@ -60,3 +60,15 @@
     }
   }
 }
+
+// A picker option's swatch (`annotationColorSwatch`): a round chip filled
+// with the stroke colour it names. The ring is a contrast border, not a
+// second colour — white and black must both read against either theme.
+.hk-annotation-swatch {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--hk-swatch, transparent);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(255 255 255 / 0.35);
+}

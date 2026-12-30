@@ -112,6 +112,25 @@ describe("HkModal title cluster and body fill (compiled contract)", () => {
     expect(inner).toContain("min-height: 0");
   });
 
+  // 2026-12-30 user report on the attachment window: the type/size chips
+  // floated above the title. `align-items: center` centres the two boxes,
+  // but the title's 1.5 line box sits its lowercase ink ~2.5px below the
+  // box centre on a tall-ascent UI face; a shared baseline is the one
+  // placement that does not depend on either face's metrics. The chip
+  // cell propagates its first chip's text baseline only when its own row
+  // is baseline-aligned, so both declarations are load-bearing.
+  // MUT:header-meta-baseline (either `center` restored) reddens these pins.
+  it("puts the title and its chips on one shared baseline", () => {
+    const pair = ruleBody(
+      sheet,
+      ".hk-modal-header--meta .hk-modal-title, .hk-modal-header--meta .hk-modal-header-meta",
+    );
+    expect(pair).toContain("align-self: baseline");
+    const cell = ruleBody(sheet, ".hk-modal-header-meta");
+    expect(cell).toContain("align-items: baseline");
+    expect(cell).not.toContain("align-items: center");
+  });
+
 });
 
 describe("HkModal JS-driven sheet dock (compiled contract)", () => {

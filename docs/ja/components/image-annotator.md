@@ -16,7 +16,8 @@ component:
 - `tool` はホストが駆動します（`select`・`rect`・`ellipse`・`arrow`）。`select` は形状の移動、ハンドルからのリサイズ、空白押下での選択解除を行い、他のツールはドラッグで新しい形状を描きます。
 - 画面ピクセルの基準は `zoom` で換算されます。`strokeWidth` は新しく描く線の画面上の幅（形状には画像ピクセルで保存）、4 画面ピクセル未満の下書きは破棄され、ハンドルはズームが変わっても 10 画面ピクセルを保ちます。
 - キャンバスにフォーカスがある間：Delete/Backspace は選択形状を削除、Escape は下書き取消しか選択解除、Ctrl/Cmd+Z は取り消し、Shift+Ctrl/Cmd+Z（または Ctrl+Y）はやり直し。
-- ツールバーはホストの持ち物です。`tool` を駆動し、公開された `undo()`・`redo()`・`deleteSelected()`・`clearSelection()` を呼び、公開された `canUndo` / `canRedo` で無効状態を出します。
+- ツールバーはホストの持ち物です。`tool` を駆動し、公開された `undo()`・`redo()`・`deleteSelected()`・`setSelectedColor(color)`・`clearSelection()` を呼び、公開された `canUndo` / `canRedo` で無効状態を出します。
+- 色選択はレイアウトがホストの持ち物、データの供給が hikari の持ち物です。`ANNOTATION_COLOR_PRESETS` は 6 スウォッチのパレット（赤 / 緑 / 青 / 黄 / 黒 / 白、先頭は `DEFAULT_ANNOTATION_COLOR`）、`annotationColorSwatch(color)` はアイコンボタングループの `icon` のためのスウォッチを 1 つ描画し、`setSelectedColor` は選択された形状を 1 回の取り消しステップで塗り直します——何も選択されていなければ `false` を返すので、ホストはあとはその色を新しいストロークの既定として保持しておくだけです。
 - `exportAnnotatedImage(src, shapes, options)`（または同期の `renderAnnotatedImageCanvas(image, shapes, options)`）で書き出します：元画像を先に描き、形状を配列順に描き、最後に各形状のバッジ位置へ番号を描きます。元画像は決して変更されません——元画像と注釈付きコピーを並べて送ります。1 回の送信が複数枚にまたがるときは `numberOffset` を渡し、バッジを連番の途中から始めます。
 - `[D]` Vue のみ：このコンポーネントに Rust ミラーはありません。
 
@@ -96,6 +97,47 @@ export default {
   },
 };
 ```
+
+## 色を選ぶ
+
+パレットもスウォッチも塗り直しもすべてライブラリから来ます。ホストはそれらを `HIconButtonGroup` に配線し、スウォッチには hikari 自身の 6 つのキーで名前を付けます。
+
+```hikari tsx
+import { ref } from "vue";
+import {
+  ANNOTATION_COLOR_PRESETS,
+  annotationColorSwatch,
+  HIconButtonGroup,
+  useI18n,
+} from "@celestia-island/hikari";
+
+const color = ref<string>(ANNOTATION_COLOR_PRESETS[0]);
+const annotator = ref<{ setSelectedColor: (color: string) => boolean } | null>(null);
+const { t } = useI18n();
+
+// The six names travel with every hikari bundle; the key order is the palette's.
+const NAMES = ["red", "green", "blue", "yellow", "black", "white"];
+const palette = ANNOTATION_COLOR_PRESETS.map((hex, index) => ({
+  key: hex,
+  label: t(`hikari::attachment.annotate.color.${NAMES[index]}`, hex),
+  icon: annotationColorSwatch(hex),
+}));
+
+// A press recolours the selection when there is one; either way it becomes
+// the colour of the next stroke.
+function pick(next: string | string[]) {
+  const hex = Array.isArray(next) ? next[0] : next;
+  if (!hex) return;
+  annotator.value?.setSelectedColor(hex);
+  color.value = hex;
+}
+
+export default () => (
+  <HIconButtonGroup mode="single" options={palette} modelValue={color.value} onUpdate:modelValue={pick} size="sm" />
+);
+```
+
+別の色を望むホストは自分のリストを渡します——プリセットはパレットであって制約ではありません。
 
 <!-- api:start -->
 ## API

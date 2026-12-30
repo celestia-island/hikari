@@ -491,4 +491,20 @@ describe("HkImageViewer overlay slot", () => {
     expect(image).not.toBeNull();
     expect(parseFloat(image!.getAttribute("width")!)).toBeCloseTo((800 * 110) / 600, 3);
   });
+
+  it("keeps the overview map resident at fit and offers the hide button (user direction 2026-12-30)", async () => {
+    // At fit the card used to drop the map and keep the zoom bar alone
+    // (the 2026-09-11 toolbar-only form). MUT:viewer-minimap-resident
+    // (restore `toolbarOnly={!isZoomed.value}`) reddens the first two
+    // lines; MUT:viewer-minimap-collapsible (drop `collapsible`) reddens
+    // the last two.
+    const s = await mountViewer(false);
+    await s.markLoaded(800, 600);
+    const card = s.container().querySelector<HTMLElement>(".hk-minimap");
+    expect(card).not.toBeNull();
+    expect(card!.hasAttribute("data-toolbar-only")).toBe(false);
+    expect(s.container().querySelector(".hk-minimap-svg")).not.toBeNull();
+    expect(card!.hasAttribute("data-collapsible")).toBe(true);
+    expect(card!.querySelector(".hk-mm-collapse-btn")).not.toBeNull();
+  });
 });

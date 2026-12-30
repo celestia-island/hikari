@@ -12,7 +12,7 @@ component:
 
 # Minimap Mini-carte
 
-- Dans [ImageViewer](./image-viewer.md), c'est le navigateur sous le canevas, et il passe en forme barre d'outils seule tant que la vue reste à l'ajustement, quand un rectangle de fenêtre dans une image ajustée au conteneur ne dit rien.
+- Dans [ImageViewer](./image-viewer.md), c'est le navigateur sous le canevas pendant toute la session, `collapsible` pour que l'utilisateur puisse le masquer ; la visionneuse ne passe plus à la forme barre d'outils seule à l'ajustement (direction utilisateur 2026-12-30), si bien que cette forme est maintenant un choix explicite de l'hôte.
 - Montez-la seule au-dessus de toute surface au même modèle de caméra — un canevas, une scène 3D, un plateau — en nourrissant `zoom` / `panX` / `panY` et en gérant `zoomTo` / `reset` / `panDelta`.
 - Sans `imageSrc`, sans boîtes et sans `toolbarOnly`, elle ne rend rien du tout ; une carte qui n'a rien à dire n'est pas dessinée.
 
@@ -80,7 +80,7 @@ rsx! {
 
 `imageSrc` transforme la carte en navigateur d'image : l'image remplit son `imageBounds` (retombant sur `contentBounds`) et les boîtes se dessinent par-dessus. C'est la forme qu'utilise la visionneuse, et c'est aussi pourquoi la carte se rend même sans aucune boîte dès qu'un `imageSrc` est posé : l'image elle-même est du contenu.
 
-`toolbarOnly` abandonne la carte et garde la barre de zoom. Elle existe exactement pour une situation : un hôte dont le rectangle de fenêtre n'est pas informatif au repos mais qui doit quand même des contrôles de zoom à l'utilisateur, ce qui est la visionneuse à l'ajustement.
+`toolbarOnly` abandonne la carte et garde la barre de zoom. Elle existe pour une seule situation : un hôte dont le rectangle de fenêtre n'est pas informatif au repos mais qui doit quand même des contrôles de zoom à l'utilisateur. La visionneuse optait pour elle au zoom d'ajustement ; depuis le 2026-12-30 elle garde plutôt la carte entière résidente et `collapsible`, si bien que la forme est un choix explicite de l'hôte.
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";

@@ -11,7 +11,7 @@ component:
 
 # ImageViewer Visor de imagen
 
-- el cromo de visión general y zoom es [Minimap](./minimap.md), montado bajo el lienzo en cuanto la imagen ha cargado y cambiado a su forma solo de barra de herramientas mientras la vista está en ajuste;
+- el cromo de visión general y zoom es [Minimap](./minimap.md), montado bajo el lienzo en cuanto la imagen ha cargado — con mapa de visión general mientras la vista está en ajuste, un botón de ocultar en la barra de zoom y la tarjeta plegada reducida a un pequeño botón de mapa;
 - el modelo de cámara en sí (ajuste, suelo de zoom, fijado del desplazamiento, cursor) es el contrato que comparten ambos lados, y el espejo de Rust lo exporta como funciones puras;
 - [HkImageLightbox](./image-lightbox.md) aloja este visor para el caso de ventana completa, y [HkImagePreview](./image-preview.md) es el mosaico que abre uno.
 
@@ -135,7 +135,7 @@ El par de Rust calcula la cámara como lo harían `setZoom` + `clampPan`, así q
 
 ## Controles del host y el minimapa
 
-En Vue el visor renderiza [Minimap](./minimap.md) bajo el lienzo en cuanto la imagen ha cargado, le pasa la cámara y los límites del contenido, y pone el mapa en modo solo de barra de herramientas mientras la vista está en ajuste: en ajuste el rectángulo de la ventana no dice nada que merezca dibujarse, pero el cromo de zoom debe seguir siendo alcanzable. El visor entrega al minimapa `overpan={0}`: un navegador de imágenes nunca necesita espacio más allá de la imagen — el pan está limitado a ella, así que el rectángulo de la ventana no puede salir de ella — y sin el sobrepaneo histórico de medio contenido la miniatura llena la tarjeta de 200×110 en lugar de un cuarto de ella.
+En Vue el visor renderiza [Minimap](./minimap.md) bajo el lienzo en cuanto la imagen ha cargado y le pasa la cámara y los límites del contenido. La tarjeta permanece entera durante toda la sesión — con el mapa de visión general también en ajuste, donde el rectángulo de ventana discontinuo simplemente cubre la miniatura entera (dirección del usuario 2026-12-30, que sustituye a la anterior forma solo de barra de herramientas en ajuste: el usuario quería el navegador residente, no plegado por defecto) — y es `collapsible`: el asiento al final en línea de la barra de zoom la oculta, y el estado plegado es el pequeño botón de mapa que la devuelve. El visor entrega al minimapa `overpan={0}`: un navegador de imágenes nunca necesita espacio más allá de la imagen — el pan está limitado a ella, así que el rectángulo de la ventana no puede salir de ella — y sin el sobrepaneo histórico de medio contenido la miniatura llena la tarjeta de 200×110 en lugar de un cuarto de ella.
 
 El espejo de Rust no compone el minimapa él mismo (ese cableado es de Vue, y lee el contenedor con mediciones en vivo que un componente sin estado no puede tomar), así que expone en su lugar un slot `controls`: el host monta ahí el navegador que quiera. La matemática de cámara que el host necesita se exporta —`image_viewer_wheel_scale`, `image_viewer_anchor_pan`, `image_viewer_double_click_target`, `image_viewer_transform`— para que un host pueda implementar los gestos y devolver números.
 

@@ -2,6 +2,7 @@ import { computed, defineComponent, onBeforeUnmount, ref, watch, type PropType }
 
 import HkPopover from "./HkPopover";
 import HkScrollContainer from "./HkScrollContainer";
+import type { HkPad } from "../runtime/containerPad";
 import {
   annotationBadgeCenter,
   defaultAnnotationNumberRadius,
@@ -64,6 +65,12 @@ export default defineComponent({
     },
     /** Longest note excerpt used as a dot's accessible name (default 80). */
     ariaExcerptLength: { type: Number, default: 80 },
+    /** The popover panel's content inset — the shared container-padding
+     *  step (see runtime/containerPad). `sm` (8px) since 2026-12-30: the
+     *  earlier `md` read as a gap around the host's bordered editor
+     *  (user report); `xs` is the floor — at 4px a rounded editor's
+     *  corners collide with the panel's. */
+    popoverPadding: { type: String as PropType<HkPad>, default: "sm" },
   },
   emits: {
     /** The user edited a note; `note` may be empty to clear it. */
@@ -280,9 +287,9 @@ export default defineComponent({
               offset={8}
               // A content inset, not the glass chrome's 4px menu inset: the
               // editor is a bordered composer box, and at 4px its corners
-              // collided with the panel's (2026-12-28 user report: the
-              // tooltip's inner padding read wrong).
-              padding="md"
+              // collided with the panel's (2026-12-28 user report). The
+              // step is the host's to choose (`popoverPadding`).
+              padding={props.popoverPadding}
               sheetOnMobile
               title={props.markerTitle ? props.markerTitle(openIndex.value, note) : String(openIndex.value)}
               closeOnEscape

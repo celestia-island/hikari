@@ -12,7 +12,7 @@ component:
 
 # Minimap 小地圖
 
-- 在 [ImageViewer](./image-viewer.md) 裡它是 canvas 下方的導覽器，而在檢視停在貼合時切換成只有工具列的形態，因為貼合進容器的圖片裡的視窗區矩形沒什麼可說。
+- 在 [ImageViewer](./image-viewer.md) 裡它是整個工作階段的 canvas 下方導覽器，並帶 `collapsible` 供使用者隱藏；檢視器不再在貼合時退回只有工具列的形態（使用者指示 2026-12-30），只有工具列的形態如今是宿主的明確選用。
 - 用自己的攝影機模型把它單獨掛在任何表面之上——canvas、3D 場景、畫板——餵 `zoom` / `panX` / `panY` 並處理 `zoomTo` / `reset` / `panDelta`。
 - 沒有 `imageSrc`、沒有框、也沒有 `toolbarOnly` 時它什麼都不渲染；沒有話可說的地圖不畫出來。
 
@@ -80,7 +80,7 @@ rsx! {
 
 `imageSrc` 把地圖變成圖片導覽器：圖片填滿它的 `imageBounds`（回落到 `contentBounds`），而框畫在它上面。那是檢視器所用的形狀，也正是為什麼一旦設了 `imageSrc`，即使沒有框地圖也會渲染：圖片本身就是內容。
 
-`toolbarOnly` 丟掉地圖並保留縮放條。它正好為一種情況存在：視窗區矩形在靜止時毫無資訊、卻仍欠使用者縮放控制的宿主，也就是貼合縮放時的檢視器。
+`toolbarOnly` 丟掉地圖並保留縮放條。它存在的情況只有一種：視窗區矩形在靜止時毫無資訊、卻仍欠使用者縮放控制的宿主。檢視器過去會在貼合縮放時選用它；自 2026-12-30 起它改為讓整張卡片常駐並保持 `collapsible`，所以這個形態成了宿主的明確選擇。
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";

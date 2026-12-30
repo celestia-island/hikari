@@ -11,7 +11,7 @@ component:
 
 # ImageViewer Visionneuse d'image
 
-- l'habillage d'ensemble et de zoom est [Minimap](./minimap.md), monté sous le canevas dès que l'image est chargée, et basculé en sa forme barre d'outils seule tant que la vue reste à l'ajustement ;
+- l'habillage d'ensemble et de zoom est [Minimap](./minimap.md), monté sous le canevas dès que l'image est chargée — carte d'ensemble incluse tant que la vue reste à l'ajustement, avec un bouton de masquage sur la barre de zoom et la carte repliée réduite à un petit bouton de carte ;
 - le modèle de caméra lui-même (ajustement, plancher de zoom, bornage du déplacement, curseur) est le contrat que les deux côtés partagent, et le miroir Rust l'exporte comme fonctions pures ;
 - [HkImageLightbox](./image-lightbox.md) héberge cette visionneuse pour le cas plein fenêtre, et [HkImagePreview](./image-preview.md) est la tuile qui en ouvre une.
 
@@ -135,7 +135,7 @@ La paire Rust calcule la caméra comme le feraient `setZoom` + `clampPan`, si bi
 
 ## Contrôles d'hôte et la mini-carte
 
-En Vue, la visionneuse rend [Minimap](./minimap.md) sous le canevas dès que l'image est chargée, lui donne la caméra et les bornes de contenu, et passe la carte en mode barre d'outils seule tant que la vue reste à l'ajustement — à l'ajustement, le rectangle de fenêtre ne dit rien qui vaille d'être dessiné, mais l'habillage de zoom doit rester atteignable. La visionneuse donne à la mini-carte `overpan={0}` : un navigateur d'image n'a jamais besoin de place au-delà de l'image — le pan y est borné, donc le rectangle de fenêtre ne peut pas la quitter — et sans le débordement historique de moitié de contenu la vignette remplit la carte 200×110 au lieu d'un quart d'elle.
+En Vue, la visionneuse rend [Minimap](./minimap.md) sous le canevas dès que l'image est chargée et lui donne la caméra et les bornes de contenu. La carte reste entière toute la session — carte d'ensemble incluse à l'ajustement, où le rectangle de fenêtre pointillé couvre simplement toute la vignette (direction utilisateur 2026-12-30, remplaçant l'ancienne forme barre d'outils seule à l'ajustement : l'utilisateur voulait le navigateur résident, pas replié par défaut) — et elle est `collapsible` : la place de fin en ligne de la barre de zoom la masque, et l'état replié est le petit bouton de carte qui la ramène. La visionneuse donne à la mini-carte `overpan={0}` : un navigateur d'image n'a jamais besoin de place au-delà de l'image — le pan y est borné, donc le rectangle de fenêtre ne peut pas la quitter — et sans le débordement historique de moitié de contenu la vignette remplit la carte 200×110 au lieu d'un quart d'elle.
 
 Le miroir Rust ne compose pas la mini-carte lui-même — ce câblage est celui de Vue, et il lit le conteneur avec des mesures vivantes qu'un composant sans état ne peut pas prendre — donc il expose un slot `controls` à la place : l'hôte y monte le navigateur qu'il veut, au même endroit. Les mathématiques de caméra dont l'hôte a besoin sont exportées — `image_viewer_wheel_scale`, `image_viewer_anchor_pan`, `image_viewer_double_click_target`, `image_viewer_transform` — pour qu'un hôte puisse implémenter les gestes et renvoyer des nombres.
 

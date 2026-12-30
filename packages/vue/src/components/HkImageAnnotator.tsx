@@ -1,4 +1,4 @@
-import { computed, defineComponent, ref, watch, type PropType } from "vue";
+import { computed, defineComponent, ref, watch, type CSSProperties, type PropType, type VNode } from "vue";
 
 import {
   annotationHandlePoints,
@@ -73,7 +73,32 @@ function closestAttr(target: EventTarget | null, attr: string, boundary: Element
  *
  * Shapes carry an optional `note`: this component preserves it but does
  * not display it — the marker layer (H3) renders and edits notes.
+ *
+ * `setSelectedColor(color)` is the recolour half of a host's colour
+ * picker: with a selection it repaints that shape (one undo step) and
+ * answers true; with none — or while a draft or a move/resize gesture is
+ * in flight — it answers false and the host merely keeps the colour as
+ * the default for new strokes. `annotationColorSwatch` renders
+ * the swatch a host puts in its picker for a colour.
  */
+/**
+ * The swatch a host puts in its picker for one colour: a round chip filled
+ * with the stroke colour (the ring is a contrast border so white and black
+ * both read). `annotationColorSwatch` is what an `HkIconButtonGroup`
+ * option's `icon` takes; the class carries the geometry in
+ * HkImageAnnotator.scss (pinned on the compiled sheet by the annotator
+ * suite — MUT:annotation-swatch-class).
+ */
+export function annotationColorSwatch(color: string): VNode {
+  return (
+    <span
+      class="hk-annotation-swatch"
+      style={{ "--hk-swatch": color } as CSSProperties}
+      aria-hidden="true"
+    />
+  );
+}
+
 export default defineComponent({
   name: "HkImageAnnotator",
   props: {
@@ -358,6 +383,25 @@ export default defineComponent({
       return true;
     }
 
+    /** Recolour the selected shape (one undo step). Answers whether a
+     *  selection took the colour; an unchanged colour is a no-op that
+     *  leaves the history alone. */
+    function setSelectedColor(color: string): boolean {
+      // History acts on the COMMITTED model: a draft or a move/resize
+      // gesture in flight is not part of it yet (it commits on release),
+      // so a recolour underneath a gesture would push an uncommitted frame
+      // and be clobbered by the release. Under a DRAFT the previous
+      // selection survives the tool switch, so that half matters too —
+      // the same wait the keyboard path keeps.
+      if (draft.value || gesture) return false;
+      const target = selectedShape.value;
+      if (!target || (target.color ?? props.color) === color) return false;
+      const next = { ...target, color };
+      pushPast(props.modelValue);
+      emitReplacedShape(props.modelValue, target.id, next);
+      return true;
+    }
+
     function undo(): boolean {
       if (past.value.length === 0) return false;
       const previous = past.value[past.value.length - 1];
@@ -448,6 +492,7 @@ export default defineComponent({
       undo,
       redo,
       deleteSelected,
+      setSelectedColor,
       clearSelection: () => selectShape(null),
       canUndo,
       canRedo,

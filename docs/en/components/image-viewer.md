@@ -11,7 +11,7 @@ component:
 
 # ImageViewer
 
-- the overview and zoom chrome is [Minimap](./minimap.md), mounted under the canvas as soon as the image has loaded, and switched to its toolbar-only form while the view sits at fit;
+- the overview and zoom chrome is [Minimap](./minimap.md), mounted under the canvas as soon as the image has loaded — overview map included while the view sits at fit, with a hide button on the zoom bar and the collapsed card reduced to a small map button;
 - the camera model itself (fit, zoom floor, pan clamp, cursor) is the contract both sides share, and the Rust mirror exports it as pure functions;
 - [HkImageLightbox](./image-lightbox.md) hosts this viewer for the full-window case, and [HkImagePreview](./image-preview.md) is the tile that opens one.
 
@@ -135,7 +135,7 @@ The Rust pair computes the camera the way `setZoom` + `clampPan` would, so the f
 
 ## Host controls and the minimap
 
-In Vue the viewer renders [Minimap](./minimap.md) under the canvas as soon as the image has loaded, feeds it the camera and the content bounds, and turns the map into toolbar-only mode while the view sits at fit — at fit the viewport rectangle says nothing worth drawing, but the zoom chrome must still be reachable. The viewer hands the minimap `overpan={0}`: a picture navigator never needs room beyond the picture — the pan is clamped to it, so the viewport rectangle cannot leave it — and without the historical half-content overpan the thumbnail fills the 200×110 card instead of a quarter of it.
+In Vue the viewer renders [Minimap](./minimap.md) under the canvas as soon as the image has loaded and feeds it the camera and the content bounds. The card stays whole for the entire session — overview map included at fit, where the dashed viewport rectangle simply covers the whole thumbnail (user direction 2026-12-30, superseding the earlier toolbar-only-at-fit form: the user wanted the navigator resident, not collapsed by default) — and it is `collapsible`: the zoom bar's inline-end seat hides it, and the collapsed state is the small map button that brings it back. The viewer hands the minimap `overpan={0}`: a picture navigator never needs room beyond the picture — the pan is clamped to it, so the viewport rectangle cannot leave it — and without the historical half-content overpan the thumbnail fills the 200×110 card instead of a quarter of it.
 
 The Rust mirror does not compose the minimap itself — that wiring is Vue's, and it reads the container with live measurements a state-free component cannot take — so it exposes a `controls` slot instead: the host mounts whatever navigator it wants in the same place. The camera math the host needs is exported — `image_viewer_wheel_scale`, `image_viewer_anchor_pan`, `image_viewer_double_click_target`, `image_viewer_transform` — so a host can implement the gestures and hand numbers back.
 

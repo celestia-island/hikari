@@ -12,7 +12,7 @@ component:
 
 # Minimap Minimapa
 
-- En [ImageViewer](./image-viewer.md) es el navegador bajo el lienzo, y cambia a su forma solo de barra de herramientas mientras la vista está en ajuste, cuando el rectángulo de la ventana dentro de una imagen ajustada al contenedor no dice nada.
+- En [ImageViewer](./image-viewer.md) es el navegador bajo el lienzo durante toda la sesión, `collapsible` para que el usuario pueda ocultarlo; el visor ya no pasa a la forma solo de barra de herramientas en ajuste (dirección del usuario 2026-12-30), así que esa forma es ahora una inclusión voluntaria y explícita del host.
 - Móntelo por sí solo sobre cualquier superficie con el mismo modelo de cámara —un lienzo, una escena 3D, un tablero— alimentando `zoom` / `panX` / `panY` y manejando `zoomTo` / `reset` / `panDelta`.
 - Sin `imageSrc`, sin cajas y sin `toolbarOnly` no renderiza nada en absoluto; un mapa que no tiene nada que decir no se dibuja.
 
@@ -80,7 +80,7 @@ rsx! {
 
 `imageSrc` convierte el mapa en un navegador de imagen: la imagen llena su `imageBounds` (recurriendo a `contentBounds`) y las cajas se dibujan sobre ella. Esa es la forma que usa el visor, y también por lo que el mapa se renderiza aunque no haya cajas en cuanto se define un `imageSrc`: la imagen misma es contenido.
 
-`toolbarOnly` descarta el mapa y conserva la barra de zoom. Existe exactamente para una situación: un host cuyo rectángulo de ventana no informa nada en reposo pero que aun así debe al usuario controles de zoom, que es el visor en zoom de ajuste.
+`toolbarOnly` descarta el mapa y conserva la barra de zoom. Existe para una única situación: un host cuyo rectángulo de ventana no informa nada en reposo pero que aun así debe al usuario controles de zoom. El visor antes optaba por ella en el zoom de ajuste; desde el 2026-12-30 mantiene en su lugar la tarjeta entera residente y `collapsible`, así que la forma es una elección explícita del host.
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";

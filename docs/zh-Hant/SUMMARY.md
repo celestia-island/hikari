@@ -313,7 +313,9 @@
 ## 視窗與桌面 {icon=app-window}
 - [角標文字](./components/corner-text.md)
 - [遠端輸入撥號盤](./components/remote-input-dock.md)
+- [快速鍵列](./components/shortcut-bar.md)
 - [虛擬游標](./components/virtual-cursor.md)
+- [動作磁貼網格](./components/action-tile-grid.md)
 - [虛擬鍵盤](./components/virtual-keyboard.md)
 - [虛擬滑鼠觸控板](./components/virtual-mouse-pad.md)
 - [主題裝飾](./components/theme-decor.md)

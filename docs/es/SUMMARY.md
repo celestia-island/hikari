@@ -313,7 +313,9 @@
 ## Ventanas y escritorio {icon=app-window}
 - [Texto de esquina](./components/corner-text.md)
 - [Acople de entrada remota](./components/remote-input-dock.md)
+- [Barra de atajos](./components/shortcut-bar.md)
 - [Cursor virtual](./components/virtual-cursor.md)
+- [Cuadrícula de tejas de acción](./components/action-tile-grid.md)
 - [Teclado virtual](./components/virtual-keyboard.md)
 - [Panel táctil virtual](./components/virtual-mouse-pad.md)
 - [Decoración de tema](./components/theme-decor.md)

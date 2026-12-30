@@ -313,7 +313,9 @@
 ## Fenêtres et bureau {icon=app-window}
 - [Texte d'angle](./components/corner-text.md)
 - [Ancrage de saisie distante](./components/remote-input-dock.md)
+- [Barre de raccourcis](./components/shortcut-bar.md)
 - [Curseur virtuel](./components/virtual-cursor.md)
+- [Grille de tuiles d'action](./components/action-tile-grid.md)
 - [Clavier virtuel](./components/virtual-keyboard.md)
 - [Pavé tactile virtuel](./components/virtual-mouse-pad.md)
 - [Décor de thème](./components/theme-decor.md)

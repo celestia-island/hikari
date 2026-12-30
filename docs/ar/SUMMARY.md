@@ -313,7 +313,9 @@
 ## النوافذ وسطح المكتب {icon=app-window}
 - [نص ركني](./components/corner-text.md)
 - [ميناء الإدخال البعيد](./components/remote-input-dock.md)
+- [شريط الاختصارات](./components/shortcut-bar.md)
 - [مؤشر افتراضي](./components/virtual-cursor.md)
+- [شبكة بلاطات الإجراء](./components/action-tile-grid.md)
 - [لوحة مفاتيح افتراضية](./components/virtual-keyboard.md)
 - [لوحة لمس افتراضية](./components/virtual-mouse-pad.md)
 - [زخرفة السمة](./components/theme-decor.md)

@@ -313,7 +313,9 @@
 ## Окна и рабочий стол {icon=app-window}
 - [Угловой текст](./components/corner-text.md)
 - [Док удалённого ввода](./components/remote-input-dock.md)
+- [Панель сочетаний](./components/shortcut-bar.md)
 - [Виртуальный курсор](./components/virtual-cursor.md)
+- [Сетка плиток действия](./components/action-tile-grid.md)
 - [Виртуальная клавиатура](./components/virtual-keyboard.md)
 - [Виртуальная сенсорная панель](./components/virtual-mouse-pad.md)
 - [Декор темы](./components/theme-decor.md)

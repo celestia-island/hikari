@@ -580,25 +580,29 @@ describe("HkImageAnnotator selection, history and editing", () => {
   });
 
   it("refuses to recolour underneath an in-flight drawing draft", async () => {
-    // A rect tool's drag keeps a DRAFT, not a gesture, until the release
-    // commits it; a recolour meanwhile answers false and leaves history
-    // alone. This is a behaviour lock, not a mutation anchor: a draft is
-    // never the selection, so the `draft.value` half of the guard is
-    // redundant with the no-selection path (review round 2, probe X1 —
-    // `if (gesture) return false` alone still passes this case, because
-    // selectedShape is null under a draft). The half stays as the
-    // documented contract, mirroring the keyboard path's guard.
-    const s = mountAnnotator({ tool: "rect" });
-    s.svg().dispatchEvent(pEvent("pointerdown", 1, 10, 10));
+    // A drawing tool's drag keeps a DRAFT, not a gesture, until the release
+    // commits it — and the selection SURVIVES the tool switch (only the
+    // select tool's empty press clears it), so a recolour during the draft
+    // would repaint the previously selected shape under the user's hand.
+    // MUT:annotation-recolor-draft (`if (gesture) return false` only —
+    // the draft half dropped) reddens the first assertion.
+    const s = mountAnnotator({ tool: "select", shapes: [baseRect] });
+    const node = s.svg().querySelector('[data-annotation-id="s1"]')!;
+    node.dispatchEvent(pEvent("pointerdown", 1, 10, 20));
+    node.dispatchEvent(pEvent("pointerup", 1, 10, 20));
     await nextTick();
-    s.svg().dispatchEvent(pEvent("pointermove", 1, 60, 60));
+    s.tool.value = "rect";
+    await nextTick();
+    s.svg().dispatchEvent(pEvent("pointerdown", 1, 200, 200));
+    await nextTick();
+    s.svg().dispatchEvent(pEvent("pointermove", 1, 260, 260));
     await nextTick();
     expect(s.svg().querySelector(".is-draft")).not.toBeNull();
     expect(s.annot().setSelectedColor("#2563eb")).toBe(false);
     expect(s.annot().canUndo).toBe(false);
-    s.svg().dispatchEvent(pEvent("pointerup", 1, 60, 60));
+    s.svg().dispatchEvent(pEvent("pointerup", 1, 260, 260));
     await nextTick();
-    expect(s.shapes.value).toHaveLength(1);
+    expect(s.shapes.value).toHaveLength(2);
     expect(s.shapes.value[0]).toMatchObject({ color: "#e11d48" });
   });
 

@@ -150,7 +150,6 @@ export default () => (
   </div>
 );
 ```
-
 <!-- api:start -->
 ## API
 
@@ -166,6 +165,7 @@ export default () => (
 | `buttons` | `Number` | `0` | — |
 | `label` | `String` | `""` | — |
 | `middle` | `Boolean` | `false` | — |
+| `size` | `[String, Number] as PropType<VirtualCursorSize>` | `"md"` | — |
 
 **事件**
 
@@ -174,6 +174,12 @@ export default () => (
 | `press` | `number, boolean` |
 
 <!-- api:end -->
+
+## 光标尺寸
+
+`size` 设置光标缩放："sm"、"md"（默认）、"lg"，或作为 md 几何倍数使用的数字（1 = md，所以 1.5 是 1.5 倍大）。md 基准就是历史尺寸：18×27 箭头配 30×24 两瓣；md 默认让每个渲染像素保持原样。
+
+组件在字形上写入一个 `--hk-virtual-cursor-scale` 自定义属性，md 值为 1，箭头与其两瓣的尺寸、文字字号与两瓣圆角都按它相乘，于是整个指针一起缩放。非有限或非正的数字回退到 md，而不是让光标塌缩。
 
 ## 无障碍
 

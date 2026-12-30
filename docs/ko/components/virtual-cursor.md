@@ -148,7 +148,6 @@ export default () => (
 ```
 
 샘플은 대화형입니다. 로브를 누르고 있으면 마스크가 호스트를 왕복하므로 누르고 있는 동안 로브가 켜져 있고, 페이지의 다른 곳에서 놓인 로브(누른 채 `pointerleave`)는 자체 `false`를 발생시킵니다. 왼쪽 비트를 놓아도 오른쪽 비트는 건드려지지 않습니다.
-
 <!-- api:start -->
 ## API
 
@@ -164,6 +163,7 @@ export default () => (
 | `buttons` | `Number` | `0` | — |
 | `label` | `String` | `""` | — |
 | `middle` | `Boolean` | `false` | — |
+| `size` | `[String, Number] as PropType<VirtualCursorSize>` | `"md"` | — |
 
 **이벤트**
 
@@ -172,6 +172,12 @@ export default () => (
 | `press` | `number, boolean` |
 
 <!-- api:end -->
+
+## 커서 크기
+
+`size`는 커서 배율을 정합니다 — "sm", "md"(기본), "lg", 또는 md 형상의 배율로 쓰는 숫자(1 = md, 즉 1.5는 1.5배 크기). md 기준은 기존의 18×27 화살표와 30×24 로브이며, md 기본은 렌더되는 모든 픽셀을 변경하지 않습니다.
+
+컴포넌트는 md 값 1을 출발점으로 `--hk-virtual-cursor-scale` 사용자 속성을 글리프에 하나 씁니다. 화살표와 로브는 크기, 범례 글씨, 로브 반지름을 여기에 곱하므로 포인터 전체가 함께 확대됩니다. 유한하지 않거나 0 이하인 숫자는 커서를 붕괴시키는 대신 md로 되돌아갑니다.
 
 ## 접근성
 

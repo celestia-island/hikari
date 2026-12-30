@@ -148,7 +148,6 @@ export default () => (
 ```
 
 El ejemplo es el interactivo: mantenga un lóbulo y la máscara viaja de ida y vuelta por el host, así que el lóbulo se queda encendido mientras se mantiene, y un lóbulo soltado en otro sitio de la página (un `pointerleave` mientras se pulsa) emite su propio `false`. Soltar el bit izquierdo no toca el derecho.
-
 <!-- api:start -->
 ## API
 
@@ -164,6 +163,7 @@ El ejemplo es el interactivo: mantenga un lóbulo y la máscara viaja de ida y v
 | `buttons` | `Number` | `0` | — |
 | `label` | `String` | `""` | — |
 | `middle` | `Boolean` | `false` | — |
+| `size` | `[String, Number] as PropType<VirtualCursorSize>` | `"md"` | — |
 
 **Eventos**
 
@@ -172,6 +172,12 @@ El ejemplo es el interactivo: mantenga un lóbulo y la máscara viaja de ida y v
 | `press` | `number, boolean` |
 
 <!-- api:end -->
+
+## Tamaño del cursor
+
+`size` fija la escala del cursor: «sm», «md» (por defecto), «lg», o un número usado como multiplicador de la geometría md (1 = md, así que 1.5 es una vez y media mayor). La base md es la flecha histórica de 18×27 sobre lóbulos de 30×24; el valor md por defecto no cambia ningún píxel renderizado.
+
+El componente escribe una propiedad personalizada `--hk-virtual-cursor-scale` en el glifo, partiendo del valor md 1, y tanto la flecha como sus lóbulos multiplican por ella sus dimensiones, el texto de leyenda y el radio de los lóbulos, de modo que todo el puntero escala junto. Un número no finito o no positivo recae en md en lugar de colapsar el cursor.
 
 ## Accesibilidad
 

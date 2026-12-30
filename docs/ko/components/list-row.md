@@ -231,7 +231,6 @@ export default () => (
 - **`HkRowActions`**는 선택 사항인 `HkMenu` 팝업, `open` / `select` 발생, `size` 단계, 지역화된 기본 레이블을 가진 독립형 고스트 아이콘 버튼입니다. 테이블과 카드 리스트가 아닌 다른 컨테이너를 위한 일반 행 컨트롤 어포던스입니다. [RowActions](./row-actions.md)를 참조하십시오.
 
 평범한 `⋯` 더하기 메뉴 어포던스를 원하는 카드 리스트는 차선을 쓰는 대신 `trailing`에 `HkRowActions`를 넣을 수 있고, 테이블 행은 `HkRowActions`를 쓰며 차선이 전혀 없습니다.
-
 <!-- api:start -->
 ## API
 
@@ -245,6 +244,9 @@ export default () => (
 | `iconTone` | `String as PropType<StatTone>` | `"primary"` | — |
 | `title` | `String` | `undefined` | — |
 | `subtitle` | `String` | `undefined` | — |
+| `value` | `String` | `undefined` | — |
+| `chevron` | `Boolean` | `false` | — |
+| `disabled` | `Boolean` | `false` | — |
 | `clickable` | `Boolean` | `false` | — |
 | `actions` | `Array as PropType<HkListRowAction[]>` | `undefined` | — |
 | `actionsMode` | `String as PropType<HkListRowActionsMode>` | `"overlay"` | — |
@@ -267,12 +269,23 @@ export default () => (
 | `icon_tone` | `StatTone` | `StatTone::Muted` | — |
 | `title` | `Option<String>` | `None` | — |
 | `subtitle` | `Option<String>` | `None` | — |
+| `value` | `Option<String>` | `None` | Right-aligned state text before the trailing slot ("On", "Auto"). |
+| `chevron` | `bool` | `false` | Decorative navigation chevron after the trailing slot (aria-hidden). |
+| `disabled` | `bool` | `false` | Whole-row disabled: aria-disabled, no tab stop, no click. |
 | `clickable` | `bool` | `false` | Whole-row click (drill-through). |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` | — |
 | `trailing` | `Option<Element>` | `None` | The trailing slot: badges, switches, actions. |
 | `children` | `Element` | `(empty)` | — |
 
 <!-- api:end -->
+
+## 값, chevron, 비활성 행
+
+`value`는 메인 열과 trailing 슬롯 사이에 오른쪽 정렬 상태 텍스트 열을 더합니다 — "On", "Auto", 개수 등 — 말줄임 스타일이라 긴 값이 trailing 컨트롤을 행 밖으로 밀지 않습니다. `chevron`은 trailing 슬롯 뒤에 장식용 `ChevronRight`를 붙입니다(aria-hidden): 드릴인 가능한 행을 표시하면서 레이블을 더하지 않습니다.
+
+`disabled`는 행 전체를 비활성으로 표시합니다 — `aria-disabled="true"`를 렌더하고 탭 정지점과 클릭 가능한 호버 계약을 제거하며, 클릭 가능한 행은 포인터 누름과 Enter 또는 Space에서 `click`을 더 내지 않습니다. trailing 내용은 자체 stopPropagation 보호를 유지하므로 호스트가 활성으로 남긴 스위치나 버튼은 계속 자기 누름을 소유합니다.
+
+Rust 미러는 같은 세 필드(`value: Option<String>`, `chevron: bool`, `disabled: bool`)를 가져 동일한 `hk-list-row-value`, `hk-list-row-chevron`, `hk-list-row-disabled` 마크업을 렌더하며, 비활성 행은 tabindex와 클릭·keydown 핸들러를 걷어냅니다.
 
 ## 접근성
 

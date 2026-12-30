@@ -148,7 +148,6 @@ export default () => (
 ```
 
 The sample is the interactive one: hold a lobe and the mask round-trips through the host, so the lobe stays lit while held — and a lobe released elsewhere on the page (a `pointerleave` while pressed) emits its own `false`. Releasing the left bit does not touch the right one.
-
 <!-- api:start -->
 ## API
 
@@ -164,6 +163,7 @@ The sample is the interactive one: hold a lobe and the mask round-trips through 
 | `buttons` | `Number` | `0` | — |
 | `label` | `String` | `""` | — |
 | `middle` | `Boolean` | `false` | — |
+| `size` | `[String, Number] as PropType<VirtualCursorSize>` | `"md"` | — |
 
 **Emits**
 
@@ -172,6 +172,12 @@ The sample is the interactive one: hold a lobe and the mask round-trips through 
 | `press` | `number, boolean` |
 
 <!-- api:end -->
+
+## Cursor size
+
+`size` sets the cursor scale: "sm", "md" (the default), "lg", or a number used as a multiplier of the md geometry (1 = md, so 1.5 is one and a half times larger). The md base is the historical 18×27 arrow over 30×24 lobes; the md default leaves every rendered pixel unchanged.
+
+The component writes one `--hk-virtual-cursor-scale` custom property on the glyph, starting from the md value of 1, and the arrow and its lobes multiply their dimensions, legend text and lobe radius by it, so the whole pointer scales together. A non-finite or non-positive number falls back to md instead of collapsing the cursor.
 
 ## Accessibility
 

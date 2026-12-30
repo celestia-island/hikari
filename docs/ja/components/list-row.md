@@ -231,7 +231,6 @@ export default () => (
 - **`HkRowActions`** は独立したゴーストのアイコンボタンで、任意の `HkMenu` ポップアップ、`open` / `select` の emit、`size` の段、ローカライズされたデフォルトのラベルを持ちます。テーブルと、カードリスト以外のあらゆるコンテナのための一般的な行コントロールのアフォーダンスです。[RowActions](./row-actions.md) を参照してください。
 
 単純な `⋯` とメニューのアフォーダンスが欲しいカードリストは、レーンを使う代わりに `trailing` に `HkRowActions` を置けます。テーブルの行は `HkRowActions` を使い、レーンはまったく持ちません。
-
 <!-- api:start -->
 ## API
 
@@ -245,6 +244,9 @@ export default () => (
 | `iconTone` | `String as PropType<StatTone>` | `"primary"` | — |
 | `title` | `String` | `undefined` | — |
 | `subtitle` | `String` | `undefined` | — |
+| `value` | `String` | `undefined` | — |
+| `chevron` | `Boolean` | `false` | — |
+| `disabled` | `Boolean` | `false` | — |
 | `clickable` | `Boolean` | `false` | — |
 | `actions` | `Array as PropType<HkListRowAction[]>` | `undefined` | — |
 | `actionsMode` | `String as PropType<HkListRowActionsMode>` | `"overlay"` | — |
@@ -267,12 +269,23 @@ export default () => (
 | `icon_tone` | `StatTone` | `StatTone::Muted` | — |
 | `title` | `Option<String>` | `None` | — |
 | `subtitle` | `Option<String>` | `None` | — |
+| `value` | `Option<String>` | `None` | Right-aligned state text before the trailing slot ("On", "Auto"). |
+| `chevron` | `bool` | `false` | Decorative navigation chevron after the trailing slot (aria-hidden). |
+| `disabled` | `bool` | `false` | Whole-row disabled: aria-disabled, no tab stop, no click. |
 | `clickable` | `bool` | `false` | Whole-row click (drill-through). |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` | — |
 | `trailing` | `Option<Element>` | `None` | The trailing slot: badges, switches, actions. |
 | `children` | `Element` | `(empty)` | — |
 
 <!-- api:end -->
+
+## 値・シェブロン・無効行
+
+`value` はメイン列とトレーリングスロットの間に右寄せの状態テキスト列を追加します——"On"、"Auto"、件数など——省略記号で切り詰めるスタイルなので、長い値がトレーリングのコントロールを行外へ押し出しません。`chevron` はトレーリングスロットの後に装飾用の `ChevronRight` を追加します（aria-hidden）——ドリルインできる行を示し、ラベルは増やしません。
+
+`disabled` は行全体を無効にします——`aria-disabled="true"` を描画し、タブ停動点とクリック時のホバー契約を外し、クリック可能な行はポインタ押下でも Enter や Space でも `click` を発行しなくなります。トレーリングの内容は独自の stopPropagation ガードを保つため、ホストが有効のままにするスイッチやボタンは自分の押下を引き続き所有します。
+
+Rust のミラーは同じ 3 つのフィールド（`value: Option<String>`、`chevron: bool`、`disabled: bool`）を持ち、同じ `hk-list-row-value`、`hk-list-row-chevron`、`hk-list-row-disabled` のマークアップを描画し、無効な行は tabindex、クリック、keydown ハンドラを外します。
 
 ## アクセシビリティ
 

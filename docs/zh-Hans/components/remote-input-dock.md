@@ -21,7 +21,7 @@ component:
 
 ## 导入
 
-`HkRemoteInputDock` 接受六个 prop 和两个 v-model：
+`HkRemoteInputDock` 接受八个 prop 和三个 v-model：
 
 - `mode`（`"direct"` 或 `"virtual"`，默认 `"direct"`）是 `v-model:mode`——组件发出 `update:mode`，自己从不改它；
 - `actions`（`RemoteButtonActions | null`，默认 `null`）是宿主的传输闭包。它缺席时拨号盘渲染成**禁用**；
@@ -29,6 +29,8 @@ component:
 - `items`（`HkRemoteDockItem[]`，默认 `[]`）是 Dock 栏座位清单。空清单保持拨号盘形态，所以既有调用方不受影响；
 - `collapsed`（默认 `false`）是 `v-model:collapsed`——收起状态。从把手展开会发出 `false`；Escape 或外部 pointerdown 会发出 `true`；
 - `sheetOnMobile`（默认 `false`）会转发给每个座位的 `HkPopover`：在移动端宽度（<768px）下，打开的座位面板会停靠为底部面板——可点击遮罩、`aria-modal` 面板、带关闭按钮的标题栏——而不是锚定弹出层。桌面宽度与 v1 拨号盘卡片保持不变。
+- `open`（默认 `undefined`）是 `v-model:open`——由宿主拥有的打开座位键。省略时 Dock 保持内部单开座位状态；传入时（包括 `null`）Dock 跟随该 prop，用户操作会发出 `update:open` 而不是直接修改状态，因此宿主可以在连接时自动打开键盘之类的座位；
+- `popPadding`（默认 `undefined`）向每个座位的 `HkPopover`（`padding`）转发共享容器内边距档位。不设置时精确保持弹出层自己的内边距；设为 `"md"` 或 `"lg"` 就给面板主体标准内容边距，无需宿主 CSS 覆盖。
 
 ```tsx
 import {
@@ -152,6 +154,8 @@ Dock 栏的座位是宿主的词汇——Dock 知道如何成为 Dock，却不�
 - `label`——座位的可访问名称与弹出层标题（由宿主本地化）；
 - `disabled`——可选；座位无法打开弹出层；
 - `popover`——Dock 在该座位弹出层里渲染的**插槽名**。
+- `active`——可选；持久选中高亮（打开的座位也算激活）；
+- `badge`——可选角标计数 `{ count, max?, label? }`，由 `HkCornerBadge` 渲染；除非宿主提供 `label`，否则为装饰性。
 
 Dock 为每个座位渲染一个 `HkPopover`，锚定在按钮上方（`placement="top"`），并且同时只开一个。组件不带任何面板：模式选择器、剪贴板历史、文件浏览器——每个面板都是宿主内容，而这些弹出层里模式选择器的标准做法是 `HkTabs variant="segmented"`（分段单选组），绝不要新造控件。
 每个座位都是包在标准 `HkTooltip` 里的 `HkIconButton`，tooltip 文本就是座位的 `label`；v1 拨号盘也带同一个 tooltip 作为无障碍名称。打开的面板内容在 popover 内部受限（`max-height: min(60dvh, 32rem)`、`overflow-y: auto`、`overscroll-behavior: contain`），因此高面板——开了额外键区的虚拟键盘、一条很长的历史——会在内部滚动，而不会盖住整个屏幕；`HkPopover` 自己的面板对其它使用方保持不变。
@@ -191,7 +195,6 @@ export default () => (
   </div>
 );
 ```
-
 <!-- api:start -->
 ## API
 
@@ -207,6 +210,8 @@ export default () => (
 | `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
 | `collapsed` | `Boolean` | `false` | — |
 | `sheetOnMobile` | `Boolean` | `false` | — |
+| `open` | <code>String as PropType&lt;string &#124; null&gt;</code> | `undefined` | — |
+| `popPadding` | `String as PropType<HkPad>` | `undefined` | — |
 
 **事件**
 
@@ -214,8 +219,17 @@ export default () => (
 | --- | --- |
 | `update:mode` | <code>"direct" &#124; "virtual"</code> |
 | `update:collapsed` | `boolean` |
+| `update:open` | <code>string &#124; null</code> |
 
 <!-- api:end -->
+
+## 座位状态：active、badge 与受控 open
+
+`active` 把座位标为持续选中，主按钮变体会跟随该标记或打开的弹出层——座位面板打开时即算激活，面板关闭后仍保留高亮（宿主给 `active` 时）。激活的座位渲染 `data-active="true"` 与 `aria-current="true"`，因为座位打开的是面板，用当前目的地语义正合适。
+
+`badge` 通过 `HkCornerBadge` 基元渲染标准角标计数：超过 `max` 时显示“9+”，为零时隐藏。除非宿主提供 `label` 为计数提供无障碍名称，否则角标保持装饰性（aria-hidden）。
+
+`open` 是 `v-model:open`：不传时 Dock 保持内部单开座位状态，绑定 `open` 后则跟随该 prop，按压座位、Escape 与外部关闭会发出 `update:open`（关闭发出 `null`）。`popPadding` 向每个座位弹出层转发共享容器内边距档位，而在手机宽度（<768px）下 Dock 栏保持单行、32px 紧凑座位、横向滚动与隐藏滚动条。
 
 ## 无障碍
 

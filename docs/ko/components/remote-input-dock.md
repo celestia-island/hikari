@@ -31,7 +31,7 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock`은 여섯 개의 prop과 두 개의 v-model을 받습니다.
+`HkRemoteInputDock`은 여덟 개의 prop과 세 개의 v-model을 받습니다.
 
 - `mode`(`"direct"` 또는 `"virtual"`, 기본값 `"direct"`)는 `v-model:mode`입니다 — 컴포넌트는 `update:mode`를 발생시키며 스스로 값을 바꾸지 않습니다.
 - `actions`(`RemoteButtonActions | null`, 기본값 `null`)는 호스트의 트랜스포트 클로저입니다. 이 값이 없으면 패드는 **비활성화** 상태로 렌더링됩니다.
@@ -39,6 +39,8 @@ import {
 - `items`(`HkRemoteDockItem[]`, 기본 `[]`)는 독 바의 좌석 목록입니다. 빈 목록은 다이얼 형태를 유지하므로 기존 소비자는 영향을 받지 않습니다.
 - `collapsed`(기본 `false`)는 `v-model:collapsed`입니다. 손잡이에서 펼치면 `false`를, Escape나 바깥 pointerdown은 `true`를 냅니다.
 - `sheetOnMobile`(기본 `false`)은 각 좌석의 `HkPopover`로 전달됩니다. 모바일 너비(768px 미만)에서는 열린 좌석 패널이 앵커된 팝오버 대신 바텀 시트(클릭 가능한 스크림, `aria-modal` 패널, 닫기 버튼이 있는 제목 행)로 도킹됩니다. 데스크톱 너비와 v1 다이얼 카드는 변경되지 않습니다.
+- `open`(기본 `undefined`)은 `v-model:open`입니다 — 호스트가 소유하는 열린 좌석 키입니다. 생략하면 도크는 내부의 단일 열린 좌석 상태를 유지하고, 전달하면(`null` 포함) 도크가 prop을 따르며 사용자 동작은 상태를 바꾸지 않고 `update:open`을 발생시킵니다. 그래서 호스트는 연결 시 키보드 같은 좌석을 자동으로 열 수 있습니다.
+- `popPadding`(기본 `undefined`)은 공유 컨테이너 패딩 단계를 모든 좌석의 `HkPopover`(`padding`)로 전달합니다. 설정하지 않으면 팝오버 자체 여백을 그대로 유지하고, `"md"`나 `"lg"`를 주면 호스트 CSS 덮어쓰기 없이 패널 본문에 표준 내용 프레임을 줍니다.
 
 기본 슬롯은 호스트 자체의 뷰 컨트롤(맞춤/채움, 가로 방향 잠금)이며, 카드 안 패드 아래의 행으로 렌더링됩니다. 독 바 형태에서는 가로 막대의 선두 자리로 렌더링됩니다.
 
@@ -156,6 +158,8 @@ export default () => (
 - `label` — 좌석의 접근 가능한 이름과 팝오버 제목(호스트가 번역).
 - `disabled` — 선택. 좌석이 팝오버를 열 수 없습니다.
 - `popover` — 독이 그 좌석의 팝오버 안에 렌더하는 **슬롯 이름**.
+- `active` — 선택. 지속 선택 하이라이트(열린 좌석도 활성으로 셉니다).
+- `badge` — 선택. `HkCornerBadge`로 렌더하는 모서리 개수 배지 `{ count, max?, label? }`이며, 호스트가 `label`을 주지 않으면 장식입니다.
 
 독은 좌석마다 `HkPopover` 하나를 버튼 위에 앵커해(`placement="top"`) 렌더하고, 한 번에 하나만 엽니다. 컴포넌트 자체는 패널을 갖지 않습니다. 모드 선택기, 클립보드 기록, 파일 탐색기 — 모든 패널은 호스트 콘텐츠이며, 이런 팝오버 안 모드 선택기의 표준은 `HkTabs variant="segmented"`(세그먼트 라디오 그룹)이고 새 컨트롤을 만들지 않습니다.
 각 좌석은 표준 `HkTooltip`으로 감싼 `HkIconButton`이며 그 텍스트는 좌석의 `label`입니다. v1 다이얼도 같은 툴팁을 접근 가능한 이름으로 가집니다. 열린 패널의 콘텐츠는 팝오버 안으로 제한되며(`max-height: min(60dvh, 32rem)`, `overflow-y: auto`, `overscroll-behavior: contain`), 추가 영역이 있는 가상 키보드나 긴 기록처럼 높은 패널은 화면을 덮는 대신 내부에서 스크롤합니다. `HkPopover` 자체 패널은 다른 사용자를 위해 그대로입니다.
@@ -195,7 +199,6 @@ export default () => (
   </div>
 );
 ```
-
 <!-- api:start -->
 ## API
 
@@ -211,6 +214,8 @@ export default () => (
 | `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
 | `collapsed` | `Boolean` | `false` | — |
 | `sheetOnMobile` | `Boolean` | `false` | — |
+| `open` | <code>String as PropType&lt;string &#124; null&gt;</code> | `undefined` | — |
+| `popPadding` | `String as PropType<HkPad>` | `undefined` | — |
 
 **이벤트**
 
@@ -218,8 +223,17 @@ export default () => (
 | --- | --- |
 | `update:mode` | <code>"direct" &#124; "virtual"</code> |
 | `update:collapsed` | `boolean` |
+| `update:open` | <code>string &#124; null</code> |
 
 <!-- api:end -->
+
+## 좌석 상태: active, badge, 제어된 open
+
+`active`는 좌석을 지속 선택 상태로 표시하며, 기본 좌석 변형은 그 플래그나 열린 팝오버를 따릅니다 — 좌석은 패널이 열려 있는 동안 활성으로 세고, 호스트가 `active`를 설정하면 패널이 닫힌 뒤에도 하이라이트를 유지합니다. 활성 좌석은 `data-active="true"`와 `aria-current="true"`를 렌더합니다 — 좌석은 패널을 열므로 현재 목적지 의미론이 알맞습니다.
+
+`badge`는 `HkCornerBadge` 기본 요소를 통해 표준 모서리 개수 표시를 렌더합니다 — `max`를 넘으면 "9+"로 자르고 0이면 숨깁니다. 호스트가 `label`을 제공해 개수에 이름을 붙이지 않는 한 표시는 장식(aria-hidden)으로 남습니다.
+
+`open`은 `v-model:open`입니다 — 생략하면 도크가 내부의 단일 열린 좌석 상태를 유지하고, 바인딩하면 도크가 prop을 따르며 좌석 누름·Escape·바깥 닫기는 `update:open`을 발생시킵니다(닫기는 `null`). `popPadding`은 공유 컨테이너 패딩 단계를 모든 좌석 팝오버로 전달하고, 휴대폰 폭(<768px)에서는 바가 한 줄로 유지되며 32px 소형 좌석, 가로 스크롤, 숨긴 스크롤바를 갖춥니다.
 
 ## 접근성
 

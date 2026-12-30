@@ -231,7 +231,6 @@ export default () => (
 - **`HkRowActions`** 是獨立的 ghost 圖示按鈕，帶選填的 `HkMenu` 彈出層、`open` / `select` emit、`size` 階與本地化預設標籤。它是表格與任何其他非卡片清單容器的通用列控制可負擔性。見 [RowActions](./row-actions.md)。
 
 想要樸素 `⋯` 加選單可負擔性的卡片清單，可以把 `HkRowActions` 放進 `trailing` 而不用車道；表格列用 `HkRowActions`，完全沒有車道。
-
 <!-- api:start -->
 ## API
 
@@ -245,6 +244,9 @@ export default () => (
 | `iconTone` | `String as PropType<StatTone>` | `"primary"` | — |
 | `title` | `String` | `undefined` | — |
 | `subtitle` | `String` | `undefined` | — |
+| `value` | `String` | `undefined` | — |
+| `chevron` | `Boolean` | `false` | — |
+| `disabled` | `Boolean` | `false` | — |
 | `clickable` | `Boolean` | `false` | — |
 | `actions` | `Array as PropType<HkListRowAction[]>` | `undefined` | — |
 | `actionsMode` | `String as PropType<HkListRowActionsMode>` | `"overlay"` | — |
@@ -267,12 +269,23 @@ export default () => (
 | `icon_tone` | `StatTone` | `StatTone::Muted` | — |
 | `title` | `Option<String>` | `None` | — |
 | `subtitle` | `Option<String>` | `None` | — |
+| `value` | `Option<String>` | `None` | Right-aligned state text before the trailing slot ("On", "Auto"). |
+| `chevron` | `bool` | `false` | Decorative navigation chevron after the trailing slot (aria-hidden). |
+| `disabled` | `bool` | `false` | Whole-row disabled: aria-disabled, no tab stop, no click. |
 | `clickable` | `bool` | `false` | Whole-row click (drill-through). |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` | — |
 | `trailing` | `Option<Element>` | `None` | The trailing slot: badges, switches, actions. |
 | `children` | `Element` | `(empty)` | — |
 
 <!-- api:end -->
+
+## 值、chevron 與停用列
+
+`value` 在主欄與尾端插槽之間加入一欄靠右對齊的狀態文字——「開啟」「自動」或一個計數——並以省略截斷樣式呈現，讓長值不會把尾端控制項擠出整列。`chevron` 在尾端插槽之後附加裝飾性的 `ChevronRight`（aria-hidden）：它標示可深入列，而不增加文字標籤。
+
+`disabled` 把整列標為不可互動：渲染 `aria-disabled="true"`，移除 Tab 停靠點與可點擊的懸停契約，可點擊的列在指標按壓與 Enter 或 Space 上不再發出 `click`。尾端內容保留自己的 stopPropagation 防護，因此宿主未停用的開關或按鈕仍擁有自己的按壓。
+
+Rust 鏡像帶有同樣三個欄位（`value: Option<String>`、`chevron: bool`、`disabled: bool`），並渲染相同的 `hk-list-row-value`、`hk-list-row-chevron` 與 `hk-list-row-disabled` 標記；停用的列會移除 tabindex、點擊與 keydown 處理器。
 
 ## 無障礙
 

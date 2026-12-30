@@ -67,4 +67,57 @@ describe("HkSectionHeader", () => {
     const c2 = mount(h(HkSectionHeader, { title: "T", variant: "mono" }));
     expect((c2.querySelector(".hk-section-header") as HTMLElement).className).toContain("hk-section-header-mono");
   });
+
+  it("renders the standard add verb with the title as its accessible name", () => {
+    const seen: number[] = [];
+    const c = mount(h(HkSectionHeader, {
+      title: "Mirror URL templates",
+      variant: "micro",
+      add: true,
+      onAdd: () => seen.push(1),
+    }));
+    const add = c.querySelector<HTMLButtonElement>("[data-hk-section-add]")!;
+    expect(add).toBeTruthy();
+    expect(add.getAttribute("aria-label")).toBe("Mirror URL templates");
+    expect(add.classList.contains("hk-icon-button-24")).toBe(true);
+    expect(add.classList.contains("hk-icon-button-ghost")).toBe(true);
+    expect(add.disabled).toBe(false);
+    add.click();
+    expect(seen).toHaveLength(1);
+  });
+
+  it("honors addDisabled and the addLabel override", () => {
+    const c = mount(h(HkSectionHeader, {
+      title: "T",
+      add: true,
+      addDisabled: true,
+      addLabel: "Add mirror",
+    }));
+    const add = c.querySelector<HTMLButtonElement>("[data-hk-section-add]")!;
+    expect(add.disabled).toBe(true);
+    expect(add.getAttribute("aria-label")).toBe("Add mirror");
+  });
+
+  it("renders the add verb before the custom actions cluster items", () => {
+    const c = mount(
+      h(HkSectionHeader, { title: "T", add: true }, {
+        actions: () => h("button", { class: "probe-action" }, "Export"),
+      }),
+    );
+    const cluster = c.querySelector(".hk-section-header-actions")!;
+    const children = Array.from(cluster.children);
+    expect(children[0]!.matches("[data-hk-section-add]")).toBe(true);
+    expect(children[1]!.classList.contains("probe-action")).toBe(true);
+  });
+
+  it("renders no add button (and no actions cluster) without add or actions", () => {
+    const c = mount(h(HkSectionHeader, { title: "T" }));
+    expect(c.querySelector("[data-hk-section-add]")).toBeNull();
+    expect(c.querySelector(".hk-section-header-actions")).toBeNull();
+    const c2 = mount(h(HkSectionHeader, { title: "T" }, {
+      actions: () => h("button", { class: "probe-action" }),
+    }));
+    expect(c2.querySelector("[data-hk-section-add]")).toBeNull();
+    expect(c2.querySelector(".hk-section-header-actions .probe-action")).toBeTruthy();
+  });
 });

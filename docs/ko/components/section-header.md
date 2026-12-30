@@ -95,7 +95,7 @@ export default () => (
 
 ## 상호작용
 
-헤더는 상태도 가지지 않고 아무것도 발생시키지 않습니다. `actions` 슬롯의 동작은 호스트 자신의 컨트롤이며 호스트가 배선합니다. 아래 스테이지는 그 자리에 평범한 `HkButton`을 두고 호출 지점에서 누른 횟수를 세는데, 이것이 이 컴포넌트의 상호작용 계약 전부입니다.
+헤더는 상태를 가지지 않으며, 자체 이벤트는 로컬 추가 동사 하나뿐입니다. `add`는 표준 플러스 버튼이 눌리면 `add`를 발생시킵니다. `actions` 슬롯의 동작은 여전히 호스트 자신의 컨트롤이며 호스트가 배선합니다. 아래 스테이지는 그 자리에 평범한 `HkButton`을 두고 호출 지점에서 누른 횟수를 세는데, 이것이 이 슬롯의 상호작용 계약 전부입니다.
 
 ```hikari tsx
 import { ref } from "vue";
@@ -125,6 +125,33 @@ export default () => {
 };
 ```
 
+## 로컬 추가 동사
+
+`add`는 표준화된 로컬 추가 동사를 렌더링합니다. actions 클러스터 앞머리의 24px ghost 플러스 아이콘 버튼이며, 눌리면 `add`를 발생시킵니다. 아이콘 전용 버튼은 자신이 무엇에 작용하는지 알려야 하므로, 접근 가능한 이름의 기본값은 섹션 `title`입니다(`addLabel`로 재정의 가능). `addDisabled`가 비활성을 담당합니다. 사용자 지정 `actions`은 그 뒤에 렌더링됩니다. 이것이 편집기 · 대화상자 · 마법사 · 카드 안 목록의 "하나 더 추가" 문법입니다. 목록 아래의 라벨 달린 추가 버튼은 은퇴한 형태입니다. 페이지 수준 생성은 여전히 페이지 액션 바의 소관이며 여기에 오지 않습니다.
+
+```hikari tsx
+import { ref } from "vue";
+import { HkSectionHeader } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "20px", maxWidth: "420px" };
+
+export default () => {
+  const templates = ref(["https://example.com/a.css"]);
+  return (
+    <div style={column}>
+      <HkSectionHeader
+        title="Mirror URL templates"
+        variant="micro"
+        add
+        addDisabled={templates.value.length >= 8}
+        onAdd={() => { templates.value.push("https://example.com/new.css"); }}
+      />
+    </div>
+  );
+};
+```
+
 <!-- api:start -->
 ## API
 
@@ -141,8 +168,19 @@ export default () => {
 | `count` | `String` | `undefined` | — |
 | `variant` | `String as PropType<SectionHeaderVariant>` | `"default"` | — |
 | `dense` | `Boolean` | `false` | — |
+| `add` | `Boolean` | `false` | — |
+| `addDisabled` | `Boolean` | `false` | — |
+| `addLabel` | `String` | `undefined` | — |
+
+**이벤트**
+
+| 이벤트 | 페이로드 |
+| --- | --- |
+| `add` | `MouseEvent` |
 
 <!-- api:end -->
+
+**이벤트** — `add`: 표준 추가 동사가 눌렸습니다(`add`가 설정된 경우에만 렌더링).
 
 ## 접근성
 
@@ -150,6 +188,7 @@ export default () => {
 - `count`는 제목 엘리먼트 안의 `span`이라서 개수가 제목 이름의 일부로 읽힙니다("Members 12 total"). 제목을 덮어 버리지 않을 만큼 짧게 유지하십시오.
 - `description`은 제목의 일부가 아니라 제목 옆의 `<p>`이므로, 긴 도움말 텍스트가 제목 이름을 길게 만들지 않습니다. `description` 슬롯도 같은 방식으로 동작합니다.
 - 선행 아이콘은 텍스트도 역할도 없는 장식적 마크업이므로 결코 섹션이 무엇인지 알려 주는 유일한 단서가 될 수 없습니다. 의미는 제목이 전달합니다.
+- 추가 동사는 아이콘 전용 버튼이며 접근 가능한 이름의 기본값이 섹션 제목이라, 자신이 작용하는 섹션을 발표합니다. 동사의 이름이 제목과 달라야 한다면 `addLabel`로 재정의하십시오.
 
 ## 관련 컴포넌트
 

@@ -95,7 +95,7 @@ export default () => (
 
 ## インタラクション
 
-ヘッダーは状態を持たず、何も emit しません。`actions` スロットの中のアクションはホスト自身のコントロールで、ホストが配線します。下のステージはそこに普通の `HkButton` を置き、呼び出しの場所でその押下を数えます。それがこのコンポーネントのインタラクションの契約のすべてです。
+ヘッダーは状態を持たず、自身のイベントはローカル追加動詞だけです。`add` は標準のプラスボタンが押されると `add` を emit します。`actions` スロットの中のアクションは今までどおりホスト自身のコントロールで、ホストが配線します。下のステージはそこに普通の `HkButton` を置き、呼び出しの場所でその押下を数えます。それがこのスロットのインタラクションの契約のすべてです。
 
 ```hikari tsx
 import { ref } from "vue";
@@ -125,6 +125,33 @@ export default () => {
 };
 ```
 
+## ローカル追加動詞
+
+`add` は標準化されたローカル追加動詞をレンダリングします。actions クラスタの先頭にある 24px ghost のプラスアイコンボタンで、押されると `add` を emit します。アイコンのみのボタンは自分が何に対して働くかを告げなければならないため、アクセシブルな名前のデフォルトはセクションの `title` です（`addLabel` で上書き可能）。無効化は `addDisabled` が担います。カスタム `actions` はその後にレンダリングされます。これがエディタ · ダイアログ · ウィザード · カード内のリストの「もう一行追加」の文法です。リストの下のラベル付き追加ボタンは引退した形です。ページ レベルの作成は依然ページアクション バーの所管で、ここには来ません。
+
+```hikari tsx
+import { ref } from "vue";
+import { HkSectionHeader } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "20px", maxWidth: "420px" };
+
+export default () => {
+  const templates = ref(["https://example.com/a.css"]);
+  return (
+    <div style={column}>
+      <HkSectionHeader
+        title="Mirror URL templates"
+        variant="micro"
+        add
+        addDisabled={templates.value.length >= 8}
+        onAdd={() => { templates.value.push("https://example.com/new.css"); }}
+      />
+    </div>
+  );
+};
+```
+
 <!-- api:start -->
 ## API
 
@@ -141,8 +168,19 @@ export default () => {
 | `count` | `String` | `undefined` | — |
 | `variant` | `String as PropType<SectionHeaderVariant>` | `"default"` | — |
 | `dense` | `Boolean` | `false` | — |
+| `add` | `Boolean` | `false` | — |
+| `addDisabled` | `Boolean` | `false` | — |
+| `addLabel` | `String` | `undefined` | — |
+
+**イベント**
+
+| イベント | ペイロード |
+| --- | --- |
+| `add` | `MouseEvent` |
 
 <!-- api:end -->
+
+**イベント** — `add`: 標準の追加動詞が押されました（`add` が設定された場合にのみレンダリング）。
 
 ## アクセシビリティ
 
@@ -150,6 +188,7 @@ export default () => {
 - `count` は見出しの要素の中の `span` なので、件数は見出しの名前の一部として読まれます（「Members 12 total」）。タイトルを埋もれさせない程度に短く保ってください。
 - `description` は見出しの一部ではなくその隣の `<p>` なので、長い補助のテキストが見出しの名前を長くしません。`description` スロットも同じように振る舞います。
 - 先頭のアイコンはテキストもロールもない装飾的なマークアップなので、セクションが何であるかの唯一の手がかりには決してなりません。意味を運ぶのは見出しです。
+- 追加動詞はアイコンのみのボタンで、アクセシブルな名前のデフォルトはセクションのタイトルなので、自分が働くセクションを告知します。動詞の名前が見出しと異なる必要がある場合は `addLabel` で上書きしてください。
 
 ## 関連コンポーネント
 

@@ -1,5 +1,6 @@
 import { defineComponent, h, type Component, type PropType } from "vue";
 
+import HkIconButton from "./HkIconButton";
 import "./HkSectionHeader.scss";
 
 export type SectionHeaderVariant = "default" | "micro" | "mono";
@@ -18,6 +19,14 @@ export type SectionHeaderVariant = "default" | "micro" | "mono";
  * - `default` — `text-sm font-semibold` heading (the dominant idiom).
  * - `micro`   — tiny uppercase eyebrow label for dense panels.
  * - `mono`    — mono-caption idiom used by ledgers/detail rails.
+ *
+ * The header also owns the standardized LOCAL ADD VERB (user direction
+ * 2026-12-30, replacing the labeled add buttons lists used to carry):
+ * `add` renders a 24px ghost plus icon button as the leading item of the
+ * actions cluster — icon-only, with its accessible name defaulting to the
+ * section title (override via `addLabel`) — and emits `add`. Custom
+ * `actions` render after it; a page-level create still belongs to the page
+ * action bar, never here.
  *
  * ```tsx
  * <HkSectionHeader title="Token Usage" description="Per model this range">
@@ -40,8 +49,18 @@ export const HkSectionHeader = defineComponent({
     variant: { type: String as PropType<SectionHeaderVariant>, default: "default" },
     /** Tighter spacing for dense panels. */
     dense: { type: Boolean, default: false },
+    /** Standard local-add verb: render the 24px ghost plus icon button in
+     *  the actions cluster (leading, before custom actions). */
+    add: { type: Boolean, default: false },
+    addDisabled: { type: Boolean, default: false },
+    /** Accessible name override for the add verb (defaults to the title —
+     *  an icon-only button announces the section it acts on). */
+    addLabel: { type: String, default: undefined },
   },
-  setup(props, { slots }) {
+  emits: {
+    add: (_event: MouseEvent) => true,
+  },
+  setup(props, { slots, emit }) {
     return () => {
       const heading = h(
         props.level,
@@ -62,7 +81,22 @@ export const HkSectionHeader = defineComponent({
           <div class="hk-section-header-row">
             {props.icon ? <span class="hk-section-header-icon">{h(props.icon, { size: 15 })}</span> : null}
             {heading}
-            {slots.actions ? <div class="hk-section-header-actions">{slots.actions()}</div> : null}
+            {props.add || slots.actions ? (
+              <div class="hk-section-header-actions">
+                {props.add ? (
+                  <HkIconButton
+                    size={24}
+                    variant="ghost"
+                    icon="plus"
+                    aria-label={props.addLabel ?? props.title}
+                    disabled={props.addDisabled}
+                    data-hk-section-add=""
+                    onClick={(event: MouseEvent) => emit("add", event)}
+                  />
+                ) : null}
+                {slots.actions ? slots.actions() : null}
+              </div>
+            ) : null}
           </div>
           {props.description ? (
             <p class="hk-section-header-description">{props.description}</p>

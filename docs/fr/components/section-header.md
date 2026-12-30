@@ -180,8 +180,6 @@ export default () => {
 
 <!-- api:end -->
 
-**Émet** — `add` : le verbe d'ajout standard a été pressé (rendu seulement quand `add` est présent).
-
 ## Accessibilité
 
 - Le titre est un vrai `h2` / `h3` par défaut, donc c'est ce entre quoi un utilisateur de lecteur d'écran saute ; gardez les niveaux cohérents avec le plan propre à la page, et ne recourez à `level="div"` que quand la région est déjà nommée par autre chose.

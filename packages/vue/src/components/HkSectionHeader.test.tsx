@@ -98,6 +98,18 @@ describe("HkSectionHeader", () => {
     expect(add.getAttribute("aria-label")).toBe("Add mirror");
   });
 
+  it("does not emit add while addDisabled gates the verb", () => {
+    const seen: number[] = [];
+    const c = mount(h(HkSectionHeader, {
+      title: "T",
+      add: true,
+      addDisabled: true,
+      onAdd: () => seen.push(1),
+    }));
+    (c.querySelector<HTMLButtonElement>("[data-hk-section-add]")!).click();
+    expect(seen).toHaveLength(0);
+  });
+
   it("renders the add verb before the custom actions cluster items", () => {
     const c = mount(
       h(HkSectionHeader, { title: "T", add: true }, {

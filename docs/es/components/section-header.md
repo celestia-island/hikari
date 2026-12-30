@@ -180,8 +180,6 @@ export default () => {
 
 <!-- api:end -->
 
-**Emite** — `add`: se pulsó el verbo de añadido estándar (solo se renderiza cuando `add` está puesto).
-
 ## Accesibilidad
 
 - El título es un `h2` / `h3` real por defecto, así que es aquello entre lo que salta un usuario de lector de pantalla; mantenga los niveles coherentes con el esquema propio de la página, y recurra a `level="div"` solo cuando la región ya esté nombrada por otra cosa.

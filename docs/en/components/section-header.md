@@ -180,8 +180,6 @@ export default () => {
 
 <!-- api:end -->
 
-**Emits** — `add`: the standard add verb was pressed (only rendered when `add` is set).
-
 ## Accessibility
 
 - The heading is a real `h2` / `h3` by default, so it is the thing a screen-reader user jumps between; keep the levels consistent with the page's own outline, and reach for `level="div"` only when the region is already named by something else.

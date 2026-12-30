@@ -62,6 +62,24 @@ export const HkSectionHeader = defineComponent({
   },
   setup(props, { slots, emit }) {
     return () => {
+      // Collect non-null kids so the cluster never renders Vue's comment
+      // placeholders for null branches (an actions-only header keeps the
+      // exact master DOM: no <!----> before the slot content).
+      const actionKids: ReturnType<typeof h>[] = [];
+      if (props.add) {
+        actionKids.push(
+          <HkIconButton
+            size={24}
+            variant="ghost"
+            icon="plus"
+            aria-label={props.addLabel ?? props.title}
+            disabled={props.addDisabled}
+            data-hk-section-add=""
+            onClick={(event: MouseEvent) => emit("add", event)}
+          />,
+        );
+      }
+      if (slots.actions) actionKids.push(...slots.actions());
       const heading = h(
         props.level,
         { class: "hk-section-header-title" },
@@ -81,21 +99,8 @@ export const HkSectionHeader = defineComponent({
           <div class="hk-section-header-row">
             {props.icon ? <span class="hk-section-header-icon">{h(props.icon, { size: 15 })}</span> : null}
             {heading}
-            {props.add || slots.actions ? (
-              <div class="hk-section-header-actions">
-                {props.add ? (
-                  <HkIconButton
-                    size={24}
-                    variant="ghost"
-                    icon="plus"
-                    aria-label={props.addLabel ?? props.title}
-                    disabled={props.addDisabled}
-                    data-hk-section-add=""
-                    onClick={(event: MouseEvent) => emit("add", event)}
-                  />
-                ) : null}
-                {slots.actions ? slots.actions() : null}
-              </div>
+            {actionKids.length > 0 ? (
+              <div class="hk-section-header-actions">{actionKids}</div>
             ) : null}
           </div>
           {props.description ? (

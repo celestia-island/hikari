@@ -13,9 +13,11 @@ on:
         description: "lagrange tag to pin (e.g. v0.3.53)"
         required: true
 
-permissions:
-  contents: write
-  pull-requests: write
+concurrency:
+  group: docs-pin-bump
+  cancel-in-progress: false
+
+permissions: {}
 
 jobs:
   bump:
@@ -36,6 +38,12 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          # The payload feeds a sed replacement and a branch name: accept only
+          # the family's v-prefixed semver shape.
+          case "$tag" in
+            v[0-9]*) ;;
+            *) echo "::error::unexpected tag shape '"$tag"' (expected v<major>.<minor>.<patch>)"; exit 1 ;;
+          esac
 
       - name: Mint the app installation token
         id: app-token
@@ -96,11 +104,17 @@ jobs:
             --repo celestia-island/hikari \
             --head "$branch" \
             --title "⬆️ Pin the docs lane to lagrange $TAG." \
-            --body "Automated docs-lane pin bump fired by the lagrange $TAG release dispatch.
-
-          - Claims: the docs site re-renders through lagrange $TAG on the next trunk push of docs.yml.
-          - Artifact: the one-line `ref: $TAG` pin change in this diff; the dispatch run that fired this PR is the trigger evidence.
-          - Enforcement: `gate` — the docs deploy itself (LAGRANGE_LIVE_STRICT=1 + the shell-artifact assertions in docs.yml) is the gate that must go green on merge.")
+          # Single quotes: the body carries backticks that a double-quoted
+          # string would execute as command substitutions.
+          body='Automated docs-lane pin bump fired by the lagrange release dispatch ('"$TAG"').
+          - Claims: the docs site re-renders through lagrange '"$TAG"' on the next trunk push of docs.yml.
+          - Artifact: the one-line `ref: '"$TAG"'` pin change in this diff; the dispatch run that fired this PR is the trigger evidence.
+          - Enforcement: gate - the docs deploy itself (LAGRANGE_LIVE_STRICT=1 + the shell-artifact assertions in docs.yml) is the gate that must go green on merge.'
+          pr=$(gh pr create \
+            --repo celestia-island/hikari \
+            --head "$branch" \
+            --title "⬆️ Pin the docs lane to lagrange $TAG." \
+            --body "$body")
           echo "pr=$pr" >> "$GITHUB_OUTPUT"
 
       - name: Enable auto-merge

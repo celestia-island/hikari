@@ -39,3 +39,31 @@ pub fn TreeNodeLabel(props: TreeNodeLabelProps) -> Element {
 
     VNode::Fragment(vec![icon_el, label_el])
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Vue's label span is `class="hk-tree-node-label"` with no extra class:
+    /// the prop joins only when non-empty (no trailing space).
+    #[test]
+    fn tree_node_label_class_has_no_trailing_space() {
+        let html = TreeNodeLabel(TreeNodeLabelProps {
+            label: "L".into(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains("class=\"hk-tree-node-label\""), "{html}");
+        assert!(!html.contains("hk-tree-node-label \""), "{html}");
+        let html = TreeNodeLabel(TreeNodeLabelProps {
+            label: "L".into(),
+            class: "extra".into(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            html.contains("class=\"hk-tree-node-label extra\""),
+            "{html}"
+        );
+    }
+}

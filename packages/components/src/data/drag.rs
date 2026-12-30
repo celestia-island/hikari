@@ -644,6 +644,10 @@ mod tests {
     fn drag_tree_renders_its_handle_and_the_recursive_rows() {
         let html = render();
         assert!(html.contains("hk-drag-drop-tree"), "{html}");
+        // The root class joins the extra class only when non-empty (Vue's
+        // conditional join): a bare tree carries no trailing space.
+        assert!(html.contains("class=\"hk-drag-drop-tree\""), "{html}");
+        assert!(!html.contains("hk-drag-drop-tree \""), "{html}");
         assert!(html.contains("hk-drag-handle"), "{html}");
         assert!(html.contains("hk-drag-handle-icon"), "{html}");
         assert!(html.contains("Alpha"), "the root row must paint: {html}");

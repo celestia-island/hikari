@@ -1156,6 +1156,19 @@ mod tests {
         assert!(html.contains("s-jt-group"), "{html}");
         assert!(html.contains("data-open"), "{html}");
         assert!(html.contains("s-jt-chevron"), "{html}");
+        // The chevron is Vue's EXACT channel: the svg itself carries the
+        // rotation class and the 10px pair — not the retired boxed legacy
+        // Icon (a div.hk-icon wrapping a 24x24 svg). MUT:json-tree-chevron-exact.
+        assert!(
+            html.contains("width=\"10\" height=\"10\""),
+            "the chevron svg carries the 10px pair: {html}"
+        );
+        assert!(
+            html.contains(
+                "class=\"lucide s-jt-chevron lucide-chevron-right-icon lucide-chevron-right\""
+            ),
+            "the rotation class rides the svg itself: {html}"
+        );
     }
 
     #[test]

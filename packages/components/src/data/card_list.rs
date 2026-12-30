@@ -10,13 +10,16 @@
 //     div.hk-card-list[role=list]            (rows present)
 //     ── or the empty slot ──                (no rows)
 //
-//   div.hk-list-row [.hk-list-row-clickable] role=listitem [tabindex=0]
+//   div.hk-list-row [.hk-list-row-clickable] [.hk-list-row-disabled]
+//     role=listitem [aria-disabled=true] [tabindex=0]
 //     IconChip (icon + iconTone)             (when `icon` is set)
 //     div.hk-list-row-main
 //       div.hk-list-row-title?               (title)
 //       div.hk-list-row-subtitle?            (subtitle)
 //       {children}                           (default slot)
+//     div.hk-list-row-value?                 (value)
 //     div.hk-list-row-trailing?              (trailing slot)
+//     span.hk-list-row-chevron?              (chevron, aria-hidden)
 //
 // Deltas vs Vue (documented): the leading icon is a typed `MdiIcon` (Vue
 // takes a component) and renders through the mirrored `IconChip`; the
@@ -107,6 +110,17 @@ pub struct ListRowProps {
 
     pub subtitle: Option<String>,
 
+    /// Right-aligned state text before the trailing slot ("On", "Auto").
+    pub value: Option<String>,
+
+    /// Decorative navigation chevron after the trailing slot (aria-hidden).
+    #[default]
+    pub chevron: bool,
+
+    /// Whole-row disabled: aria-disabled, no tab stop, no click.
+    #[default]
+    pub disabled: bool,
+
     /// Whole-row click (drill-through).
     #[default]
     pub clickable: bool,
@@ -121,11 +135,14 @@ pub struct ListRowProps {
 
 #[component]
 pub fn ListRow(props: ListRowProps) -> Element {
-    let classes = if props.clickable {
-        "hk-list-row hk-list-row-clickable"
-    } else {
-        "hk-list-row"
-    };
+    let interactive = props.clickable && !props.disabled;
+    let mut classes = String::from("hk-list-row");
+    if interactive {
+        classes.push_str(" hk-list-row-clickable");
+    }
+    if props.disabled {
+        classes.push_str(" hk-list-row-disabled");
+    }
     let click_handler = {
         let onclick = props.onclick.clone();
         move |event: MouseEvent| {
@@ -166,13 +183,38 @@ pub fn ListRow(props: ListRowProps) -> Element {
     }
     main = main.child(props.children.clone());
 
+    let value_markup = match &props.value {
+        Some(value) if !value.is_empty() => rsx! { div { class: "hk-list-row-value", "{value}" } },
+        _ => empty_vnode(),
+    };
+
     let trailing_markup = match &props.trailing {
         Some(trailing) => rsx! { div { class: "hk-list-row-trailing", {trailing.clone()} } },
         None => empty_vnode(),
     };
 
-    let mut row = VElement::new("div").class(classes).attr("role", "listitem");
-    if props.clickable {
+    let chevron_markup = if props.chevron {
+        rsx! {
+            span {
+                class: "hk-list-row-chevron",
+                "aria-hidden": "true",
+                HkIcon {
+                    icon: MdiIcon::ChevronRight,
+                    size: GlyphSize::Rung(IconSize::S16),
+                }
+            }
+        }
+    } else {
+        empty_vnode()
+    };
+
+    let mut row = VElement::new("div")
+        .class(classes.as_str())
+        .attr("role", "listitem");
+    if props.disabled {
+        row = row.attr("aria-disabled", "true");
+    }
+    if interactive {
         row = row
             .attr("tabindex", "0")
             .on_click(click_handler)
@@ -181,7 +223,9 @@ pub fn ListRow(props: ListRowProps) -> Element {
     VNode::Element(Box::new(
         row.child(icon_markup)
             .child(VNode::Element(Box::new(main)))
-            .child(trailing_markup),
+            .child(value_markup)
+            .child(trailing_markup)
+            .child(chevron_markup),
     ))
 }
 
@@ -280,6 +324,51 @@ mod tests {
         .render_to_html();
         assert!(html.contains("hk-list-row-clickable"), "{html}");
         assert!(html.contains("tabindex=\"0\""), "{html}");
+    }
+
+    #[test]
+    fn list_row_value_and_chevron_bracket_the_trailing_slot() {
+        let html = ListRow(ListRowProps {
+            title: Some("Quality".to_string()),
+            value: Some("Auto".to_string()),
+            chevron: true,
+            trailing: Some(rsx! { span { "R" } }),
+            ..Default::default()
+        })
+        .render_to_html();
+        let value_at = html.find("hk-list-row-value").expect("value column present");
+        assert!(html.contains(">Auto<"), "{html}");
+        let trailing_at = html.find("hk-list-row-trailing").expect("trailing present");
+        let chevron_at = html.find("hk-list-row-chevron").expect("chevron present");
+        assert!(value_at < trailing_at, "value before trailing: {html}");
+        assert!(trailing_at < chevron_at, "chevron after trailing: {html}");
+        assert!(html.contains("aria-hidden=\"true\""), "{html}");
+        assert!(html.contains("chevron-right"), "{html}");
+    }
+
+    #[test]
+    fn list_row_empty_value_and_absent_chevron_render_nothing() {
+        let html = ListRow(ListRowProps {
+            value: Some(String::new()),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!html.contains("hk-list-row-value"), "{html}");
+        assert!(!html.contains("hk-list-row-chevron"), "{html}");
+    }
+
+    #[test]
+    fn list_row_disabled_is_inert_even_when_clickable() {
+        let html = ListRow(ListRowProps {
+            clickable: true,
+            disabled: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains("aria-disabled=\"true\""), "{html}");
+        assert!(html.contains("hk-list-row-disabled"), "{html}");
+        assert!(!html.contains("hk-list-row-clickable"), "{html}");
+        assert!(!html.contains("tabindex=\"0\""), "{html}");
     }
 
     #[test]

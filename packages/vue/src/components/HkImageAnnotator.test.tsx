@@ -88,6 +88,7 @@ function mountAnnotator(options: MountOptions = {}) {
       undo: () => boolean;
       redo: () => boolean;
       deleteSelected: () => boolean;
+      setSelectedColor: (color: string) => boolean;
       clearSelection: () => void;
       canUndo: boolean;
       canRedo: boolean;
@@ -522,6 +523,40 @@ describe("HkImageAnnotator selection, history and editing", () => {
     await nextTick();
     expect(s.shapes.value).toEqual([]);
     expect(s.annot().deleteSelected()).toBe(false);
+  });
+
+  // The recolour half of a host's colour picker (user direction 2026-12-30:
+  // red / green / blue / yellow / black / white). MUT:annotation-recolor
+  // (leave the shape's colour) reddens the first case; MUT:annotation-
+  // recolor-history (skip pushPast) reddens its undo; MUT:annotation-
+  // recolor-noop (push history for an unchanged colour) reddens the
+  // no-op case; MUT:annotation-recolor-unselected (recolour the first shape
+  // instead of the selection) reddens the last.
+  it("recolours the selected shape as one undo step and leaves history alone otherwise", async () => {
+    const other: HkImageAnnotationShape = { ...baseArrow, id: "a1" };
+    const s = mountAnnotator({ tool: "select", shapes: [baseRect, other] });
+    expect(s.annot().setSelectedColor("#2563eb")).toBe(false);
+    expect(s.annot().canUndo).toBe(false);
+
+    const node = s.svg().querySelector('[data-annotation-id="s1"]')!;
+    node.dispatchEvent(pEvent("pointerdown", 1, 10, 20));
+    node.dispatchEvent(pEvent("pointerup", 1, 10, 20));
+    await nextTick();
+    expect(s.annot().setSelectedColor("#e11d48")).toBe(false);
+    expect(s.annot().canUndo).toBe(false);
+
+    expect(s.annot().setSelectedColor("#2563eb")).toBe(true);
+    await nextTick();
+    expect(s.shapes.value[0].color).toBe("#2563eb");
+    expect(s.shapes.value[1]).toEqual(other);
+    expect(s.annot().canUndo).toBe(true);
+    expect(s.annot().undo()).toBe(true);
+    await nextTick();
+    expect(s.shapes.value[0].color).toBe("#e11d48");
+
+    expect(s.annot().redo()).toBe(true);
+    await nextTick();
+    expect(s.shapes.value[0].color).toBe("#2563eb");
   });
 
   // A tool change or Escape in the middle of a move puts the shape back —

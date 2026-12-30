@@ -12,7 +12,7 @@ component:
 
 # Minimap
 
-- In [ImageViewer](./image-viewer.md) it is the navigator under the canvas, and it switches to toolbar-only form while the view sits at fit, when a viewport rectangle inside a fit-to-container image says nothing.
+- In [ImageViewer](./image-viewer.md) it is the navigator under the canvas for the whole session, `collapsible` so the user can hide it; the viewer no longer drops to the toolbar-only form at fit (user direction 2026-12-30), so the toolbar-only form is now a host's explicit opt-in.
 - Mount it on its own over any surface with the same camera model — a canvas, a 3D scene, a board — feeding `zoom` / `panX` / `panY` and handling `zoomTo` / `reset` / `panDelta`.
 - Without an `imageSrc`, without boxes and without `toolbarOnly` it renders nothing at all; a map with nothing to say is not drawn.
 
@@ -80,7 +80,7 @@ rsx! {
 
 `imageSrc` turns the map into an image navigator: the picture fills its `imageBounds` (falling back to `contentBounds`) and the boxes are drawn over it. That is the shape the viewer uses, and it is also why the map renders even with no boxes once an `imageSrc` is set: the image itself is content.
 
-`toolbarOnly` drops the map and keeps the zoom bar. It exists for exactly one situation: a host whose viewport rectangle is uninformative at rest but which still owes the user zoom controls, which is the viewer at fit zoom.
+`toolbarOnly` drops the map and keeps the zoom bar. It exists for one situation: a host whose viewport rectangle is uninformative at rest but which still owes the user zoom controls. The viewer used to opt in at fit zoom; since 2026-12-30 it keeps the whole card resident and `collapsible` instead, so the form is a host's explicit choice.
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";

@@ -1,4 +1,4 @@
-import { computed, defineComponent, ref, watch, type PropType } from "vue";
+import { computed, defineComponent, ref, watch, type CSSProperties, type PropType, type VNode } from "vue";
 
 import {
   annotationHandlePoints,
@@ -71,9 +71,26 @@ function closestAttr(target: EventTarget | null, attr: string, boundary: Element
  * Backspace, Escape, Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z, Ctrl+Y) work while the
  * canvas has focus.
  *
- * Shapes carry an optional `note`: this component preserves it but does
- * not display it — the marker layer (H3) renders and edits notes.
+* Shapes carry an optional `note`: this component preserves it but does
+* not display it — the marker layer (H3) renders and edits notes.
+ *
+ * `setSelectedColor(color)` is the recolour half of a host's colour
+ * picker: with a selection it repaints that shape (one undo step) and
+ * answers true; with none it answers false and the host merely keeps the
+ * colour as the default for new strokes. `annotationColorSwatch` renders
+ * the swatch a host puts in its picker for a colour.
  */
+/** The swatch's VNode for a picker option (see `annotationColorSwatch`). */
+export function annotationColorSwatch(color: string): VNode {
+  return (
+    <span
+      class="hk-annotation-swatch"
+      style={{ "--hk-swatch": color } as CSSProperties}
+      aria-hidden="true"
+    />
+  );
+}
+
 export default defineComponent({
   name: "HkImageAnnotator",
   props: {
@@ -358,6 +375,18 @@ export default defineComponent({
       return true;
     }
 
+    /** Recolour the selected shape (one undo step). Answers whether a
+     *  selection took the colour; an unchanged colour is a no-op that
+     *  leaves the history alone. */
+    function setSelectedColor(color: string): boolean {
+      const target = selectedShape.value;
+      if (!target || (target.color ?? props.color) === color) return false;
+      const next = { ...target, color };
+      pushPast(props.modelValue);
+      emitReplacedShape(props.modelValue, target.id, next);
+      return true;
+    }
+
     function undo(): boolean {
       if (past.value.length === 0) return false;
       const previous = past.value[past.value.length - 1];
@@ -448,6 +477,7 @@ export default defineComponent({
       undo,
       redo,
       deleteSelected,
+      setSelectedColor,
       clearSelection: () => selectShape(null),
       canUndo,
       canRedo,

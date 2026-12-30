@@ -16,7 +16,8 @@ component:
 - `tool` задаёт хост (`select`, `rect`, `ellipse`, `arrow`); `select` двигает формы, меняет их размер за рукоятки и снимает выбор по нажатию на пустом месте. Остальные инструменты рисуют новую форму перетаскиванием.
 - Экранные пиксели переводятся через `zoom`: `strokeWidth` — экранная ширина нового штриха (хранится в форме в пикселях изображения), черновик короче четырёх экранных пикселей отбрасывается, а рукоятки остаются десятью экранными пикселями при любом зуме.
 - Пока холст в фокусе: Delete/Backspace удаляет выбранную форму, Escape отменяет черновик или сбрасывает выбор, Ctrl/Cmd+Z отменяет, Shift+Ctrl/Cmd+Z (или Ctrl+Y) повторяет.
-- Панель инструментов принадлежит хосту: управляйте `tool`, вызывайте открытые `undo()`, `redo()`, `deleteSelected()` и `clearSelection()`, читайте открытые `canUndo` / `canRedo` для отключённых состояний.
+- Панель инструментов принадлежит хосту: управляйте `tool`, вызывайте открытые `undo()`, `redo()`, `deleteSelected()`, `setSelectedColor(color)` и `clearSelection()`, читайте открытые `canUndo` / `canRedo` для отключённых состояний.
+- Выбор цвета — его раскладка забота хоста, а начинка забота hikari: `ANNOTATION_COLOR_PRESETS` — палитра из шести образцов (красный / зелёный / синий / жёлтый / чёрный / белый, во главе `DEFAULT_ANNOTATION_COLOR`), `annotationColorSwatch(color)` рисует один образец для `icon` группы кнопок-иконок, а `setSelectedColor` перекрашивает выбранную форму как один шаг отмены — отвечая `false`, когда ничего не выбрано, так что хосту тогда остаётся лишь держать цвет по умолчанию для новых штрихов.
 - Экспорт через `exportAnnotatedImage(src, shapes, options)` (или синхронный `renderAnnotatedImageCanvas(image, shapes, options)`): сначала рисуется исходное изображение, затем формы в порядке массива, затем номера в точке значка каждой формы. Исходное изображение никогда не меняется — отправляйте оригинал и аннотированную копию рядом. Передайте `numberOffset`, чтобы начать нумерацию меток с нужного числа, когда одна отправка охватывает несколько изображений.
 - `[D]` Только Vue: у этого компонента нет Rust-зеркала.
 
@@ -96,6 +97,47 @@ export default {
   },
 };
 ```
+
+## Выбор цвета
+
+Палитра, образец и перекраска — всё из библиотеки; хост подключает их в `HIconButtonGroup` и называет образцы собственными шестью ключами hikari.
+
+```hikari tsx
+import { ref } from "vue";
+import {
+  ANNOTATION_COLOR_PRESETS,
+  annotationColorSwatch,
+  HIconButtonGroup,
+  useI18n,
+} from "@celestia-island/hikari";
+
+const color = ref<string>(ANNOTATION_COLOR_PRESETS[0]);
+const annotator = ref<{ setSelectedColor: (color: string) => boolean } | null>(null);
+const { t } = useI18n();
+
+// The six names travel with every hikari bundle; the key order is the palette's.
+const NAMES = ["red", "green", "blue", "yellow", "black", "white"];
+const palette = ANNOTATION_COLOR_PRESETS.map((hex, index) => ({
+  key: hex,
+  label: t(`hikari::attachment.annotate.color.${NAMES[index]}`, hex),
+  icon: annotationColorSwatch(hex),
+}));
+
+// A press recolours the selection when there is one; either way it becomes
+// the colour of the next stroke.
+function pick(next: string | string[]) {
+  const hex = Array.isArray(next) ? next[0] : next;
+  if (!hex) return;
+  annotator.value?.setSelectedColor(hex);
+  color.value = hex;
+}
+
+export default () => (
+  <HIconButtonGroup mode="single" options={palette} modelValue={color.value} onUpdate:modelValue={pick} size="sm" />
+);
+```
+
+Хосту, которому нужны другие цвета, достаточно передать свой список — пресеты это палитра, а не ограничение.
 
 <!-- api:start -->
 ## API

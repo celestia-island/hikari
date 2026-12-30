@@ -15,7 +15,7 @@ component:
 - Les marqueurs sont des `<circle>` en pixels d'image dans le slot `overlay` de la visionneuse ; le point garde une taille écran constante grâce à `zoom`. Une forme sans note n'a pas de marqueur — la note est le marqueur.
 - Un clic, Entrée ou Espace bascule le marqueur ; `openOnHover` (défaut ordinateur) l'ouvre au survol après un court délai ; Échap, le fond ou un clic extérieur le ferment. Le point ouvert grandit à 18 pixels écran (ou garde `dotSize` si l'hôte le fait plus grand) et change de couleur.
 - Le titre de la popover est le numéro imprimé de la forme (ordre du tableau), si bien que la note se lit avec le même numéro que le bitmap exporté.
-- La popover porte un retrait de contenu (`padding="md"`), pas le retrait de menu de 4 px de l'habillage de verre : le slot `editor` est typiquement une boîte de saisie bordée, et à 4 px ses coins entraient en collision avec ceux du panneau.
+- La popover porte un retrait de contenu — `popoverPadding`, le pas de retrait de conteneur partagé, `sm` (8px) par défaut —, pas le retrait de menu de 4 px de l'habillage de verre : le slot `editor` est typiquement une boîte de saisie bordée, et à 4 px ses coins entraient en collision avec ceux du panneau, tandis que 12 px se lisait comme un jeu flou autour (retour utilisateur 2026-12-30). L'hôte réaccorde le pas par instance.
 - Le corps de la note défile dans `HkScrollContainer` (ordinateur : limité à `min(40vh, 14rem)` ; la forme feuille est limitée par le max-height de la popover). Les notes plus longues que `maxNoteLength` sont tronquées avec des points de suspension.
 - Le slot `editor` reçoit `{ shape, note, commit, close }` : appelez `commit(text)` pour émettre `update(id, text)` ; une note vide demande à l'hôte de l'effacer — le marqueur se ferme une fois la note vide réécrite par l'hôte. Le tableau de formes appartient à l'hôte, qui applique la mise à jour.
 - Un marqueur dont la forme disparaît ou perd sa note se ferme de lui-même — y compris pendant le délai de survol ; un redimensionnement de l'image (`width` / `height`) ferme la couche. Un changement de zoom ré-ancre la popover ouverte sur la nouvelle position de son point (l'hôte ne voit aucune paire fermer/ouvrir).
@@ -128,6 +128,7 @@ export default {
 | `openOnHover` | `Boolean` | `true` | — |
 | `markerTitle` | `Function as PropType<(index: number, note: string) => string>` | `undefined` | — |
 | `ariaExcerptLength` | `Number` | `80` | — |
+| `popoverPadding` | `String as PropType<HkPad>` | `"sm"` | — |
 
 **Événements**
 

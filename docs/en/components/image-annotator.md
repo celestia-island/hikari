@@ -16,7 +16,8 @@ component:
 - `tool` is host-driven (`select`, `rect`, `ellipse`, `arrow`); `select` moves shapes, resizes them from their handles and deselects on an empty press. The other tools draw a new shape on a drag.
 - Screen-pixel references convert through `zoom`: `strokeWidth` is the screen width of a fresh stroke (stored per shape in image pixels), a draft shorter than four screen pixels is discarded, and handles stay ten screen pixels across zoom changes.
 - While the canvas has focus: Delete/Backspace removes the selected shape, Escape cancels a draft or clears the selection, Ctrl/Cmd+Z undoes and Shift+Ctrl/Cmd+Z (or Ctrl+Y) redoes.
-- A host owns the toolbar: drive `tool`, call the exposed `undo()`, `redo()`, `deleteSelected()` and `clearSelection()`, and read the exposed `canUndo` / `canRedo` for disabled states.
+- A host owns the toolbar: drive `tool`, call the exposed `undo()`, `redo()`, `deleteSelected()`, `setSelectedColor(color)` and `clearSelection()`, and read the exposed `canUndo` / `canRedo` for disabled states.
+- The colour picker is the host's to lay out and hikari's to feed: `ANNOTATION_COLOR_PRESETS` is the six-swatch palette (red / green / blue / yellow / black / white, led by `DEFAULT_ANNOTATION_COLOR`), `annotationColorSwatch(color)` renders one swatch for an icon-button group's `icon`, and `setSelectedColor` repaints the selected shape as one undo step — answering `false` when nothing is selected, so the host then only keeps the colour as the default for new strokes.
 - Export with `exportAnnotatedImage(src, shapes, options)` (or the synchronous `renderAnnotatedImageCanvas(image, shapes, options)`): the original bitmap is drawn first, shapes follow in array order, numbers are drawn last at each shape's badge point. The original image is never modified — send the original and the annotated copy side by side. Pass `numberOffset` to start the badges at a running number when one send spans several images.
 - `[D]` Vue-only: there is no Rust mirror for this component.
 
@@ -96,6 +97,47 @@ export default {
   },
 };
 ```
+
+## Picking a colour
+
+The palette, the swatch and the recolour all come from the library; the host wires them into an `HkIconButtonGroup` and names the swatches from hikari's own six keys.
+
+```hikari tsx
+import { ref } from "vue";
+import {
+  ANNOTATION_COLOR_PRESETS,
+  annotationColorSwatch,
+  HIconButtonGroup,
+  useI18n,
+} from "@celestia-island/hikari";
+
+const color = ref<string>(ANNOTATION_COLOR_PRESETS[0]);
+const annotator = ref<{ setSelectedColor: (color: string) => boolean } | null>(null);
+const { t } = useI18n();
+
+// The six names travel with every hikari bundle; the key order is the palette's.
+const NAMES = ["red", "green", "blue", "yellow", "black", "white"];
+const palette = ANNOTATION_COLOR_PRESETS.map((hex, index) => ({
+  key: hex,
+  label: t(`hikari::attachment.annotate.color.${NAMES[index]}`, hex),
+  icon: annotationColorSwatch(hex),
+}));
+
+// A press recolours the selection when there is one; either way it becomes
+// the colour of the next stroke.
+function pick(next: string | string[]) {
+  const hex = Array.isArray(next) ? next[0] : next;
+  if (!hex) return;
+  annotator.value?.setSelectedColor(hex);
+  color.value = hex;
+}
+
+export default () => (
+  <HIconButtonGroup mode="single" options={palette} modelValue={color.value} onUpdate:modelValue={pick} size="sm" />
+);
+```
+
+A host that wants other colours passes its own list — the presets are a palette, not a constraint.
 
 <!-- api:start -->
 ## API

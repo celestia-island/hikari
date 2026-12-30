@@ -310,11 +310,30 @@
 // the lead rule so the equal-specificity override wins by source order.
 .hk-modal-header-meta {
   display: flex;
-  align-items: center;
+  // The chips share ONE baseline (see the --meta rule below): the cell's
+  // own first baseline must be the first chip's text baseline, which a
+  // center-aligned row only propagates by engine courtesy.
+  align-items: baseline;
   gap: var(--space-6, 0.375rem);
   flex-shrink: 0;
   margin-inline-start: var(--space-8, 0.5rem);
   margin-inline-end: auto;
+}
+
+// The title and the chips sit on one BASELINE (user report 2026-12-30:
+// the type/size chips floated above the attachment window's title).
+// `align-items: center` centres the two BOXES, and the title's 1.5 line
+// box puts its lowercase ink ~2.5px below the box centre on a tall-ascent
+// UI face (measured: title x-height centre 153.5 vs chip centre 148.5 on
+// the 2x report screenshot; headless Chrome with the same stack: title
+// baseline 122 = chip baseline 122 under this rule). Baseline alignment
+// is the one placement that does not depend on either face's metrics.
+// Only the text pair opts in — the actions and the close button keep the
+// header's centred row. Scoped to the --meta variant: a title alone has
+// nothing to align with and keeps the historical centred line.
+.hk-modal-header--meta .hk-modal-title,
+.hk-modal-header--meta .hk-modal-header-meta {
+  align-self: baseline;
 }
 
 .hk-modal-header--meta .hk-modal-title {

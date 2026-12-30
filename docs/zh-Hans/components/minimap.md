@@ -12,7 +12,7 @@ component:
 
 # Minimap 小地图
 
-- 在 [ImageViewer](./image-viewer.md) 里它是画布下方的导航器，并在视图处于适应态时切换到仅工具栏形态：一张适应容器大小的图里的视口矩形说什么都没意义。
+- 在 [ImageViewer](./image-viewer.md) 里它是整场会话的画布下方导航器，并带有 `collapsible` 供用户隐藏；查看器不再在适应态退到仅工具栏形态（用户指示 2026-12-30），仅工具栏形态如今是宿主的显式选用。
 - 可以用同一套相机模型把它单独挂载在任何表面之上——一块画布、一个三维场景、一块画板——喂它 `zoom` / `panX` / `panY`，并处理 `zoomTo` / `reset` / `panDelta`。
 - 没有 `imageSrc`、没有盒子、也没有 `toolbarOnly` 时它什么都不渲染；无话可说的地图不被画出来。
 
@@ -80,7 +80,7 @@ rsx! {
 
 `imageSrc` 把地图变成图片导航器：图片填满它的 `imageBounds`（回退到 `contentBounds`），盒子画在它上面。那是查看器使用的形状，也是为什么设了 `imageSrc` 之后即便没有盒子地图也会渲染的原因：图片本身就是内容。
 
-`toolbarOnly` 去掉地图、保留缩放条。它存在的场合恰好只有一种：宿主的视口矩形在静止时信息为零，但仍然欠用户缩放控件，也就是处于适应缩放的查看器。
+`toolbarOnly` 去掉地图、保留缩放条。它存在的场合只有一种：宿主的视口矩形在静止时信息为零，但仍然欠用户缩放控件。查看器过去会在适应缩放时选择它；从 2026-12-30 起它改为让整张卡片常驻并保持 `collapsible`，所以这个形态成了宿主的显式选择。
 
 ```hikari tsx
 import { HkMinimap } from "@celestia-island/hikari";

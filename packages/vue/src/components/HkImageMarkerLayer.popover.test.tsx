@@ -48,7 +48,7 @@ const shape = (id: string, note: string): HkImageAnnotationShape => ({
   id, kind: 'rect', x: 10, y: 20, width: 100, height: 50, color: '#e11d48', strokeWidth: 3, note,
 })
 
-function mountLayer() {
+function mountLayer(extra: Record<string, unknown> = {}) {
   const container = document.createElement('div')
   document.body.appendChild(container)
   containers.push(container)
@@ -62,6 +62,7 @@ function mountLayer() {
         ref: layer,
         width: 800, height: 600, zoom: zoom.value, shapes: shapes.value,
         onOpen: (id: string | null) => opens.push(id),
+        ...extra,
       })
     },
   }))
@@ -107,13 +108,24 @@ describe('HkImageMarkerLayer popover anchor and zoom', () => {
 })
 
 describe('HkImageMarkerLayer popover inset', () => {
-  it('gives the note popover a content inset, not the 4px menu inset', async () => {
+  it('gives the note popover the sm content inset by default, not the 4px menu inset', async () => {
     // MUT:marker-popover-inset — dropping the `padding` prop reddens this
     // line: the bordered editor box then rides 4px from the panel edge
-    // (2026-12-28 user report).
+    // (2026-12-28 user report). MUT:marker-popover-inset-step (the old
+    // `md` default) reddens it too: 12px read as a gap around the editor
+    // (2026-12-30 user report).
     const s = mountLayer()
     s.layer().open('a')
     await nextTick()
-    expect(spy.paddings.at(-1)).toBe('md')
+    expect(spy.paddings.at(-1)).toBe('sm')
+  })
+
+  it('lets the host choose the inset step through popoverPadding', async () => {
+    // MUT:marker-popover-inset-prop (ignore the prop) reddens this: the
+    // step is the host's to choose ("parameterize it" — 2026-12-30).
+    const s = mountLayer({ popoverPadding: 'lg' })
+    s.layer().open('a')
+    await nextTick()
+    expect(spy.paddings.at(-1)).toBe('lg')
   })
 })

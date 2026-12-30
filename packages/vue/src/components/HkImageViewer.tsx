@@ -543,12 +543,15 @@ export default defineComponent({
           </div>
         )}
 
-        {/* The controls are visible for the WHOLE session, not only once
-            zoomed past fit (2026-09-11 user report: at fit the viewer
-            offered no affordance at all — no buttons, no percent, no hint
-            that wheel/pinch/drag exist). At fit the viewport rect says
-            nothing worth drawing, so the minimap runs toolbar-only and
-            grows the overview map back the moment zooming starts. */}
+        {/* The navigator card is visible for the WHOLE session, overview
+            map included (user direction 2026-12-30, superseding the
+            2026-09-11 toolbar-only-at-fit form: the card "collapsed by
+            default" and the user wanted it resident). At fit the dashed
+            viewport rectangle covers the whole thumbnail — an honest
+            "you are seeing all of it". The card is `collapsible`: its
+            zoom bar grows the hide button at the inline-end seat, and the
+            collapsed state is the small map-icon button that brings the
+            card back. */}
         {loaded.value && (
           <HMinimap
             imageSrc={props.src}
@@ -566,7 +569,7 @@ export default defineComponent({
             minZoomPercent={Math.max(1, Math.round(fit.value * 100))}
             maxZoomPercent={Math.round(MAX_ZOOM * 100)}
             showReset
-            toolbarOnly={!isZoomed.value}
+            collapsible
             // No overpan for a picture navigator: the pan is clamped to
             // the picture, so the map needs no room beyond its bounds.
             overpan={0}

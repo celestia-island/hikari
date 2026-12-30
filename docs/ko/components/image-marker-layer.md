@@ -15,7 +15,7 @@ component:
 - 마커는 뷰어 `overlay` 슬롯 안의 이미지 픽셀에 놓인 `<circle>` 입니다. 점 크기는 `zoom` 으로 환산되어 화면에서 일정하게 유지됩니다. note 가 없는 도형에는 마커가 없습니다. note 가 곧 마커입니다.
 - 클릭·Enter·Space 로 마커를 전환하고, `openOnHover`(데스크톱 기본)에서는 짧은 지연 후 호버로 열리며, Escape·배경·바깥 클릭으로 닫힙니다. 열린 점은 18 화면 픽셀로 커지고(`dotSize` 가 더 크면 그 크기를 유지) 색이 바뀝니다.
 - 팝오버 제목은 도형의 인쇄 번호(배열 순서)이며, 메모는 내보낸 비트맵과 같은 번호로 읽힙니다.
-- 팝오버는 콘텐츠 안쪽 여백(`padding="md"`)을 가지며, 유리 크롬의 4px 메뉴 여백이 아닙니다. `editor` 슬롯은 대개 테두리 있는 입력 상자이고, 4px에서는 그 모서리가 패널의 모서리와 부딪혔습니다.
+- 팝오버는 콘텐츠 안쪽 여백 — `popoverPadding`, 공유되는 컨테이너 여백 단계, 기본값은 `sm`(8px) — 을 가지며, 유리 크롬의 4px 메뉴 여백이 아닙니다. `editor` 슬롯은 대개 테두리 있는 입력 상자이고, 4px에서는 그 모서리가 패널의 모서리와 부딪혔지만, 12px에서는 주변에 느슨한 틈으로 읽혔습니다(사용자 보고 2026-12-30). 호스트는 인스턴스별로 이 단계를 다시 조정합니다.
 - 메모 본문은 `HkScrollContainer` 안에서 스크롤됩니다(데스크톱은 `min(40vh, 14rem)` 로 제한, 시트 형태는 popover 자체의 max-height 로 제한). `maxNoteLength` 를 넘는 메모는 잘리고 말줄임표가 붙습니다.
 - `editor` 슬롯은 `{ shape, note, commit, close }` 를 받습니다. `commit(text)` 를 호출하면 `update(id, text)` 가 발생하고, 빈 note 는 호스트에 비우기를 알리고, 호스트가 되돌려 쓴 뒤 마커가 닫힙니다. 도형 배열은 호스트 소유이며 호스트가 갱신을 적용합니다.
 - 도형이 사라지거나 note 가 사라지면 마커는 저절로 닫히고(호버 지연 중에도 같습니다), 이미지 크기(`width` / `height`)가 바뀌면 레이어 전체가 닫힙니다. 줌이 바뀌면 열린 팝오버는 점의 새 위치에 다시 고정됩니다(호스트에는 닫힘/열림 쌍이 보이지 않습니다).
@@ -128,6 +128,7 @@ export default {
 | `openOnHover` | `Boolean` | `true` | — |
 | `markerTitle` | `Function as PropType<(index: number, note: string) => string>` | `undefined` | — |
 | `ariaExcerptLength` | `Number` | `80` | — |
+| `popoverPadding` | `String as PropType<HkPad>` | `"sm"` | — |
 
 **이벤트**
 

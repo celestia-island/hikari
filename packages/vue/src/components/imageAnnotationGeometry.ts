@@ -69,6 +69,23 @@ export type HkImageAnnotationShape =
 export const DEFAULT_ANNOTATION_COLOR = "#e11d48";
 export const DEFAULT_ANNOTATION_STROKE_WIDTH = 3;
 
+/**
+ * The preset stroke colours a host offers in its annotation toolbar
+ * (user direction 2026-12-30: red / green / blue / yellow / black / white).
+ * Six 600-weight tones that stay legible over photos; the first IS the
+ * default, so a fresh stroke always matches one swatch. Order is the
+ * toolbar order; a host maps each to a localized name.
+ */
+export const ANNOTATION_COLOR_PRESETS = [
+  "#e11d48",
+  "#16a34a",
+  "#2563eb",
+  "#eab308",
+  "#111111",
+  "#ffffff",
+] as const;
+export type HkAnnotationColorPreset = (typeof ANNOTATION_COLOR_PRESETS)[number];
+
 /** A finite value clamped to `[min, max]`; non-finite values become `min`. */
 export function clampNumber(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;

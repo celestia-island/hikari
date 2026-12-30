@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ANNOTATION_COLOR_PRESETS,
   annotationBadgeCenter,
   annotationBounds,
   annotationHandlePoints,
@@ -279,5 +280,23 @@ describe("imageAnnotationGeometry: arrow and id guards", () => {
     expect(first).toBe(`hk-annotation-${n + 4}`);
     expect(taken).not.toContain(first);
     expect(nextAnnotationId([])).toBe(`hk-annotation-${n + 5}`);
+  });
+
+  // The toolbar palette (user direction 2026-12-30: red / green / blue /
+  // yellow / black / white). MUT:annotation-presets (drop or reorder an
+  // entry, or let the default leave the set) reddens this case: a fresh
+  // stroke must always match one swatch, and the order IS the toolbar's.
+  it("offers six preset colours in toolbar order, led by the default", () => {
+    expect([...ANNOTATION_COLOR_PRESETS]).toEqual([
+      "#e11d48",
+      "#16a34a",
+      "#2563eb",
+      "#eab308",
+      "#111111",
+      "#ffffff",
+    ]);
+    expect(ANNOTATION_COLOR_PRESETS[0]).toBe(DEFAULT_ANNOTATION_COLOR);
+    expect(new Set(ANNOTATION_COLOR_PRESETS).size).toBe(ANNOTATION_COLOR_PRESETS.length);
+    for (const color of ANNOTATION_COLOR_PRESETS) expect(color).toMatch(/^#[0-9a-f]{6}$/);
   });
 });

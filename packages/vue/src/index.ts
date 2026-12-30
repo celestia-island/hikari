@@ -1465,6 +1465,7 @@ export { default as HkMediaSlider } from "./components/HkMediaSlider";
 export { default as HkMediaVisualizer } from "./components/HkMediaVisualizer";
 export { default as HkImageViewer, type HkImageViewerOverlaySlotProps } from "./components/HkImageViewer";
 export {
+  annotationColorSwatch,
   default as HkImageAnnotator,
 } from "./components/HkImageAnnotator";
 export { default as HkImageMarkerLayer } from "./components/HkImageMarkerLayer";
@@ -1473,6 +1474,7 @@ export {
   annotationBounds,
   annotationHandlePoints,
   annotationShapesEqual,
+  ANNOTATION_COLOR_PRESETS,
   arrowHeadPolygon,
   clampNumber,
   cloneAnnotationShapes,
@@ -1484,6 +1486,7 @@ export {
   nextAnnotationId,
   resizeAnnotationShape,
   shapeIsRenderable,
+  type HkAnnotationColorPreset,
   type HkImageAnnotationArrow,
   type HkImageAnnotationBounds,
   type HkImageAnnotationEllipse,

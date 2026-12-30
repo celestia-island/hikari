@@ -59,7 +59,7 @@ export default () => (
 
 ## 版面與行為
 
-每個磁貼都是全寬的 `button.hk-action-tile`，圖示在標籤上方，可選描述在下方。`columns` 設定 `2`、`3` 或 `4` 條等寬軌道的固定 CSS 網格；設定 `minItemWidth` 會切換為自適應軌道，每條軌道至少這麼寬（上限為容器寬度），並優先於 `columns`。`dense` 收緊內距與間距。
+每個磁貼都是全寬的 `button.hk-action-tile`，圖示在標籤上方，可選描述在下方。`columns` 設定 `2`、`3` 或 `4` 條等寬軌道的固定 CSS 網格；設定 `minItemWidth` 會切換為自適應軌道，每條軌道至少這麼寬（上限為容器寬度），並優先於 `columns`。`dense` 收緊內距與間距。在 640px 以下，固定的 3 列與 4 列網格折疊為兩列；在 420px 以下，每個固定網格都折疊為單列。
 
 項目的 `disabled` 透傳到原生按鈕屬性並抑制 `action`。`tone: "danger"` 以現有 danger token 繪製磁貼，不新增顏色；`icon` 欄位接受元件或 Vue VNode，並以 `aria-hidden` 渲染。
 

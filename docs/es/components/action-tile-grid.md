@@ -59,7 +59,7 @@ La teja **Lock screen** deshabilitada se ve pero no se puede pulsar, mientras qu
 
 ## Disposición y comportamiento
 
-Cada teja es un `button.hk-action-tile` de ancho completo con el icono sobre la etiqueta y la descripción opcional debajo. `columns` fija una cuadrícula CSS de `2`, `3` o `4` pistas iguales; definir `minItemWidth` cambia a pistas adaptativas donde cada una mide al menos ese ancho (limitado al ancho del contenedor) y tiene prioridad sobre `columns`. `dense` aprieta el relleno y el espacio.
+Cada teja es un `button.hk-action-tile` de ancho completo con el icono sobre la etiqueta y la descripción opcional debajo. `columns` fija una cuadrícula CSS de `2`, `3` o `4` pistas iguales; definir `minItemWidth` cambia a pistas adaptativas donde cada una mide al menos ese ancho (limitado al ancho del contenedor) y tiene prioridad sobre `columns`. `dense` aprieta el relleno y el espacio. Por debajo de 640 px, las rejillas fijas de 3 y 4 columnas se reducen a dos columnas, y por debajo de 420 px, toda rejilla fija se reduce a una sola columna.
 
 El `disabled` de un elemento se reenvía al atributo nativo del botón y suprime `action`. `tone: "danger"` pinta la teja con los tokens danger existentes sin añadir colores; el campo `icon` acepta un componente o un VNode de Vue y se renderiza con `aria-hidden`.
 

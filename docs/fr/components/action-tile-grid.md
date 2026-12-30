@@ -59,7 +59,7 @@ La tuile **Lock screen** désactivée reste visible mais ne peut pas être press
 
 ## Disposition et comportement
 
-Chaque tuile est un `button.hk-action-tile` pleine largeur avec l'icône au-dessus du libellé et la description facultative en dessous. `columns` règle une grille CSS fixe de `2`, `3` ou `4` pistes égales ; définir `minItemWidth` passe à des pistes adaptatives dont chacune fait au moins cette largeur (plafonnée à la largeur du conteneur) et prend le pas sur `columns`. `dense` resserre le rembourrage et l'espacement.
+Chaque tuile est un `button.hk-action-tile` pleine largeur avec l'icône au-dessus du libellé et la description facultative en dessous. `columns` règle une grille CSS fixe de `2`, `3` ou `4` pistes égales ; définir `minItemWidth` passe à des pistes adaptatives dont chacune fait au moins cette largeur (plafonnée à la largeur du conteneur) et prend le pas sur `columns`. `dense` resserre le rembourrage et l'espacement. En dessous de 640 px, les grilles fixes à 3 et 4 colonnes se replient à deux colonnes, et en dessous de 420 px, toute grille fixe se replie sur une seule colonne.
 
 Le `disabled` d'un élément se transmet à l'attribut natif du bouton et supprime `action`. `tone: "danger"` peint la tuile avec les jetons danger existants sans ajouter de couleur ; le champ `icon` accepte un composant ou un VNode Vue et se rend avec `aria-hidden`.
 

@@ -59,7 +59,7 @@ The disabled **Lock screen** tile is visible but cannot be pressed, while the da
 
 ## Layout and behavior
 
-Each tile is a full-width `button.hk-action-tile` with the icon over the label and the optional description below it. `columns` sets a fixed CSS grid of `2`, `3` or `4` equal tracks; setting `minItemWidth` switches to adaptive tracks where every track is at least that wide (capped at the container width) and takes precedence over `columns`. `dense` tightens padding and gap.
+Each tile is a full-width `button.hk-action-tile` with the icon over the label and the optional description below it. `columns` sets a fixed CSS grid of `2`, `3` or `4` equal tracks; setting `minItemWidth` switches to adaptive tracks where every track is at least that wide (capped at the container width) and takes precedence over `columns`. `dense` tightens padding and gap. Below 640px the fixed 3- and 4-column grids collapse to two columns, and below 420px every fixed grid collapses to one column.
 
 An item's `disabled` forwards to the native button attribute and suppresses `action`. `tone: "danger"` paints the tile with the existing danger tokens and adds no new colours; the icon field accepts a component or a Vue VNode and renders `aria-hidden`.
 

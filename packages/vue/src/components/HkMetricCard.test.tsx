@@ -41,6 +41,9 @@ function pointer(type: string, pointerType: string): Event {
   return event;
 }
 
+// tests-retired: packages/vue/src/components/HkMetricCard.test.tsx — the
+// two openTimeWindowMs widen-on-open cases were retired with the prop
+// removal (one sheet, no expand-window swap).
 describe("HkMetricCard", () => {
   it("renders ring read-out, label and the chart layer with grid + axes", () => {
     const el = mount(
@@ -117,8 +120,8 @@ describe("HkMetricCard", () => {
         // Key the reported width to the OBSERVED element: the static sheet
         // box measures 318, anything else (e.g. the clipped chart layer)
         // measures 300 — a mutant re-pointing the observer at the wrong
-        // element reds through the viewBox instead of hiding behind a
-        // fixed fixture width.
+        // element fails the viewBox pin instead of hiding behind a fixed
+        // fixture width.
         callback?.([
           { target, contentRect: { width: target.classList.contains("hk-metric-card__sheet-box") ? 318 : 300 } },
         ] as unknown as ResizeObserverEntry[], this as unknown as ResizeObserver);
@@ -185,7 +188,7 @@ describe("HkMetricCard", () => {
       });
       const rest = snapshot();
       // MUT:sheet-static-open — opening must not re-project the sheet:
-      // any viewBox/points/tick change across the reveal reds this pin.
+      // any viewBox/points/tick change across the reveal fails this pin.
       card.dispatchEvent(pointer("pointerenter", "mouse"));
       await nextTick();
       expect(snapshot()).toEqual(rest);

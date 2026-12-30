@@ -870,4 +870,32 @@ describe("HkRemoteInputDock seat state (active, badge and controlled open)", () 
     expect(open.value).toBeNull();
   });
 
+  it("forwards popPadding to every seat popover and leaves the default pad unset", async () => {
+    // MUT:dock-pop-padding — dropping the padding forward reddens the
+    // --hk-pad assertion; forcing a default pad reddens the unset check.
+    const plain = mountDock(
+      { items: [seat("mouse")] },
+      { "mouse-panel": () => h("div", { "data-probe": "mouse" }, "mouse panel") },
+    );
+    need<HTMLButtonElement>(plain.container, ".hk-remote-input-dock__item-btn").click();
+    await nextTick();
+    const plainPanel = document.body.querySelector<HTMLElement>(".hk-popover-panel");
+    expect(plainPanel).not.toBeNull();
+    expect(plainPanel!.style.getPropertyValue("--hk-pad"), "default keeps HkPopover's own pad").toBe("");
+    while (mounts.length) mounts.pop()?.unmount();
+    while (containers.length) containers.pop()?.remove();
+    document.body
+      .querySelectorAll(".hk-popover-panel, .hk-popover-scrim, .hk-popover-backdrop")
+      .forEach((el) => el.remove());
+
+    const padded = mountDock(
+      { items: [seat("mouse")], popPadding: "md" },
+      { "mouse-panel": () => h("div", { "data-probe": "mouse" }, "mouse panel") },
+    );
+    need<HTMLButtonElement>(padded.container, ".hk-remote-input-dock__item-btn").click();
+    await nextTick();
+    const panelEl = document.body.querySelector<HTMLElement>(".hk-popover-panel");
+    expect(panelEl).not.toBeNull();
+    expect(panelEl!.style.getPropertyValue("--hk-pad")).toBe("var(--space-12, 0.75rem)");
+  });
 });

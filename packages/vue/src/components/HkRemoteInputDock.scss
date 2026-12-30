@@ -241,3 +241,65 @@
     background: rgb(var(--color-text) / 40%);
   }
 }
+
+/* ── phone portrait dock bar ──────────────────────────────────────────
+ * Upstreamed from the console's phone dock (2026-12-24 user direction).
+ * On the house 767 phone query the bar keeps ONE row of icon seats:
+ * compact 32px seats and tight gaps, with horizontal scroll as the
+ * last-resort fallback for a wide locale (hidden scrollbar, house
+ * contract). The lead lane is host content: it stays on one line and its
+ * buttons keep their full labels (a wider locale scrolls the bar instead
+ * of squeezing a host button into a clipped stub). */
+@media (max-width: 767px) {
+  .hk-remote-input-dock[data-dock] {
+    min-width: 0;
+
+    .hk-dock-bar {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .hk-dock-bar-surface {
+      width: 100%;
+      max-width: 100%;
+      padding: 0.25rem;
+    }
+
+    /* MUT:dock-bar-single-row — flex-wrap back to wrap breaks the one-row
+       contract on portrait phones. */
+    .hk-remote-input-dock__bar {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      gap: 0.125rem;
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      overscroll-behavior-x: contain;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    .hk-remote-input-dock__lead {
+      flex-wrap: nowrap;
+      flex: none;
+      min-width: 0;
+      gap: 0.25rem;
+    }
+
+    /* MUT:dock-seat-compact — dropping the 32px seat var leaves six 36px
+       seats overflowing the row budget. */
+    .hk-remote-input-dock__item-btn.hk-icon-button {
+      --hi-icon-button-size: 32px;
+    }
+
+    .hk-remote-input-dock__lead > .hk-btn {
+      flex: none;
+      padding-inline: 0.375rem;
+      min-width: 0;
+    }
+  }
+}

@@ -16,6 +16,7 @@ import {
 } from "vue";
 
 import { useI18n } from "../i18n/context";
+import type { HkPad } from "../runtime/containerPad";
 import HkCornerBadge from "./HkCornerBadge";
 import HkDockBar from "./HkDockBar";
 import HkIconButton from "./HkIconButton";
@@ -136,6 +137,13 @@ export default defineComponent({
      * of mutating, so the host can drive it (e.g. auto-open a seat).
      */
     open: { type: String as PropType<string | null>, default: undefined },
+    /**
+     * Shared container-padding step forwarded to every seat's HkPopover
+     * (`padding`). Unset keeps HkPopover's own default inset byte-for-byte;
+     * "md"/"lg" gives the teleported panel body the standard content
+     * frame without a host CSS override.
+     */
+    popPadding: { type: String as PropType<HkPad>, default: undefined },
   },
   emits: {
     "update:mode": (_mode: "direct" | "virtual") => true,
@@ -600,6 +608,7 @@ export default defineComponent({
                     offset={6}
                     title={item.label}
                     sheetOnMobile={props.sheetOnMobile}
+                    padding={props.popPadding}
                   >
                     <div class="hk-remote-input-dock__pop" id={popoverPanelId(item.key)}>
                       {dockSlot(item)}

@@ -24,12 +24,15 @@ export type MetricTone = StatTone;
  * Mouse drives hover; touch/pen taps toggle, tapping elsewhere dismisses.
  * Both directions animate through the same transition, so leaving is the
  * entering animation played backwards.
- * `openTimeWindowMs` stays as an escape hatch for hosts that want a
- * different window while expanded (absent → the resting `timeWindowMs`
- * stays in effect). NOTE: a window swap re-projects the sheet and breaks
- * the pixel-stable right half — pass one window that covers the whole
- * sheet (the node dashboard now always passes the wider one) unless a
- * style change mid-reveal is actually wanted.
+ * CONSUMER-FACING CHANGE vs the pre-rework card: at rest the sheet shows
+ * the NEWEST ~64% of `timeWindowMs` (the covered left part is clipped
+ * away, not squeezed in) at full ink — the old card drew the whole
+ * window into a narrower box at 0.8 opacity. Hosts that relied on the
+ * whole-window rest read should widen `timeWindowMs` accordingly; hosts
+ * that want a window swap on expand have none — the per-state swap
+ * (`openTimeWindowMs`, added 2026-12-25) is removed with this rework:
+ * re-projecting the sheet mid-reveal is exactly the fan the 2026-12-30
+ * direction rejected.
  *
  * ```tsx
  * <HkMetricCard label="CPU" icon={Cpu} tone="info" pct={23} value="23%"
@@ -56,9 +59,6 @@ export default defineComponent({
     hint: { type: String, default: undefined },
     pens: { type: Array as PropType<TrendPen[]>, default: () => [] },
     timeWindowMs: { type: Number, default: 300_000 },
-    /** The rolling window while the card is expanded (hover/tap). Absent →
-     *  the resting `timeWindowMs` stays in effect. */
-    openTimeWindowMs: { type: Number, default: undefined },
     now: { type: Number, default: undefined },
     yDomain: { type: Object as PropType<TrendYDomain>, default: undefined },
     /** The chart's CSS height (default "84px"). */
@@ -163,9 +163,7 @@ export default defineComponent({
     ]);
     const chartProps = computed(() => ({
       pens: props.pens,
-      timeWindowMs: open.value
-        ? (props.openTimeWindowMs ?? props.timeWindowMs)
-        : props.timeWindowMs,
+      timeWindowMs: props.timeWindowMs,
       now: props.now,
       yDomain: props.yDomain,
       height: props.height,

@@ -57,14 +57,17 @@
 }
 
 /* The surface-colored fade off the chart's reading edge (rest only). A
- * child of the chart layer so it never tints the ring column. */
+ * child of the chart layer so it never tints the ring column. The rest
+ * clip edge sits at 36%, so the gradient starts THERE and recedes
+ * rightward — the old stops (0%/38%) sat almost entirely inside the
+ * clipped-away region and left the band ending on a hard cut. */
 .hk-metric-card__fade {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     to right,
-    rgb(var(--color-surface)) 0%,
-    rgb(var(--color-surface) / 0) 38%
+    rgb(var(--color-surface)) 36%,
+    rgb(var(--color-surface) / 0) 54%
   );
   opacity: 1;
   transition: opacity var(--duration-normal, 0.3s) ease;

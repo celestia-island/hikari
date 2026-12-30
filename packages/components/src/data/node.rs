@@ -62,7 +62,9 @@ pub fn TreeNode(props: TreeNodeProps) -> Element {
         .add_if(TreeNodeClass::TreeNodeSelected, || props.selected)
         .add_if(TreeNodeClass::TreeNodeDisabled, || props.disabled)
         .add_if(TreeNodeClass::TreeNodeParent, || has_children)
-        .add_raw(&props.class)
+        // Vue appends the extra class only when it is non-empty; an
+        // unconditional raw add would leave a trailing space in the attribute.
+        .add_if_raw(&props.class, || !props.class.is_empty())
         .build();
 
     let node_key = props.node_key.clone();

@@ -351,7 +351,13 @@ pub fn DragDropTree(props: DragDropTreeProps) -> Element {
     let root_target_leave = drop_target.clone();
 
     rsx! {
-        div { class: format!("hk-drag-drop-tree {}", props.class),
+        // Vue appends the extra class only when it is non-empty.
+        div {
+            class: if props.class.is_empty() {
+                "hk-drag-drop-tree".to_string()
+            } else {
+                format!("hk-drag-drop-tree {}", props.class)
+            },
             onmouseup: move |_event: MouseEvent| {
                 pending_press_clear();
                 root_dragged.set(None);

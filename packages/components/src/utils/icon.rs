@@ -43,7 +43,7 @@
 // The exact channel deliberately keeps ONE property of the rung channel: the
 // span is still a `.hk-icon` box with NO inline size, and the svg is the only
 // element given a number — as an attribute. Presentation attributes lose to
-// author CSS, so a host rule (`.hk-icon-button-icon svg`, `.hk-tree-icon svg`)
+// author CSS, so a host rule (`.hk-icon-button-icon svg`, `.hk-fab-icon svg`)
 // still wins exactly where it wins in Vue; an inline style on the wrapper
 // would not, and that is audit item [D].
 //

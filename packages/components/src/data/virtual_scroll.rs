@@ -131,7 +131,12 @@ pub fn VirtualTree(props: VirtualTreeProps) -> Element {
 
     rsx! {
         div {
-            class: format!("hk-virtual-tree {}", props.class),
+            // Vue appends the extra class only when it is non-empty.
+            class: if props.class.is_empty() {
+                "hk-virtual-tree".to_string()
+            } else {
+                format!("hk-virtual-tree {}", props.class)
+            },
             style: "position: relative; overflow: hidden; height: {props.height};",
 
             div { style: "position: absolute; top: 0; left: 0; right: 0; height: {total_height}px; pointer-events: none;" }

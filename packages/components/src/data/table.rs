@@ -644,10 +644,10 @@ fn table_cell_style(
                 clip.push(format!("width:{value}"));
             }
         }
-        if column.single_line {
-            if let Some(min_width) = non_empty(column.min_width.as_deref()) {
-                clip.push(format!("min-width:{}", singleline_style_value(min_width)));
-            }
+        if column.single_line
+            && let Some(min_width) = non_empty(column.min_width.as_deref())
+        {
+            clip.push(format!("min-width:{}", singleline_style_value(min_width)));
         }
         (!clip.is_empty()).then(|| clip.join(";"))
     } else {

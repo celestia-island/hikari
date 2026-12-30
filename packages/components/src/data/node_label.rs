@@ -25,8 +25,16 @@ pub fn TreeNodeLabel(props: TreeNodeLabelProps) -> Element {
         VNode::empty()
     };
 
+    // Vue's label span is `class="hk-tree-node-label"` with no extra class;
+    // the prop stays for compatibility, joined only when non-empty (an
+    // unconditional format! would leave a trailing space in the attribute).
+    let label_class = if props.class.is_empty() {
+        "hk-tree-node-label".to_string()
+    } else {
+        format!("hk-tree-node-label {}", props.class)
+    };
     let label_el = rsx! {
-        span { class: format!("hk-tree-node-label {}", props.class), "{props.label}" }
+        span { class: label_class, "{props.label}" }
     };
 
     VNode::Fragment(vec![icon_el, label_el])

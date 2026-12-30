@@ -1,7 +1,6 @@
 // hi-components/src/data/node_arrow.rs
 // TreeNodeArrow component - expand/collapse arrow for tree nodes
 
-use crate::basic::{Arrow, ArrowDirection};
 use crate::prelude::*;
 
 #[derive(Clone, PartialEq, Props)]
@@ -37,24 +36,22 @@ pub fn TreeNodeArrow(props: TreeNodeArrowProps) -> Element {
             span { class: "hk-tree-node-arrow-placeholder" }
         }
     } else {
-        // Active state - show clickable arrow
-        let arrow_class = format!(
-            "hk-tree-node-arrow {} {}",
-            if props.expanded {
-                "hk-tree-node-arrow-expanded"
-            } else {
-                { "" }
-            },
-            props.class
-        );
+        // Active state - show clickable arrow. Vue's arrow is ONE right
+        // chevron (`ChevronRight size={14}`) that the sheet rotates from
+        // `.hk-tree-node-arrow-expanded svg` — the glyph is never swapped for
+        // a down variant, so the mirror renders the same exact-channel glyph
+        // (`width="14" height="14"` on the svg) and lets the same rule rotate
+        // it. Vue joins the class list conditionally; an unconditional format!
+        // would leave double/trailing spaces in the attribute.
+        let mut arrow_class = String::from("hk-tree-node-arrow");
+        if props.expanded {
+            arrow_class.push_str(" hk-tree-node-arrow-expanded");
+        }
+        if !props.class.is_empty() {
+            arrow_class.push(' ');
+            arrow_class.push_str(&props.class);
+        }
         let handler = props.onclick;
-
-        // Determine arrow direction based on expanded state
-        let direction = if props.expanded {
-            ArrowDirection::Down
-        } else {
-            ArrowDirection::Right
-        };
 
         rsx! {
             span {
@@ -64,7 +61,13 @@ pub fn TreeNodeArrow(props: TreeNodeArrowProps) -> Element {
                     e.stop_propagation();
                     handler.call(e);
                 },
-                Arrow { direction, size: 14 }
+                HkIcon {
+                    icon: MdiIcon::ChevronRight,
+                    size: GlyphSize::Exact(14),
+                    mechanism: GlyphMechanism::Intrinsic,
+                    glyph_box: GlyphBox::Svg,
+                    svg_attr_host: false,
+                }
             }
         }
     }

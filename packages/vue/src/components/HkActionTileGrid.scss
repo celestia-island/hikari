@@ -1,0 +1,144 @@
+@use "../styles/polyfill" as *;
+
+/* HkActionTileGrid — action tiles (icon over label, optional description).
+ * A CSS grid of pressable buttons, distinct from HkSelectionGrid (which
+ * carries selection state and a check cell). Columns come from the fixed
+ * `columns` prop or, with `minItemWidth`, an auto-fill floor mirroring the
+ * selection grid's adaptive mode. */
+.hk-action-tile-grid {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hk-action-tile-grid__grid {
+  display: grid;
+  gap: var(--space-8, 0.5rem);
+
+  &[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  &[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  &[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  /* Adaptive floor mode: every track is at least the floor, and the
+   * min(..., 100%) guard keeps a single track capped at the container
+   * width so nothing overflows below one floor of space. Fluid grids emit
+   * no data-cols, so the narrow-viewport overrides never fight this rule. */
+  &[data-fluid] {
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(var(--hk-action-tile-grid-item-min, 200px), 100%), 1fr)
+    );
+  }
+
+  &[data-dense] {
+    gap: var(--space-6, 0.375rem);
+
+    .hk-action-tile {
+      padding: var(--space-8, 0.5rem);
+      gap: var(--space-4, 0.25rem);
+    }
+  }
+}
+
+.hk-action-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6, 0.375rem);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-12, 0.75rem) var(--space-10, 0.625rem);
+  border: 1px solid rgb(var(--color-border));
+  border-radius: var(--radius-md, 8px);
+  background: rgb(var(--color-surface, var(--color-background)));
+  color: rgb(var(--color-text));
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  @include user-select(none);
+  transition-property: background-color, border-color, color, opacity;
+  transition-duration: var(--duration-short, 0.15s);
+  transition-timing-function: var(--ease-standard, ease);
+
+  &:hover:not(:disabled) {
+    border-color: rgb(var(--color-primary) / 45%);
+    background: rgb(var(--color-primary) / 6%);
+  }
+
+  &:active:not(:disabled) {
+    background: rgb(var(--color-primary) / 14%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-primary));
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+/* Danger tone: the existing danger tokens only — no new palette entry. */
+.hk-action-tile[data-tone="danger"] {
+  color: var(--hi-color-danger-fg, rgb(var(--color-error)));
+  border-color: color-mix(in srgb, var(--hi-color-danger, #a62937) 35%, transparent);
+
+  &:hover:not(:disabled) {
+    border-color: var(--hi-color-danger, #a62937);
+    background: color-mix(in srgb, var(--hi-color-danger, #a62937) 8%, transparent);
+  }
+
+  &:active:not(:disabled) {
+    background: color-mix(in srgb, var(--hi-color-danger, #a62937) 14%, transparent);
+  }
+
+  &:focus-visible {
+    outline-color: var(--hi-color-danger, #a62937);
+  }
+}
+
+.hk-action-tile__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  line-height: 0;
+
+  svg {
+    display: block;
+  }
+}
+
+.hk-action-tile__label {
+  font-size: var(--text-sm, 0.8125rem);
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.hk-action-tile__description {
+  font-size: var(--text-xs, 0.75rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  opacity: 0.8;
+}
+
+@media (max-width: 640px) {
+  .hk-action-tile-grid__grid[data-cols="3"],
+  .hk-action-tile-grid__grid[data-cols="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .hk-action-tile-grid__grid[data-cols="2"],
+  .hk-action-tile-grid__grid[data-cols="3"],
+  .hk-action-tile-grid__grid[data-cols="4"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -2755,8 +2755,10 @@ describe("label first-line anchoring", () => {
     // Release run until this re-grounding; #2132's HkImageAnnotator lands as
     // the 163rd and re-grounds it in the same change; the marker layer lands
     // as the 164th. The mirror and both lanes are co-pinned in the Rust
-    // `vue_mirror_drift_tests` registry needle.)
-    expect(imported.length, "mirror imports the regex reads").toBe(164);
+    // `vue_mirror_drift_tests` registry needle; the sheet-channel wiring
+    // (screening L14735) lands HkCodeEditor as the 165th and HkFilePicker
+    // as the 166th import so both mirrors reach a channel.)
+    expect(imported.length, "mirror imports the regex reads").toBe(166);
     expect(imported.length, "mirror imports in the host stylesheet").toBeGreaterThan(100);
     const at = (name: string) => imported.indexOf(name);
     for (const name of ["HkCheckbox", "HkRadio", "HkSwitch", "HkLabel"]) {

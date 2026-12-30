@@ -368,7 +368,18 @@ fn resolve_use(base_rel: &str, url: &str) -> Option<String> {
         for part in p.split('/') {
             match part {
                 "." => {}
-                ".." if out.pop().is_none() => return None,
+                ".." => {
+                    // The old guarded arm (".." if out.pop().is_none())
+                    // popped a real segment, failed its guard, and fell
+                    // through to the catch-all, which pushed ".." back
+                    // verbatim — so no relative import ever collapsed and
+                    // its target never entered the closure (screening
+                    // L14735). Pop in the arm body instead.
+                    // MUT:sheet-canonical-pop
+                    if out.pop().is_none() {
+                        return None;
+                    }
+                }
                 other => out.push(other),
             }
         }

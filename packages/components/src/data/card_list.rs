@@ -117,7 +117,9 @@ pub struct ListRowProps {
     #[default]
     pub chevron: bool,
 
-    /// Whole-row disabled: aria-disabled, no tab stop, no click.
+    /// Whole-row disabled: aria-disabled, no tab stop, no click. The
+    /// attribute is advisory on `role=listitem`; the inert behaviour is
+    /// structural (no tabindex, no click/keydown handlers).
     #[default]
     pub disabled: bool,
 

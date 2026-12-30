@@ -219,6 +219,7 @@ describe("HkListRow", () => {
     const row = c.querySelector(".hk-list-row") as HTMLElement;
     expect(row.getAttribute("aria-disabled")).toBe("true");
     expect(row.getAttribute("tabindex")).toBeNull();
+    expect(row.tabIndex).toBe(-1);
     expect(row.className).toContain("hk-list-row-disabled");
     expect(row.className).not.toContain("hk-list-row-clickable");
     row.click();

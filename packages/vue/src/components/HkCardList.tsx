@@ -227,7 +227,11 @@ export const HkListRow = defineComponent({
     }
     return () => {
       // A disabled row is inert even when clickable: no tab stop, no
-      // pointer hover contract and no click emit.
+      // pointer hover contract and no click emit. aria-disabled on
+      // role=listitem is advisory (not every assistive technology
+      // enforces it), so the contract is structural — no tabindex, no
+      // click/keydown handlers, plus the hk-list-row-disabled class — and
+      // the disabled test pins all three together.
       const interactive = props.clickable && !props.disabled;
       return (
       <div

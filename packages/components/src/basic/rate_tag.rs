@@ -88,10 +88,32 @@ mod tests {
         assert!(!styles.contains("border-radius:"));
     }
 
+    /// The text content of the FIRST element carrying `class_marker`:
+    /// everything after its open tag's `>` up to the next `<`. The mut lane
+    /// delta2 probe showed bare `contains("/")` / `contains("s")` needles
+    /// are vacuous - `</span>` contains `/` and `span` contains `s` - so the
+    /// sep/unit TEXT contract must be read out of the tag body, not matched
+    /// against the whole document.
+    fn segment_text<'a>(html: &'a str, class_marker: &str) -> &'a str {
+        let at = html
+            .find(class_marker)
+            .unwrap_or_else(|| panic!("missing {class_marker}: {html}"));
+        let rest = &html[at..];
+        let open = rest
+            .find('>')
+            .unwrap_or_else(|| panic!("no '>' after {class_marker}: {html}"));
+        let body = &rest[open + 1..];
+        let close = body
+            .find('<')
+            .unwrap_or_else(|| panic!("no '<' after {class_marker}: {html}"));
+        &body[..close]
+    }
+
     #[test]
     fn rate_tag_renders_the_vue_shell() {
-        // The DOM contract, one-to-one with the Vue render output (mut lane
-        // F2/OBS-A): the three-segment shell with the "/" and the "s".
+        // The DOM contract, one-to-one with the Vue render output: the
+        // three-segment shell whose segments CARRY the readout contract -
+        // the value text, the "/" separator and the "s" unit.
         let html = RateTag(RateTagProps {
             bytes_per_second: 1024.0 * 1024.0 * 1.2,
         })
@@ -101,12 +123,12 @@ mod tests {
             "hk-rate-tag__value",
             "hk-rate-tag__sep",
             "hk-rate-tag__unit",
-            "/",
-            "s",
-            "1.2 MiB",
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
+        assert_eq!(segment_text(&html, "hk-rate-tag__value"), "1.2 MiB");
+        assert_eq!(segment_text(&html, "hk-rate-tag__sep"), "/");
+        assert_eq!(segment_text(&html, "hk-rate-tag__unit"), "s");
     }
 
     #[test]

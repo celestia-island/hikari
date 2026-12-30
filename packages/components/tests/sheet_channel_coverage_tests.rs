@@ -369,11 +369,13 @@ fn resolve_use(base_rel: &str, url: &str) -> Option<String> {
             match part {
                 "." => {}
                 ".." => {
-                    // A guarded arm does not consume the popped segment: when
-                    // the guard's pop succeeded the match fell through to the
-                    // catch-all and pushed ".." back verbatim, so no relative
-                    // import ever collapsed and its target never entered the
-                    // closure (screening L14735). Pop in the arm body instead.
+                    // The old guarded arm (".." if out.pop().is_none())
+                    // popped a real segment, failed its guard, and fell
+                    // through to the catch-all, which pushed ".." back
+                    // verbatim — so no relative import ever collapsed and
+                    // its target never entered the closure (screening
+                    // L14735). Pop in the arm body instead.
+                    // MUT:sheet-canonical-pop
                     if out.pop().is_none() {
                         return None;
                     }

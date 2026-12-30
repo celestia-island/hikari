@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  CONTENT_GUTTER_LEGACY_STORAGE_KEY,
   CONTENT_GUTTER_STORAGE_KEY,
   clampGutter,
   defaultContentPadding,
   formulaGutterPx,
   maxGutterPx,
+  parseLegacyManualGutters,
   parseManualGutters,
   readManualGutters,
   writeManualGutters,
@@ -75,40 +77,86 @@ describe("manual gutters storage", () => {
     localStorage.clear();
   });
 
-  it("round-trips both sides", () => {
-    writeManualGutters({ left: 48, right: 96 });
-    expect(readManualGutters()).toEqual({ left: 48, right: 96 });
+  it("round-trips the one shared width", () => {
+    writeManualGutters({ width: 72 });
+    expect(readManualGutters()).toEqual({ width: 72 });
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ width: 72 }));
   });
 
-  it("carries one side alone", () => {
-    writeManualGutters({ left: 48 });
-    expect(readManualGutters()).toEqual({ left: 48 });
-  });
-
-  it("an empty pair removes the key instead of storing a degenerate payload", () => {
-    writeManualGutters({ left: 48 });
+  it("an absent width removes the key instead of storing a degenerate payload", () => {
+    writeManualGutters({ width: 48 });
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).not.toBeNull();
     writeManualGutters({});
     expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
   });
 
-  it("degrades corrupt or alien payloads to no manual value", () => {
+  it("migrates a legacy left-only payload into the shared width and clears v1", () => {
+    localStorage.setItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY, JSON.stringify({ left: 64 }));
+    expect(readManualGutters()).toEqual({ width: 64 });
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ width: 64 }));
+    expect(localStorage.getItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY)).toBeNull();
+  });
+
+  it("migrates a legacy right-only payload into the shared width", () => {
+    localStorage.setItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY, JSON.stringify({ right: 80 }));
+    expect(readManualGutters()).toEqual({ width: 80 });
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ width: 80 }));
+    expect(localStorage.getItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY)).toBeNull();
+  });
+
+  it("collapses a legacy two-sided payload deterministically with left priority", () => {
+    localStorage.setItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY, JSON.stringify({ left: 40, right: 96 }));
+    expect(parseLegacyManualGutters(JSON.stringify({ left: 40, right: 96 }))).toEqual({ width: 40 });
+    expect(readManualGutters()).toEqual({ width: 40 });
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBe(JSON.stringify({ width: 40 }));
+  });
+
+  it("drops an invalid legacy payload instead of pinning a broken width", () => {
+    localStorage.setItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY, JSON.stringify({ left: "64" }));
+    expect(parseLegacyManualGutters(JSON.stringify({ left: "64" }))).toEqual({});
+    expect(readManualGutters()).toEqual({});
+    expect(localStorage.getItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
+  });
+
+  it("a valid shared width wins and clears a stale legacy payload", () => {
+    localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ width: 72 }));
+    localStorage.setItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY, JSON.stringify({ left: 40 }));
+    expect(readManualGutters()).toEqual({ width: 72 });
+    expect(localStorage.getItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY)).toBeNull();
+  });
+
+  it("every write clears the legacy payload, resets included", () => {
+    localStorage.setItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY, JSON.stringify({ left: 40 }));
+    writeManualGutters({ width: 88 });
+    expect(localStorage.getItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY)).toBeNull();
+    localStorage.setItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY, JSON.stringify({ left: 40 }));
+    writeManualGutters({});
+    expect(localStorage.getItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(CONTENT_GUTTER_STORAGE_KEY)).toBeNull();
+  });
+
+  it("degrades corrupt or alien shared-width payloads to no manual value", () => {
     expect(parseManualGutters(null)).toEqual({});
     expect(parseManualGutters("")).toEqual({});
     expect(parseManualGutters("not json")).toEqual({});
     expect(parseManualGutters("42")).toEqual({});
-    expect(parseManualGutters('["left"]')).toEqual({});
-    expect(parseManualGutters('{"left":"64"}')).toEqual({});
-    expect(parseManualGutters('{"left":null}')).toEqual({});
+    expect(parseManualGutters('["width"]')).toEqual({});
+    expect(parseManualGutters('{"width":"64"}')).toEqual({});
+    expect(parseManualGutters('{"width":null}')).toEqual({});
     expect(parseManualGutters('{"top":64}')).toEqual({});
+    // The retired per-side shape is not a v2 payload.
+    expect(parseManualGutters('{"left":64}')).toEqual({});
+    expect(parseManualGutters('{"right":64}')).toEqual({});
   });
 
-  it("drops stored values outside the sanity band instead of clamping them silently", () => {
-    expect(parseManualGutters('{"left":0}')).toEqual({});
-    expect(parseManualGutters('{"left":9999}')).toEqual({});
-    expect(parseManualGutters('{"right":-3}')).toEqual({});
+  it("drops stored widths outside the sanity band instead of clamping them silently", () => {
+    expect(parseManualGutters('{"width":0}')).toEqual({});
+    expect(parseManualGutters('{"width":9999}')).toEqual({});
+    expect(parseManualGutters('{"width":-3}')).toEqual({});
+    expect(parseManualGutters('{"width":655}')).toEqual({});
     // In-band values pass through and are clamped live-by-viewport by the
     // shell, so a value saved on a wide screen shrinks on a laptop.
-    expect(parseManualGutters('{"left":200}')).toEqual({ left: 200 });
+    expect(parseManualGutters('{"width":200}')).toEqual({ width: 200 });
   });
 });

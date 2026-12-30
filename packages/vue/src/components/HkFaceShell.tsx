@@ -512,22 +512,25 @@ export const HkFaceShell = defineComponent({
       () => !mounted.value || viewportWidth.value >= props.mobileBreakpoint,
     );
 
-    // ── responsive, drag-adjustable content gutters (2026-12-28) ─────
+    // ── responsive, drag-adjustable content gutters (2026-12-28; one shared
+    // width since 2026-12-30) ───────────────────────────────────────────
     // A shell that did not override `contentPadding` renders the
     // responsive formula (clamp(16px, 4vw, 128px)) on both sides and
-    // mounts a drag rail on each content edge: the operator sets a
-    // manual width for THIS device (clamped to [16px, min(128px, 10vw)],
-    // the user's ceiling), persisted per side in the theme storage; a
-    // double-click returns one side to the formula. Hovering a rail and
-    // dragging it light the shared HkEdgeGlow painter as a faint inner
-    // glow along the content edge — ambient chrome, not a state hint.
+    // mounts a drag rail on each content edge: dragging EITHER rail sets
+    // ONE manual width for THIS device (clamped to [16px, min(128px, 10vw)],
+    // the user's ceiling) and BOTH sides move together — the content stays
+    // symmetric instead of shifting when one side changes. The shared width
+    // is persisted in the theme storage; a double-click returns both sides
+    // to the formula. Hovering a rail and dragging it light the shared
+    // HkEdgeGlow painter as a faint inner glow along the content edge —
+    // ambient chrome, not a state hint.
     const adjustableGutters = computed(
       () =>
         props.contentPadding === undefined &&
         props.contentPaddingAdjustable &&
         props.contentMode === "document",
     );
-    /** Manual per-side widths for THIS device. Hydrated ONCE per
+    /** The manual shared width for THIS device. Hydrated ONCE per
      *  activated session: at mount for a shell that starts adjustable,
      *  or on the flip that ACTIVATES the gutters (a host that mounts a
      *  stage face and flips it to document mid-session — chest
@@ -536,8 +539,8 @@ export const HkFaceShell = defineComponent({
     const manualGutters = ref<ContentGutters>({});
     /** The saved values are folded in for this activation. */
     const gutterHydrated = ref(false);
-    /** The side under an active pointer drag, its live px value and the
-     *  pointer that owns it. */
+    /** The side under an active pointer drag, its live px value (which
+     *  drives BOTH gutters) and the pointer that owns it. */
     const draggingGutter = ref<"left" | "right" | null>(null);
     const liveGutterPx = ref<number | null>(null);
     const dragPointerId = ref<number | null>(null);
@@ -572,30 +575,33 @@ export const HkFaceShell = defineComponent({
       if (on) hydrateGutters();
       else disarmGutters();
     });
-    /** The resolved px for one side: the live drag value, the manual
-     *  value clamped against THIS viewport, or null = the formula. */
-    const resolvedGutterPx = (side: "left" | "right"): number | null => {
+    /** The resolved px shared by both sides: the live drag value, the
+     *  manual width clamped against THIS viewport, or null = the formula. */
+    const resolvedGutterPx = (): number | null => {
       // The live value re-clamps against THIS viewport on every read: a
       // drag set at 2000px must not publish 120px after a resize to 1060
       // (still desktop) — the var, the aria readout and the commit all
       // resolve through here.
-      if (draggingGutter.value === side && liveGutterPx.value != null)
+      if (draggingGutter.value !== null && liveGutterPx.value != null)
         return clampGutter(liveGutterPx.value, viewportWidth.value);
-      const manual = manualGutters.value[side];
+      const manual = manualGutters.value.width;
       return manual === undefined ? null : clampGutter(manual, viewportWidth.value);
     };
-    const gutterCss = (side: "left" | "right"): string => {
-      const px = resolvedGutterPx(side);
+    const gutterCss = (): string => {
+      const px = resolvedGutterPx();
       return px === null ? CONTENT_GUTTER_FORMULA_CSS : px + "px";
     };
     /** The two custom properties ride the MAIN region — not the padded
      *  wrapper — so the drag rails, the glow strips and the wrapper's
-     *  padding all resolve the same value from one writer. */
+     *  padding all resolve the same shared value from one writer. Both
+     *  properties are published from the same width: a drag on either
+     *  side moves the two gutters together. */
     const mainGutterStyle = computed(() => {
       if (!adjustableGutters.value || !isDesktop.value) return undefined;
+      const css = gutterCss();
       return {
-        "--s-content-gutter-l": gutterCss("left"),
-        "--s-content-gutter-r": gutterCss("right"),
+        "--s-content-gutter-l": css,
+        "--s-content-gutter-r": css,
       };
     });
     /** Which side (if any) wears the inner glow: the drag wins over the
@@ -649,8 +655,8 @@ export const HkFaceShell = defineComponent({
         viewportWidth.value,
       );
     }
-    /** Commit the dragged width for the side (persisted for this device)
-     *  and release the drag. A release without a MOVE (a plain click on
+    /** Commit the dragged shared width (persisted for this device) and
+     *  release the drag. A release without a MOVE (a plain click on
      *  the rail, a pointercancel before the first move) writes nothing:
      *  the commit is gated on movedSinceDown and resolves through the
      *  clamped read, so it always agrees with what the operator saw. */
@@ -670,9 +676,9 @@ export const HkFaceShell = defineComponent({
       // viewport width must not outlive a mid-drag resize as an
       // out-of-band stored payload (the var and the aria readout already
       // resolve clamped — the commit now agrees with them).
-      const px = resolvedGutterPx(side);
+      const px = resolvedGutterPx();
       if (movedSinceDown && px !== null) {
-        manualGutters.value = { ...manualGutters.value, [side]: px };
+        manualGutters.value = { width: px };
         writeManualGutters(manualGutters.value);
       }
       draggingGutter.value = null;
@@ -680,26 +686,24 @@ export const HkFaceShell = defineComponent({
       dragPointerId.value = null;
       movedSinceDown = false;
     }
-    /** Double-click resets ONE side to the responsive formula and drops
-     *  its stored value. */
-    function resetGutter(side: "left" | "right") {
-      if (manualGutters.value[side] === undefined) return;
-      const next = { ...manualGutters.value };
-      delete next[side];
-      manualGutters.value = next;
-      writeManualGutters(next);
+    /** Double-click on either rail resets the shared width to the
+     *  responsive formula and drops the stored value. */
+    function resetGutter() {
+      if (manualGutters.value.width === undefined) return;
+      manualGutters.value = {};
+      writeManualGutters({});
     }
     /** Keyboard resize on the focused rail (the rail is a separator).
-     *  The rail MOVES with the value: ArrowRight widens the LEFT gutter
-     *  and narrows the right one — the drag metaphor, per side. Shift
-     *  steps by 16 instead of 8. */
+     *  The rail MOVES with the shared value: ArrowRight on the LEFT rail
+     *  widens both gutters, ArrowRight on the RIGHT rail narrows both —
+     *  the drag metaphor, per side. Shift steps by 16 instead of 8. */
     function onGutterKeydown(side: "left" | "right", e: KeyboardEvent) {
-      // Delete/Backspace reset ONE side to the responsive formula (drops
-      // the stored value) — the keyboard twin of the double-click, so a
+      // Delete/Backspace reset the shared width to the responsive formula
+      // (drops the stored value) — the keyboard twin of the double-click, so a
       // keyboard-only operator can always leave the manual override.
       if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault();
-        resetGutter(side);
+        resetGutter();
         return;
       }
       // Only the two arrows are resize intents — and the side decides the
@@ -711,9 +715,9 @@ export const HkFaceShell = defineComponent({
       const step = e.shiftKey ? 16 : 8;
       const widen = (side === "left") === (e.key === "ArrowRight");
       e.preventDefault();
-      const current = resolvedGutterPx(side) ?? formulaGutterPx(viewportWidth.value);
+      const current = resolvedGutterPx() ?? formulaGutterPx(viewportWidth.value);
       const next = clampGutter(current + (widen ? step : -step), viewportWidth.value);
-      manualGutters.value = { ...manualGutters.value, [side]: next };
+      manualGutters.value = { width: next };
       writeManualGutters(manualGutters.value);
     }
     // Crossing under the breakpoint unmounts the rails — an in-flight
@@ -1096,8 +1100,9 @@ export const HkFaceShell = defineComponent({
                     {/* The drag rail: a 24px hit strip centered on the
                         content edge, a separator with a live value so the
                         resize is reachable from the keyboard (arrows move
-                        the rail, Shift steps wider, Delete/Backspace or a
-                        double-click resets one side to the formula). */}
+                        both gutters together, Shift steps wider,
+                        Delete/Backspace or a double-click resets them to
+                        the formula). */}
                     <div
                       class="s-content-gutter-rail"
                       data-side={side}
@@ -1110,9 +1115,9 @@ export const HkFaceShell = defineComponent({
                           : "hikari::faceShell.contentMarginRight",
                         side === "left" ? "Left content margin" : "Right content margin",
                       )}
-                      aria-valuenow={resolvedGutterPx(side) ?? formulaGutterPx(viewportWidth.value)}
+                      aria-valuenow={resolvedGutterPx() ?? formulaGutterPx(viewportWidth.value)}
                       aria-valuemin={CONTENT_GUTTER_MIN_PX}
-                      aria-valuetext={(resolvedGutterPx(side) ?? formulaGutterPx(viewportWidth.value)) + "px"}
+                      aria-valuetext={(resolvedGutterPx() ?? formulaGutterPx(viewportWidth.value)) + "px"}
                       aria-valuemax={gutterAriaMax.value}
                       tabindex={0}
                       onPointerdown={(e: PointerEvent) => onGutterPointerdown(side, e)}
@@ -1123,7 +1128,7 @@ export const HkFaceShell = defineComponent({
                       onPointerleave={() => {
                         if (hoverGutter.value === side) hoverGutter.value = null;
                       }}
-                      onDblclick={() => resetGutter(side)}
+                      onDblclick={() => resetGutter()}
                       onKeydown={(e: KeyboardEvent) => onGutterKeydown(side, e)}
                     >
                       <span class="s-content-gutter-handle" aria-hidden="true" />

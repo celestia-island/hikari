@@ -34,6 +34,13 @@ function seat(key: string, extra: Partial<HkRemoteDockItem> = {}): HkRemoteDockI
   return { key, icon: FakeIcon, label: `${key} tools`, popover: `${key}-panel`, ...extra };
 }
 
+function rect(x: number, y: number, w: number, h: number): DOMRect {
+  return {
+    x, y, width: w, height: h, top: y, left: x, right: x + w, bottom: y + h,
+    toJSON: () => ({}),
+  } as DOMRect;
+}
+
 function need<T extends Element>(root: ParentNode, selector: string): T {
   const el = root.querySelector<T>(selector);
   if (!el) throw new Error(`missing ${selector}`);
@@ -80,6 +87,7 @@ afterEach(() => {
   document.body
     .querySelectorAll(".hk-popover-panel, .hk-popover-scrim, .hk-popover-backdrop, .hk-tooltip-popup")
     .forEach((el) => el.remove());
+  vi.restoreAllMocks();
 });
 
 describe("HkRemoteInputDock dock bar", () => {
@@ -868,6 +876,142 @@ describe("HkRemoteInputDock seat state (active, badge and controlled open)", () 
     expect(panel("mouse")).toBeNull();
     expect(emits).toEqual([null, null]);
     expect(open.value).toBeNull();
+  });
+
+  it("arms dismissal listeners and positions the panel when mounted with a controlled open seat", async () => {
+    // MUT:dock-controlled-open-mount — dropping the immediate arming of the
+    // seat-open listener sync leaves Escape on document.body silent.
+    // MUT:dock-mount-anchor — a plain (non-reactive) anchor map leaves the
+    // first-frame popover without its anchor prop, so the host carries no
+    // left/bottom positioning after nextTick.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("hk-remote-input-dock__item")) return rect(100, 700, 36, 36);
+      if (this.classList.contains("hk-popover-panel")) return rect(0, 0, 200, 100);
+      return rect(0, 0, 0, 0);
+    });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const open = ref<string | null>("keys");
+    const emits: Array<string | null> = [];
+    const app = createApp({
+      setup: () => () =>
+        h(
+          HkRemoteInputDock,
+          {
+            items: [seat("mouse"), seat("keys")],
+            open: open.value,
+            "onUpdate:open": (next: string | null) => {
+              emits.push(next);
+              open.value = next;
+            },
+          },
+          {
+            "mouse-panel": () => h("div", { "data-probe": "mouse" }, "mouse panel"),
+            "keys-panel": () => h("div", { "data-probe": "keys" }, "keys panel"),
+          },
+        ),
+    });
+    mounts.push(app);
+    app.mount(container);
+
+    await nextTick();
+    expect(panel("keys"), "the mounted-open panel renders on the first frame").not.toBeNull();
+    const host = need<HTMLElement>(document.body, "[data-hk-popout-layer]");
+    expect(host.style.position, "the panel host is fixed-positioned").toBe("fixed");
+    expect(host.style.left, "the mounted-open panel receives its anchor left").not.toBe("");
+    expect(host.style.bottom, "the mounted-open panel receives its anchor bottom").not.toBe("");
+
+    // Escape aimed OUTSIDE the dock (document.body, never the trigger) must
+    // reach the document listener armed at mount.
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await settle();
+    expect(emits).toEqual([null]);
+    expect(open.value).toBeNull();
+    expect(panel("keys")).toBeNull();
+  });
+
+  it("keeps the mounted-open seat's outside dismissal on the popover backdrop", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const open = ref<string | null>("keys");
+    const emits: Array<string | null> = [];
+    const app = createApp({
+      setup: () => () =>
+        h(
+          HkRemoteInputDock,
+          {
+            items: [seat("keys")],
+            open: open.value,
+            "onUpdate:open": (next: string | null) => {
+              emits.push(next);
+              open.value = next;
+            },
+          },
+          { "keys-panel": () => h("div", { "data-probe": "keys" }, "keys panel") },
+        ),
+    });
+    mounts.push(app);
+    app.mount(container);
+    await nextTick();
+    expect(panel("keys")).not.toBeNull();
+    // A bare outside pointerdown belongs to the popover backdrop's click
+    // dismissal (the dock's document pointerdown listener stands down while
+    // a seat panel is open); the outside click then closes and emits null.
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await nextTick();
+    expect(emits).toEqual([]);
+    document.body.click();
+    await settle();
+    expect(emits).toEqual([null]);
+    expect(open.value).toBeNull();
+    expect(panel("keys")).toBeNull();
+  });
+
+  it("follows a controlled open prop change while mounted (listeners and anchoring)", async () => {
+    // MUT:dock-open-watch — deleting the seatOpenKey watch leaves a prop
+    // change after mount with no document listeners armed.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("hk-remote-input-dock__item")) return rect(100, 700, 36, 36);
+      if (this.classList.contains("hk-popover-panel")) return rect(0, 0, 200, 100);
+      return rect(0, 0, 0, 0);
+    });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const open = ref<string | null>(null);
+    const emits: Array<string | null> = [];
+    const app = createApp({
+      setup: () => () =>
+        h(
+          HkRemoteInputDock,
+          {
+            items: [seat("keys")],
+            open: open.value,
+            "onUpdate:open": (next: string | null) => {
+              emits.push(next);
+              open.value = next;
+            },
+          },
+          { "keys-panel": () => h("div", { "data-probe": "keys" }, "keys panel") },
+        ),
+    });
+    mounts.push(app);
+    app.mount(container);
+    await nextTick();
+    expect(panel("keys")).toBeNull();
+    open.value = "keys";
+    await nextTick();
+    expect(panel("keys")).not.toBeNull();
+    const host = need<HTMLElement>(document.body, "[data-hk-popout-layer]");
+    expect(host.style.left, "the opened-on-change panel is positioned").not.toBe("");
+    expect(host.style.bottom).not.toBe("");
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await settle();
+    expect(emits).toEqual([null]);
+    expect(open.value).toBeNull();
+    expect(panel("keys")).toBeNull();
   });
 
   it("forwards popPadding to every seat popover and leaves the default pad unset", async () => {

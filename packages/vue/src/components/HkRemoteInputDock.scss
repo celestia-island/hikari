@@ -275,6 +275,12 @@
       max-width: 100%;
       overflow-x: auto;
       overflow-y: hidden;
+      /* Vertical room for the corner badge (9px overhang) and the seat
+         focus ring (2px outline + 2px offset): an overflow-y: hidden
+         box clips both without this inset. The inline inset keeps the
+         first ring / last badge clear of the scroll clip at either end. */
+      padding-block: 0.75rem;
+      padding-inline: 0.75rem;
       scrollbar-width: none;
       overscroll-behavior-x: contain;
 

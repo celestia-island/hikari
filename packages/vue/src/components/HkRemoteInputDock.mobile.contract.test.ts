@@ -95,4 +95,13 @@ describe("HkRemoteInputDock phone portrait contract (compiled)", () => {
     const bar = mediaRuleBody(media, ".hk-remote-input-dock[data-dock] .hk-dock-bar");
     expect(declaration(bar, "width")).toBe("100%");
   });
+
+  it("gives the bar room for the seat badge and focus ring", () => {
+    // MUT:dock-mobile-bar-room — dropping the bar's padding-block clips the
+    // badge's 9px overhang and the 4px seat focus ring inside the
+    // overflow-y: hidden clip on portrait phones.
+    const bar = mediaRuleBody(media, ".hk-remote-input-dock[data-dock] .hk-remote-input-dock__bar");
+    expect(declaration(bar, "padding-block")).toBe("0.75rem");
+    expect(declaration(bar, "padding-inline")).toBe("0.75rem");
+  });
 });

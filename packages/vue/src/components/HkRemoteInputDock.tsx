@@ -9,6 +9,7 @@ import {
   nextTick,
   onBeforeUnmount,
   ref,
+  shallowReactive,
   watch,
   type ComponentPublicInstance,
   type PropType,
@@ -140,8 +141,9 @@ export default defineComponent({
     /**
      * Shared container-padding step forwarded to every seat's HkPopover
      * (`padding`). Unset keeps HkPopover's own default inset byte-for-byte;
-     * "md"/"lg" gives the teleported panel body the standard content
-     * frame without a host CSS override.
+     * any HkPad step ("none", "xs", "sm", "md", "lg") gives the
+     * teleported panel body that standard content frame without a host
+     * CSS override.
      */
     popPadding: { type: String as PropType<HkPad>, default: undefined },
   },
@@ -182,8 +184,19 @@ export default defineComponent({
     const held = ref(0);
 
     /** The anchor element per dock-bar seat (HkPopover needs a live
-     *  element, and a seat only exists after its first render). */
-    const anchorEls = new Map<string, HTMLElement>();
+     *  element, and a seat only exists after its first render). Shallow
+     *  reactive: a mount-time anchor ref must re-render once so an
+     *  ALREADY-OPEN popover receives its anchor prop (a plain Map left a
+     *  controlled open mount unpositioned until some unrelated render);
+     *  shallow keeps the raw HTMLElements unwrapped. */
+    const anchorEls = shallowReactive(new Map<string, HTMLElement>());
+    /** Stable per-key function refs: Vue re-invokes function refs when
+     *  their identity changes, so one binder per key keeps the reactive
+     *  anchor map from triggering a render loop on every patch. */
+    const anchorBinders = new Map<
+      string,
+      (el: Element | ComponentPublicInstance | null) => void
+    >();
 
     const isDock = computed(() => props.items.length > 0);
     /** Mill state AND no grab: only the edge handle renders. */
@@ -221,7 +234,8 @@ export default defineComponent({
     let docArmed = false;
 
     function syncDocListeners() {
-      const want = open.value || grabbed.value || seatOpenKey.value !== null;
+      const want =
+        !props.hidden && (open.value || grabbed.value || seatOpenKey.value !== null);
       if (want === docArmed) return;
       docArmed = want;
       if (want) {
@@ -438,10 +452,14 @@ export default defineComponent({
 
     /** Function ref: the seat element is what its popover anchors to. */
     function bindAnchor(key: string) {
-      return (el: Element | ComponentPublicInstance | null) => {
+      const bound = anchorBinders.get(key);
+      if (bound) return bound;
+      const binder = (el: Element | ComponentPublicInstance | null) => {
         if (el instanceof HTMLElement) anchorEls.set(key, el);
         else anchorEls.delete(key);
       };
+      anchorBinders.set(key, binder);
+      return binder;
     }
 
     // hidden while open: the card vanishes with the session — release
@@ -450,7 +468,10 @@ export default defineComponent({
     watch(
       () => props.hidden,
       (h) => {
-        if (!h) return;
+        if (!h) {
+          syncDocListeners();
+          return;
+        }
         if (open.value) setOpen(false);
         grabbed.value = false;
         resetPointerExpansion();
@@ -487,9 +508,17 @@ export default defineComponent({
     // Controlled open: the host's prop is the source of truth, so the
     // dismissal listeners arm and disarm with it (the internal path arms
     // them synchronously in setItemOpen already; this call is idempotent).
-    watch(seatOpenKey, () => {
-      syncDocListeners();
-    });
+    // IMMEDIATE: a dock MOUNTED with a non-null `open` (the
+    // auto-open-keyboard-on-connect path) must arm the document Escape /
+    // pointerdown listeners on the very first frame, not wait for a prop
+    // change that may never come.
+    watch(
+      seatOpenKey,
+      () => {
+        syncDocListeners();
+      },
+      { immediate: true },
+    );
     // actions vanishing mid-hold (the session dropped): the disabled
     // pad would swallow the pointerup — release what it held.
     watch(

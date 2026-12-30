@@ -182,7 +182,7 @@ That grid is disabled end to end, and it still shows everything a reader needs: 
 
 ## Add, remove and the trailing column
 
-`canAdd` renders the add band under the grid; a press emits `add` with no payload and the host appends its own draft row. `canRemove` is a **per-row gate**: providing it at all renders a synthetic trailing column (width 48px, right-aligned, headed by a screen-reader-only "Row actions" label), and each row gets a ghost trash button unless the gate returns `false` for it. The remove button is disabled while the whole table is disabled, stops propagation so `HkTable`'s copy layer and row handlers never see the press, and emits `remove(row, index)` with the row it was rendered for — a host can filter by identity rather than trusting the index.
+`canAdd` renders the standard add verb under the grid — a 24px ghost plus icon button whose accessible name comes from `addLabel` (localized “Add row” by default); a press emits `add` with no payload and the host appends its own draft row. `canRemove` is a **per-row gate**: providing it at all renders a synthetic trailing column (width 48px, right-aligned, headed by a screen-reader-only "Row actions" label), and each row gets a ghost trash button unless the gate returns `false` for it. The remove button is disabled while the whole table is disabled, stops propagation so `HkTable`'s copy layer and row handlers never see the press, and emits `remove(row, index)` with the row it was rendered for — a host can filter by identity rather than trusting the index.
 
 `addLabel`, `emptyText`, `caption` and the default strings are localized through the library's i18n table (`hikari::editableTable.*`); passing `emptyText` is how a grid says something more specific than "No rows yet".
 
@@ -288,7 +288,7 @@ The empty card still has its header and its caption; pressing the add band lands
 - The grid is `HkTable`, so its semantics are the table's: a real `<table>` with one `<thead>`, column headers per column, and the screen-reader-only `caption` as the table's name. An empty grid still renders its header row plus the "no rows" cell, which the shell fills with `emptyText` rather than HkTable's own default.
 - Every invalid row's message is an `<li>` inside a `aria-live="polite"` region under the grid, and each carries the generated id handed to the cell slots as `errorId`. Bind that id to the editor's `aria-describedby` and a screen-reader user hears the message with the field rather than only after leaving a field. The id is `null` for a clean row, so bind it conditionally.
 - The trailing remove button has the accessible name "`Remove row` + 1-based row number", and the trailing column's header cell carries "Row actions" as its `aria-label` (with no visible text) — the remove affordance is named in both directions.
-- The add band is a real `<button type="button">` labelled by `addLabel` (localized "Add row" by default), so it is reachable in the natural Tab order after the grid.
+- The add verb is the standard 24px ghost plus icon button labelled by `addLabel` (localized "Add row" by default), so it is reachable in the natural Tab order after the grid and announces what it adds.
 - `disabled` is not a visual-only state: the editors are gone (display slots take over), the remove buttons carry the native `disabled` attribute and drop out of the Tab order, and the add button does too. Do not disable a grid to express "not editable yet" for one row — use the row's own editor state instead.
 
 ## Related components

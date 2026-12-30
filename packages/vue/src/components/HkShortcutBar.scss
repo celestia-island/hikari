@@ -1,0 +1,89 @@
+@use "../styles/polyfill" as *;
+
+/* HkShortcutBar — the shortcut chip bar above an on-screen keyboard.
+ * One horizontally scrollable row of action buttons: the bar never wraps,
+ * the scrollbar stays hidden (the row reads as chrome, not a scrolled
+ * pane), and overscroll stays contained so a horizontal swipe does not
+ * chain into the page behind the session. */
+.hk-shortcut-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-6, 0.375rem);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Each shortcut is a house action button — same surface fill, hairline
+ * border and fine radius as the keyboard keys — not a toggle chip. It is
+ * flex: none so a long strip scrolls instead of squeezing the labels. */
+.hk-shortcut-bar__item {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6, 0.375rem);
+  height: 2rem;
+  padding: 0 var(--space-10, 0.625rem);
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--color-border));
+  border-radius: var(--radius-md, 8px);
+  background: rgb(var(--color-surface, var(--color-background)));
+  color: rgb(var(--color-text));
+  font-family: inherit;
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  @include user-select(none);
+  transition-property: background-color, border-color, color, opacity;
+  transition-duration: var(--duration-short, 0.15s);
+  transition-timing-function: var(--ease-standard, ease);
+
+  &:hover:not(:disabled) {
+    border-color: rgb(var(--color-primary) / 45%);
+  }
+
+  &:active:not(:disabled) {
+    background: rgb(var(--color-primary) / 18%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-primary) / 70%);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.hk-shortcut-bar__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  line-height: 0;
+
+  svg {
+    display: block;
+  }
+}
+
+.hk-shortcut-bar__label {
+  line-height: 1.4;
+}

@@ -1803,6 +1803,10 @@ export type {
 export { useRemoteTouchGestures } from "./composables/useRemoteTouchGestures";
 export type { TouchGestureHandlers } from "./composables/useRemoteTouchGestures";
 export { useOrientationLock } from "./composables/useOrientationLock";
+// Remote shortcut and action tiles (PR-H1b, Vue-only): the shortcut chip bar
+// above an on-screen keyboard and the action tile grid beside it.
+export { default as HkShortcutBar, default as HShortcutBar } from "./components/HkShortcutBar";
+export type { HkShortcutBarItem } from "./components/HkShortcutBar";
 
 export {
   attachOverviewRuler,

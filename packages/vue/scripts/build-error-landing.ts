@@ -85,7 +85,7 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, resolve } from "node:path";
+import { dirname, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
@@ -107,6 +107,21 @@ const SHELL_HTML = resolve(ENTRY_DIR, "index.html");
 const OUTPUT_PATH = resolve(ENTRY_DIR, "error-landing.html");
 const CONTEXT_TS = resolve(VUE_DIR, "src/i18n/context.ts");
 const LOCALES_DIR = resolve(VUE_DIR, "src/i18n/locales");
+
+/**
+ * A module id in the builder's one comparison form: the query stripped and
+ * the separators NATIVE (what `resolve` produces for the constants above).
+ * Vite hands `transform`/`resolveId` POSIX-style ids on every platform
+ * (`D:/…/context.ts` on Windows), while `resolve` yields backslashes there —
+ * a bare equality never matched on Windows, so every id-keyed transform
+ * silently stood down: the locale-subset and icon-subset rewrites did nothing
+ * (the full 592 KB catalog shipped and the namespace guard refused the build)
+ * and the recorded import edges never equalled the test's `resolve`-built
+ * expectations. `normalize` is a no-op on POSIX, so the Linux/CI bytes and
+ * every existing comparison are untouched (found while stamping 0.55.649 on
+ * a Windows checkout, 2026-12-30).
+ */
+const moduleKey = (id: string): string => normalize(id.split("?")[0]!);
 
 // The artifact must be byte-identical no matter who invokes the builder —
 // and the drift test invokes it from vitest workers, whose NODE_ENV=test
@@ -561,7 +576,7 @@ function iconRegistrySubsetPlugin(): Plugin {
     name: "hk-error-landing-icon-subset",
     enforce: "pre",
     transform(code, id) {
-      if (id.split("?")[0] !== ICON_REGISTRY_TS) return null;
+      if (moduleKey(id) !== ICON_REGISTRY_TS) return null;
       const imports = code.match(new RegExp(IMPORT_RE.source, "gm")) ?? [];
       const registries = code.match(new RegExp(REGISTRY_RE.source, "gm")) ?? [];
       if (imports.length !== 1 || registries.length !== 1) {
@@ -657,7 +672,7 @@ function localeSubsetPlugin(): Plugin {
     name: "hk-error-landing-locale-subset",
     enforce: "pre",
     transform(code, id) {
-      if (id.split("?")[0] !== CONTEXT_TS) return null;
+      if (moduleKey(id) !== CONTEXT_TS) return null;
       const matches = code.match(new RegExp(GLOB_RE.source, "gs")) ?? [];
       if (matches.length !== 1) {
         throw new Error(
@@ -699,13 +714,13 @@ function importIdentityPlugin(
       if (importer && !importer.includes("node_modules")) {
         const resolved = await this.resolve(source, importer, { skipSelf: true });
         if (resolved && !resolved.external) {
-          recorded.add(`${importer.split("?")[0]} -> ${resolved.id.split("?")[0]}`);
+          recorded.add(`${moduleKey(importer)} -> ${moduleKey(resolved.id)}`);
         }
       }
       return null;
     },
     transform(code, id) {
-      const plain = id.split("?")[0];
+      const plain = moduleKey(id);
       if (plain.includes("node_modules") || /\.(scss|css)\b/.test(plain)) return null;
       // context.ts holds the message table itself: after the locale
       // transform its injected subset would otherwise "read" every listed
@@ -856,7 +871,7 @@ export async function buildErrorLandingHtml(
       // The probe must be REACHABLE or rolldown fetches it — and the
       // scan — never. A side-effect import off the entry does that.
       transform(code, id) {
-        if (id.split("?")[0] === resolve(ENTRY_DIR, "main.ts")) {
+        if (moduleKey(id) === resolve(ENTRY_DIR, "main.ts")) {
           return `${code}\nimport "${probe.name}";\n`;
         }
         return null;

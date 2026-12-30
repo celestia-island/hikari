@@ -77,6 +77,15 @@ describe("manual gutters storage", () => {
     localStorage.clear();
   });
 
+  it("pins the cross-version storage key literals — the migration contract", () => {
+    // The v2/v1 keys are a CROSS-VERSION contract with already-released
+    // 0.55.648 devices: a constant rename (e.g. legacy → …:v0) would keep
+    // every constant-mediated test green while the migration of real
+    // on-disk payloads silently dies. The literals are the pin.
+    expect(CONTENT_GUTTER_STORAGE_KEY).toBe("hikari:face-shell.content-gutters:v2"); // MUT:gutter-storage-key-v2
+    expect(CONTENT_GUTTER_LEGACY_STORAGE_KEY).toBe("hikari:face-shell.content-gutters:v1"); // MUT:gutter-storage-key-v1
+  });
+
   it("round-trips the one shared width", () => {
     writeManualGutters({ width: 72 });
     expect(readManualGutters()).toEqual({ width: 72 });

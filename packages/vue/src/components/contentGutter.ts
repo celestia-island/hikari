@@ -64,7 +64,7 @@ export function clampGutter(value: number, viewportWidth: number): number {
 }
 
 /** The formula's numeric answer on this viewport - the a11y value/step base
- *  for a side the operator has not overridden. */
+ *  for a device the operator has not overridden. */
 export function formulaGutterPx(viewportWidth: number): number {
   return clampGutter(viewportWidth * 0.04, viewportWidth);
 }
@@ -101,10 +101,10 @@ export function parseManualGutters(raw: string | null): ContentGutters {
   return { width: Math.round(width) };
 }
 
-/** Parse the pre-symmetry per-side payload into the shared width. Both
- *  stored sides collapse into ONE value; the left side wins when both were
- *  stored (a deterministic migration; the common case is one stored side),
- *  and an absent/invalid pair degrades to the responsive formula. */
+/** Parse the pre-symmetry per-side payload into the shared width. The
+ *  first side carrying an in-band value wins — normally the left when both
+ *  were stored (a deterministic migration; the common case is one stored
+ *  side), and an absent/invalid pair degrades to the responsive formula. */
 export function parseLegacyManualGutters(raw: string | null): ContentGutters {
   if (!raw) return {};
   let data: unknown;
@@ -124,7 +124,7 @@ export function parseLegacyManualGutters(raw: string | null): ContentGutters {
 
 /** The default (unset contentPadding) shell's padding string — one vertical
  *  track and the two gutter variables, or the bleed form below the
- *  breakpoint (a canvas page loses the side gutters, manual values
+ *  breakpoint (a canvas page loses the side gutters, the manual width
  *  included). PURE on purpose: the value is authored CSS with var()/clamp()
  *  fallbacks that happy-dom's style parser drops whole, so the component
  *  suite pins this string HERE (the HkAdminShell.padding.test.ts precedent)

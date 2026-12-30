@@ -31,7 +31,7 @@ import { HkFaceShell } from "./HkFaceShell";
  *    drag, keyboard step or reset on either rail moves both together.
  * 4. The inner glow (HkEdgeGlow) lights on hover AND during the drag.
  * 5. Phones and stage faces carry no chrome; a face flipped INTO the
- *    adjustable document shape hydrates the saved widths, and a flip
+ *    adjustable document shape hydrates the saved shared width, and a flip
  *    OUT disarms the in-flight state (both real host behaviors).
  * 6. SSR parity: the server HTML carries NO rails (the mounted gate),
  *    so the first client pass matches and no aria number can mismatch.
@@ -407,6 +407,19 @@ describe("HkFaceShell content gutters", () => {
     expect(localStorage.getItem(CONTENT_GUTTER_LEGACY_STORAGE_KEY)).toBeNull();
   });
 
+  it("a literally-keyed v1 payload migrates — the released key strings are the contract", async () => {
+    // Seed the RAW literals an 0.55.648 device has on disk (not the
+    // imported constants): renaming either constant must leave this red.
+    localStorage.setItem("hikari:face-shell.content-gutters:v1", JSON.stringify({ left: 64 }));
+    const c = await mountShell({}, 2000);
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-l")).toBe("64px");
+    expect(mainOf(c).style.getPropertyValue("--s-content-gutter-r")).toBe("64px");
+    expect(localStorage.getItem("hikari:face-shell.content-gutters:v2")).toBe(JSON.stringify({ width: 64 }));
+    expect(localStorage.getItem("hikari:face-shell.content-gutters:v1")).toBeNull();
+    // MUT:gutter-legacy-key-literal — renaming the legacy constant reds
+    // this pin while every constant-mediated test stays green.
+  });
+
   it("the committed value hydrates on the next mount — per-device persistence", async () => {
     localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ width: 96 }));
     const c = await mountShell({}, 2000);
@@ -514,7 +527,7 @@ describe("HkFaceShell content gutters", () => {
     expect(right.getAttribute("data-lit")).toBeNull();
   });
 
-  it("a face flipped INTO the adjustable document shape hydrates the saved widths", async () => {
+  it("a face flipped INTO the adjustable document shape hydrates the saved shared width", async () => {
     // chest AdminLayout drives contentMode from the view: a stage-first
     // mount must hydrate when the host flips it to document mid-session.
     localStorage.setItem(CONTENT_GUTTER_STORAGE_KEY, JSON.stringify({ width: 96 }));

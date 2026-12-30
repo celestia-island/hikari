@@ -411,18 +411,21 @@ export const HkFaceShell = defineComponent({
      *  its own responsive geometry: 1.5rem of vertical clearance and the
      *  responsive content gutter on both sides —
      *  `clamp(16px, 4vw, 128px)`, small on a phone, up to 128px on a
-     *  wall screen — which the operator can DRAG per side (see
+     *  wall screen — which the operator can drag from either edge, both
+     *  sides moving together (see
      *  `contentPaddingAdjustable`). A shell that passes an explicit
      *  padding keeps it verbatim and never mounts the drag rails: an
      *  explicit padding is the host's geometry verdict (the auth funnel,
      *  a canvas-only face). */
     contentPadding: { type: String, default: undefined },
     /** The responsive content gutter is drag-adjustable (2026-12-28 user
-     *  direction): each content edge carries a rail the operator drags to
-     *  set a manual width for THIS device — clamped live into
+     *  direction; one shared width since 2026-12-30): each content edge
+     *  carries a rail the operator drags to set ONE shared manual width
+     *  for THIS device — both gutters move together — clamped live into
      *  `[16px, min(128px, 10vw)]` so a value saved on a wide screen
-     *  shrinks as the viewport narrows, persisted per side in the theme
-     *  storage, and reset to the formula by a double-click. Hovering a
+     *  shrinks as the viewport narrows, persisted as that single value
+     *  in the theme storage, and reset to the formula by a double-click
+     *  on either rail. Hovering a
      *  rail (and dragging it) lights the shared `HkEdgeGlow` painter as
      *  a faint inner glow along the content edge. Takes effect ONLY when
      *  `contentPadding` is unset and the face is a desktop document —
@@ -535,7 +538,7 @@ export const HkFaceShell = defineComponent({
      *  or on the flip that ACTIVATES the gutters (a host that mounts a
      *  stage face and flips it to document mid-session — chest
      *  AdminLayout does exactly that) hydrates then, so a late
-     *  activation never misses the device saved widths. */
+     *  activation never misses the device's saved width. */
     const manualGutters = ref<ContentGutters>({});
     /** The saved values are folded in for this activation. */
     const gutterHydrated = ref(false);
@@ -696,7 +699,7 @@ export const HkFaceShell = defineComponent({
     /** Keyboard resize on the focused rail (the rail is a separator).
      *  The rail MOVES with the shared value: ArrowRight on the LEFT rail
      *  widens both gutters, ArrowRight on the RIGHT rail narrows both —
-     *  the drag metaphor, per side. Shift steps by 16 instead of 8. */
+     *  the drag metaphor, per rail. Shift steps by 16 instead of 8. */
     function onGutterKeydown(side: "left" | "right", e: KeyboardEvent) {
       // Delete/Backspace reset the shared width to the responsive formula
       // (drops the stored value) — the keyboard twin of the double-click, so a
@@ -864,7 +867,7 @@ export const HkFaceShell = defineComponent({
       // main region publishes; the CSS fallbacks keep SSR and the Rust
       // mirror equal without any JS). Below the breakpoint a canvas
       // page that declared contentBleedOnMobile loses the side gutters
-      // entirely — the manual values included. The string itself is
+      // entirely — the manual width included. The string itself is
       // pure and unit-pinned in contentGutter.test.ts: happy-dom drops
       // a var()/clamp() padding declaration whole, so the DOM here is
       // only loosely assertable (see this file's behavior suite).

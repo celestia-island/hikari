@@ -180,14 +180,15 @@ describe("HkStatusBar", () => {
     expect(value.title).toBe("gateway.celestia.world");
     expect(value.style.textOverflow).toBe("ellipsis");
     // ONE detail-row geometry (2026-12-20): the row baseline-aligns
-    // label and value, the icon centers itself, and the label carries
-    // the shared margin-right:auto label style. (The retired
+    // label and value, the icon cell anchors on the baseline (2026-12-31
+    // optical fix), and the label carries the shared margin-right:auto
+    // label style. (The retired
     // space-between/min-width variant produced identical visible
     // geometry — its auto margin absorbed the free space first; what
     // it leaked was a width-squeezed ellipsis box on long values.)
     expect((row as HTMLElement).style.alignItems).toBe("baseline");
     const icon = row!.querySelector("span:nth-child(1)") as HTMLElement;
-    expect(icon.style.alignSelf).toBe("center");
+    expect(icon.style.alignSelf).toBe("baseline");
     const label = row!.querySelector("span:nth-child(2)") as HTMLElement;
     expect(label.style.minWidth).toBe("");
     expect(label.style.flexShrink).toBe("0");
@@ -237,7 +238,7 @@ describe("HkStatusBar", () => {
       .filter(
         (el) =>
           el.style.display === "flex" &&
-          el.style.gap === "6px" &&
+          el.style.gap === "8px" &&
           !el.style.fontWeight &&
           el.dataset.statusMessage === undefined,
       );
@@ -246,7 +247,10 @@ describe("HkStatusBar", () => {
       expect(row.style.alignItems, "every detail row baseline-aligns").toBe("baseline");
       expect(row.style.justifyContent, "no row space-between-aligns anymore").toBe("");
       const first = row.firstElementChild as HTMLElement;
-      expect(first.style.alignSelf, "the leading icon centers itself").toBe("center");
+      // The leading icon cell is BASELINE-anchored (2026-12-31 user
+      // report: the row-box centre read as "icon too high" against CJK
+      // ink; the baseline is the row's font-independent reference).
+      expect(first.style.alignSelf, "the leading icon cell anchors on the baseline").toBe("baseline");
     }
     // The heading row is NOT a detail row (fontWeight 600 title band) and
     // rides its own icon→word gap rung (2026-12-29 user direction: 9px,
@@ -256,7 +260,11 @@ describe("HkStatusBar", () => {
       (el) => el.style.fontWeight === "600",
     );
     expect(heading, "the heading row renders").toBeTruthy();
-    expect(heading!.style.gap, "the heading gap rides the 2026-12-29 9px rung").toBe("9px");
+    // The 2026-12-29 9px icon-to-text rung is now kept by the 16px icon
+    // cell + 8px gap ((16−14)/2 + 8 = 9 visual), AND the heading's label
+    // joins the detail rows' shared left edge (2026-12-31 user report).
+    // MUT:statusbar-heading-gap
+    expect(heading!.style.gap, "the heading rides the shared 16+8 column").toBe("8px");
     // No label column keeps the retired minimum width (value cells keep
     // their deliberate min-width:0 shrink contract — only the 72px label
     // floor is gone).
@@ -995,5 +1003,82 @@ describe("HkStatusBar tier none", () => {
     expect(text).not.toContain("Protocol");
     expect(text).not.toContain("Network");
     expect(text).not.toContain("HTTP");
+  });
+});
+
+describe("the popover's icon column and its optical anchor (2026-12-31 user report)", () => {
+  async function openCard(extra: Record<string, unknown> = {}) {
+    const container = mountBar({
+      version: "1.2.3",
+      engineVersion: "0.5.0",
+      connectionStatus: "connected",
+      connectionInfo: INFO,
+      ...extra,
+    });
+    await nextTick();
+    tagOf(container).dispatchEvent(new MouseEvent("mouseenter"));
+    await nextTick();
+    const panel = document.body.querySelector<HTMLElement>(".hk-popover-panel");
+    expect(panel, "popover opens on hover").toBeTruthy();
+    return panel!;
+  }
+
+  it("sits every icon on ONE 16px column so the label column shares a left edge", async () => {
+    const panel = await openCard({
+      dataStatus: "stale",
+      dataLanes: [{ key: 1, label: "Lanes / roster", lastOkAt: 1_700_000_000_000 }],
+    });
+    const card = panel.querySelector<HTMLElement>("[data-status-bar-card]")!;
+    // The heading's wider wifi glyph and the 12px detail glyphs used to
+    // start their labels 5px apart (heading 14px icon + 9px gap vs
+    // 12px + 6px); every icon now rides the same 16px column, glyph
+    // centred, with every row on the same 8px gap — so every label
+    // (heading included) lands 24px from its row's left edge.
+    const iconCells = Array.from(card.querySelectorAll<HTMLElement>("span")).filter(
+      (el) => el.style.width === "16px" && el.style.display === "inline-flex" && el.querySelector("svg"),
+    );
+    expect(
+      iconCells.length,
+      "heading wifi + panel + engine + protocol + network (+ stale lanes)",
+    ).toBeGreaterThanOrEqual(5);
+    for (const cell of iconCells) {
+      expect(cell.style.justifyContent, "glyph centred in the column").toBe("center");
+    }
+    const heading = card.firstElementChild as HTMLElement;
+    expect(heading.style.gap, "heading row joins the 16+8 column").toBe("8px");
+    const detailRows = Array.from(card.querySelectorAll<HTMLDivElement>(":scope > div")).filter(
+      (el) => el.style.gap === "8px" && el.style.alignItems === "baseline",
+    );
+    expect(detailRows.length, "panel/engine/protocol/network (+ stale lanes)").toBeGreaterThanOrEqual(4);
+  });
+
+  it("anchors the detail icons on the baseline's ideographic centre, not the font-metric row box", async () => {
+    const panel = await openCard();
+    const card = panel.querySelector<HTMLElement>("[data-status-bar-card]")!;
+    const anchored = Array.from(card.querySelectorAll<HTMLElement>("span")).filter(
+      (el) => el.style.alignSelf === "baseline" && el.style.width === "16px",
+    );
+    expect(anchored.length, "panel/engine/protocol/network icons (+ stale lanes)").toBeGreaterThanOrEqual(4);
+    for (const cell of anchored) {
+      expect(cell.style.alignItems, "glyph hangs off the cell's baseline edge").toBe("flex-end");
+      const svg = cell.querySelector("svg")!;
+      expect(svg.style.marginBottom, "-0.12em puts the icon centre at baseline - 0.38em").toBe("-0.12em");
+    }
+    // The heading is centre-aligned BY INTENT: a baseline item inside a
+    // centre-aligned row would detach from the heading's optical band.
+    const headingCell = card.firstElementChild?.querySelector<HTMLElement>("span");
+    expect(headingCell?.style.alignSelf, "heading stays on the row centre").toBe("");
+  });
+
+  it("keeps the detail rows' baseline contract intact while the icons move", async () => {
+    const panel = await openCard();
+    const card = panel.querySelector<HTMLElement>("[data-status-bar-card]")!;
+    const detailRows = Array.from(card.querySelectorAll<HTMLDivElement>(":scope > div")).filter(
+      (el) => el.style.gap === "8px" && el.style.alignItems === "baseline",
+    );
+    expect(detailRows.length).toBeGreaterThanOrEqual(4);
+    for (const row of detailRows) {
+      expect(row.style.alignItems, "labels and values still share one baseline").toBe("baseline");
+    }
   });
 });

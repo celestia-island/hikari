@@ -34,7 +34,7 @@ Rust 形態是普通函式 `Tree(TreeProps { … })`，而它是**受控**元件
 
 Vue 裡開啟集合是私有的：`expanded` 是 setup 時建立的 `ref<Set<string>>`，雪佛龍按壓翻轉它並以節點負載發出 `toggle`，而除了 `defaultExpandAll` 沒有 prop 能讀或種下它——後者**一次**種下**每個父節點**：走訪在掛載時跑、`nodes` 改變時再跑，但 `ensureExpanded` 在集合非空時立刻退出（`if (expanded.value.size > 0) return;`）。手工全收合，下一次 `nodes` 更新會重新展開整棵樹；就地改陣列，`watch` 根本不會觸發。
 
-鏡像也保不住那個集合（`use_signal` 每次渲染都配一個新 signal），所以 `expanded_keys` 是狀態而 `on_toggle` 交給你被按那列的 **id**。Vue 的 `defaultExpandAll` 沒有 prop 對應件——受控元件無法自己種下——所以呼叫一次 `tree_expandable_keys(&nodes)` 並把結果當 `expanded_keys` 傳；那是 Vue 所跑的同一趟文件順序走訪，而它包含一個還沒載入任何東西的延遲父節點。
+鏡像也保不住那個集合（`use_signal` 每次渲染都配一個新 signal），所以 `expanded_keys` 是狀態而 `on_toggle` 交給你被按那列的 **id**。摺疊本身是**原生**的（W289）：可展開節點渲染為 `<details class="hk-tree-node" [open]>`，整列落在 `<summary class="hk-tree-row">` 上，子節點在 `div.hk-tree-children` 裡，所以靜態 `render_to_html()` 內嵌——文件頁也在內——無需執行期即可摺疊，含鍵盤。`summary` 自帶的 `onclick` 與原生摺疊並存、從不阻止它：執行期宿主仍收到該列的 `on_select` + `on_active_change`，並且在 `expand_on_click` 下收到摺疊（或延遲 `on_load`）請求，然後重繪它的受控幀；靜態內嵌丟掉處理器、讓瀏覽器去摺。與 Vue 逐狀態樹的一個有意 DOM 差異：關閉節點的子節點**始終在 DOM 裡**（關閉的 `<details>` 原生隱藏它們）——這正是靜態頁面可摺疊的前提。Vue 的 `defaultExpandAll` 沒有 prop 對應件——受控元件無法自己種下——所以呼叫一次 `tree_expandable_keys(&nodes)` 並把結果當 `expanded_keys` 傳；那是 Vue 所跑的同一趟文件順序走訪，而它包含一個還沒載入任何東西的延遲父節點。
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";
@@ -77,7 +77,7 @@ rsx! {
 }
 ```
 
-上面的快照是靜止圖：Rust 形態畫出交給它的開啟狀態，什麼都不執行。Vue 以按壓把兩個狀態之一從另一個轉換——那是下面的互動，不是第二個範例。
+上面的快照是靜止圖：Rust 形態畫出交給它的開啟狀態，不執行任何*處理器*。因為摺疊是原生 `<details>`，在瀏覽器裡按下容器的 summary 確實會打開它；兩個狀態仍作為兩幀展示，好讓靜態讀者都看到。
 
 ## 點擊行為與選取
 
@@ -170,7 +170,7 @@ rsx! {
 
 Vue 完全沒有鍵盤支援：樹根不取焦點、列是純 `div`，而打開節點的唯一方式是它的雪佛龍。鏡像在可聚焦根上加標準樹游標（`role="tree"`、`tabindex="0"`、`aria-activedescendant` 指向宿主前綴的列 id）：ArrowDown / ArrowUp 走過扁平清單不繞回，ArrowRight 打開關著的父節點、否則步進開著的，ArrowLeft 關掉開著的父節點、否則步出到它，Home / End 跳兩端，Enter 或 Space 選取。解析住在 `tree_keydown_action` 並經由 `on_active_change` 回報；`id_prefix` 在多棵樹共用一頁時讓列 id 保持唯一。
 
-列點擊也回報作用中列，所以游標跟隨指標，而宿主永不必分別接兩者。
+列點擊也回報作用中列，所以游標跟隨指標，而宿主永不必分別接兩者。Rust 形態裡這兩個回報（`on_select`，再 `on_active_change`）對容器列掛在 summary 的 `onclick` 上、對葉列掛在列 `div` 的 `onclick` 上；在 `expand_on_click` 下，容器點擊還會請求摺疊（`on_toggle`），或對尚未載入任何東西的父節點請求延遲載入（`on_load`）。
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";
@@ -202,7 +202,7 @@ export default () => (
 );
 ```
 
-Rust 形態只是宣告式的——快照不執行處理器——所以同樣的狀態靠傳宿主本來會存的 props 到達。
+Rust 形態只是宣告式的——快照不執行處理器——所以同樣的狀態靠傳宿主本來會存的 props 到達。原生 `<details>` 摺疊是靜態快照在瀏覽器裡*確實*會回應的唯一互動；其餘一切（選取、啟用、受控摺疊）都需要執行期宿主。
 
 ## 延遲載入與可見清單
 
@@ -286,7 +286,7 @@ rsx! {
 
 - 根是 `role="tree"` 配 `tabindex="0"` 且沒有自己的無障礙名稱——沒有 `aria-label` prop，所以樹被播報為無名樹。請從周圍標題命名它，或在它上方的宿主標記裡放標籤。
 - 每列是帶 `aria-level` 的 `role="treeitem"`。開著節點的子節點住在 `div.hk-tree-children` 裡且**不**包進 `role="group"`，所以輔助技術得到層號但沒有宣告的群組邊界；導引線是裝飾 CSS。
-- 雪佛龍 `span` 兩種形態都沒有 `aria-expanded` 也沒有標籤：開啟狀態是 `data-open` 屬性與旋轉的字形，那只是視覺的。Rust 一側的螢幕閱讀器使用者仍能經由樹游標（ArrowRight / ArrowLeft）到達狀態；Vue 裡完全沒有鍵盤路徑。
+- 雪佛龍 `span` 兩種形態都沒有 `aria-expanded` 也沒有標籤：開啟狀態是 `data-open` 屬性與旋轉的字形，那只是視覺的。**Rust 裡容器列是原生 `<summary aria-expanded>`**：可聚焦、可用 Enter / Space 摺疊、從 `<details>` 元件自身的語意播報（靜態內嵌在使用者摺疊時不會重新同步 `aria-expanded` 屬性——原生 disclosure 的播報才是權威的），此外還有樹游標（ArrowRight / ArrowLeft）。Vue 裡列是純 `div`、完全沒有鍵盤路徑——Rust 鏡像在這一點上領先於 Vue 半邊。
 - Vue 裡樹中沒有東西可聚焦——根不取 Tab 停靠點，列也不是控制項——所以 Vue 樹僅限指標。鏡像的可聚焦根、`aria-activedescendant` 與游標是可存取的路径，而 `aria-selected` / `data-selected` 是唯一被播報的選取事實。
 - 圖示格是沒有標籤的裝飾字形，而狀態列只以其標籤文字被播報：`completed` / `failed` / `muted` 永不變成詞，所以需要狀態被說出的宿主必須把它放進標籤或兄弟文字。
 

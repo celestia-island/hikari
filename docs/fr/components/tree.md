@@ -34,7 +34,7 @@ La forme Rust est une fonction ordinaire, `Tree(TreeProps { … })`, et c'est un
 
 En Vue l'ensemble ouvert est privé : `expanded` est une `ref<Set<string>>` créée à la mise en place, la pression du chevron la bascule et émet `toggle` avec la charge du nœud, et aucun prop ne peut la lire ni l'amorcer sauf `defaultExpandAll`, qui amorce **chaque parent** une fois — le parcours tourne au montage et de nouveau chaque fois que `nodes` change, mais `ensureExpanded` sort dès que l'ensemble est non vide (`if (expanded.value.size > 0) return;`). Repliez tout à la main et la mise à jour suivante de `nodes` re-déplie tout l'arbre ; mutez le tableau en place et le `watch` ne se déclenche jamais du tout.
 
-Le miroir ne peut pas garder cet ensemble non plus (un `use_signal` alloue un signal neuf à chaque rendu), donc `expanded_keys` est l'état et `on_toggle` vous remet l'**id** de la ligne pressée. Le `defaultExpandAll` de Vue n'a aucun pendant de prop — un composant contrôlé ne peut pas s'amorcer lui-même — donc appelez `tree_expandable_keys(&nodes)` une fois et passez le résultat comme `expanded_keys` ; c'est le même parcours en ordre de document que Vue exécute, et il inclut un parent paresseux qui n'a encore rien de chargé.
+Le miroir ne peut pas garder cet ensemble non plus (un `use_signal` alloue un signal neuf à chaque rendu), donc `expanded_keys` est l'état et `on_toggle` vous remet l'**id** de la ligne pressée. Le pliage lui-même est **natif** (W289) : un nœud développable se rend en `<details class="hk-tree-node" [open]>` avec toute la ligne sur un `<summary class="hk-tree-row">` et ses enfants dans `div.hk-tree-children`, si bien qu'un `render_to_html()` statique — les pages de docs incluses — se plie sans runtime, clavier compris. L'`onclick` propre au summary accompagne le basculement natif sans jamais l'arrêter : un hôte runtime reçoit toujours `on_select` + `on_active_change` pour la ligne et, sous `expand_on_click`, la demande de bascule (ou `on_load` paresseux), puis re-rend sa trame contrôlée ; un embed statique laisse tomber le gestionnaire et laisse le navigateur plier. Une différence DOM volontaire avec l'arbre Vue à états : les enfants d'un nœud fermé sont **toujours dans le DOM** (le `<details>` fermé les masque nativement) — c'est ce qui rend une page statique pliable. Le `defaultExpandAll` de Vue n'a aucun pendant de prop — un composant contrôlé ne peut pas s'amorcer lui-même — donc appelez `tree_expandable_keys(&nodes)` une fois et passez le résultat comme `expanded_keys` ; c'est le même parcours en ordre de document que Vue exécute, et il inclut un parent paresseux qui n'a encore rien de chargé.
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";
@@ -77,7 +77,7 @@ rsx! {
 }
 ```
 
-La capture ci-dessus est une image fixe : la forme Rust dessine l'état ouvert qu'on lui remet et n'exécute rien. Vue convertit l'un de ces deux états depuis l'autre par une pression — c'est l'interaction ci-dessous, pas un second exemple.
+La capture ci-dessus est une image fixe : la forme Rust dessine l'état ouvert qu'on lui remet et n'exécute aucun *gestionnaire*. Comme le pliage est un `<details>` natif, presser le summary d'un conteneur dans le navigateur l'ouvre bien ; les deux états restent montrés comme deux trames pour qu'un lecteur statique voie les deux.
 
 ## Comportement au clic et sélection
 
@@ -170,7 +170,7 @@ rsx! {
 
 Vue n'a aucun support clavier : la racine de l'arborescence ne prend pas le focus, les lignes sont de simples `div`, et le seul moyen d'ouvrir un nœud est son chevron. Le miroir ajoute le curseur d'arborescence standard sur la racine focalisable (`role="tree"`, `tabindex="0"`, `aria-activedescendant` pointant l'id de ligne préfixé par l'hôte) : FlècheBas / FlècheHaut parcourent la liste aplatie sans boucler, FlècheDroite ouvre un parent fermé et sinon entre dans un parent ouvert, FlècheGauche ferme un parent ouvert et sinon sort vers lui, Début / Fin sautent aux extrémités, et Entrée ou Espace sélectionnent. La résolution vit dans `tree_keydown_action` et se rapporte par `on_active_change` ; `id_prefix` garde les ids de ligne uniques quand plusieurs arborescences partagent une page.
 
-Un clic de ligne rapporte aussi la ligne active, donc le curseur suit le pointeur et un hôte ne câble jamais les deux séparément.
+Un clic de ligne rapporte aussi la ligne active, donc le curseur suit le pointeur et un hôte ne câble jamais les deux séparément. Dans la forme Rust, ces deux mêmes rapports (`on_select`, puis `on_active_change`) voyagent sur l'`onclick` du summary pour une ligne conteneur et sur l'`onclick` du `div` de ligne pour une feuille ; sous `expand_on_click`, un clic de conteneur demande en plus le basculement (`on_toggle`), ou le chargement paresseux (`on_load`) pour un parent sans rien de chargé encore.
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";
@@ -202,7 +202,7 @@ export default () => (
 );
 ```
 
-La forme Rust n'est que déclarative — la capture n'exécute aucun gestionnaire — donc les mêmes états s'atteignent en passant les props que l'hôte aurait stockés.
+La forme Rust n'est que déclarative — la capture n'exécute aucun gestionnaire — donc les mêmes états s'atteignent en passant les props que l'hôte aurait stockés. Le pliage natif `<details>` est la seule interaction qu'une capture statique *résout* dans le navigateur ; tout le reste (sélection, activation, bascule contrôlée) exige un hôte runtime.
 
 ## Chargement paresseux et la liste visible
 
@@ -286,7 +286,7 @@ rsx! {
 
 - La racine est `role="tree"` avec `tabindex="0"` et sans nom accessible propre — il n'y a aucun prop `aria-label`, donc l'arborescence est annoncée comme une arborescence sans nom. Nommez-la depuis le titre environnant ou mettez le libellé dans le balisage propre à l'hôte au-dessus.
 - Chaque ligne est `role="treeitem"` avec `aria-level`. Les enfants d'un nœud ouvert vivent dans un `div.hk-tree-children` et ne sont **pas** enveloppés dans `role="group"`, donc les technologies d'assistance obtiennent le numéro de niveau mais pas de frontière de groupe déclarée ; la ligne de guide est du CSS décoratif.
-- Le `span` du chevron n'a ni `aria-expanded` ni libellé dans l'une ou l'autre forme : l'état ouvert est l'attribut `data-open` et un glyphe tourné, ce qui n'est que visuel. Un utilisateur de lecteur d'écran côté Rust peut encore atteindre l'état par le curseur d'arborescence (FlècheDroite / FlècheGauche) ; en Vue il n'y a aucun chemin clavier du tout.
+- Le `span` du chevron n'a ni `aria-expanded` ni libellé dans l'une ou l'autre forme : l'état ouvert est l'attribut `data-open` et un glyphe tourné, ce qui n'est que visuel. **Côté Rust, la ligne conteneur est un `<summary aria-expanded>` natif** : focalisable, plié avec Entrée / Espace, et annoncé par la sémantique propre de l'élément `<details>` (un embed statique ne resynchronise pas l'attribut `aria-expanded` lors d'un pliage utilisateur — l'annonce native de disclosure fait foi), en plus du curseur d'arborescence (FlècheDroite / FlècheGauche). En Vue, les lignes sont de simples `div` et il n'y a aucun chemin clavier — le miroir Rust est en avance sur la moitié Vue ici.
 - En Vue, rien dans l'arborescence n'est focalisable — la racine ne prend aucune étape de tabulation et aucune ligne n'est un contrôle — donc une arborescence Vue n'est qu'au pointeur. La racine focalisable du miroir, son `aria-activedescendant` et son curseur sont le chemin accessible, et `aria-selected` / `data-selected` sont les seuls faits de sélection annoncés.
 - La cellule d'icône est un glyphe décoratif sans libellé, et une ligne à statut n'est annoncée que par son texte de libellé : `completed` / `failed` / `muted` ne deviennent jamais des mots, donc un hôte qui a besoin que l'état soit prononcé doit le mettre dans le libellé ou dans un texte frère.
 

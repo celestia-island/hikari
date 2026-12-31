@@ -12,9 +12,13 @@
 //
 //   div.hk-tree [data-size=sm] [host class] role=tree tabindex=0
 //       [aria-activedescendant=…]
-//     div.hk-tree-node                                   (key = item id)
-//       div.hk-tree-row [id={idPrefix + itemId}]
-//           role=treeitem [aria-level=N]
+//     details.hk-tree-node [data-open] [open]              (key = item id;
+//       │                                                   leaf: div.hk-tree-node)
+//       │  ── W289: expandable nodes fold as NATIVE <details>/<summary>; the
+//       │     browser flips [open], [data-open] keeps the sheet's Vue rotation
+//       │     hook. A leaf keeps a plain div.hk-tree-node ──
+//       summary.hk-tree-row [id={idPrefix + itemId}]        (leaf: div.hk-tree-row)
+//           role=treeitem [aria-level=N] [aria-expanded]
 //           [data-status] [data-selected] [aria-selected] [data-selection]
 //           [data-loading] [data-active]
 //         span.hk-tree-indent  (style: width={depth × indent}px)   (depth > 0)
@@ -27,7 +31,8 @@
 //         span.hk-tree-label
 //           span.hk-tree-label-tag?  " "?  {label text}
 //       div.hk-tree-children (style: --guide-left={depth × indent + 16}px)
-//         …recursive nodes…                              (has children && open)
+//         …recursive nodes…                   (has children: ALWAYS in the DOM —
+//                                              a closed details hides them natively)
 //
 // State contract (tairitsu 0.5.22, ledger L48): Vue keeps `expanded` in a local
 // `ref<Set>`. `use_signal` allocates a fresh signal per render and `use_state`
@@ -725,13 +730,29 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
     // interaction included. Deliberate divergences from Vue, both pinned
     // by the render contract tests: (1) a container's children are ALWAYS
     // in the DOM (the closed details hides them natively), and (2) the
-    // container row's click handlers (select/activate/expand_on_click) no
-    // longer fire — container selection and expand_on_click need the
-    // runtime bridge (W283 audit, P2). Leaf rows keep their handlers.
-    // Leaf rows keep the div + the select/activate handlers (there is
-    // nothing to fold); expandable rows ride the native <summary>.
+    // row's select/activate/expand_on_click handlers ride the summary's
+    // own `onclick` WITHOUT stopping the native toggle (the #2215 p5
+    // path): a static docs page drops the handler and folds natively; a
+    // runtime host still receives select/activate — and the lazy
+    // `on_load` / `on_toggle` request when `expand_on_click` is on — and
+    // re-renders its controlled frame, so nothing bounces back.
     let row = rsx! {
         {if has_children {
+            let row_wiring = ctx.wiring.clone();
+            let row_id = item.id.clone();
+            let row_open = is_open;
+            let row_loaded = children_loaded;
+            // No stop_propagation / prevent_default here: the native
+            // <summary> toggle must keep folding the <details>; this handler
+            // only informs the host (select + activate, plus the lazy
+            // request under expand_on_click) and never fights the browser.
+            let summary_click = move |_event: MouseEvent| {
+                row_wiring.select(&row_id);
+                row_wiring.activate(&row_id);
+                if row_wiring.expand_on_click {
+                    row_wiring.request(&row_id, row_open, row_loaded);
+                }
+            };
             rsx! {
                 summary {
                     class: "hk-tree-row",
@@ -750,6 +771,7 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
                     "data-selection": selection.data_selection(),
                     "data-loading": is_loading.then_some(""),
                     "data-active": is_active.then_some("true"),
+                    onclick: summary_click,
                     ..parts
                 }
             }
@@ -1239,6 +1261,47 @@ mod tests {
         assert!(html.contains("<summary"), "{html}");
         assert!(html.contains("aria-expanded=\"true\""), "{html}");
         assert!(html.contains("aria-expanded=\"false\""), "{html}");
+        // MUT:tree-open-attr — the expanded parent's NATIVE open attribute,
+        // pinned with its leading space so `data-open=""` / `aria-expanded`
+        // can never satisfy it (#2215 S3-1 lesson; the adv probe t2 —
+        // deleting `open` — survived on the previous head).
+        assert!(html.contains(" open=\"\""), "{html}");
+        // Exactly ONE node is expanded (app), so exactly one native open.
+        assert_eq!(html.matches(" open=\"\"").count(), 1, "{html}");
+        // The closed sibling (jobs) is a details WITHOUT open.
+        let jobs = html.find(">Jobs<").expect("jobs row");
+        let jobs_details = html[..jobs].rfind("<details").expect("jobs details");
+        assert!(
+            !html[jobs_details..jobs].contains(" open=\"\""),
+            "the closed jobs subtree must not carry open: {}",
+            &html[jobs_details..jobs]
+        );
+        // MUT:tree-details-data-open — the <details> opening tag itself
+        // carries BOTH `data-open=""` and `open=""`; the bare substrings
+        // above are satisfied by the chevron span / svg (mut MT3 deleted the
+        // details' `data-open` and stayed green). Pin the start tag.
+        let app = html.find(">API<").expect("app row");
+        let app_details = html[..app].rfind("<details").expect("app details");
+        let app_tag_end = app_details + html[app_details..].find('>').expect("app tag end");
+        let app_tag = &html[app_details..=app_tag_end];
+        assert!(
+            app_tag.contains("data-open=\"\""),
+            "the open app details must carry data-open: {app_tag}"
+        );
+        assert!(
+            app_tag.contains(" open=\"\""),
+            "the open app details must carry open: {app_tag}"
+        );
+        let jobs_tag_end = jobs_details + html[jobs_details..].find('>').expect("jobs tag end");
+        let jobs_tag = &html[jobs_details..=jobs_tag_end];
+        assert!(
+            !jobs_tag.contains("data-open=\"\""),
+            "the closed jobs details must not carry data-open: {jobs_tag}"
+        );
+        assert!(
+            !jobs_tag.contains(" open=\"\""),
+            "the closed jobs details must not carry open: {jobs_tag}"
+        );
         // No cursor is active, so the render carries no row ids at all — an
         // unprefixed item id ("app") must not become a page-level style
         // target in an embedding host.
@@ -1335,5 +1398,112 @@ mod tests {
         }
         // The selected leaf rolls up to `all` on its own subtree.
         assert!(html.contains("data-selection=\"all\""), "{html}");
+    }
+
+    /// Click the FIRST `<summary>` (a container row) in the rendered tree
+    /// through its serialized `click` handler — the #2215 p5 path.
+    fn click_first_summary(node: &Element) -> bool {
+        match node {
+            VNode::Element(el) => {
+                if el.tag == "summary"
+                    && let Some(handler) = el.event_handlers.get("click")
+                {
+                    handler.borrow_mut()(
+                        Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
+                    );
+                    return true;
+                }
+                el.children.iter().any(click_first_summary)
+            }
+            _ => false,
+        }
+    }
+
+    #[test]
+    fn tree_summary_click_fires_select_activate_and_toggle() {
+        // The #2215 p5 path: the container row's onclick rides the native
+        // `<summary>` WITHOUT stopping the browser's own fold, so a
+        // runtime host still receives select + activate (always) and the
+        // toggle request (under expand_on_click) and re-renders its
+        // controlled frame. Without this wiring the three callbacks are
+        // dead and the API lies (adv W297 S2-1).
+        let selected = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+        let activated = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+        let toggled = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+        let sel_sink = std::rc::Rc::clone(&selected);
+        let act_sink = std::rc::Rc::clone(&activated);
+        let tog_sink = std::rc::Rc::clone(&toggled);
+        let node = Tree(TreeProps {
+            nodes: sample_nodes(),
+            expand_on_click: true,
+            on_select: Some(EventHandler::new(move |id: String| {
+                sel_sink.borrow_mut().push(id);
+            })),
+            on_active_change: Some(EventHandler::new(move |id: String| {
+                act_sink.borrow_mut().push(id);
+            })),
+            on_toggle: Some(EventHandler::new(move |id: String| {
+                tog_sink.borrow_mut().push(id);
+            })),
+            ..Default::default()
+        });
+        assert!(
+            click_first_summary(&node),
+            "a container summary must carry a click handler"
+        );
+        // sample_nodes()'s first node is "app".
+        assert_eq!(*selected.borrow(), vec!["app".to_string()]);
+        assert_eq!(*activated.borrow(), vec!["app".to_string()]);
+        assert_eq!(
+            *toggled.borrow(),
+            vec!["app".to_string()],
+            "expand_on_click requests the toggle"
+        );
+    }
+
+    #[test]
+    fn tree_summary_click_without_expand_on_click_skips_the_toggle() {
+        let toggled = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+        let tog_sink = std::rc::Rc::clone(&toggled);
+        let node = Tree(TreeProps {
+            nodes: sample_nodes(),
+            expand_on_click: false,
+            on_toggle: Some(EventHandler::new(move |id: String| {
+                tog_sink.borrow_mut().push(id);
+            })),
+            ..Default::default()
+        });
+        assert!(click_first_summary(&node));
+        // MUT:tree-expand-on-click-consumed — the prop is READ: with it off,
+        // a summary click selects/activates but never requests a toggle.
+        assert!(
+            toggled.borrow().is_empty(),
+            "no toggle without expand_on_click"
+        );
+    }
+
+    #[test]
+    fn tree_summary_click_on_a_lazy_closed_parent_fires_on_load() {
+        // lazy + a parent with no children yet: the summary click asks the
+        // host to load (on_load) instead of toggling — the lazy path that
+        // was dead on the previous head.
+        let loaded = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+        let load_sink = std::rc::Rc::clone(&loaded);
+        let lazy_parent = TreeItem::new("remote", "Remote").expandable();
+        let node = Tree(TreeProps {
+            nodes: vec![lazy_parent],
+            lazy: true,
+            expand_on_click: true,
+            on_load: Some(EventHandler::new(move |id: String| {
+                load_sink.borrow_mut().push(id);
+            })),
+            ..Default::default()
+        });
+        assert!(click_first_summary(&node));
+        assert_eq!(
+            *loaded.borrow(),
+            vec!["remote".to_string()],
+            "the lazy parent requests its children"
+        );
     }
 }

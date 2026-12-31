@@ -34,10 +34,20 @@ pub fn Collapse(props: CollapseProps) -> Element {
     // the docs pages embed render_to_html() statically — no runtime
     // dispatches the tairitsu handlers there — so the disclosure must fold
     // without a host event loop, keyboard interaction included.
-    // props.expanded seeds the initial frame; on_expand stays part of the
-    // API for runtime hosts (it does not fire on the static render). The
-    // arrow's rotation moves to the sheet's [open] rule — an inline
-    // transform here would override it.
+    // props.expanded seeds the initial frame. `on_expand` rides the
+    // summary's own `onclick` WITHOUT stopping the native toggle (the
+    // #2215 p5 path): a static docs page drops the handler and folds
+    // natively; a runtime host still receives the NEXT state
+    // (`!props.expanded` — the browser has just flipped `open`) and
+    // re-renders its controlled frame. The arrow's rotation moves to the
+    // sheet's [open] rule — an inline transform here would override it.
+    let on_expand = props.on_expand.clone();
+    let expanded_before_click = props.expanded;
+    let summary_click = move |_event: MouseEvent| {
+        if let Some(handler) = on_expand.as_ref() {
+            handler.call(!expanded_before_click);
+        }
+    };
     let animation_style = if props.animated {
         format!(
             "transition: max-height {}ms ease-in-out, opacity {}ms ease-in-out;",
@@ -74,6 +84,8 @@ pub fn Collapse(props: CollapseProps) -> Element {
             summary {
                 class: "hk-collapse-header",
                 style: "cursor: pointer; display: flex; align-items: center; gap: 8px;",
+                "aria-expanded": if props.expanded { "true" } else { "false" },
+                onclick: summary_click,
 
                 span {
                     class: "hk-collapse-arrow",
@@ -252,11 +264,17 @@ mod tests {
         })
         .render_to_html();
         assert!(open.contains("<details"), "{open}");
-        assert!(open.contains("open"), "{open}");
+        // MUT:collapse-open-attr — the NATIVE open attribute, pinned with
+        // its leading space so aria-expanded / data-open substrings can
+        // never satisfy it (a bare "open" was a false-positive magnet).
+        assert!(open.contains(" open=\"\""), "{open}");
         assert!(open.contains("<summary"), "{open}");
+        assert!(open.contains(r#"aria-expanded="true""#), "{open}");
         assert!(open.contains("hk-collapse-content"), "{open}");
         assert!(open.contains("payload"), "{open}");
-        assert!(!open.contains("onclick"), "no signal handlers: {open}");
+        // The static render never serialises handlers (the docs page folds
+        // natively); the wiring itself is pinned by the toggle test below.
+        assert!(!open.contains("onclick"), "no serialized handlers: {open}");
 
         let closed = Collapse(CollapseProps {
             children: rsx! { div { class: "body", "payload" } },
@@ -264,10 +282,56 @@ mod tests {
         })
         .render_to_html();
         assert!(closed.contains("<details"), "{closed}");
-        // Closed carries no open attribute.
-        assert!(!closed.contains("open=\"\""), "closed carries no open attr: {closed}");
+        // Closed carries no NATIVE open attribute (leading-space pin).
+        assert!(
+            !closed.contains(" open=\"\""),
+            "closed carries no open attr: {closed}"
+        );
+        assert!(closed.contains(r#"aria-expanded="false""#), "{closed}");
         // The content stays in the DOM inside the closed details.
         assert!(closed.contains("hk-collapse-content"), "{closed}");
         assert!(closed.contains("payload"), "{closed}");
+    }
+
+    #[test]
+    fn collapse_header_toggle_fires_on_expand_with_the_next_state() {
+        // The #2215 p5 path: the summary's onclick rides ALONGSIDE the
+        // native toggle (never stopping it) so a runtime host still gets
+        // on_expand(!expanded) and re-renders its controlled frame.
+        let fired = std::rc::Rc::new(std::cell::Cell::new(None::<bool>));
+        let sink = std::rc::Rc::clone(&fired);
+        let node = Collapse(CollapseProps {
+            expanded: true,
+            on_expand: Some(EventHandler::new(move |next: bool| {
+                sink.set(Some(next));
+            })),
+            children: rsx! { div { class: "body", "payload" } },
+            ..Default::default()
+        });
+        fn click_header(node: &Element) -> bool {
+            match node {
+                VNode::Element(el) => {
+                    if el.tag == "summary"
+                        && let Some(handler) = el.event_handlers.get("click")
+                    {
+                        handler.borrow_mut()(
+                            Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
+                        );
+                        return true;
+                    }
+                    el.children.iter().any(click_header)
+                }
+                _ => false,
+            }
+        }
+        assert!(
+            click_header(&node),
+            "the summary must carry a click handler"
+        );
+        assert_eq!(
+            fired.get(),
+            Some(false),
+            "an expanded collapse reports the NEXT state: collapsed"
+        );
     }
 }

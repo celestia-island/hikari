@@ -78,11 +78,25 @@ pub fn ExpansionPanel(props: ExpansionPanelProps) -> Element {
     // the docs pages embed render_to_html() statically — no runtime
     // dispatches the tairitsu handlers there — so the disclosure must fold
     // without a host event loop, keyboard interaction included.
-    // props.open seeds the initial frame; on_open_change stays part of the
-    // API for runtime hosts (it does not fire on the static render). The
-    // disabled state rides data-disabled/aria-disabled plus the sheet's
-    // pointer-events rule on the summary — HTML has no disabled attribute
-    // for details/summary.
+    // props.open seeds the initial frame. `on_open_change` rides the
+    // summary's own `onclick` WITHOUT stopping the native toggle (the
+    // #2215 p5 path): a static docs page drops the handler and folds
+    // natively; a runtime host still receives the NEXT state (`!open` —
+    // the browser has just flipped `open`) and re-renders its controlled
+    // frame, which also re-syncs data-open / aria-expanded.
+    // The disabled state rides data-disabled/aria-disabled plus the
+    // sheet's pointer-events rule on the summary — HTML has no disabled
+    // attribute for details/summary — AND `tabindex="-1"` so the header
+    // leaves the Tab order: pointer-events alone never stopped the
+    // keyboard (Enter/Space on a focused summary still folds it), while
+    // an unfocusable summary cannot be reached that way at all.
+    let on_open_change = props.on_open_change.clone();
+    let open_before_click = props.open;
+    let summary_click = move |_event: MouseEvent| {
+        if let Some(handler) = on_open_change.as_ref() {
+            handler.call(!open_before_click);
+        }
+    };
     let title_node = match &props.title_slot {
         Some(slot) => slot.clone(),
         None if !props.title.is_empty() => rsx! {
@@ -124,8 +138,9 @@ pub fn ExpansionPanel(props: ExpansionPanelProps) -> Element {
         .class("hk-expansion-panel-header")
         .attr("aria-expanded", if props.open { "true" } else { "false" });
     if props.disabled {
-        header = header.attr("aria-disabled", "true");
+        header = header.attr("aria-disabled", "true").attr("tabindex", "-1");
     }
+    header = header.on_click(summary_click);
     header = header
         .child(rsx! {
             div { class: "hk-expansion-panel-header-text",
@@ -229,8 +244,26 @@ mod tests {
         .render_to_html();
         assert!(html.contains(r#"data-open="""#), "{html}");
         assert!(html.contains(r#"aria-expanded="true""#), "{html}");
+        // MUT:panel-open-attr — the NATIVE open attribute is the thing the
+        // browser folds by; pinned with its leading space so the
+        // `data-open=""` substring can never satisfy it (the #2215 S3-1
+        // lesson: a bare `open=""` is a false-positive magnet).
+        assert!(html.contains(" open=\"\""), "{html}");
+        assert!(html.contains("<summary"), "{html}");
         assert!(html.contains("class=\"body\""), "{html}");
         assert!(html.contains("hk-expansion-panel-body"), "{html}");
+    }
+
+    #[test]
+    fn expansion_panel_closed_carries_no_native_open() {
+        let html = ExpansionPanel(ExpansionPanelProps {
+            open: false,
+            title: "G".to_string(),
+            children: empty_vnode(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!html.contains(" open=\"\""), "{html}");
     }
 
     #[test]
@@ -244,6 +277,64 @@ mod tests {
         assert!(html.contains(r#"aria-disabled="true""#), "{html}");
         assert!(html.contains("disabled"), "{html}");
         assert!(html.contains("data-disabled"), "{html}");
+        // MUT:panel-disabled-unfocusable — pointer-events alone never
+        // stopped the keyboard (Enter/Space on a focused summary still
+        // folds it); the disabled header must also leave the Tab order.
+        assert!(html.contains(r#"tabindex="-1""#), "{html}");
+    }
+
+    #[test]
+    fn expansion_panel_enabled_header_stays_focusable() {
+        let html = ExpansionPanel(ExpansionPanelProps {
+            disabled: false,
+            children: empty_vnode(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!html.contains("tabindex"), "{html}");
+    }
+
+    #[test]
+    fn expansion_panel_header_toggle_fires_the_next_state() {
+        // The #2215 p5 path: the summary's own onclick rides ALONGSIDE the
+        // native toggle (never stopping it) so a runtime host still gets
+        // on_open_change(!open) and re-renders its controlled frame —
+        // without this wiring the callback is dead and the API lies.
+        let fired = std::rc::Rc::new(std::cell::Cell::new(None::<bool>));
+        let sink = std::rc::Rc::clone(&fired);
+        let node = ExpansionPanel(ExpansionPanelProps {
+            open: false,
+            on_open_change: Some(EventHandler::new(move |next: bool| {
+                sink.set(Some(next));
+            })),
+            children: empty_vnode(),
+            ..Default::default()
+        });
+        fn click_header(node: &Element) -> bool {
+            match node {
+                VNode::Element(el) => {
+                    if el.tag == "summary"
+                        && let Some(handler) = el.event_handlers.get("click")
+                    {
+                        handler.borrow_mut()(
+                            Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
+                        );
+                        return true;
+                    }
+                    el.children.iter().any(click_header)
+                }
+                _ => false,
+            }
+        }
+        assert!(
+            click_header(&node),
+            "the summary must carry a click handler"
+        );
+        assert_eq!(
+            fired.get(),
+            Some(true),
+            "a closed panel reports the NEXT state: open"
+        );
     }
 
     #[test]
@@ -260,7 +351,10 @@ mod tests {
         .render_to_html();
         assert!(closed.contains("<details"), "{closed}");
         assert!(closed.contains("<summary"), "{closed}");
-        assert!(!closed.contains("open=\"\""), "closed carries no open attr: {closed}");
+        assert!(
+            !closed.contains("open=\"\""),
+            "closed carries no open attr: {closed}"
+        );
         assert!(!closed.contains("onclick"), "no signal handlers: {closed}");
 
         let open = ExpansionPanel(ExpansionPanelProps {

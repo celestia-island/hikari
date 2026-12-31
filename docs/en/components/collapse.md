@@ -31,9 +31,9 @@ use hikari_components::prelude::*; // CollapseProps, rsx!, VNode, EventHandler
 
 ## The header, the chevron and the open flag
 
-The header is a `div` whose inline style makes it look clickable (`cursor: pointer`, a flex row, an 8px gap) and whose press flips the internal open signal, then reports the **new** value through `onExpand` / `on_expand`. The chevron is the literal text `"›"` in `span.hk-collapse-arrow`, rotated `0deg` while closed and `90deg` while open, with the rotation taking its time from `duration`.
+In Vue the header is a `div` whose inline style makes it look clickable (`cursor: pointer`, a flex row, an 8px gap) and whose press flips the internal open signal, then reports the **new** value through `onExpand`. In Rust the fold is **native**: the component renders `<details class="hk-collapse" open?>` with the header on a `<summary class="hk-collapse-header">` (W289, the same decision as the JSON tree), so any host that embeds the static `render_to_html()` output — the docs pages included — folds it without a runtime, keyboard included. The summary's own `onclick` rides alongside the native toggle and never stops it: a runtime host still receives `on_expand(!expanded)` and re-renders its controlled frame, while a static embed simply drops the handler and lets the browser fold. The chevron is the literal text `"›"` in `span.hk-collapse-arrow`, rotated `0deg` while closed and `90deg` while open (Vue: an inline transform on `duration`; Rust: the sheet's `details[open]` rule).
 
-The open flag is private on both halves: `expanded` **seeds** it once (`use_signal(|| props.expanded)` in Rust, `ref(props.expanded)` in Vue) and nothing reads the prop back afterwards. A host can therefore set the initial state but cannot close a group from outside, cannot learn what the user did except through the callback, and cannot keep several groups in step. A parent that wants an accordion owns the state and does not use this component.
+The open flag is private in Vue (`ref(props.expanded)`, seeded once, never read back) and native in Rust (`expanded` seeds the `open` attribute; the browser flips it on the user's press, and nothing reads the prop back afterwards). A host can therefore set the initial state but cannot close a group from outside, cannot learn what the user did except through the callback, and cannot keep several groups in step. A parent that wants an accordion owns the state and does not use this component.
 
 `animated: false` removes the transition strings but **not** the open/closed difference: the height and the opacity still switch, they just switch instantly.
 
@@ -60,7 +60,7 @@ rsx! {
 }
 ```
 
-Both groups are still frames: `expanded: true` seeds the open state, and no press runs in a snapshot.
+Both groups are still frames: `expanded: true` seeds the open state, and no press runs in a snapshot. The Rust snapshot, being native `<details>`, *does* fold in the browser when its summary is pressed — the frame stays a frame until the reader touches it.
 
 ## The children, twice
 
@@ -179,9 +179,9 @@ rsx! {
 
 ## Accessibility
 
-- **The header is a `div`** on both halves, not a `<button>` and not a `<summary>`: not focusable, no role, and not operable from the keyboard at all. A pointer press is the only way to fold a group.
-- Nothing announces the open state: no `aria-expanded`, no `aria-controls`. The chevron is a text `›` in a plain span with no label, so a screen reader cannot tell which groups are open and reads the glyph as stray punctuation.
-- The closed body is **not hidden** from the accessibility tree — only `max-height: 0` and `opacity: 0` — so a closed group's content is still announced (twice, per the duplication above), and any focusable control inside it stays reachable by Tab while invisible. That is a defect, not a trade-off.
+- **In Vue the header is a `div`**, not a `<button>`: not focusable, no role, and not operable from the keyboard at all — a pointer press is the only way to fold a group. **In Rust the header is a native `<summary>`**: focusable, operable with Enter / Space, and the browser announces the open state from the `<details>` element's own semantics (the mirror also carries `aria-expanded` on the summary, seeded from `expanded`; a static embed does not re-sync that attribute on a user fold — the native disclosure announcement is the authoritative one).
+- In Vue nothing announces the open state: no `aria-expanded`, no `aria-controls`. The chevron is a text `›` in a plain span with no label, so a screen reader cannot tell which groups are open and reads the glyph as stray punctuation. In Rust the closed `<details>` hides the body natively, so the "closed group still announced / focusable while invisible" defect below is Vue-only.
+- In Vue the closed body is **not hidden** from the accessibility tree — only `max-height: 0` and `opacity: 0` — so a closed group's content is still announced (twice, per the duplication above), and any focusable control inside it stays reachable by Tab while invisible. That is a defect, not a trade-off. In Rust the closed `<details>` element hides its content natively, so this defect does not occur there.
 - Because the children render in the header too, a closed group announces its body text as its header label.
 - `duration: 0` and `animated: false` change none of this: the missing keyboard path is not a timing issue.
 

@@ -30,9 +30,9 @@ use hikari_components::prelude::*; // CollapseProps, rsx!, VNode, EventHandler
 
 ## L'en-tête, le chevron et le drapeau d'ouverture
 
-L'en-tête est un `div` dont le style en ligne le fait paraître cliquable (`cursor: pointer`, une rangée flex, un écart de 8 px) et dont la pression bascule le signal d'ouverture interne, puis rapporte la **nouvelle** valeur par `onExpand` / `on_expand`. Le chevron est le texte littéral `"›"` dans `span.hk-collapse-arrow`, tourné de `0deg` quand c'est fermé et de `90deg` quand c'est ouvert, la rotation prenant sa durée de `duration`.
+En Vue l'en-tête est un `div` dont le style en ligne le fait paraître cliquable (`cursor: pointer`, une rangée flex, un écart de 8 px) et dont la pression bascule le signal d'ouverture interne, puis rapporte la **nouvelle** valeur par `onExpand`. En Rust le repli est **natif** : le composant rend `<details class="hk-collapse" open?>` avec l'en-tête sur un `<summary class="hk-collapse-header">` (W289, la même décision que l'arbre JSON), donc tout hôte qui intègre la sortie statique de `render_to_html()` — les pages de documentation comprises — le replie sans runtime, clavier inclus. Le `onclick` propre du summary coexiste avec le basculement natif et ne l'arrête jamais : un hôte à runtime reçoit toujours `on_expand(!expanded)` et re-rend son image contrôlée, tandis qu'une intégration statique jette le gestionnaire et laisse le navigateur replier. Le chevron est le texte littéral `"›"` dans `span.hk-collapse-arrow`, tourné de `0deg` quand c'est fermé et de `90deg` quand c'est ouvert (Vue : un transform en ligne selon `duration` ; Rust : la règle `details[open]` de la feuille).
 
-Le drapeau d'ouverture est privé dans les deux moitiés : `expanded` l'**amorce** une fois (`use_signal(|| props.expanded)` en Rust, `ref(props.expanded)` en Vue) et rien ne relit le prop ensuite. Un hôte peut donc poser l'état initial mais ne peut pas fermer un groupe de l'extérieur, ne peut pas apprendre ce que l'utilisateur a fait autrement que par la fonction de rappel, et ne peut pas garder plusieurs groupes en phase. Un parent qui veut un accordéon possède l'état et n'utilise pas ce composant.
+Le drapeau d'ouverture est privé en Vue (`ref(props.expanded)`, amorcé une fois, jamais relu) et natif en Rust (`expanded` amorce l'attribut `open` ; la pression de l'utilisateur le bascule dans le navigateur, et rien ne relit le prop ensuite). Un hôte peut donc poser l'état initial mais ne peut pas fermer un groupe de l'extérieur, ne peut pas apprendre ce que l'utilisateur a fait autrement que par la fonction de rappel, et ne peut pas garder plusieurs groupes en phase. Un parent qui veut un accordéon possède l'état et n'utilise pas ce composant.
 
 `animated: false` retire les chaînes de transition mais **pas** la différence ouvert / fermé : la hauteur et l'opacité changent encore, elles changent simplement instantanément.
 
@@ -59,7 +59,7 @@ rsx! {
 }
 ```
 
-Les deux groupes sont encore des images fixes : `expanded: true` amorce l'état ouvert, et aucune pression ne s'exécute dans une capture.
+Les deux groupes sont encore des images fixes : `expanded: true` amorce l'état ouvert, et aucune pression ne s'exécute dans une capture. La capture Rust, étant un `<details>` natif, se replie *bien* dans le navigateur quand le lecteur presse son summary — l'image reste une image jusqu'à ce que le lecteur la touche.
 
 ## Les enfants, deux fois
 
@@ -178,9 +178,9 @@ rsx! {
 
 ## Accessibilité
 
-- **L'en-tête est un `div`** dans les deux moitiés, pas un `<button>` et pas un `<summary>` : non focalisable, sans rôle, et pas opérable au clavier du tout. Une pression de pointeur est le seul moyen de replier un groupe.
-- Rien n'annonce l'état ouvert : ni `aria-expanded`, ni `aria-controls`. Le chevron est un `›` textuel dans un span ordinaire sans libellé, donc un lecteur d'écran ne peut pas dire quels groupes sont ouverts et lit le glyphe comme une ponctuation parasite.
-- Le corps fermé n'est **pas caché** à l'arbre d'accessibilité — seulement `max-height: 0` et `opacity: 0` — donc le contenu d'un groupe fermé est encore annoncé (deux fois, selon la duplication ci-dessus), et tout contrôle focalisable dedans reste atteignable à la tabulation tout en étant invisible. C'est un défaut, pas un compromis.
+- **En Vue l'en-tête est un `div`**, pas un `<button>` : non focalisable, sans rôle, et pas opérable au clavier du tout ; une pression de pointeur est le seul moyen de replier un groupe. **En Rust l'en-tête est un `<summary>` natif** : focalisable, opérable avec Entrée / Espace, et le navigateur annonce l'état ouvert depuis la sémantique propre de l'élément `<details>` (le miroir porte aussi `aria-expanded` sur le summary, amorcé depuis `expanded` ; une intégration statique ne re-synchronise pas cet attribut quand l'utilisateur replie — l'annonce native du disclosure fait autorité).
+- En Vue rien n'annonce l'état ouvert : ni `aria-expanded`, ni `aria-controls`. Le chevron est un `›` textuel dans un span ordinaire sans libellé, donc un lecteur d'écran ne peut pas dire quels groupes sont ouverts et lit le glyphe comme une ponctuation parasite. En Rust le `<details>` fermé cache le corps nativement, donc le défaut ci-dessous (« groupe fermé encore annoncé / focalisable bien qu'invisible ») est propre à Vue.
+- En Vue le corps fermé n'est **pas caché** à l'arbre d'accessibilité — seulement `max-height: 0` et `opacity: 0` — donc le contenu d'un groupe fermé est encore annoncé (deux fois, selon la duplication ci-dessus), et tout contrôle focalisable dedans reste atteignable à la tabulation tout en étant invisible. C'est un défaut, pas un compromis. En Rust l'élément `<details>` fermé cache nativement son contenu, donc ce défaut n'y survient pas.
 - Parce que les enfants se rendent aussi dans l'en-tête, un groupe fermé annonce le texte de son corps comme libellé d'en-tête.
 - `duration: 0` et `animated: false` ne changent rien à cela : le chemin clavier manquant n'est pas une question de minutage.
 

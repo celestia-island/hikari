@@ -34,7 +34,7 @@ Rust 形态是普通函数 `Tree(TreeProps { … })`，而且它是**受控**组
 
 在 Vue 里展开集合是私有的：`expanded` 是 setup 时创建的 `ref<Set<string>>`，按下折叠箭头会翻转它，并以节点载荷发出 `toggle`，除 `defaultExpandAll` 之外没有任何 prop 能读取或注入它——而 `defaultExpandAll` 只播种**每一个父节点**一次：这段遍历在挂载时跑一遍，此后每当 `nodes` 变化再跑一遍，但 `ensureExpanded` 一旦发现集合非空就立刻退出（`if (expanded.value.size > 0) return;`）。手工把一切折叠起来之后，下一次 `nodes` 更新会把整棵树重新展开；而就地改动那个数组时，`watch` 根本不会触发。
 
-镜像也无法保住这份集合（`use_signal` 每次渲染都会分配一个新信号），所以状态是 `expanded_keys`，`on_toggle` 把被按下那一行的 **id** 交给你。Vue 的 `defaultExpandAll` 没有对应的 prop——受控组件无法给自己播种——所以先调用一次 `tree_expandable_keys(&nodes)`，把结果作为 `expanded_keys` 传进去；它与 Vue 跑的是同一次文档顺序遍历，并且会包含一个还没有加载任何内容的惰性父节点。
+镜像也无法保住这份集合（`use_signal` 每次渲染都会分配一个新信号），所以状态是 `expanded_keys`，`on_toggle` 把被按下那一行的 **id** 交给你。折叠本身是**原生**的（W289）：可展开节点渲染为 `<details class="hk-tree-node" [open]>`，整行落在 `<summary class="hk-tree-row">` 上，子节点在 `div.hk-tree-children` 里，所以静态 `render_to_html()` 内嵌——文档页也在内——无需运行时即可折叠，含键盘。`summary` 自带的 `onclick` 与原生折叠并存、从不阻止它：运行时宿主仍收到该行的 `on_select` + `on_active_change`，并且在 `expand_on_click` 下收到折叠（或惰性 `on_load`）请求，然后重渲染它的受控帧；静态内嵌丢掉处理器、让浏览器去折。与 Vue 逐状态树的一个有意 DOM 差异：关闭节点的子节点**始终在 DOM 里**（关闭的 `<details>` 原生隐藏它们）——这正是静态页面可折叠的前提。Vue 的 `defaultExpandAll` 没有对应的 prop——受控组件无法给自己播种——所以先调用一次 `tree_expandable_keys(&nodes)`，把结果作为 `expanded_keys` 传进去；它与 Vue 跑的是同一次文档顺序遍历，并且会包含一个还没有加载任何内容的惰性父节点。
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";
@@ -77,7 +77,7 @@ rsx! {
 }
 ```
 
-上面的快照是静止的一帧：Rust 形态只画出交给它的展开状态，不运行任何东西。Vue 靠一次按下在这两种状态之间转换——那就是下面「交互」一节的内容，而不是第二个例子。
+上面的快照是静止的一帧：Rust 形态只画出交给它的展开状态，不运行任何*处理器*。因为折叠是原生 `<details>`，在浏览器里按下容器的 summary 确实会打开它；两种状态仍作为两帧展示，好让静态读者都看到。
 
 ## 点击行为与选择
 
@@ -170,7 +170,7 @@ rsx! {
 
 Vue 完全没有键盘支持：树根不接收焦点，行是普通的 `div`，打开一个节点的唯一方式是它的折叠箭头。镜像在可聚焦的根上加了标准的树光标（`role="tree"`、`tabindex="0"`、指向带宿主前缀的行 id 的 `aria-activedescendant`）：ArrowDown / ArrowUp 在扁平列表里行走且不循环，ArrowRight 打开一个已关闭的父节点、否则进入一个已打开的父节点，ArrowLeft 关闭一个已打开的父节点、否则退到它上面，Home / End 跳到两端，Enter 或空格选择。这个判定住在 `tree_keydown_action` 里，并通过 `on_active_change` 上报；同一页有多棵树时，`id_prefix` 让行 id 保持唯一。
 
-点击一行也会上报活动行，所以光标跟随指针，宿主不必分别接这两条线。
+点击一行也会上报活动行，所以光标跟随指针，宿主不必分别接这两条线。Rust 形态里这两条上报（`on_select`，再 `on_active_change`）对容器行挂在 summary 的 `onclick` 上、对叶子行挂在行 `div` 的 `onclick` 上；在 `expand_on_click` 下，容器点击还会请求折叠（`on_toggle`），或对尚未加载任何内容的父节点请求惰性加载（`on_load`）。
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";
@@ -202,7 +202,7 @@ export default () => (
 );
 ```
 
-Rust 形态只是声明式的——快照不运行任何处理器——所以同样的状态靠传入宿主本会保存的那些 prop 到达。
+Rust 形态只是声明式的——快照不运行任何处理器——所以同样的状态靠传入宿主本会保存的那些 prop 到达。原生 `<details>` 折叠是静态快照在浏览器里*确实*会回应的唯一交互；其余一切（选中、激活、受控折叠）都需要运行时宿主。
 
 ## 惰性加载与可见列表
 
@@ -286,7 +286,7 @@ rsx! {
 
 - 根是 `role="tree"`，带 `tabindex="0"`，而且没有自己的可访问名——没有 `aria-label` prop，所以这棵树会被播报为一棵无名树。请用周围的标题为它命名，或把标签放进宿主自己标记里位于它上方的元素。
 - 每一行是 `role="treeitem"`，带 `aria-level`。已打开节点的子项住在一个 `div.hk-tree-children` 里，并且**没有**包进 `role="group"`，所以辅助技术拿到层级数字，却拿不到一个声明的分组边界；引导线是装饰性 CSS。
-- 折叠箭头的 `span` 在两种形态下都没有 `aria-expanded`，也没有标签：打开状态是 `data-open` 属性和一个旋转的字形，纯属视觉。Rust 一侧的屏幕阅读器用户仍能通过树光标（ArrowRight / ArrowLeft）到达这个状态；Vue 里则完全没有键盘路径。
+- 折叠箭头的 `span` 在两种形态下都没有 `aria-expanded`，也没有标签：打开状态是 `data-open` 属性和一个旋转的字形，纯属视觉。**Rust 里容器行是原生 `<summary aria-expanded>`**：可聚焦、可用 Enter / Space 折叠、从 `<details>` 元素自身的语义播报（静态内嵌在用户折叠时不会重新同步 `aria-expanded` 属性——原生 disclosure 的播报才是权威的），此外还有树光标（ArrowRight / ArrowLeft）。Vue 里行是普通 `div`、完全没有键盘路径——Rust 镜像在这一点上领先于 Vue 半边。
 - 在 Vue 里树中没有任何东西可聚焦——根不占 Tab 停靠点，行也不是控件——所以 Vue 的树只能指针操作。镜像的可聚焦根、`aria-activedescendant` 与光标才是可访问路径，而 `aria-selected` / `data-selected` 是唯一被播报的选择事实。
 - 图标格是一个没有标签的装饰字形，带状态的行也只以它的标签文字被播报：`completed` / `failed` / `muted` 永远不会变成词，所以需要把状态读出来的宿主，必须把它放进标签或一个相邻文本里。
 

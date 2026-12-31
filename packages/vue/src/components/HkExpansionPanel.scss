@@ -120,8 +120,10 @@
    elements. Vue's DOM never renders details/summary — these rules are
    inert on the Vue side; the mirror's sheet is a synced copy of this
    file. A disabled panel has no native summary attribute: the sheet
-   keeps clicks off the header (keyboard toggle on a disabled panel is a
-   known residual, see the mirror render tests). */
+   keeps pointer clicks off the header, and the Rust render also puts
+   tabindex="-1" on the header so it leaves the Tab order (a summary
+   that cannot be focused cannot be folded with Enter / Space — see the
+   mirror render tests). */
 summary.hk-expansion-panel-header {
   list-style: none;
 }

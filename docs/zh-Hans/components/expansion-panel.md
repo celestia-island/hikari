@@ -30,7 +30,7 @@ use hikari_components::prelude::*; // ExpansionPanelProps, rsx!, VNode, EventHan
 
 Rust 形态是普通函数 `ExpansionPanel(ExpansionPanelProps { … })`，该结构体在 prelude 里。每个字段都有默认值，所以在 `rsx!` 里每个 prop 都可以省略。到 Vue 的映射是直白的，只有三处改名：`modelValue` 是 `open`，`#title` / `#subtitle` 插槽是 `title_slot` / `subtitle_slot`（`Some(rsx! { … })`），`#action` 插槽是 `action`，默认插槽是 `children`。
 
-镜像**只支持受控**——`open` 加 `on_open_change`——因为 Rust 框架没有逐实例的组件状态，所以 Vue 里那个非受控的 `defaultOpen` 种子在那里没有对应物。Vue 形态的两个事件 emit（先 `update:modelValue`，再 `toggle`）合并成单个 `on_open_change` 回调，它带着面板*将会*取的值（`!open`）触发，而不是它当前持有的值。
+镜像**只支持受控**——`open` 加 `on_open_change`——因为 Rust 框架没有逐实例的组件状态，所以 Vue 里那个非受控的 `defaultOpen` 种子在那里没有对应物。Vue 形态的两个事件 emit（先 `update:modelValue`，再 `toggle`）合并成单个 `on_open_change` 回调，它带着面板*将会*取的值（`!open`）触发，而不是它当前持有的值。折叠本身是**原生**的（W289）：Rust 形态渲染 `<details class="hk-expansion-panel" [open] [data-open] [data-disabled]>`，标题落在 `<summary class="hk-expansion-panel-header">` 上，所以静态 `render_to_html()` 内嵌——文档页也在内——无需运行时即可折叠，含键盘。`summary` 自带的 `onclick` 与原生折叠并存、从不阻止它：运行时宿主仍收到 `on_open_change(!open)` 并重渲染它的受控帧（顺带重新同步 `open` / `data-open` / `aria-expanded`），而静态内嵌丢掉处理器、让浏览器去折。
 
 ## 头部：标题、副标题与动作
 
@@ -94,7 +94,7 @@ rsx! {
 }
 ```
 
-Rust 快照止于关闭状态：头部渲染出来，插入符停在静止的旋转角，正文在 DOM 里处于零高度轨道。快照从不执行那次会翻转 `open` 的按下，所以打开状态得作为单独的示例来渲染（下一节）。
+Rust 快照止于关闭状态：头部渲染出来，插入符停在静止的旋转角，正文在 DOM 里处于零高度轨道。快照从不执行*处理器*——但因为折叠是原生 `<details>`，在浏览器里按下 summary 确实会打开它（正文经样式表的 `details[open]` 规则走同一条 `0fr → 1fr` 轨道）。打开状态仍作为单独的示例渲染（下一节），好让静态读者看到两帧。
 
 ## 受控打开：两种状态
 
@@ -264,11 +264,11 @@ rsx! {
 ## 无障碍
 
 - 整行头部是一个 `<button type="button">`，所以标题、副标题和任何动作插槽都作为一个整体被按下：在行上按 Enter 或空格会翻转面板，而行的可访问名就是它的文字内容——标题在前，副标题在后。
-- `aria-expanded` 在头部按钮上，两种形态里都跟随状态（`"true"` / `"false"`）；插入符是 `aria-hidden`，所以旋转是装饰，状态只被播报一次，来自那个属性。
+- `aria-expanded` 在头部上，两种形态里都跟随状态（`"true"` / `"false"`）；插入符是 `aria-hidden`，所以旋转是装饰，状态只被播报一次，来自那个属性。Rust 里头部是原生 `<summary>`，所以浏览器*还*会从 `<details>` 元素自身的语义播报打开状态；静态内嵌在用户折叠时不会重新同步 `aria-expanded` 属性（原生 disclosure 的播报才是权威的），而运行时宿主会重渲染并重新同步它。
 - 关闭时正文仍留在 DOM 里，只被 CSS 隐藏（`grid-template-rows: 0fr` 与 `visibility: hidden`，作用在裁切层和一个内层包装上）。它不是 `display: none`，也没有被移除，所以内容可能落在「被跳过」与「被播报」之间的任何位置，取决于阅读模式怎么遍历隐藏但仍存在的盒子。请把关闭的面板视为视觉隐藏，而不是不存在：不要指望折叠能把正文挡在无障碍树之外。
-- `disabled` 在头部按钮上同时写 `aria-disabled="true"` 和原生 `disabled`，后者还会把头部移出 Tab 顺序——禁用面板是不可到达的，而不是用户能去尝试触发的一个错误。
+- `disabled` 在头部按钮上同时写 `aria-disabled="true"` 和原生 `disabled`，后者还会把头部移出 Tab 顺序——禁用面板是不可到达的，而不是用户能去尝试触发的一个错误。Rust 里 `<summary>` 没有 `disabled` 属性：镜像写 `aria-disabled="true"`、在包装层写 `data-disabled`、用 `tabindex="-1"` 把头部移出 Tab 顺序（无法聚焦的 summary 就无法用 Enter / Space 折叠——只靠 `pointer-events: none` 从来拦不住键盘），样式表同时也挡掉指针按下。
 - 动作插槽的包装层阻止点击冒泡，但不加任何角色：它里面的交互控件必须自己是真正的按钮（如同 `HkButton`），否则它对辅助技术来说无名，也无法用键盘到达。
-- Rust 镜像发出同样的结构——包装层上的 `data-open` / `data-disabled`，头部上的 `aria-expanded` 与禁用属性——因为两者渲染同一份样式表；区别只在于标志来自宿主。
+- Rust 镜像发出同样的绘制标记——包装层上的 `data-open` / `data-disabled`，头部上的 `aria-expanded` 与禁用属性——因为两者渲染同一份样式表；区别在于标志来自宿主，以及元素是原生 `<details>/<summary>` 而不是 `<div>/<button>`。
 
 ## 相关组件
 

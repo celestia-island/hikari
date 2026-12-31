@@ -23,13 +23,13 @@ import { describe, expect, it } from "vitest";
 
 const componentDir = resolve(dirname(fileURLToPath(import.meta.url)));
 const css = compile(resolve(componentDir, "HkCollapse.scss")).css;
-const flat = css.replace(/\n/g, " ");
+const flat = css.replace(/\/\*[\s\S]*?\*\//g, " ");
 
 /** Body of the first rule whose selector equals `selector` exactly, with
  *  comments removed: a commented-out declaration is NOT a declaration. */
 function ruleBody(selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = flat.match(new RegExp(`(?:^|\\n| )${escaped}\\s*\\{([^}]*)\\}`));
+  const match = flat.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`));
   expect(match, `rule ${selector} must exist in the compiled sheet`).toBeTruthy();
   return match![1].replace(/\/\*[\s\S]*?\*\//g, " ");
 }
@@ -65,5 +65,13 @@ describe("HkCollapse stylesheet contract (compiled)", () => {
   it("the arrow carries its own rotation transition", () => {
     const body = ruleBody(".hk-collapse-arrow");
     expect(declaration(body, "transition")).toContain("transform");
+  });
+
+  it("the native details[open] path rotates the arrow (Rust mirror fold)", () => {
+    // MUT:collapse-open-rotation — the Rust fold is native: the browser flips
+    // the open attribute, not the Vue state class, so the rotated glyph needs
+    // this rule.
+    const body = ruleBody("details.hk-collapse[open] .hk-collapse-arrow");
+    expect(declaration(body, "transform")).toBe("rotate(90deg)");
   });
 });

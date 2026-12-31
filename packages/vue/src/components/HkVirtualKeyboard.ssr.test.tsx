@@ -21,4 +21,20 @@ describe("HkVirtualKeyboard SSR", () => {
       expect(html, layout).toContain("hk-virtual-keyboard");
     }
   });
+
+  it("renders platform, chordMode and controlled zones without a DOM", async () => {
+    const app = createSSRApp({
+      render: () =>
+        h(HkVirtualKeyboard, {
+          layout: "virtual",
+          platform: "macos",
+          chordMode: true,
+          zones: ["function"],
+        }),
+    });
+    const html = await renderToString(app);
+    expect(html).toContain("hk-virtual-keyboard");
+    expect(html).toContain("Command");
+    expect(html).toContain('data-zone="function"');
+  });
 });

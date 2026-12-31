@@ -19,7 +19,7 @@
 //         span.hk-section-header-icon?               {icon slot}
 //         {h2|h3|div}.hk-section-header-title {title}
 //           span.hk-section-header-count?            {count}
-//         div.hk-section-header-actions?            {actions slot}
+//         div.hk-section-header-actions?            {add button?, actions slot}
 //       p.hk-section-header-description?            {hint | description slot}
 //     div.hk-card [.hk-card-body-unpadded]          (mirrored Card)
 //       ── error ──   the mirrored Alert (message = error)
@@ -53,6 +53,13 @@
 //     fallback.
 //   * `level` is an enum ([`SectionHeadingLevel`]) — Vue's `"h2"|"h3"|
 //     "div"` union, default `h3`.
+//   * The local-add verb (`add` / `add_disabled` / `add_label` / `on_add`)
+//     mirrors HkSectionHeader's add button as DOM hooks (that header is not
+//     mirrored): `button.hk-icon-button.hk-icon-button-24.hk-icon-button-ghost`
+//     carrying `data-hk-section-add`, `aria-label` (add_label over the title),
+//     `disabled` and the 16px plus glyph. `on_add` stands for Vue's `add`
+//     emit; like IconButton's mirror the disabled state is the native
+//     `disabled` attribute, not an extra callback guard.
 //
 // No i18n keys: title, hint, count and the error text arrive as props
 // (Vue's own defaults are `required` / undefined).
@@ -159,12 +166,19 @@ fn section_card_header(props: &SectionCardProps) -> VNode {
         props.count.as_deref(),
         props.level,
     ));
+    let mut action_kids: Vec<Element> = Vec::new();
+    if props.add {
+        action_kids.push(section_card_add_button(props));
+    }
     if let Some(actions) = &props.actions {
-        row = row.child(VNode::Element(Box::new(
-            VElement::new("div")
-                .class("hk-section-header-actions")
-                .child(actions.clone()),
-        )));
+        action_kids.push(actions.clone());
+    }
+    if !action_kids.is_empty() {
+        let mut actions_div = VElement::new("div").class("hk-section-header-actions");
+        for kid in action_kids {
+            actions_div = actions_div.child(kid);
+        }
+        row = row.child(VNode::Element(Box::new(actions_div)));
     }
 
     let mut header = VElement::new("div").class(section_card_header_classes(props.dense));
@@ -185,6 +199,42 @@ fn section_card_header(props: &SectionCardProps) -> VNode {
         )));
     }
     VNode::Element(Box::new(header))
+}
+
+/// The standard local-add verb (Vue HkSectionHeader's 24px ghost plus
+/// button): accessible name defaults to the section title, `add_label`
+/// overrides it, `add_disabled` gates it through the native `disabled`
+/// attribute, and the click calls `on_add` (Vue's `add` emit).
+fn section_card_add_button(props: &SectionCardProps) -> Element {
+    let label = props
+        .add_label
+        .clone()
+        .unwrap_or_else(|| props.title.clone());
+    let disabled = props.add_disabled;
+    let on_add = props.on_add.clone();
+    rsx! {
+        button {
+            class: "hk-icon-button hk-icon-button-24 hk-icon-button-ghost",
+            "type": "button",
+            disabled: boolean_attr(disabled),
+            "aria-label": label,
+            "data-hk-section-add": boolean_attr(true),
+            onclick: move |event: MouseEvent| {
+                if let Some(handler) = on_add.as_ref() {
+                    handler.call(event.clone());
+                }
+            },
+            span {
+                class: "hk-icon-button-icon",
+                HkIcon {
+                    icon: MdiIcon::Plus,
+                    size: GlyphSize::Exact(16),
+                    mechanism: GlyphMechanism::ParentCss,
+                    svg_attr_host: false,
+                }
+            }
+        }
+    }
 }
 
 #[define_props]
@@ -222,6 +272,20 @@ pub struct SectionCardProps {
 
     /// Body padding for non-table content (tables stay flush).
     pub padded: bool,
+
+    /// Standard local-add verb (Vue: `add`): render the 24px ghost plus
+    /// button in the header's action cluster.
+    pub add: bool,
+
+    /// Disable the add verb's button (Vue: `addDisabled`).
+    pub add_disabled: bool,
+
+    /// Accessible name override for the add verb (Vue: `addLabel`);
+    /// defaults to the section title.
+    pub add_label: Option<String>,
+
+    /// Add-verb click handler (Vue: the `add` emit).
+    pub on_add: Option<EventHandler<MouseEvent>>,
 
     /// Right-aligned cluster beside the title (Vue: the header's
     /// `actions` slot).
@@ -303,6 +367,10 @@ mod tests {
         assert!(!props.loading);
         // Vue default false: tables carry their own cell padding.
         assert!(!props.padded);
+        assert!(!props.add);
+        assert!(!props.add_disabled);
+        assert!(props.add_label.is_none());
+        assert!(props.on_add.is_none());
         assert!(props.actions.is_none());
         assert!(props.description.is_none());
         assert!(props.footer.is_none());
@@ -479,5 +547,95 @@ mod tests {
             "scss compilation failed for the mirrored section-card sheet"
         );
         assert_eq!(SectionCardComponent::name(), "section-card");
+    }
+
+    // MUT:sectioncard-add-rust-wiring — Rust add verb renders the button,
+    // forwards aria-label/disabled and invokes on_add.
+    #[test]
+    fn section_card_add_verb_forwards_the_label_disabled_state_and_callback() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        let clicks = Rc::new(RefCell::new(0usize));
+        let on_add_clicks = Rc::clone(&clicks);
+        let node = SectionCard(SectionCardProps {
+            title: "Shortcuts".to_string(),
+            add: true,
+            on_add: Some(EventHandler::new(move |_event: MouseEvent| {
+                *on_add_clicks.borrow_mut() += 1;
+            })),
+            actions: Some(rsx! { button { class: "host-export" } }),
+            children: rsx! { p { "body" } },
+            ..Default::default()
+        });
+        let html = node.render_to_html();
+        for needle in [
+            r#"class="hk-icon-button hk-icon-button-24 hk-icon-button-ghost""#,
+            r#"aria-label="Shortcuts""#,
+            "data-hk-section-add",
+            r#"class="hk-icon-button-icon""#,
+            r#"class="hk-section-header-actions""#,
+            r#"class="host-export""#,
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        let add_at = html
+            .find("data-hk-section-add")
+            .expect("add button rendered");
+        let export_at = html.find("host-export").expect("actions slot rendered");
+        assert!(
+            add_at < export_at,
+            "add verb precedes custom actions: {html}"
+        );
+
+        fn click_add(node: &Element) -> bool {
+            match node {
+                VNode::Element(el) => {
+                    if el.tag == "button"
+                        && el.class.to_string().contains("hk-icon-button-24")
+                        && let Some(handler) = el.event_handlers.get("click")
+                    {
+                        handler.borrow_mut()(
+                            Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
+                        );
+                        return true;
+                    }
+                    el.children.iter().any(click_add)
+                }
+                VNode::Fragment(parts) => parts.iter().any(click_add),
+                _ => false,
+            }
+        }
+        assert!(
+            click_add(&node),
+            "the add button must carry its click handler"
+        );
+        assert_eq!(*clicks.borrow(), 1);
+
+        let disabled = SectionCard(SectionCardProps {
+            title: "T".to_string(),
+            add: true,
+            add_disabled: true,
+            add_label: Some("Add mirror".to_string()),
+            children: rsx! { p { "body" } },
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            disabled.contains(r#"aria-label="Add mirror""#),
+            "{disabled}"
+        );
+        assert!(disabled.contains("disabled=\"\""), "{disabled}");
+        assert!(disabled.contains("data-hk-section-add"), "{disabled}");
+
+        // Without add or actions the cluster stays absent.
+        let plain = SectionCard(SectionCardProps {
+            title: "T".to_string(),
+            children: rsx! { p { "body" } },
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!plain.contains("data-hk-section-add"), "{plain}");
+        assert!(!plain.contains("hk-section-header-actions"), "{plain}");
     }
 }

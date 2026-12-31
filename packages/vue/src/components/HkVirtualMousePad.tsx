@@ -1,6 +1,7 @@
 // AI-generated: developed with the DeepSeek Harness agent (model GLM-5.3 Flash); human-directed.
 
 import {
+  computed,
   defineComponent,
   h,
   onBeforeUnmount,
@@ -21,6 +22,7 @@ import {
   type RemoteViewport,
 } from "./remoteInputTypes";
 import type { UseVirtualPointer } from "../composables/useVirtualPointer";
+import { useVirtualPadGestures } from "../composables/useVirtualPadGestures";
 import "./HkVirtualMousePad.scss";
 
 /** The three UI buttons the pad can press, in their pill order. */
@@ -50,9 +52,13 @@ function isPadMask(mask: number): boolean {
 /**
  * HkVirtualMousePad — the touch plane of the virtual mouse.
  *
- * The pad is MOVE-ONLY by itself: a drag across the surface nudges the
- * pointer the host already owns (`useVirtualPointer`), scaled per axis
- * from the surface box into remote pixels. It never creates a second
+ * In its default `gestures="move"` mode the pad is MOVE-ONLY by itself:
+ * a drag across the surface nudges the pointer the host already owns
+ * (`useVirtualPointer`), scaled per axis from the surface box into remote
+ * pixels. `gestures="full"` adds the complete pointer grammar (touch tap
+ * → LEFT click, still hold → RIGHT click or hold-then-drag → LEFT drag,
+ * and mouse primary-button drag) through the shared
+ * `useVirtualPadGestures` composable. Neither mode creates a second
  * pointer state — `pointer` IS the host's one state machine, and the
  * host's sinks see every frame the pad produces.
  *
@@ -88,19 +94,58 @@ export default defineComponent({
      *  surface with the buttons exposed to the host's dock. */
     mode: { type: String as PropType<"follow" | "planar">, required: true },
     /** The host's ONE virtual-pointer state machine. The pad never
-     *  creates a second one: every move and press goes through this. */
+     *  creates a second one: every move and press goes through this;
+     *  full-mode gestures resolve it when each gesture starts. */
     pointer: { type: Object as PropType<UseVirtualPointer>, required: true },
     /** The remote screen's pixel size (the coordinate space `pointer`
      *  moves in; passed through to the cursor overlay). */
     viewport: { type: Object as PropType<RemoteViewport>, required: true },
     /** Where a planar pad's three-button seat should render (typically
-     *  the host's dock bar). Unset renders the seat inline. */
+    *  the host's dock bar). Unset renders the seat inline. */
     buttonsTarget: { type: Object as PropType<HTMLElement | null>, default: null },
+    /** Gesture grammar. 'move' (default) keeps the move-only surface;
+     *  'full' adds the complete pointer grammar: touch tap → LEFT click,
+     *  still hold → RIGHT click (or hold-then-drag → LEFT drag) and a
+     *  mouse primary-button drag from pointerdown. */
+    gestures: { type: String as PropType<"move" | "full">, default: "move" },
+  },
+  emits: {
+    /** Emitted on every pointerdown inside the pad root (in either gesture
+     *  mode), INCLUDING inline lobe buttons rendered inside that root. A
+     *  teleported `buttonsTarget` seat sits outside the root and never emits
+     *  `activity` — its presses pass straight to the seat's own button path
+     *  (the same plane semantics the host's canvas sibling had). A host
+     *  wires it to return keyboard focus to its canvas: the pad is a sibling
+     *  of the canvas, so the canvas' own click path never sees the press. */
+    activity: () => true,
   },
   slots: Object as SlotsType<{ buttons?: (props: HkVirtualMousePadButtonsSlot) => VNode[] }>,
-  setup(props, { slots }) {
+  setup(props, { slots, emit }) {
     const { t } = useI18n();
-    const rootRef = ref<HTMLElement>();
+    const rootRef = ref<HTMLElement | null>(null);
+
+    /** The full grammar is enabled only in 'full' gesture mode; the
+     *  default 'move' mode never creates a gesture or presses a bit. */
+    const fullGestures = computed(() => props.gestures === "full");
+    const padGestures = useVirtualPadGestures(rootRef, () => props.pointer, fullGestures);
+
+    /** Every pointerdown inside the pad root is activity (inline lobes
+     *  included because they are inside the root; a teleported seat is a
+     *  separate subtree outside it and emits nothing). Capture phase so
+     *  lobe buttons count too. */
+    function onActivityDown() {
+      emit("activity");
+    }
+    let activityEl: HTMLElement | null = null;
+    watch(
+      rootRef,
+      (el) => {
+        activityEl?.removeEventListener("pointerdown", onActivityDown, true);
+        activityEl = el ?? null;
+        activityEl?.addEventListener("pointerdown", onActivityDown, true);
+      },
+      { immediate: true },
+    );
 
     /** Bits THIS pad pressed on its own planar buttons. */
     const pressedHere = ref(0);
@@ -139,6 +184,9 @@ export default defineComponent({
     }
 
     function onSurfaceDown(e: PointerEvent) {
+      // In full mode the gesture recogniser owns the surface pointer
+      // stream (one nudge source per gesture).
+      if (props.gestures === "full") return;
       // A lobe owns its own press; the surface only moves.
       if (e.target instanceof Element && e.target.closest("button")) return;
       e.preventDefault();
@@ -220,6 +268,7 @@ export default defineComponent({
       () => {
         endDrag();
         releaseLobes();
+        padGestures.reset();
       },
     );
     watch(
@@ -231,6 +280,8 @@ export default defineComponent({
       endDrag();
       releaseLobes();
       disarmPointerRelease();
+      activityEl?.removeEventListener("pointerdown", onActivityDown, true);
+      activityEl = null;
     });
 
     /** The three-button seat — the pad's own pills, or the `buttons` slot

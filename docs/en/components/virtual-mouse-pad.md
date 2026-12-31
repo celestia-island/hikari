@@ -19,15 +19,17 @@ component:
 ## Import
 
 ```tsx
-import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { HkVirtualMousePad, useVirtualPadGestures, useVirtualPointer, type VirtualPadGestureOptions } from "@celestia-island/hikari";
 ```
 
-`HkVirtualMousePad` takes four props and no events:
+`HkVirtualMousePad` takes five props and one event:
 
 - `mode` (`"follow"` or `"planar"`, required) picks the interaction model;
 - `pointer` (a `UseVirtualPointer`, required) is the host's ONE pointer state machine;
 - `viewport` (a `RemoteViewport`, required) is the remote pixel space the pointer lives in;
 - `buttonsTarget` (an `HTMLElement`, optional) is where a planar pad's three-button seat renders — typically a seat in the dock bar.
+- `gestures` ("move" or "full", default "move") picks the gesture grammar: "move" is the move-only surface described above, "full" adds tap, hold, hold-drag and mouse-drag handling;
+- `activity` is emitted on every pointerdown inside the pad root (in either mode), including inline lobe buttons; a teleported `buttonsTarget` seat sits outside the root and never emits it.
 
 ## The two models
 
@@ -83,6 +85,20 @@ export default defineComponent({
 ```
 
 The example paints a dimensionless "session surface" with `position: relative` because the pad is an absolute overlay: it covers its containing block, and that box is what every drag is scaled from.
+
+## Pointer gestures
+
+`gestures="full"` adds the complete pointer grammar remote-desktop pads share; the pad implements it with the exported `useVirtualPadGestures` composable, which drives the same `useVirtualPointer` state:
+
+- a touch TAP — released within `TAP_MAX_MS` and with less than `TAP_MAX_TRAVEL_PX` travel — sends one transient LEFT click pair through `pointer.click`;
+- a touch MOVE that passes the travel threshold before the hold elapses is the touchpad move: it nudges with no button bit;
+- a still hold that lasts `LONG_PRESS_MIN_MS` and is then lifted sends one transient RIGHT click pair;
+- a hold that moves after `LONG_PRESS_MIN_MS` becomes a LEFT-button drag: the pad presses LEFT once, nudges with the bit held, and releases it on pointerup or pointercancel;
+- a physical mouse's primary press starts a LEFT-button drag immediately, and a secondary button's release does not end it.
+
+Ownership and identity follow the one-holder-per-bit rule: the recogniser presses a bit only when no other surface already holds it, releases only the bits it pressed, and keys the gesture to its `pointerId` so a second finger never joins or ends the first drag. Window blur, a hidden document, `lostpointercapture`, `pointercancel` and a gesture-mode change all release only the recogniser's own bits and dispose the gesture; a press on a button is left to that button. The `activity` event fires on every pointerdown inside the pad root in either mode — inline lobes included, a teleported `buttonsTarget` seat excluded — so the host can hand keyboard focus back to its canvas.
+
+The composable signature is `useVirtualPadGestures(host, pointer, enabled, opts?)`: `host` is the pad element ref, `pointer` is the host's `UseVirtualPointer` or a getter returning it (resolved when each gesture starts, so a swapped pointer prop is followed), `enabled` gates the grammar, and the optional `{ longPressMs, tapMaxMs, travelPx }` thresholds default to the shared `LONG_PRESS_MIN_MS`, `TAP_MAX_MS` and `TAP_MAX_TRAVEL_PX` constants. It returns `{ reset() }`, which drops an in-flight gesture and releases its bits.
 
 ## One pointer state, one holder per bit
 
@@ -142,6 +158,13 @@ export default defineComponent({
 | `pointer` | `Object as PropType<UseVirtualPointer>` | — | ✓ |
 | `viewport` | `Object as PropType<RemoteViewport>` | — | ✓ |
 | `buttonsTarget` | <code>Object as PropType&lt;HTMLElement &#124; null&gt;</code> | `null` | — |
+| `gestures` | <code>String as PropType&lt;"move" &#124; "full"&gt;</code> | `"move"` | — |
+
+**Emits**
+
+| Event | Payload |
+| --- | --- |
+| `activity` | — |
 
 <!-- api:end -->
 

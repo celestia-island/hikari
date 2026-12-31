@@ -20,6 +20,10 @@ import "./HkVirtualKeyboard.scss";
 /** The three keyboard shapes a remote session offers. */
 export type VirtualKeyboardLayout = "native" | "virtual" | "gaming";
 
+/** The modifier-key vocabulary a host presents. ONLY the modifier keycaps
+ *  and their accessible names change — the emitted DOM codes never do. */
+export type VirtualKeyboardPlatform = "windows" | "macos" | "linux";
+
 /** One keyboard key. `code` is the DOM `KeyboardEvent.code` name the
  *  emit reports — never a legacy `keyCode`. */
 interface VirtualKey {
@@ -127,11 +131,11 @@ const VIRTUAL_BASE_ROWS: VirtualKey[][] = [
   ],
   [
     key("ControlLeft", "Ctrl", { labelKey: "hikari::virtualKeyboard.key.ctrl", grow: 1.25 }),
-    key("MetaLeft", "Win", { labelKey: "hikari::virtualKeyboard.key.meta", grow: 1.25 }),
+    key("MetaLeft", "Win", { grow: 1.25 }),
     key("AltLeft", "Alt", { labelKey: "hikari::virtualKeyboard.key.alt", grow: 1.25 }),
     key("Space", "Space", { labelKey: "hikari::virtualKeyboard.key.space", grow: 6 }),
     key("AltRight", "Alt", { labelKey: "hikari::virtualKeyboard.key.alt", grow: 1.25 }),
-    key("MetaRight", "Win", { labelKey: "hikari::virtualKeyboard.key.meta", grow: 1.25 }),
+    key("MetaRight", "Win", { grow: 1.25 }),
     key("ControlRight", "Ctrl", { labelKey: "hikari::virtualKeyboard.key.ctrl", grow: 1.25 }),
   ],
 ];
@@ -272,7 +276,9 @@ const KEYBOARD_POINTER = -1;
  * `key` glyph as a third argument on the native layout — and the host
  * decides where that goes. `disabled` mutes the keyboard — every key
  * press is refused, teardown still releases whatever was down, and zone
- * toggles stay operable because toggling a zone emits nothing.
+ * toggles stay operable: a toggle emits `update:zones` with the next list
+ * (in controlled or uncontrolled mode, and even while `disabled`), but
+ * never a `key` event.
  *
  * Teardown law: changing `layout`, turning `disabled` on, or unmounting
  * releases everything the keyboard holds — momentary keys first (in
@@ -282,6 +288,24 @@ const KEYBOARD_POINTER = -1;
  * strand a remote modifier. The native layout tracks the codes its input
  * put down and releases them on blur, on unmount and from a window-level
  * keyup, because a focus move (Tab, Alt+Tab) eats the input's own keyup.
+ *
+ * Platform, chord mode and zones:
+ * - `platform` changes ONLY modifier keycaps and their accessible names
+ *   (windows Ctrl/Alt/Win, macos Control/Option/Command, linux
+ *   Ctrl/Alt/Super); the emitted DOM `code` values never change.
+ * - `chordMode` picks the modifier state machine: unset keeps the layout
+ *   default (virtual latches, gaming holds); `true` makes a modifier
+ *   short-tap latch in ANY layout (gaming included); `false` makes
+ *   modifiers always hold (down on press, up on release, never a latch,
+ *   no `aria-pressed`). Changing `chordMode` releases everything held,
+ *   like a layout switch, so no latch can strand under the new semantics.
+ * - `zones` makes the extra-zone list controlled (v-model:zones); when
+ *   unset the component owns the list (all zones closed). A layout switch
+ *   closes the extra zones: in uncontrolled mode the internal list resets
+ *   to empty WITHOUT emitting `update:zones`, while a controlled host
+ *   receives `update:zones` with an empty list so it can close its zones.
+ *   A zone toggle always emits `update:zones` with the next list (both
+ *   modes, even while `disabled`); it never emits a `key` event.
  *
  * SSR: no `window` / `navigator` access happens in setup or render —
  * listeners register on mount and the exposed method is only called by
@@ -294,6 +318,17 @@ export default defineComponent({
     layout: { type: String as PropType<VirtualKeyboardLayout>, default: "native" },
     /** Mute every key (no `key` emits; held/latched state releases). */
     disabled: { type: Boolean, default: false },
+    /** Modifier keycap vocabulary: windows Ctrl/Alt/Win, macos
+     *  Control/Option/Command, linux Ctrl/Alt/Super. The emitted DOM codes
+     *  are the same on every platform. */
+    platform: { type: String as PropType<VirtualKeyboardPlatform>, default: "windows" },
+    /** Chord-entry mode. Unset keeps the layout default (virtual latches,
+     *  gaming holds); true makes modifier short-taps latch in any layout;
+     *  false makes modifiers always hold. */
+    chordMode: { type: Boolean as PropType<boolean | undefined>, default: undefined },
+    /** Controlled extra zones (v-model:zones). Unset keeps the component's
+     *  own state: all zones closed. */
+    zones: { type: Array as PropType<string[]>, default: undefined },
   },
   emits: {
     /** A DOM `code` went down (true) or up (false). The NATIVE layout adds a
@@ -303,12 +338,15 @@ export default defineComponent({
      *  keysym lane, a text field) must prefer it. The button layouts emit
      *  two arguments (a button is a physical position, no `key` exists). */
     key: (_code: string, _down: boolean, _key?: string) => true,
+    /** A zone toggle (controlled zones): the next zone list. */
+    "update:zones": (_zones: string[]) => true,
   },
   setup(props, { emit, expose }) {
     const { t } = useI18n();
     const nativeInput = ref<HTMLInputElement>();
     /** Extra zones toggled on by the icon button group (default OFF). */
-    const activeZones = ref<string[]>([]);
+    const internalZones = ref<string[]>([]);
+    const activeZones = computed(() => props.zones ?? internalZones.value);
     /** Momentary keys currently down (down emitted, up not yet emitted). */
     const heldKeys = new Set<string>();
     /** Which pointers hold each momentary key (multi-touch safe). */
@@ -363,6 +401,43 @@ export default defineComponent({
         .filter(([, state]) => state.latched && state.pointer === null)
         .sort((a, b) => a[1].order - b[1].order)
         .map(([code]) => code);
+    }
+
+    /** The modifier keycap vocabulary for the current platform. Returns
+     *  null for non-modifier keys and Shift (which keeps its one legend).
+     *  macOS Control uses its own localized "Control" name (key.control)
+     *  rather than the Windows Ctrl name, so the visible keycap and the
+     *  accessible name agree on every locale. */
+    function modifierLabels(
+      code: string,
+    ): { legend: string; labelKey: string; fallback: string } | null {
+      if (!MODIFIER_CODES.has(code) || code.startsWith("Shift")) return null;
+      if (code.startsWith("Control")) {
+        return props.platform === "macos"
+          ? { legend: "Control", labelKey: "hikari::virtualKeyboard.key.control", fallback: "Control" }
+          : { legend: "Ctrl", labelKey: "hikari::virtualKeyboard.key.ctrl", fallback: "Control" };
+      }
+      if (code.startsWith("Alt")) {
+        return props.platform === "macos"
+          ? { legend: "Option", labelKey: "hikari::virtualKeyboard.key.option", fallback: "Option" }
+          : { legend: "Alt", labelKey: "hikari::virtualKeyboard.key.alt", fallback: "Alt" };
+      }
+      if (props.platform === "macos") {
+        return { legend: "Command", labelKey: "hikari::virtualKeyboard.key.cmd", fallback: "Command" };
+      }
+      if (props.platform === "linux") {
+        return { legend: "Super", labelKey: "hikari::virtualKeyboard.key.super", fallback: "Super" };
+      }
+      return { legend: "Win", labelKey: "hikari::virtualKeyboard.key.win", fallback: "Windows" };
+    }
+
+    /** Which modifier machine the layout currently uses: latch (virtual
+     *  default, or chordMode=true), hold (chordMode=false), or none (gaming
+     *  default — a held modifier emits plain down/up like the other keys). */
+    function modifierBehaviour(): "latch" | "hold" | "none" {
+      if (props.chordMode === true) return "latch";
+      if (props.chordMode === false) return "hold";
+      return props.layout === "virtual" ? "latch" : "none";
     }
 
     /** Press a momentary key from one pointer. A second pointer on the
@@ -442,7 +517,7 @@ export default defineComponent({
     function modifierUp(code: string, pointerId: number) {
       const state = modifierStates.get(code);
       if (!state || state.pointer !== pointerId) return;
-      if (state.pressedFromLatch || state.chorded) {
+      if (modifierBehaviour() !== "latch" || state.pressedFromLatch || state.chorded) {
         modifierStates.delete(code);
         syncLatched();
         emitRawKey(code, false);
@@ -530,7 +605,16 @@ export default defineComponent({
     watch(
       () => props.layout,
       () => {
-        activeZones.value = [];
+        if (props.zones === undefined) internalZones.value = [];
+        else emit("update:zones", []);
+        releaseEverything();
+      },
+    );
+    // A chord-mode flip switches the modifier semantics under held keys;
+    // release everything so no latch or hold can strand on the remote.
+    watch(
+      () => props.chordMode,
+      () => {
         releaseEverything();
       },
     );
@@ -549,11 +633,13 @@ export default defineComponent({
     }
 
     function keyLabel(k: VirtualKey) {
+      const modifier = modifierLabels(k.code);
+      if (modifier) return t(modifier.labelKey, modifier.fallback);
       return k.labelKey ? t(k.labelKey, k.legend) : k.legend;
     }
 
     function isModifier(k: VirtualKey) {
-      return props.layout === "virtual" && MODIFIER_CODES.has(k.code);
+      return modifierBehaviour() !== "none" && MODIFIER_CODES.has(k.code);
     }
 
     /** The system-keyboard summon: focus the hidden input (the mobile
@@ -585,7 +671,10 @@ export default defineComponent({
 
     function renderKey(k: VirtualKey) {
       const modifier = isModifier(k);
-      const latched = modifier && latchedCodes.value.includes(k.code);
+      const latching = modifierBehaviour() === "latch" && MODIFIER_CODES.has(k.code);
+      const latched = latching && latchedCodes.value.includes(k.code);
+      const modifierLabel = modifierLabels(k.code);
+      const legend = modifierLabel ? modifierLabel.legend : k.legend;
       const style = k.area
         ? { gridArea: k.area }
         : { "--hk-vk-grow": String(k.grow ?? 1) };
@@ -600,7 +689,7 @@ export default defineComponent({
           data-latched={latched ? "true" : undefined}
           style={style}
           aria-label={keyLabel(k)}
-          aria-pressed={modifier ? latched : undefined}
+          aria-pressed={latching ? latched : undefined}
           disabled={props.disabled}
           onClick={(e: MouseEvent) => {
             // A keyboard-activated click (Enter / Space on the focused key)
@@ -630,7 +719,7 @@ export default defineComponent({
             else releaseMomentary(k.code, e.pointerId);
           }}
         >
-          {k.legend}
+          {legend}
         </button>
       );
     }
@@ -676,7 +765,9 @@ export default defineComponent({
               size="sm"
               aria-label={t("hikari::virtualKeyboard.zones", "Extra key zones")}
               onUpdate:modelValue={(value: string | string[]) => {
-                activeZones.value = Array.isArray(value) ? value : [];
+                const next = Array.isArray(value) ? value : [];
+                if (props.zones === undefined) internalZones.value = next;
+                emit("update:zones", next);
               }}
             />
           </div>

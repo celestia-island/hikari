@@ -19,15 +19,17 @@ component:
 ## 匯入
 
 ```tsx
-import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { HkVirtualMousePad, useVirtualPadGestures, useVirtualPointer, type VirtualPadGestureOptions } from "@celestia-island/hikari";
 ```
 
-`HkVirtualMousePad` 接受四個 prop，且不送出事件：
+`HkVirtualMousePad` 接受五個 prop、一個事件：
 
 - `mode`（`"follow"` 或 `"planar"`，必填）選擇互動模型；
 - `pointer`（`UseVirtualPointer`，必填）是宿主唯一的指標狀態機；
 - `viewport`（`RemoteViewport`，必填）是指標所在的遠端像素空間；
 - `buttonsTarget`（`HTMLElement`，選用）是 planar 三鍵座席的渲染位置——通常是 Dock 列裡的一個座席。
+- `gestures`（"move" 或 "full"，預設 "move"）選擇手勢語法："move" 是上文的只移動表面，"full" 增加點按、長按、長按拖曳與滑鼠拖曳；
+- `activity` 在平面根元素內部的每次 pointerdown 都會送出（兩種模式皆然），內聯的按鍵瓣也包含在內；傳送到 `buttonsTarget` 的座席位於根元素之外，絕不會送出它。
 
 ## 兩種模型
 
@@ -81,6 +83,20 @@ export default defineComponent({
 ```
 
 範例繪製了一個帶 `position: relative` 的「無尺寸工作階段表面」，因為平面是絕對定位的覆蓋層：它覆蓋其包含區塊，而每次拖曳都以那個盒子換算。
+
+## 指標手勢
+
+`gestures="full"` 補全遠端桌面平面共享的指標語法；平面用匯出的 `useVirtualPadGestures` composable 實作，它驅動同一個 `useVirtualPointer` 狀態：
+
+- 觸控**點按**——在 `TAP_MAX_MS` 內放開且位移小於 `TAP_MAX_TRAVEL_PX`——透過 `pointer.click` 送出一對瞬時左鍵點擊；
+- 在長按計時結束前越過位移閾值的觸控**移動**是觸控板移動：只推移指標，不按任何位元；
+- 靜止保持達到 `LONG_PRESS_MIN_MS` 後抬起，送出一對瞬時右鍵點擊；
+- 保持後在 `LONG_PRESS_MIN_MS` 之後開始移動則轉為左鍵拖曳：平面按下左鍵一次、帶著該位元移動，並在 pointerup 或 pointercancel 時放開；
+- 實體滑鼠的主鍵按下立即開始左鍵拖曳，副鍵放開不會結束它。
+
+歸屬與身分遵循「一位一持有者」規則：辨識器只在沒有其它表面已持有某個位元時按下它，只放開自己按下的位元，並把走勢綁定到其 `pointerId`，因此第二根手指絕不會加入或結束第一根手指的拖曳。視窗失焦、文件隱藏、`lostpointercapture`、`pointercancel` 與手勢模式切換都只會放開辨識器自己的位元並結束走勢；按鈕上的按下仍歸該按鈕處理。`activity` 事件在兩種模式下都會於平面根元素內部的每次 pointerdown 觸發——內聯按鍵瓣包含在內，傳送到 `buttonsTarget` 的座席除外——宿主可藉此把鍵盤焦點交還畫布。
+
+composable 簽名為 `useVirtualPadGestures(host, pointer, enabled, opts?)`：`host` 是平面元素 ref，`pointer` 是宿主的 `UseVirtualPointer` 或回傳它的 getter（在每次走勢開始時解析，因此中途替換 pointer prop 會被跟隨），`enabled` 控制語法開關，選用的 `{ longPressMs, tapMaxMs, travelPx }` 閾值預設取共享常數 `LONG_PRESS_MIN_MS`、`TAP_MAX_MS` 與 `TAP_MAX_TRAVEL_PX`。它回傳 `{ reset() }`，用於丟棄進行中的走勢並放開其位元。
 
 ## 一份指標狀態，一位持有者
 
@@ -141,6 +157,13 @@ export default defineComponent({
 | `pointer` | `Object as PropType<UseVirtualPointer>` | — | ✓ |
 | `viewport` | `Object as PropType<RemoteViewport>` | — | ✓ |
 | `buttonsTarget` | <code>Object as PropType&lt;HTMLElement &#124; null&gt;</code> | `null` | — |
+| `gestures` | <code>String as PropType&lt;"move" &#124; "full"&gt;</code> | `"move"` | — |
+
+**事件**
+
+| 事件 | 負載 |
+| --- | --- |
+| `activity` | — |
 
 <!-- api:end -->
 

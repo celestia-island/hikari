@@ -1784,7 +1784,10 @@ export { default as HkRemoteInputDock, default as HRemoteInputDock } from "./com
 export { default as HkVirtualCursor, default as HVirtualCursor } from "./components/HkVirtualCursor";
 export type { VirtualCursorSize } from "./components/HkVirtualCursor";
 export { default as HkVirtualKeyboard, default as HVirtualKeyboard } from "./components/HkVirtualKeyboard";
-export type { VirtualKeyboardLayout } from "./components/HkVirtualKeyboard";
+export type {
+  VirtualKeyboardLayout,
+  VirtualKeyboardPlatform,
+} from "./components/HkVirtualKeyboard";
 export { default as HkVirtualMousePad, default as HVirtualMousePad } from "./components/HkVirtualMousePad";
 export type { HkVirtualMousePadButtonsSlot } from "./components/HkVirtualMousePad";
 export {
@@ -1803,6 +1806,10 @@ export type {
 } from "./composables/useVirtualPointer";
 export { useRemoteTouchGestures } from "./composables/useRemoteTouchGestures";
 export type { TouchGestureHandlers } from "./composables/useRemoteTouchGestures";
+export { useVirtualPadGestures } from "./composables/useVirtualPadGestures";
+export type {
+  VirtualPadGestureOptions,
+} from "./composables/useVirtualPadGestures";
 export { useOrientationLock } from "./composables/useOrientationLock";
 // Remote shortcut and action tiles (Vue-only): the shortcut chip bar
 // above an on-screen keyboard and the action tile grid beside it.

@@ -169,6 +169,12 @@ rsx! {
 }
 ```
 
+## 추가 동사
+
+`add`는 제목의 표준 로컬 추가 동사를 전달합니다. 24px 고스트 플러스 버튼이 제목의 동작 묶음 맨 앞에 옵니다. 접근 가능한 이름은 기본으로 섹션 `title`을 쓰고 `addLabel`로 바꿀 수 있으며 `addDisabled`로 비활성화되고, 클릭하면 마우스 이벤트와 함께 `add`를 발생시킵니다——그래서 섹션은 더 이상 `actions` 슬롯에서 이 버튼을 직접 만들지 않습니다. Rust 미러에서 같은 동사는 `add`, `add_disabled`, `add_label`, `on_add`입니다.
+
+사용자 `actions`는 추가 버튼 뒤에 렌더링되고, `add`나 `actions`가 없으면 제목은 동작 묶음을 렌더링하지 않습니다.
+
 <!-- api:start -->
 ## API
 
@@ -187,6 +193,15 @@ rsx! {
 | `error` | `String` | `undefined` | — |
 | `loading` | `Boolean` | `false` | — |
 | `padded` | `Boolean` | `false` | — |
+| `add` | `Boolean` | `false` | — |
+| `addDisabled` | `Boolean` | `false` | — |
+| `addLabel` | `String` | `undefined` | — |
+
+**이벤트**
+
+| 이벤트 | 페이로드 |
+| --- | --- |
+| `add` | `MouseEvent` |
 
 ### Rust
 
@@ -203,6 +218,10 @@ rsx! {
 | `error` | `Option<String>` | `None` | Hard failure: replaces the body with an alert (empty string = no error, Vue truthiness). |
 | `loading` | `bool` | `false` | In-flight: replaces the body with a centred spinner — pass it for the FIRST load, not every refetch, or it blanks a table the user is reading (the documented difference from the scaffold). |
 | `padded` | `bool` | `false` | Body padding for non-table content (tables stay flush). |
+| `add` | `bool` | `false` | Standard local-add verb (Vue: `add`): render the 24px ghost plus button in the header's action cluster. |
+| `add_disabled` | `bool` | `false` | Disable the add verb's button (Vue: `addDisabled`). |
+| `add_label` | `Option<String>` | `None` | Accessible name override for the add verb (Vue: `addLabel`); defaults to the section title. |
+| `on_add` | `Option<EventHandler<MouseEvent>>` | `None` | Add-verb click handler (Vue: the `add` emit). |
 | `actions` | `Option<Element>` | `None` | Right-aligned cluster beside the title (Vue: the header's `actions` slot). |
 | `description` | `Option<Element>` | `None` | Description fallback when `hint` is unset (Vue: the header's `description` slot). |
 | `footer` | `Option<Element>` | `None` | Trailing notes under the card (placeholder grammars, "what this list feeds" details) with the same rhythm. |

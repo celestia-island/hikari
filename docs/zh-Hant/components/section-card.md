@@ -169,6 +169,12 @@ rsx! {
 }
 ```
 
+## 新增動詞
+
+`add` 透傳標題的標準局部新增動詞：一個 24px ghost 加號按鈕排在標題動作叢集最前。它的可存取名稱預設取區段 `title`，`addLabel` 可覆寫，`addDisabled` 將其停用，點擊送出攜帶滑鼠事件的 `add`——區段不必再在 `actions` 插槽裡手搭這個按鈕。Rust 鏡像中的同一動詞是 `add`、`add_disabled`、`add_label` 與 `on_add`。
+
+自訂 `actions` 渲染在新增按鈕之後，沒有 `add` 或 `actions` 時標題不渲染動作區。
+
 <!-- api:start -->
 ## API
 
@@ -187,6 +193,15 @@ rsx! {
 | `error` | `String` | `undefined` | — |
 | `loading` | `Boolean` | `false` | — |
 | `padded` | `Boolean` | `false` | — |
+| `add` | `Boolean` | `false` | — |
+| `addDisabled` | `Boolean` | `false` | — |
+| `addLabel` | `String` | `undefined` | — |
+
+**事件**
+
+| 事件 | 負載 |
+| --- | --- |
+| `add` | `MouseEvent` |
 
 ### Rust
 
@@ -203,6 +218,10 @@ rsx! {
 | `error` | `Option<String>` | `None` | Hard failure: replaces the body with an alert (empty string = no error, Vue truthiness). |
 | `loading` | `bool` | `false` | In-flight: replaces the body with a centred spinner — pass it for the FIRST load, not every refetch, or it blanks a table the user is reading (the documented difference from the scaffold). |
 | `padded` | `bool` | `false` | Body padding for non-table content (tables stay flush). |
+| `add` | `bool` | `false` | Standard local-add verb (Vue: `add`): render the 24px ghost plus button in the header's action cluster. |
+| `add_disabled` | `bool` | `false` | Disable the add verb's button (Vue: `addDisabled`). |
+| `add_label` | `Option<String>` | `None` | Accessible name override for the add verb (Vue: `addLabel`); defaults to the section title. |
+| `on_add` | `Option<EventHandler<MouseEvent>>` | `None` | Add-verb click handler (Vue: the `add` emit). |
 | `actions` | `Option<Element>` | `None` | Right-aligned cluster beside the title (Vue: the header's `actions` slot). |
 | `description` | `Option<Element>` | `None` | Description fallback when `hint` is unset (Vue: the header's `description` slot). |
 | `footer` | `Option<Element>` | `None` | Trailing notes under the card (placeholder grammars, "what this list feeds" details) with the same rhythm. |

@@ -19,15 +19,17 @@ component:
 ## Import
 
 ```tsx
-import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/hikari";
+import { HkVirtualKeyboard, type VirtualKeyboardLayout, type VirtualKeyboardPlatform } from "@celestia-island/hikari";
 ```
 
-`HkVirtualKeyboard` takes two props, one event and one exposed method:
+`HkVirtualKeyboard` takes five props, two events and one exposed method:
 
 - `layout` (`"native"`, `"virtual"` or `"gaming"`, default `"native"`) picks the keyboard shape;
 - `disabled` (default `false`) mutes every key;
 - `key` reports `(code: string, down: boolean)` with DOM `code` names — `KeyW`, `ShiftLeft`, `Digit1`, `Numpad7`, …. The NATIVE layout adds a third argument, the `KeyboardEvent.key` the hidden input reported: the OS soft keyboard's Shift/Caps and every non-US layout live in `key`, never in `code`, so a host that translates printable text (an X11 keysym lane, a text field) must prefer it and fall back to `code` for the button layouts, which emit two arguments;
 - `openSystemKeyboard()` (exposed on the component ref) focuses the hidden input and calls `navigator.virtualKeyboard.show()` where the Virtual Keyboard API exists. It is a no-op while `disabled`. The component draws no summon button of its own: the host renders the trigger in its own footer (an `HkIconButton` is the house control) and calls this method when the layout is `native`.
+
+Three more props and one more event configure platform and chord entry: `platform` picks the modifier keycap names, `chordMode` selects whether modifiers latch or hold, `zones` controls which extra zones are open (v-model:zones), and `update:zones` reports the next zone list when a zone toggle changes. Their sections below describe the exact behavior; the existing props and events keep their meanings.
 
 ## The three layouts
 
@@ -42,7 +44,7 @@ Modifier keys (`Shift`, `Ctrl`, `Alt`, `Meta`; `Caps Lock` stays a momentary tap
 - A short tap with no other key pressed **latches** the modifier: it stays down until the next non-modifier key completes, whose `up` is emitted first and then every latched modifier's `up` in reverse latch order. Latching is visible (`aria-pressed="true"`, `data-latched`).
 - Tapping the same latched modifier again unlatches it (its `up` is emitted); `pointercancel` and lost capture cancel a hold without latching.
 
-**gaming** is the pad a game needs: WASD under the left hand, a wide Space under the thumb, Shift and Ctrl beside it, and digits 1–6 above them. Its modifiers are **held** while pressed instead of latched, because a game consumes a held shift — releasing the key releases the modifier.
+**gaming** is the pad a game needs: WASD under the left hand, a wide Space under the thumb, Shift and Ctrl beside it, and digits 1–6 above them. Its modifiers are **held** while pressed instead of latched, because a game consumes a held shift — releasing the key releases the modifier. The gaming layout is kept for compatibility only.
 
 ```hikari tsx
 import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/hikari";
@@ -76,11 +78,21 @@ export default () => (
 
 Every key is a real `<button>`: it is focusable, it is announced with the key's own name, and a keyboard user can activate it. Each key shows its physical legend (`Shift`, `Ctrl`, `Esc`, `Space`, …) while its accessible name is the localized key name. A momentary key (letters, digits, space, the arrows) presses on `pointerdown` and releases on `pointerup`, `pointercancel` and lost pointer capture; the pointer is captured on press, so dragging off a key keeps the hold until release. Multiple presses of the same key while it is held report nothing — the down/up pair is balanced.
 
-A modifier follows the hold/latch machine described under `virtual`: a short tap latches it, holding it chords the next key, tapping it again unlatches it, and the next completed non-modifier key releases every latch after that key's `up`. `aria-pressed` carries the latch state, so assistive technology reads a latched modifier as toggled; a held modifier is not a toggle and does not expose it.
+A modifier follows the hold/latch machine described under `virtual` when that machine is active: on the latching machine (the virtual layout's default, or `chordMode=true`) a short tap latches it, holding it chords the next key, tapping it again unlatches it, and the next completed non-modifier key releases every latch after that key's `up`; with `chordMode=false` modifiers hold only and never latch. `aria-pressed` carries the latch state, so assistive technology reads a latched modifier as toggled; a held modifier is not a toggle and does not expose it.
 
-`disabled` mutes the keyboard: every key is refused, no `key` event leaves the component, and the zone toggles stay operable because toggling a zone emits nothing. Turning `disabled` on, changing the `layout`, or unmounting the component releases whatever was held or latched — including keys held in the native input, tracked through a focus move — because a removed keyboard must never leave the remote's modifier stuck down. A layout switch also resets the extra zones to off.
+`disabled` mutes the keyboard: every key is refused, no `key` event leaves the component, and the zone toggles stay operable — toggling emits no `key`, but it emits `update:zones` with the next list (in controlled or uncontrolled mode, and even while `disabled`). Turning `disabled` on, changing the `layout`, or unmounting the component releases whatever was held or latched — including keys held in the native input, tracked through a focus move — because a removed keyboard must never leave the remote's modifier stuck down. A layout switch also closes the extra zones: the uncontrolled list resets to empty silently, and a controlled host receives `update:zones` with an empty list.
 
 Hosts translate these events. An RDP-style host maps `code` to a scan code directly and ignores the glyph. A console-lane host (X11 keysyms) prefers the glyph the NATIVE layout attaches — the already-shifted, layout-correct character — and maps the printable `code`s itself only for the BUTTON layouts, which carry no glyph (a button is a physical position). Treat the glyph as text only when it is exactly one printable character: the native input also reports `Dead`, `Unidentified`, `Process` and multi-character values such as `Enter`, and a host must not translate those. The native layout forwards whatever the OS keyboard reports, including codes outside the base rows; a host ignores the codes it does not know.
+
+## Platform modifier keys
+
+`platform` changes only the modifier keycaps and their accessible names: "windows" (default) shows Ctrl / Alt / Win, "macos" shows Control / Option / Command, and "linux" shows Ctrl / Alt / Super. The emitted DOM `code` values are identical on every platform — ControlLeft, AltLeft, MetaLeft and the rest — so the host's key mapping never depends on the chosen platform.
+
+## Chord mode and zones
+
+`chordMode` selects the modifier state machine: unset keeps the layout default (the virtual layout latches, the gaming layout holds), `true` makes a modifier short-tap latch for chord entry in any layout, and `false` makes modifiers always hold — down on press, up on release, no latch and no `aria-pressed`. Changing `chordMode` while something is held releases everything the keyboard holds, like a layout switch.
+
+`zones` turns the extra-zone list into a controlled `v-model:zones` value: the host passes the open zone names — `function`, `navigation` and `numpad` — and receives `update:zones` with the next list when the toolbar changes. When `zones` is unset the component owns the list and starts with every zone closed, so existing hosts need no change. Changing `layout` closes the extra zones: the uncontrolled list resets to empty without emitting `update:zones`, and a controlled host receives `update:zones` with an empty list.
 
 <!-- api:start -->
 ## API
@@ -93,12 +105,16 @@ Hosts translate these events. An RDP-style host maps `code` to a scan code direc
 | --- | --- | --- | --- |
 | `layout` | `String as PropType<VirtualKeyboardLayout>` | `"native"` | — |
 | `disabled` | `Boolean` | `false` | — |
+| `platform` | `String as PropType<VirtualKeyboardPlatform>` | `"windows"` | — |
+| `chordMode` | <code>Boolean as PropType&lt;boolean &#124; undefined&gt;</code> | `undefined` | — |
+| `zones` | `Array as PropType<string[]>` | `undefined` | — |
 
 **Emits**
 
 | Event | Payload |
 | --- | --- |
 | `key` | `string, boolean, string` |
+| `update:zones` | `string[]` |
 
 <!-- api:end -->
 

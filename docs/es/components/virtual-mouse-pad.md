@@ -19,15 +19,17 @@ component:
 ## Importación
 
 ```tsx
-import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { HkVirtualMousePad, useVirtualPadGestures, useVirtualPointer, type VirtualPadGestureOptions } from "@celestia-island/hikari";
 ```
 
-`HkVirtualMousePad` toma cuatro props y ningún evento:
+`HkVirtualMousePad` toma cinco props y un evento:
 
 - `mode` (`"follow"` o `"planar"`, requerido) elige el modelo de interacción;
 - `pointer` (un `UseVirtualPointer`, requerido) es la ÚNICA máquina de estado de puntero del host;
 - `viewport` (un `RemoteViewport`, requerido) es el espacio en píxeles remotos donde vive el puntero;
 - `buttonsTarget` (un `HTMLElement`, opcional) es donde se renderiza el asiento de tres botones de un pad planar — típicamente un asiento de la barra del dock.
+- `gestures` ("move" o "full", por defecto "move") elige la gramática de gestos: "move" es la superficie solo de movimiento descrita arriba, "full" añade toque, pulsación larga, arrastre tras pulsación y arrastre de ratón;
+- `activity` se emite en cada pointerdown dentro de la raíz del pad (en ambos modos), incluidos los lóbulos en línea; un asiento teletransportado por `buttonsTarget` queda fuera de la raíz y nunca lo emite.
 
 ## Los dos modelos
 
@@ -81,6 +83,20 @@ export default defineComponent({
 ```
 
 El ejemplo pinta una «superficie de sesión» sin dimensiones con `position: relative` porque el pad es una capa absoluta: cubre su bloque contenedor, y esa caja es la que escala cada arrastre.
+
+## Gestos del puntero
+
+`gestures="full"` añade la gramática completa de puntero que comparten los pads de escritorio remoto; el pad la implementa con el composable exportado `useVirtualPadGestures`, que maneja el mismo estado `useVirtualPointer`:
+
+- un TOQUE táctil — soltado dentro de `TAP_MAX_MS` y con menos de `TAP_MAX_TRAVEL_PX` de desplazamiento — envía un par transitorio de clic IZQUIERDO mediante `pointer.click`;
+- un MOVIMIENTO táctil que cruza el umbral de desplazamiento antes de que venza la pulsación larga es el movimiento de touchpad: mueve el puntero sin bit de botón;
+- una pulsación larga inmóvil de `LONG_PRESS_MIN_MS` y luego soltada envía un par transitorio de clic DERECHO;
+- una pulsación que se mueve tras `LONG_PRESS_MIN_MS` se convierte en arrastre con el botón IZQUIERDO: el pad pulsa IZQUIERDO una vez, mueve con el bit pulsado y lo suelta en pointerup o pointercancel;
+- la pulsación primaria de un ratón físico inicia un arrastre con el botón IZQUIERDO de inmediato, y soltar un botón secundario no lo termina.
+
+La propiedad y la identidad siguen la regla «un titular por bit»: el reconocedor pulsa un bit solo cuando ninguna otra superficie lo tiene ya, suelta solo los bits que pulsó y asocia el gesto a su `pointerId`, de modo que un segundo dedo nunca se une ni termina el primer arrastre. El blur de ventana, un documento oculto, `lostpointercapture`, `pointercancel` y un cambio de modo de gesto sueltan solo los bits del reconocedor y descartan el gesto; una pulsación sobre un botón se deja a ese botón. El evento `activity` se dispara en cada pointerdown dentro de la raíz del pad en ambos modos — lóbulos en línea incluidos, asiento teletransportado por `buttonsTarget` excluido — para que el host devuelva el foco del teclado a su lienzo.
+
+La firma del composable es `useVirtualPadGestures(host, pointer, enabled, opts?)`: `host` es la ref del elemento del pad, `pointer` es el `UseVirtualPointer` del host o un getter que lo devuelve (resuelto al inicio de cada gesto, así que una prop pointer sustituida se sigue), `enabled` controla la gramática y los umbrales opcionales `{ longPressMs, tapMaxMs, travelPx }` usan por defecto las constantes compartidas `LONG_PRESS_MIN_MS`, `TAP_MAX_MS` y `TAP_MAX_TRAVEL_PX`. Devuelve `{ reset() }`, que descarta un gesto en curso y suelta sus bits.
 
 ## Un solo estado de puntero, un solo titular por bit
 
@@ -141,6 +157,13 @@ export default defineComponent({
 | `pointer` | `Object as PropType<UseVirtualPointer>` | — | ✓ |
 | `viewport` | `Object as PropType<RemoteViewport>` | — | ✓ |
 | `buttonsTarget` | <code>Object as PropType&lt;HTMLElement &#124; null&gt;</code> | `null` | — |
+| `gestures` | <code>String as PropType&lt;"move" &#124; "full"&gt;</code> | `"move"` | — |
+
+**Eventos**
+
+| Evento | Argumento |
+| --- | --- |
+| `activity` | — |
 
 <!-- api:end -->
 

@@ -37,6 +37,12 @@ import "./HkSectionCard.scss";
  * grammars, "what this list feeds" details) with the same rhythm, so those
  * notes stop being a per-consumer margin.
  *
+ * The header's standardized local-add verb is forwarded too: `add`
+ * renders the 24px ghost plus button in the heading's action cluster
+ * (accessible name defaults to the title, override with `addLabel`,
+ * disable with `addDisabled`) and emits `add` — so a caller stops
+ * rebuilding that button inside the `actions` slot.
+ *
  * One deliberate difference from the scaffold: `loading` replaces the body
  * whenever it is true, where `HkAdminTablePage` only replaces an EMPTY body
  * (`loading && !rows.length`) and keeps populated rows on screen through a
@@ -69,8 +75,18 @@ export const HkSectionCard = defineComponent({
     loading: { type: Boolean, default: false },
     /** Body padding for non-table content (tables stay flush). */
     padded: { type: Boolean, default: false },
+    /** Forwarded to the heading's standard local-add verb (24px ghost
+     *  plus button in the action cluster). */
+    add: { type: Boolean, default: false },
+    addDisabled: { type: Boolean, default: false },
+    /** Accessible name override for the add verb (defaults to the title). */
+    addLabel: { type: String, default: undefined },
   },
-  setup(props, { slots }) {
+  emits: {
+    /** The heading's add verb fired. */
+    add: (_event: MouseEvent) => true,
+  },
+  setup(props, { slots, emit }) {
     return () => {
       const state = props.error ? "error" : props.loading ? "loading" : "body";
       // Hoisted to an identifier: the CONDITIONAL inline form
@@ -100,6 +116,10 @@ export const HkSectionCard = defineComponent({
             level={props.level}
             count={props.count}
             dense={props.dense}
+            add={props.add}
+            addDisabled={props.addDisabled}
+            addLabel={props.addLabel}
+            onAdd={(event: MouseEvent) => emit("add", event)}
           >
             {headerSlots}
           </HkSectionHeader>

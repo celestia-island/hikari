@@ -137,6 +137,20 @@
 .s-status-bar-tag {
   display: inline-flex;
   align-items: center;
+  /* The pill never shrinks below its own rows (2026-12-31 user report:
+     "高亮怎么没覆盖右边的分支:哈希"). A squeezed footer (.s-status-bar-left
+     carries min-width: 0, and a narrow window or a wide centre strip
+     shrinks its track) used to shrink the tag's BOX while the version
+     rows kept painting their full nowrap text OUTSIDE of it — the pill's
+     background and the :active highlight covered only the left segment
+     while "branch:hash" rendered on the bare bar. The min-content chain
+     cannot supply the floor itself: the version cell zeroes it by design
+     (overflow: hidden + the static layer's min-width: 0 feed the marquee
+     window), so min-width: auto floors at ~the dot alone. max-content
+     states the real invariant — the box always covers its rows — while
+     the cell's own max-width cap still bounds it for a long branch
+     identity (the marquee scrolls anything past the cap INSIDE the box). */
+  min-width: max-content;
   /* min-height + auto so the pill can grow with the stacked two-row
      version block instead of clipping/overlapping text. */
   min-height: 24px;

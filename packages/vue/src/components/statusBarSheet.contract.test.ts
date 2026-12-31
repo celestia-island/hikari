@@ -31,10 +31,16 @@ const sheet = readFileSync(join(here, "../styles/admin-tokens.scss"), "utf-8");
 /** The `[data-compact]` block's source, from its selector to the close
  *  of its rule (the sheet nests, so the block owns the fold). */
 function compactBlock(): string {
-  const start = sheet.indexOf(".s-status-bar-tag[data-compact] {");
-  expect(start, "the compact block must exist in admin-tokens.scss").toBeGreaterThan(-1);
-  // The block ends at the matching close brace (the touch-slop pseudo
-  // nests inside it — count braces from the selector).
+  return firstBlock(".s-status-bar-tag[data-compact] {", "the compact block must exist in admin-tokens.scss");
+}
+
+/** The source of the FIRST rule opening with exactly `selector`, through
+ *  its matching close brace (the sheet nests — count braces). The exact
+ *  indexOf keeps longer family members (`.s-status-bar-tag-label {`)
+ *  from matching. */
+function firstBlock(selector: string, missing: string): string {
+  const start = sheet.indexOf(selector);
+  expect(start, missing).toBeGreaterThan(-1);
   let depth = 0;
   let end = start;
   for (let i = sheet.indexOf("{", start); i < sheet.length; i++) {
@@ -82,5 +88,43 @@ describe("the compact inline-versions sheet contract", () => {
     expect(foldCount, "exactly one fold, scoped to the restore").toBe(1);
     const before = sheet.slice(0, sheet.indexOf(".s-status-bar-tag[data-compact] {"));
     expect(before).not.toContain("data-inline-versions");
+  });
+});
+
+describe("the pill's min-width floor (2026-12-31 user report) — the highlight covers the whole pill", () => {
+  // A squeezed footer (a narrow window or a wide centre strip shrinking
+  // the min-width: 0 wing track) used to shrink the tag's BOX below its
+  // rows while the rows kept painting their full nowrap text outside it:
+  // the pill's background and its :active highlight covered only the
+  // left segment and "branch:hash" rendered on the bare bar. The floor
+  // CANNOT come from the min-content chain — the version cell zeroes it
+  // by design (overflow: hidden makes the automatic minimum size 0, and
+  // the static layer's min-width: 0 zeroes the cell's own min-content),
+  // which is exactly what let the box detach from its content. The
+  // floor is therefore stated directly on the pill as max-content.
+  it("pins min-width: max-content on .s-status-bar-tag", () => {
+    const block = firstBlock(".s-status-bar-tag {", "the tag block must exist in admin-tokens.scss");
+    expect(block).toMatch(/min-width:\s*max-content;/);
+  });
+
+  it("keeps the version cell's marquee-window contract that the floor relies on", () => {
+    // The cap (not the chain) bounds max-content for a long branch
+    // identity: the cell's max-width caps the tag's max-content
+    // contribution, and the marquee scrolls anything past the cap
+    // INSIDE the box. Dropping either declaration regresses that
+    // window (uncapped rows stretch the footer; an uncapped floor
+    // would fight the cap), so both stay pinned here.
+    const cell = firstBlock(".s-status-bar-version {", "the version cell block must exist in admin-tokens.scss");
+    expect(cell).toMatch(/min-width:\s*0;/);
+    expect(cell).toMatch(/overflow:\s*hidden;/);
+    expect(cell).toMatch(/max-width:\s*min\(40vw, 24rem\);/);
+  });
+
+  it("keeps the popover value wrapper's own min-width: 0", () => {
+    // The popover clamps long identities through THIS wrapper, not
+    // through the pill floor; its shrink contract is independent.
+    const wrapper = firstBlock(".s-status-bar-popover-value {", "the popover value wrapper block must exist in admin-tokens.scss");
+    expect(wrapper).toMatch(/min-width:\s*0;/);
+    expect(wrapper).toMatch(/max-width:\s*min\(16rem, 60vw\);/);
   });
 });

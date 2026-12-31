@@ -251,6 +251,8 @@ describe("HkActionTileGrid", () => {
     expect(document.activeElement).toBe(button);
     // No custom keydown handler: the native Enter/Space click is the only
     // activation path, so a keydown never double-emits the action.
+    // MUT:tilegrid-keydown-no-double-emit — a keydown handler that also emits
+    // makes the first `seen` assertion non-empty.
     button.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
     expect(seen).toEqual([]);
     button.click();

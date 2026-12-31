@@ -205,6 +205,8 @@ describe("HkShortcutBar", () => {
     expect(document.activeElement).toBe(button);
     // The component installs no custom keydown handler, so a keydown never
     // double-fires the action on top of the browser's native Enter click.
+    // MUT:shortcutbar-keydown-no-double-emit — a keydown handler that also
+    // emits makes the first `seen` assertion non-empty.
     button.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(seen).toEqual([]);
     button.click();

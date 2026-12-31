@@ -425,9 +425,10 @@ export const HkFaceShell = defineComponent({
      *  `[16px, min(128px, 10vw)]` so a value saved on a wide screen
      *  shrinks as the viewport narrows, persisted as that single value
      *  in the theme storage, and reset to the formula by a double-click
-     *  on either rail. Hovering a
-     *  rail (and dragging it) lights the shared `HkEdgeGlow` painter as
-     *  a faint inner glow along the content edge. Takes effect ONLY when
+     *  on either rail. Hovering, keyboard-focus-visible on, or dragging
+     *  EITHER rail lights the mirrored pair together — both rails'
+     *  handles and both shared `HkEdgeGlow` painters — and a drag moves
+     *  both content edges in step. Takes effect ONLY when
      *  `contentPadding` is unset and the face is a desktop document —
      *  an explicit padding wins, phones keep the formula's 16px floor
      *  with no rails, and a stage face owns its own geometry entirely.
@@ -524,9 +525,11 @@ export const HkFaceShell = defineComponent({
     // the user's ceiling) and BOTH sides move together — the content stays
     // symmetric instead of shifting when one side changes. The shared width
     // is persisted in the theme storage; a double-click returns both sides
-    // to the formula. Hovering a rail and dragging it light the shared
-    // HkEdgeGlow painter as a faint inner glow along the content edge —
-    // ambient chrome, not a state hint.
+    // to the formula. Hovering, keyboard-focusing or dragging EITHER rail
+    // lights the mirrored pair: both rails' handles and both HkEdgeGlow
+    // strips brighten together (2026-12-31 user direction), and the drag
+    // moves both content edges in step because both rails and glow strips
+    // ride the same two custom properties from one writer.
     const adjustableGutters = computed(
       () =>
         props.contentPadding === undefined &&
@@ -553,6 +556,11 @@ export const HkFaceShell = defineComponent({
     let movedSinceDown = false;
     /** The side whose rail the pointer rests on (the faint edge glow). */
     const hoverGutter = ref<"left" | "right" | null>(null);
+    /** The side whose rail holds keyboard focus-visible (the edge glow).
+     *  A pointer click that merely focuses the rail does NOT set this:
+     *  the focus handler requires :focus-visible, so mouse interaction
+     *  keeps its hover/drag lighting only. */
+    const focusGutter = ref<"left" | "right" | null>(null);
     const mainHostRef = ref<HTMLElement>();
     const hydrateGutters = () => {
       if (gutterHydrated.value) return;
@@ -569,6 +577,7 @@ export const HkFaceShell = defineComponent({
       dragPointerId.value = null;
       movedSinceDown = false;
       hoverGutter.value = null;
+      focusGutter.value = null;
     };
     onMounted(() => {
       if (!adjustableGutters.value) return;
@@ -607,10 +616,17 @@ export const HkFaceShell = defineComponent({
         "--s-content-gutter-r": css,
       };
     });
-    /** Which side (if any) wears the inner glow: the drag wins over the
-     *  hover, and a side that is merely lit keeps a fainter dress via
-     *  the same marker (the sheet reads data-lit, not the source). */
-    const litGutter = computed(() => draggingGutter.value ?? hoverGutter.value);
+    /** Whether the mirrored gutter pair is lit: ANY activity on either
+     *  side — a pointer drag, a rail hover or keyboard focus-visible —
+     *  lights BOTH rails' handles and BOTH glow strips. The marker is
+     *  boolean and shared (the sheet reads data-lit, not the source), so
+     *  the opposite side can never stay dark while its twin is lit. */
+    const litGutter = computed(
+      () =>
+        draggingGutter.value !== null ||
+        hoverGutter.value !== null ||
+        focusGutter.value !== null,
+    );
     const gutterAriaMax = computed(() => Math.round(maxGutterPx(viewportWidth.value)));
 
     function onGutterPointerdown(side: "left" | "right", e: PointerEvent) {
@@ -722,6 +738,24 @@ export const HkFaceShell = defineComponent({
       const next = clampGutter(current + (widen ? step : -step), viewportWidth.value);
       manualGutters.value = { width: next };
       writeManualGutters(manualGutters.value);
+    }
+    /** Keyboard focus-visible on either rail lights the mirrored pair too
+     *  (2026-12-31 user direction). Only :focus-visible counts: a rail
+     *  that a pointer click merely focused must not keep the pair lit
+     *  after the pointer leaves (hover/drag already cover that gesture).
+     *  Engines that cannot evaluate :focus-visible keep the CSS fallback
+     *  lighting the focused handle without the mirrored state. */
+    function onGutterFocus(side: "left" | "right", e: FocusEvent) {
+      const el = e.currentTarget as HTMLElement | null;
+      if (!el || typeof el.matches !== "function") return;
+      try {
+        if (el.matches(":focus-visible")) focusGutter.value = side;
+      } catch {
+        /* no :focus-visible selector support: no JS focus state */
+      }
+    }
+    function onGutterBlur(side: "left" | "right") {
+      if (focusGutter.value === side) focusGutter.value = null;
     }
     // Crossing under the breakpoint unmounts the rails — an in-flight
     // drag must not survive into the drawer layout (the peek precedent:
@@ -1085,12 +1119,13 @@ export const HkFaceShell = defineComponent({
                         resolves, so the faint inner band (HkEdgeGlow, the
                         scroll container's own painter) hugs the content
                         edge and follows it while the rail drags. Lit on
-                        hover AND during the drag (2026-12-28 user
+                        hover, keyboard focus-visible AND during the drag
+                        on BOTH sides together (2026-12-31 user
                         direction); opacity fades, geometry never moves. */}
                     <div
                       class="s-content-gutter-fx"
                       data-side={side}
-                      data-lit={litGutter.value === side ? "true" : undefined}
+                      data-lit={litGutter.value ? "true" : undefined}
                       aria-hidden="true"
                     >
                       <HkEdgeGlow
@@ -1109,7 +1144,7 @@ export const HkFaceShell = defineComponent({
                     <div
                       class="s-content-gutter-rail"
                       data-side={side}
-                      data-lit={litGutter.value === side ? "true" : undefined}
+                      data-lit={litGutter.value ? "true" : undefined}
                       role="separator"
                       aria-orientation="vertical"
                       aria-label={t(
@@ -1131,6 +1166,8 @@ export const HkFaceShell = defineComponent({
                       onPointerleave={() => {
                         if (hoverGutter.value === side) hoverGutter.value = null;
                       }}
+                      onFocus={(e: FocusEvent) => onGutterFocus(side, e)}
+                      onBlur={() => onGutterBlur(side)}
                       onDblclick={() => resetGutter()}
                       onKeydown={(e: KeyboardEvent) => onGutterKeydown(side, e)}
                     >

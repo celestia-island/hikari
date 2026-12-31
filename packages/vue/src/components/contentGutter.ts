@@ -2,7 +2,8 @@ import { readStorageItem, removeStorageItem, writeStorageItem } from "../theme/s
 
 /**
  * The face shell's responsive, drag-adjustable content gutters (2026-12-28
- * user direction; one shared width since 2026-12-30).
+ * user direction; one shared width since 2026-12-30; a mirrored lit state
+ * since 2026-12-31).
  *
  * A page's side margins are the shell's own chrome, not the page's: by
  * default they follow the viewport (clamp(16px, 4vw, 128px) - small on a
@@ -15,7 +16,9 @@ import { readStorageItem, removeStorageItem, writeStorageItem } from "../theme/s
  * a wide screen shrinks (never below the 16px floor) as the viewport
  * narrows, and it is persisted as a single value through the theme storage's
  * safe wrapper (SSR and locked-down webviews degrade to "no manual value" =
- * the responsive formula). The pre-symmetry per-side payload is migrated
+ * the responsive formula). The shell lights the two rails and their glow
+ * strips as a mirrored pair whenever either side is hovered, keyboard
+ * focus-visible or dragged. The pre-symmetry per-side payload is migrated
  * once and removed, so an old side value can never resurrect after a reset.
  *
  * Everything here is PURE apart from the two storage ends: the geometry

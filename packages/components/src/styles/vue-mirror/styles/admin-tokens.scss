@@ -988,12 +988,14 @@ html[data-hk-window-open] :is(.hk-chrome-band, .hk-titlebar):not([data-hk-band-m
    one writer (the drag) moves every reader together.
 
    The rail is a 24px hit strip whose CENTER sits on the content edge; a
-   hairline handle brightens on hover / focus / drag, and the cursor is
-   col-resize. The glow strip is a zero-hit overlay whose INNER edge is
-   the content edge itself — the shared HkEdgeGlow painter draws the
-   faint inner band across it (hover AND drag light the same data-lit
-   marker; only opacity fades, so the band's geometry never moves, and
-   prefers-reduced-motion drops the fade, not the band). Rails and
+   hairline handle brightens on hover / focus-visible / drag, and the
+   cursor is col-resize. The glow strip is a zero-hit overlay whose INNER
+   edge is the content edge itself — the shared HkEdgeGlow painter draws
+   the faint inner band across it. Activity on EITHER side (hover,
+   keyboard focus-visible, drag) writes the SAME data-lit marker to BOTH
+   sides (2026-12-31 user direction): both handles and both strips light
+   together. Only opacity fades, so the band's geometry never moves, and
+   prefers-reduced-motion drops the fade, not the band. Rails and
    strips mount only on the desktop document layout (the shell renders
    them conditionally); phones keep the formula's 16px floor with no
    chrome at all. */

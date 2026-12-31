@@ -29,7 +29,10 @@ import { HkFaceShell } from "./HkFaceShell";
  *    a hover; a second pointer never steals the first drag (MUT:gutter-single-owner).
  * 3. The gutters are symmetric: ONE shared width drives BOTH sides, so a
  *    drag, keyboard step or reset on either rail moves both together.
- * 4. The inner glow (HkEdgeGlow) lights on hover AND during the drag.
+ * 4. The inner glow (HkEdgeGlow) and the rail handles light as a MIRRORED
+ *    PAIR: hovering, keyboard focus-visible on, or dragging EITHER rail
+ *    lights both sides together (2026-12-31 user direction), and a drag
+ *    moves both rails in step.
  * 5. Phones and stage faces carry no chrome; a face flipped INTO the
  *    adjustable document shape hydrates the saved shared width, and a flip
  *    OUT disarms the in-flight state (both real host behaviors).
@@ -504,27 +507,191 @@ describe("HkFaceShell content gutters", () => {
     // (the early arrow-only return) reds both reset assertions.
   });
 
-  it("the inner glow lights on hover AND during the drag, per side", async () => {
+  it("hovering either rail lights the mirrored pair — both rails and both glow strips", async () => {
     const c = await mountShell({}, 2000);
     const left = railOf(c, "left")!;
+    const right = railOf(c, "right")!;
+    const expectBothLit = () => {
+      for (const side of ["left", "right"] as const) {
+        expect(railOf(c, side)!.getAttribute("data-lit"), side + " rail lit").toBe("true");
+        expect(fxOf(c, side)!.getAttribute("data-lit"), side + " glow lit").toBe("true");
+      }
+    };
+    const expectBothDark = () => {
+      for (const side of ["left", "right"] as const) {
+        expect(railOf(c, side)!.getAttribute("data-lit"), side + " rail dark").toBeNull();
+        expect(fxOf(c, side)!.getAttribute("data-lit"), side + " glow dark").toBeNull();
+      }
+    };
     left.dispatchEvent(new Event("pointerenter"));
     await nextTick();
-    expect(left.getAttribute("data-lit")).toBe("true");
-    expect(fxOf(c, "left")!.getAttribute("data-lit")).toBe("true");
-    expect(fxOf(c, "right")!.getAttribute("data-lit")).toBeNull();
+    expectBothLit();
     left.dispatchEvent(new Event("pointerleave"));
     await nextTick();
-    expect(left.getAttribute("data-lit")).toBeNull();
-    // The drag wears the same marker (and wins over a stale hover).
+    expectBothDark();
+    // The right rail's hover mirrors to the left just the same.
+    right.dispatchEvent(new Event("pointerenter"));
+    await nextTick();
+    expectBothLit();
+    right.dispatchEvent(new Event("pointerleave"));
+    await nextTick();
+    expectBothDark();
+    // MUT:gutter-mirror-hover — lighting only the hovered side reds both
+    // the opposite-rail rail and glow assertions.
+  });
+
+  it("dragging either rail lights the mirrored pair and moves both sides in step", async () => {
+    const c = await mountShell({}, 2000);
+    const main = mainOf(c);
+    main.getBoundingClientRect = () =>
+      ({ left: 0, right: 2000, top: 0, bottom: 800, width: 2000, height: 800, x: 0, y: 0 }) as DOMRect;
     const PE = pointerCtor();
+    const left = railOf(c, "left")!;
+    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 60, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    for (const side of ["left", "right"] as const) {
+      expect(railOf(c, side)!.getAttribute("data-lit"), side + " rail lit during drag").toBe("true");
+      expect(fxOf(c, side)!.getAttribute("data-lit"), side + " glow lit during drag").toBe("true");
+    }
+    // Both content gutters carry the same value — the two rails and glow
+    // strips resolve the same variables, so they move as one pair.
+    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("60px");
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe("60px");
+    left.dispatchEvent(new PE("pointermove", { clientX: 44, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("44px");
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe("44px");
+    left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
+    await nextTick();
+    for (const side of ["left", "right"] as const) {
+      expect(railOf(c, side)!.getAttribute("data-lit")).toBeNull();
+      expect(fxOf(c, side)!.getAttribute("data-lit")).toBeNull();
+    }
+    // The right rail drags the mirrored pair too.
     const right = railOf(c, "right")!;
-    right.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 0, pointerId: 1, buttons: 1 }));
+    right.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 1900, pointerId: 2, buttons: 1 }));
     await nextTick();
-    expect(right.getAttribute("data-lit")).toBe("true");
-    expect(fxOf(c, "right")!.getAttribute("data-lit")).toBe("true");
-    right.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
+    for (const side of ["left", "right"] as const) {
+      expect(railOf(c, side)!.getAttribute("data-lit")).toBe("true");
+      expect(fxOf(c, side)!.getAttribute("data-lit")).toBe("true");
+    }
+    expect(main.style.getPropertyValue("--s-content-gutter-l")).toBe("100px");
+    expect(main.style.getPropertyValue("--s-content-gutter-r")).toBe("100px");
+    right.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 2 }));
     await nextTick();
-    expect(right.getAttribute("data-lit")).toBeNull();
+    // MUT:gutter-mirror-drag — lighting only the dragged side reds the
+    // opposite side's data-lit pins; publishing only one variable reds
+    // the paired gutter pins.
+  });
+
+  it("keyboard focus-visible on either rail lights the mirrored pair; blur clears it", async () => {
+    const c = await mountShell({}, 2000);
+    const left = railOf(c, "left")!;
+    const right = railOf(c, "right")!;
+    const expectBothLit = () => {
+      for (const side of ["left", "right"] as const) {
+        expect(railOf(c, side)!.getAttribute("data-lit"), side + " rail lit").toBe("true");
+        expect(fxOf(c, side)!.getAttribute("data-lit"), side + " glow lit").toBe("true");
+      }
+    };
+    const expectBothDark = () => {
+      for (const side of ["left", "right"] as const) {
+        expect(railOf(c, side)!.getAttribute("data-lit"), side + " rail dark").toBeNull();
+        expect(fxOf(c, side)!.getAttribute("data-lit"), side + " glow dark").toBeNull();
+      }
+    };
+    left.focus();
+    await nextTick();
+    expect(left.matches(":focus-visible")).toBe(true);
+    expectBothLit();
+    // Moving focus to the other rail keeps the pair lit (the old side's
+    // blur must not clear the new side's focus state).
+    right.focus();
+    await nextTick();
+    expectBothLit();
+    right.blur();
+    await nextTick();
+    expectBothDark();
+    // A pointer click's focus (not :focus-visible) never sets the mirror
+    // state — the click gesture is covered by hover/drag instead.
+    const origMatches = right.matches.bind(right);
+    Object.defineProperty(right, "matches", {
+      configurable: true,
+      value: (selector: string) =>
+        selector === ":focus-visible" ? false : origMatches(selector),
+    });
+    right.dispatchEvent(new FocusEvent("focus"));
+    await nextTick();
+    expectBothDark();
+    delete (right as unknown as Record<string, unknown>).matches;
+    // MUT:gutter-mirror-focus — dropping the focus state (or lighting only
+    // the focused side) reds the focus pins.
+  });
+
+  it("hover keeps the pair lit through a focus round-trip and a drag survives focus blur", async () => {
+    const c = await mountShell({}, 2000);
+    const left = railOf(c, "left")!;
+    const right = railOf(c, "right")!;
+    const litBoth = (want: boolean) => {
+      for (const side of ["left", "right"] as const) {
+        expect(railOf(c, side)!.getAttribute("data-lit")).toBe(want ? "true" : null);
+        expect(fxOf(c, side)!.getAttribute("data-lit")).toBe(want ? "true" : null);
+      }
+    };
+    left.dispatchEvent(new Event("pointerenter"));
+    await nextTick();
+    right.focus();
+    await nextTick();
+    right.blur();
+    await nextTick();
+    // The hover still holds both sides lit after the focus leaves.
+    litBoth(true);
+    left.dispatchEvent(new Event("pointerleave"));
+    await nextTick();
+    litBoth(false);
+    // A drag keeps the pair lit after its owned pointer blurs the rail.
+    const PE = pointerCtor();
+    left.dispatchEvent(new PE("pointerdown", { button: 0, clientX: 60, pointerId: 1, buttons: 1 }));
+    await nextTick();
+    left.dispatchEvent(new Event("blur"));
+    await nextTick();
+    litBoth(true);
+    left.dispatchEvent(new PE("pointerup", { button: 0, pointerId: 1 }));
+    await nextTick();
+    litBoth(false);
+  });
+
+  it("a flip out of the adjustable shape clears the keyboard-focus lighting too", async () => {
+    const props = reactive<Record<string, unknown>>({ navTitle: "Navigation" });
+    setWidth(2000);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () =>
+        h(
+          HkFaceShell as unknown as DefineComponent,
+          props as never,
+          { header: () => null, content: () => h("main", null, "C") } as never,
+        ),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    setWidth(2000);
+    await nextTick();
+    const left = railOf(container, "left")!;
+    left.focus();
+    await nextTick();
+    expect(railOf(container, "right")!.getAttribute("data-lit")).toBe("true");
+    (props as { contentMode: string }).contentMode = "stage";
+    await nextTick();
+    (props as { contentMode: string }).contentMode = "document";
+    await nextTick();
+    for (const side of ["left", "right"] as const) {
+      expect(railOf(container, side)!.getAttribute("data-lit")).toBeNull();
+      expect(fxOf(container, side)!.getAttribute("data-lit")).toBeNull();
+    }
+    // MUT:gutter-flip-disarm-focus — not clearing focusGutter in
+    // disarmGutters reds these stale-lit pins.
   });
 
   it("a face flipped INTO the adjustable document shape hydrates the saved shared width", async () => {

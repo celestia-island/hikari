@@ -45,6 +45,7 @@ interface Fixture {
 async function mountPad(options: {
   gestures?: "move" | "full";
   mode?: "follow" | "planar";
+  buttonsTarget?: HTMLElement | null;
 } = {}): Promise<Fixture> {
   const viewport = ref({ width: 100, height: 100 });
   const frames: Frame[] = [];
@@ -65,6 +66,7 @@ async function mountPad(options: {
         viewport: viewport.value,
         mode: mode.value,
         gestures: options.gestures ?? "move",
+        buttonsTarget: options.buttonsTarget ?? null,
         onActivity: activity,
       }),
   });
@@ -384,6 +386,37 @@ describe("HkVirtualMousePad full gestures", () => {
     );
     expect(mounted.activity, "a lobe press is activity too").toHaveBeenCalledTimes(2);
     expect(mounted.pointer.state.buttons, "the lobe keeps its own press path").toBe(0b010);
+  });
+
+  it("emits activity from the pad root only: inline lobes yes, teleported seats no (MUT:pad-activity-root-only)", async () => {
+    const inline = await mountPad({ gestures: "full" });
+    const inlineLobe = inline.container.querySelector<HTMLElement>('[data-lobe="middle"]');
+    if (!inlineLobe) throw new Error("missing inline middle lobe");
+    inlineLobe.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, pointerId: 1, pointerType: "touch" }),
+    );
+    expect(inline.activity, "an inline lobe lives inside the pad root").toHaveBeenCalledTimes(1);
+    expect(inline.pointer.state.buttons).toBe(0b010);
+
+    const target = document.createElement("div");
+    document.body.appendChild(target);
+    containers.push(target);
+    const teleported = await mountPad({ gestures: "full", buttonsTarget: target });
+    const seatLobe = target.querySelector<HTMLElement>('[data-lobe="left"]');
+    if (!seatLobe) throw new Error("missing teleported left lobe");
+    seatLobe.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, pointerId: 2, pointerType: "touch" }),
+    );
+    expect(
+      teleported.activity,
+      "a teleported seat sits outside the pad root and never emits activity",
+    ).not.toHaveBeenCalled();
+    expect(teleported.pointer.state.buttons, "the seat still presses the shared pointer").toBe(
+      MASK_LEFT,
+    );
+    touchDown(teleported.root, 3, 100, 100);
+    expect(teleported.activity, "the pad root itself still emits").toHaveBeenCalledTimes(1);
+    windowUp(3);
   });
 
   it("emits activity on pointerdown in the default move mode too", async () => {

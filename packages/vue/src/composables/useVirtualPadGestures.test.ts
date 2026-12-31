@@ -129,6 +129,62 @@ describe("useVirtualPadGestures", () => {
     expect(options.longPressMs).toBe(1);
   });
 
+  it("resolves a pointer getter per gesture so a swapped pointer is followed (MUT:pad-pointer-per-gesture)", () => {
+    vi.useFakeTimers();
+    const viewport = ref({ width: 100, height: 100 });
+    const framesA: Frame[] = [];
+    const framesB: Frame[] = [];
+    const pointerA = useVirtualPointer(viewport, {
+      pointer: (x: number, y: number, buttons: number) => framesA.push([x, y, buttons]),
+      wheel: () => {},
+    });
+    const pointerB = useVirtualPointer(viewport, {
+      pointer: (x: number, y: number, buttons: number) => framesB.push([x, y, buttons]),
+      wheel: () => {},
+    });
+    let current = pointerA;
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    containers.push(el);
+    const host = ref<HTMLElement | null>(el);
+    const enabled = ref(true);
+    const app = createApp(
+      defineComponent({
+        setup() {
+          useVirtualPadGestures(host, () => current, enabled);
+          return () => h("div");
+        },
+      }),
+    );
+    apps.push(app);
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    containers.push(root);
+    app.mount(root);
+
+    touchDown(el, 1, 100, 100);
+    windowUp(1);
+    expect(framesA).toEqual([
+      [50, 50, MASK_LEFT],
+      [50, 50, 0],
+    ]);
+    expect(framesB).toEqual([]);
+
+    // The host swaps its pointer between gestures: the getter is resolved
+    // when the next gesture starts, not at setup.
+    current = pointerB;
+    touchDown(el, 2, 100, 100);
+    windowUp(2);
+    expect(framesA, "the old pointer sees no second gesture").toEqual([
+      [50, 50, MASK_LEFT],
+      [50, 50, 0],
+    ]);
+    expect(framesB).toEqual([
+      [50, 50, MASK_LEFT],
+      [50, 50, 0],
+    ]);
+  });
+
   it("a quick still touch tap is a transient LEFT click pair (MUT:pad-tap-clicks)", () => {
     vi.useFakeTimers();
     const f = mount();
@@ -249,6 +305,25 @@ describe("useVirtualPadGestures", () => {
     windowUp(1);
     expect(f.frames.slice(before)).toEqual([[80, 50, MASK_LEFT]]);
     expect(f.pointer.state.buttons).toBe(MASK_LEFT);
+  });
+
+  it("releases only its own bit when another surface holds RIGHT (MUT:pad-release-own-bits)", () => {
+    const disposePaths = ["pointerup", "pointercancel", "blur", "reset"] as const;
+    for (const path of disposePaths) {
+      const f = mount();
+      f.pointer.press(MASK_RIGHT, true);
+      mouseDown(f.el, 7, 100, 100, 0);
+      expect(f.pointer.state.buttons, path).toBe(MASK_LEFT | MASK_RIGHT);
+      if (path === "pointerup") windowUp(7, "mouse", 0);
+      else if (path === "pointercancel") {
+        window.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerId: 7 }));
+      } else if (path === "blur") window.dispatchEvent(new Event("blur"));
+      else f.reset();
+      expect(
+        f.pointer.state.buttons,
+        path + ": the gesture releases only LEFT and leaves the foreign RIGHT held",
+      ).toBe(MASK_RIGHT);
+    }
   });
 
   it("window blur, pointercancel and a hidden document each dispose the gesture", () => {

@@ -27,6 +27,7 @@ import { createApp, h, nextTick, ref, type Ref } from "vue";
 import HkVirtualKeyboard, { type VirtualKeyboardLayout } from "./HkVirtualKeyboard";
 import * as barrel from "../index";
 import type { VirtualKeyboardPlatform } from "../index";
+import { setLocale } from "../i18n/context";
 
 const apps: ReturnType<typeof createApp>[] = [];
 const containers: HTMLElement[] = [];
@@ -796,6 +797,7 @@ describe("HkVirtualKeyboard public barrel", () => {
 });
 
 describe("HkVirtualKeyboard platform", () => {
+  // MUT:keyboard-platform-windows — the default keycap vocabulary.
   it("defaults to Windows modifier keycaps and accessible names", () => {
     const mounted = mountKeyboard({ layout: "virtual" });
     const control = keyByCode(mounted.container, "ControlLeft");
@@ -812,6 +814,7 @@ describe("HkVirtualKeyboard platform", () => {
     expect(shift.getAttribute("aria-label")).toBe("Shift");
   });
 
+  // MUT:keyboard-platform-macos — Control/Option/Command keycaps and names.
   it("uses Control / Option / Command keycaps on macOS", () => {
     const mounted = mountKeyboard({ layout: "virtual", platform: "macos" });
     for (const code of ["ControlLeft", "ControlRight"]) {
@@ -832,6 +835,7 @@ describe("HkVirtualKeyboard platform", () => {
     expect(keyByCode(mounted.container, "ShiftLeft").textContent).toBe("Shift");
   });
 
+  // MUT:keyboard-platform-linux — Ctrl/Alt/Super keycaps and names.
   it("uses Ctrl / Alt / Super keycaps on Linux", () => {
     const mounted = mountKeyboard({ layout: "virtual", platform: "linux" });
     expect(keyByCode(mounted.container, "ControlLeft").textContent).toBe("Ctrl");
@@ -843,6 +847,7 @@ describe("HkVirtualKeyboard platform", () => {
     expect(meta.getAttribute("aria-label")).toBe("Super");
   });
 
+  // MUT:keyboard-platform-codes-stable — platform never changes DOM codes.
   it("never changes the emitted DOM codes across platforms", () => {
     for (const platform of ["windows", "macos", "linux"] as const) {
       const mounted = mountKeyboard({ layout: "virtual", platform });
@@ -861,6 +866,22 @@ describe("HkVirtualKeyboard platform", () => {
     }
   });
 
+  // MUT:keyboard-platform-macos-control-locale — macOS Control uses its own Control name.
+  it("localizes the macOS Control accessible name consistently across platforms", async () => {
+    try {
+      await setLocale("zh-Hans");
+      const mac = mountKeyboard({ layout: "virtual", platform: "macos" });
+      const macControl = keyByCode(mac.container, "ControlLeft");
+      expect(macControl.textContent).toBe("Control");
+      expect(macControl.getAttribute("aria-label")).toBe("Control 键");
+      const win = mountKeyboard({ layout: "virtual", platform: "windows" });
+      expect(keyByCode(win.container, "ControlLeft").getAttribute("aria-label")).toBe("Ctrl 键");
+    } finally {
+      await setLocale("en");
+    }
+  });
+
+  // MUT:keyboard-platform-reactive — a live platform change re-labels.
   it("updates keycaps when the platform prop changes", async () => {
     const mounted = mountReactive({ platform: "windows" });
     expect(keyByCode(mounted.container, "MetaLeft").textContent).toBe("Win");
@@ -872,6 +893,7 @@ describe("HkVirtualKeyboard platform", () => {
 });
 
 describe("HkVirtualKeyboard chord mode", () => {
+  // MUT:keyboard-chordmode-gaming-latch — chordMode=true latches in gaming.
   it("chordMode=true latches a gaming modifier for the next key", async () => {
     const mounted = mountKeyboard({ layout: "gaming", chordMode: true });
     const shift = keyByCode(mounted.container, "ShiftLeft");
@@ -894,6 +916,7 @@ describe("HkVirtualKeyboard chord mode", () => {
     expect(latched(shift)).toBe(false);
   });
 
+  // MUT:keyboard-chordmode-hold — chordMode=false holds virtual modifiers.
   it("chordMode=false makes virtual modifiers hold instead of latch", async () => {
     const mounted = mountKeyboard({ layout: "virtual", chordMode: false });
     const shift = keyByCode(mounted.container, "ShiftLeft");
@@ -923,6 +946,7 @@ describe("HkVirtualKeyboard chord mode", () => {
     ]);
   });
 
+  // MUT:keyboard-chordmode-keyboard-activation — keyboard activation holds.
   it("chordMode=false keyboard activation taps a modifier down and up without latching", () => {
     const mounted = mountKeyboard({ layout: "virtual", chordMode: false });
     const shift = keyByCode(mounted.container, "ShiftLeft");
@@ -934,6 +958,7 @@ describe("HkVirtualKeyboard chord mode", () => {
     expect(latched(shift)).toBe(false);
   });
 
+  // MUT:keyboard-chordmode-switch-release — flipping chordMode releases held.
   it("changing chordMode releases held or latched modifiers", async () => {
     const mounted = mountReactive({ chordMode: true });
     const shift = keyByCode(mounted.container, "ShiftLeft");
@@ -958,6 +983,7 @@ describe("HkVirtualKeyboard chord mode", () => {
 });
 
 describe("HkVirtualKeyboard zones", () => {
+  // MUT:keyboard-zones-controlled — controlled list renders the prop and only requests updates.
   it("zones controlled: renders the passed zones and emits update:zones without self-updating", async () => {
     const mounted = mountReactive({ zones: ["function"] });
     expect(mounted.container.querySelector('[data-zone="function"]')).not.toBeNull();
@@ -984,6 +1010,7 @@ describe("HkVirtualKeyboard zones", () => {
     expect(mounted.updatedZones.at(-1), "a layout switch asks a controlled host to close zones").toEqual([]);
   });
 
+  // MUT:keyboard-zones-uncontrolled-silent — uncontrolled layout reset emits nothing.
   it("uncontrolled default starts closed, toggles locally, and resets on a layout switch", async () => {
     const mounted = mountReactive();
     expect(mounted.container.querySelector("[data-zone]")).toBeNull();
@@ -997,7 +1024,27 @@ describe("HkVirtualKeyboard zones", () => {
     mounted.layout.value = "virtual";
     await nextTick();
     expect(mounted.container.querySelector("[data-zone]")).toBeNull();
+    expect(
+      mounted.updatedZones,
+      "an uncontrolled layout switch resets its own list without emitting update:zones",
+    ).toEqual([["navigation"]]);
     const resetToggles = [...mounted.container.querySelectorAll<HTMLButtonElement>(".hk-icon-group-item")];
     expect(resetToggles.every((b) => b.getAttribute("aria-pressed") === "false")).toBe(true);
+  });
+
+  // MUT:keyboard-zones-toggle-while-disabled — toggling emits update:zones (not key) even disabled.
+  it("a zone toggle emits update:zones while disabled and never emits key", async () => {
+    const updates: string[][] = [];
+    const mounted = mountKeyboard({
+      layout: "virtual",
+      disabled: true,
+      "onUpdate:zones": (next: string[]) => updates.push([...next]),
+    });
+    const toggle = need<HTMLButtonElement>(mounted.container, '.hk-icon-group-item[data-key="numpad"]');
+    toggle.click();
+    await nextTick();
+    expect(updates).toEqual([["numpad"]]);
+    expect(mounted.emitted).toEqual([]);
+    expect(mounted.container.querySelector('[data-zone="numpad"]')).not.toBeNull();
   });
 });

@@ -52,9 +52,13 @@ function isPadMask(mask: number): boolean {
 /**
  * HkVirtualMousePad — the touch plane of the virtual mouse.
  *
- * The pad is MOVE-ONLY by itself: a drag across the surface nudges the
- * pointer the host already owns (`useVirtualPointer`), scaled per axis
- * from the surface box into remote pixels. It never creates a second
+ * In its default `gestures="move"` mode the pad is MOVE-ONLY by itself:
+ * a drag across the surface nudges the pointer the host already owns
+ * (`useVirtualPointer`), scaled per axis from the surface box into remote
+ * pixels. `gestures="full"` adds the complete pointer grammar (touch tap
+ * → LEFT click, still hold → RIGHT click or hold-then-drag → LEFT drag,
+ * and mouse primary-button drag) through the shared
+ * `useVirtualPadGestures` composable. Neither mode creates a second
  * pointer state — `pointer` IS the host's one state machine, and the
  * host's sinks see every frame the pad produces.
  *
@@ -90,7 +94,8 @@ export default defineComponent({
      *  surface with the buttons exposed to the host's dock. */
     mode: { type: String as PropType<"follow" | "planar">, required: true },
     /** The host's ONE virtual-pointer state machine. The pad never
-     *  creates a second one: every move and press goes through this. */
+     *  creates a second one: every move and press goes through this;
+     *  full-mode gestures resolve it when each gesture starts. */
     pointer: { type: Object as PropType<UseVirtualPointer>, required: true },
     /** The remote screen's pixel size (the coordinate space `pointer`
      *  moves in; passed through to the cursor overlay). */
@@ -105,10 +110,13 @@ export default defineComponent({
     gestures: { type: String as PropType<"move" | "full">, default: "move" },
   },
   emits: {
-    /** Emitted on every pointerdown on the pad root (in either gesture
-     *  mode). A host wires it to return keyboard focus to its canvas: the
-     *  pad is a sibling of the canvas, so the canvas' own click path never
-     *  sees the press. */
+    /** Emitted on every pointerdown inside the pad root (in either gesture
+     *  mode), INCLUDING inline lobe buttons rendered inside that root. A
+     *  teleported `buttonsTarget` seat sits outside the root and never emits
+     *  `activity` — its presses pass straight to the seat's own button path
+     *  (the same plane semantics the host's canvas sibling had). A host
+     *  wires it to return keyboard focus to its canvas: the pad is a sibling
+     *  of the canvas, so the canvas' own click path never sees the press. */
     activity: () => true,
   },
   slots: Object as SlotsType<{ buttons?: (props: HkVirtualMousePadButtonsSlot) => VNode[] }>,
@@ -119,10 +127,12 @@ export default defineComponent({
     /** The full grammar is enabled only in 'full' gesture mode; the
      *  default 'move' mode never creates a gesture or presses a bit. */
     const fullGestures = computed(() => props.gestures === "full");
-    const padGestures = useVirtualPadGestures(rootRef, props.pointer, fullGestures);
+    const padGestures = useVirtualPadGestures(rootRef, () => props.pointer, fullGestures);
 
-    /** Every pointerdown on the pad root is activity (a host focuses its
-     *  canvas from it). Capture phase so lobe buttons count too. */
+    /** Every pointerdown inside the pad root is activity (inline lobes
+     *  included because they are inside the root; a teleported seat is a
+     *  separate subtree outside it and emits nothing). Capture phase so
+     *  lobe buttons count too. */
     function onActivityDown() {
       emit("activity");
     }

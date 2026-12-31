@@ -79,15 +79,20 @@ interface PadGesture {
  * press on a <button> belongs to that button and is left untouched (the
  * pad's lobes keep their own ownership paths).
  *
- * The composable owns no pointer state of its own: every transition goes
- * through the host's ONE useVirtualPointer.
+ * `pointer` may be the host's UseVirtualPointer or a getter returning it;
+ * a getter is resolved when each gesture STARTS, so a host whose pointer
+ * prop changes between gestures follows the new state machine (the same
+ * per-gesture capture the chest plane grammar performed). The composable
+ * owns no pointer state of its own: every transition goes through the
+ * resolved host pointer.
  */
 export function useVirtualPadGestures(
   host: Ref<HTMLElement | null>,
-  pointer: UseVirtualPointer,
+  pointer: UseVirtualPointer | (() => UseVirtualPointer),
   enabled: Ref<boolean>,
   opts: VirtualPadGestureOptions = {},
 ): { reset(): void } {
+  const resolvePointer = typeof pointer === "function" ? pointer : () => pointer;
   const longPressMs = opts.longPressMs ?? LONG_PRESS_MIN_MS;
   const tapMaxMs = opts.tapMaxMs ?? TAP_MAX_MS;
   const travelPx = opts.travelPx ?? TAP_MAX_TRAVEL_PX;
@@ -231,7 +236,7 @@ export function useVirtualPadGestures(
       pointerId: e.pointerId,
       phase: mouse ? "drag" : "pending",
       mouse,
-      pointer,
+      pointer: resolvePointer(),
       startX: e.clientX,
       startY: e.clientY,
       lastX: e.clientX,

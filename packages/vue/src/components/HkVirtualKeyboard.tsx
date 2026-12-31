@@ -131,11 +131,11 @@ const VIRTUAL_BASE_ROWS: VirtualKey[][] = [
   ],
   [
     key("ControlLeft", "Ctrl", { labelKey: "hikari::virtualKeyboard.key.ctrl", grow: 1.25 }),
-    key("MetaLeft", "Win", { labelKey: "hikari::virtualKeyboard.key.meta", grow: 1.25 }),
+    key("MetaLeft", "Win", { grow: 1.25 }),
     key("AltLeft", "Alt", { labelKey: "hikari::virtualKeyboard.key.alt", grow: 1.25 }),
     key("Space", "Space", { labelKey: "hikari::virtualKeyboard.key.space", grow: 6 }),
     key("AltRight", "Alt", { labelKey: "hikari::virtualKeyboard.key.alt", grow: 1.25 }),
-    key("MetaRight", "Win", { labelKey: "hikari::virtualKeyboard.key.meta", grow: 1.25 }),
+    key("MetaRight", "Win", { grow: 1.25 }),
     key("ControlRight", "Ctrl", { labelKey: "hikari::virtualKeyboard.key.ctrl", grow: 1.25 }),
   ],
 ];
@@ -276,7 +276,9 @@ const KEYBOARD_POINTER = -1;
  * `key` glyph as a third argument on the native layout — and the host
  * decides where that goes. `disabled` mutes the keyboard — every key
  * press is refused, teardown still releases whatever was down, and zone
- * toggles stay operable because toggling a zone emits nothing.
+ * toggles stay operable: a toggle emits `update:zones` with the next list
+ * (in controlled or uncontrolled mode, and even while `disabled`), but
+ * never a `key` event.
  *
  * Teardown law: changing `layout`, turning `disabled` on, or unmounting
  * releases everything the keyboard holds — momentary keys first (in
@@ -299,8 +301,11 @@ const KEYBOARD_POINTER = -1;
  *   like a layout switch, so no latch can strand under the new semantics.
  * - `zones` makes the extra-zone list controlled (v-model:zones); when
  *   unset the component owns the list (all zones closed). A layout switch
- *   resets the uncontrolled list to empty and emits `update:zones` with
- *   an empty list so a controlled host closes its zones the same way.
+ *   closes the extra zones: in uncontrolled mode the internal list resets
+ *   to empty WITHOUT emitting `update:zones`, while a controlled host
+ *   receives `update:zones` with an empty list so it can close its zones.
+ *   A zone toggle always emits `update:zones` with the next list (both
+ *   modes, even while `disabled`); it never emits a `key` event.
  *
  * SSR: no `window` / `navigator` access happens in setup or render —
  * listeners register on mount and the exposed method is only called by
@@ -399,14 +404,17 @@ export default defineComponent({
     }
 
     /** The modifier keycap vocabulary for the current platform. Returns
-     *  null for non-modifier keys and Shift (which keeps its one legend). */
+     *  null for non-modifier keys and Shift (which keeps its one legend).
+     *  macOS Control uses its own localized "Control" name (key.control)
+     *  rather than the Windows Ctrl name, so the visible keycap and the
+     *  accessible name agree on every locale. */
     function modifierLabels(
       code: string,
     ): { legend: string; labelKey: string; fallback: string } | null {
       if (!MODIFIER_CODES.has(code) || code.startsWith("Shift")) return null;
       if (code.startsWith("Control")) {
         return props.platform === "macos"
-          ? { legend: "Control", labelKey: "hikari::virtualKeyboard.key.ctrl", fallback: "Control" }
+          ? { legend: "Control", labelKey: "hikari::virtualKeyboard.key.control", fallback: "Control" }
           : { legend: "Ctrl", labelKey: "hikari::virtualKeyboard.key.ctrl", fallback: "Control" };
       }
       if (code.startsWith("Alt")) {

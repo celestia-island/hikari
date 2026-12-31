@@ -12,7 +12,9 @@
  * - pointer capture, window blur, visibilitychange hidden,
  *   lostpointercapture and pointercancel dispose the gesture and release
  *   only the bits it pressed;
- * - every pointerdown emits 'activity' so the host can focus its canvas.
+ * - every pointerdown on the pad root (inline lobes included; a teleported
+ *   buttonsTarget seat is outside the root and never emits) emits 'activity'
+ *   so the host can focus its canvas (MUT:pad-activity-root-only).
  * MUT:pad-tap-clicks / MUT:pad-longpress-right / MUT:pad-hold-drag.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -182,6 +184,8 @@ describe("HkVirtualMousePad full gestures", () => {
     windowMove(1, 100 + travel + 10, 100);
     // Even after the hold window passes, a quick move never turns into a
     // hold drag: the hold timer stood down at the first move.
+    // MUT:pad-quick-move — a hold timer that survives the first move makes
+    // the third frame carry a LEFT bit instead of 0.
     vi.advanceTimersByTime(LONG_PRESS_MIN_MS + 100);
     windowMove(1, 100 + travel + 11, 100);
     windowUp(1);
@@ -374,7 +378,7 @@ describe("HkVirtualMousePad full gestures", () => {
     expect(mounted.pointer.state.buttons).toBe(0);
   });
 
-  it("emits activity for every pointerdown, including a lobe button", async () => {
+  it("emits activity for every pad-root pointerdown, including an inline lobe button", async () => {
     const mounted = await mountPad({ gestures: "full" });
     touchDown(mounted.root, 1, 100, 100);
     windowUp(1);

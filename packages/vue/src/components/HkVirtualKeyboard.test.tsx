@@ -85,7 +85,10 @@ interface ReactiveFixture {
 
 /** Mount with host-controlled platform/chordMode/zones so a prop change can
  *  happen while input is held. Zones stay strictly controlled: the update
- *  event is recorded but never written back unless the test does it. */
+ *  event is recorded but never written back unless the test does it.
+ *  comment-gate-ok: fixture contract, not component behaviour — the
+ *  controlled-zones cases (MUT:keyboard-zones-toggle-while-disabled) assert
+ *  the component never writes zones back on its own. */
 function mountReactive(initial: {
   layout?: VirtualKeyboardLayout;
   platform?: "windows" | "macos" | "linux";

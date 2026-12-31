@@ -549,6 +549,8 @@ mod tests {
         assert_eq!(SectionCardComponent::name(), "section-card");
     }
 
+    // MUT:sectioncard-add-rust-wiring — Rust add verb renders the button,
+    // forwards aria-label/disabled and invokes on_add.
     #[test]
     fn section_card_add_verb_forwards_the_label_disabled_state_and_callback() {
         use std::cell::RefCell;
@@ -577,9 +579,14 @@ mod tests {
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
-        let add_at = html.find("data-hk-section-add").expect("add button rendered");
+        let add_at = html
+            .find("data-hk-section-add")
+            .expect("add button rendered");
         let export_at = html.find("host-export").expect("actions slot rendered");
-        assert!(add_at < export_at, "add verb precedes custom actions: {html}");
+        assert!(
+            add_at < export_at,
+            "add verb precedes custom actions: {html}"
+        );
 
         fn click_add(node: &Element) -> bool {
             match node {
@@ -589,17 +596,20 @@ mod tests {
                         && let Some(handler) = el.event_handlers.get("click")
                     {
                         handler.borrow_mut()(
-                            Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>,
+                            Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
                         );
                         return true;
                     }
-                    el.children.iter().any(|child| click_add(child))
+                    el.children.iter().any(click_add)
                 }
-                VNode::Fragment(parts) => parts.iter().any(|child| click_add(child)),
+                VNode::Fragment(parts) => parts.iter().any(click_add),
                 _ => false,
             }
         }
-        assert!(click_add(&node), "the add button must carry its click handler");
+        assert!(
+            click_add(&node),
+            "the add button must carry its click handler"
+        );
         assert_eq!(*clicks.borrow(), 1);
 
         let disabled = SectionCard(SectionCardProps {
@@ -611,7 +621,10 @@ mod tests {
             ..Default::default()
         })
         .render_to_html();
-        assert!(disabled.contains(r#"aria-label="Add mirror""#), "{disabled}");
+        assert!(
+            disabled.contains(r#"aria-label="Add mirror""#),
+            "{disabled}"
+        );
         assert!(disabled.contains("disabled=\"\""), "{disabled}");
         assert!(disabled.contains("data-hk-section-add"), "{disabled}");
 

@@ -154,6 +154,7 @@ describe("HkSectionCard", () => {
     expect(c.querySelector(".hk-section-header-description")).toBeNull();
   });
 
+  // MUT:sectioncard-add-forward — the header's add verb forwards click + title aria.
   it("forwards the add verb into the heading with the title as its accessible name", () => {
     const seen: MouseEvent[] = [];
     const c = mountCard({
@@ -173,6 +174,7 @@ describe("HkSectionCard", () => {
     expect(seen[0]).toBeInstanceOf(MouseEvent);
   });
 
+  // MUT:sectioncard-add-disabled-label — addDisabled/addLabel/order forwarding.
   it("honors addDisabled and addLabel, and renders add before custom actions", () => {
     const seen: number[] = [];
     const c = mountCard({

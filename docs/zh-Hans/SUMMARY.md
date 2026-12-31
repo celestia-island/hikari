@@ -314,7 +314,9 @@
 ## 窗口与桌面 {icon=app-window}
 - [角标文本](./components/corner-text.md)
 - [远程输入拨号盘](./components/remote-input-dock.md)
+- [快捷键栏](./components/shortcut-bar.md)
 - [虚拟光标](./components/virtual-cursor.md)
+- [动作磁贴网格](./components/action-tile-grid.md)
 - [虚拟键盘](./components/virtual-keyboard.md)
 - [虚拟鼠标触控板](./components/virtual-mouse-pad.md)
 - [主题装饰](./components/theme-decor.md)

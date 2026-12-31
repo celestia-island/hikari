@@ -313,7 +313,9 @@
 ## ウィンドウとデスクトップ {icon=app-window}
 - [コーナーテキスト](./components/corner-text.md)
 - [リモート入力ドック](./components/remote-input-dock.md)
+- [ショートカットバー](./components/shortcut-bar.md)
 - [仮想カーソル](./components/virtual-cursor.md)
+- [アクションタイルグリッド](./components/action-tile-grid.md)
 - [仮想キーボード](./components/virtual-keyboard.md)
 - [仮想マウスパッド](./components/virtual-mouse-pad.md)
 - [テーマ装飾](./components/theme-decor.md)

@@ -314,7 +314,9 @@
 ## Window & Desktop Chrome {icon=app-window}
 - [CornerText](./components/corner-text.md)
 - [RemoteInputDock](./components/remote-input-dock.md)
+- [ShortcutBar](./components/shortcut-bar.md)
 - [VirtualCursor](./components/virtual-cursor.md)
+- [ActionTileGrid](./components/action-tile-grid.md)
 - [VirtualKeyboard](./components/virtual-keyboard.md)
 - [VirtualMousePad](./components/virtual-mouse-pad.md)
 - [ThemeDecor](./components/theme-decor.md)

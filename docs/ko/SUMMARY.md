@@ -313,7 +313,9 @@
 ## 창 및 데스크톱 {icon=app-window}
 - [모서리 텍스트](./components/corner-text.md)
 - [원격 입력 독](./components/remote-input-dock.md)
+- [단축키 바](./components/shortcut-bar.md)
 - [가상 커서](./components/virtual-cursor.md)
+- [동작 타일 그리드](./components/action-tile-grid.md)
 - [가상 키보드](./components/virtual-keyboard.md)
 - [가상 마우스 패드](./components/virtual-mouse-pad.md)
 - [테마 데코](./components/theme-decor.md)

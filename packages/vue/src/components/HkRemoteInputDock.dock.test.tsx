@@ -924,6 +924,8 @@ describe("HkRemoteInputDock seat state (active, badge and controlled open)", () 
 
     // Escape aimed OUTSIDE the dock (document.body, never the trigger) must
     // reach the document listener armed at mount.
+    // MUT:dock-controlled-open-mount — dropping the mount-time arming leaves
+    // this document-level Escape unheard (emits stays empty).
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     await settle();
     expect(emits).toEqual([null]);

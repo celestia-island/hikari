@@ -117,6 +117,22 @@ function installWindowHooks(options: HkErrorReportingOptions): void {
 
   if (options.captureWindow !== false) {
     const onError = (event: ErrorEvent) => {
+      // A ResizeObserver loop-completion notification is the BROWSER telling
+      // the document it delivered its observation batch late — not a throw
+      // from application code. Chromium/WebKit surface it through the window
+      // error event with a synthetic message and a null/opaque error, and an
+      // observation loop routinely happens in a perfectly healthy layout
+      // (deeply nested observers, a morph pinned inside a dialog). Raising the
+      // crash takeover for it replaces a working page with an error landing
+      // that names nothing the user can act on (chest demo report
+      // 2026-12-19: opening the SCADA notes editor — two growing textareas
+      // inside HkModal's size-morph ResizeObserver — wiped the whole scene
+      // with "ResizeObserver loop completed with undelivered notifications").
+      // The LOOP message is the only signature; log it and stay up.
+      if (/^ResizeObserver loop (completed with undelivered notifications|limit exceeded)/.test(event.message || "")) {
+        console.warn("[hikari:error-reporting] ignored a ResizeObserver loop notification");
+        return;
+      }
       // Resource-load failures never reach here (no capture phase); script
       // errors always carry `error` or at least a `message`.
       //

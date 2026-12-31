@@ -692,19 +692,6 @@ fn json_text_node(class: &str, text: &str) -> VNode {
     ))
 }
 
-fn json_attach_toggle(
-    row: VElement,
-    id: usize,
-    on_toggle: &Option<EventHandler<usize>>,
-) -> VElement {
-    let handler = on_toggle.clone();
-    row.on_click(move |_: MouseEvent| {
-        if let Some(handler) = &handler {
-            handler.call(id);
-        }
-    })
-}
-
 fn json_attach_copy(
     row: VElement,
     on_copy: &Option<EventHandler<String>>,
@@ -734,31 +721,29 @@ fn render_json_node(node: &JsonNode, context: &JsonRenderContext<'_>) -> VNode {
         } else {
             format!("{{{}}}", node.child_count)
         };
-        if !is_open {
-            let mut children: Vec<VNode> = Vec::new();
-            children.push(json_toggle_node(true));
-            json_key_nodes(node, &mut children);
-            children.push(VNode::Element(Box::new(
-                VElement::new("span").class("s-jt-indent"),
-            )));
-            children.push(json_text_node("s-jt-preview", &node.preview));
-            let row = VElement::new("div")
-                .class("s-jt-row")
-                .attr("data-parent", "")
-                .style(format!("padding-left:{indent}px"))
-                .children(children);
-            return VNode::Element(Box::new(json_attach_toggle(
-                row,
-                node.id,
-                context.on_toggle,
-            )));
-        }
-
+        // The fold is NATIVE <details>/<summary>. The docs pages embed this
+        // HTML statically (render_to_html — no runtime dispatches the
+        // tairitsu event handlers there), so a toggleable group must fold
+        // without a host event loop: the browser's own details semantics do
+        // it, keyboard interaction included. Classes and the data-open/open
+        // markers keep the shared sheet's fold tokens working; Vue's DOM
+        // never renders details/summary, so the sheet rules added for this
+        // are inert on the Vue side. Children are ALWAYS emitted (details
+        // hides them natively while closed) — that is what makes the static
+        // page foldable at all, and it is the one deliberate DOM divergence
+        // from Vue's per-state tree.
         let mut head_children: Vec<VNode> = Vec::new();
         head_children.push(json_toggle_node(true));
         json_key_nodes(node, &mut head_children);
-        head_children.push(json_text_node("s-jt-badge is-open", &badge_text));
-        let head = VElement::new("div")
+        if is_open {
+            head_children.push(json_text_node("s-jt-badge is-open", &badge_text));
+        } else {
+            head_children.push(VNode::Element(Box::new(
+                VElement::new("span").class("s-jt-indent"),
+            )));
+            head_children.push(json_text_node("s-jt-preview", &node.preview));
+        }
+        let summary = VElement::new("summary")
             .class("s-jt-row")
             .attr("data-parent", "")
             .style(format!("padding-left:{indent}px"))
@@ -775,53 +760,39 @@ fn render_json_node(node: &JsonNode, context: &JsonRenderContext<'_>) -> VNode {
                 indent + JSON_TREE_GUIDE_OFFSET
             ))
             .children(rows);
-        let group = VElement::new("div")
+        let mut group = VElement::new("details")
             .class("s-jt-group")
-            .attr("data-open", "")
-            .child(VNode::Element(Box::new(json_attach_toggle(
-                head,
-                node.id,
-                context.on_toggle,
-            ))))
+            .child(VNode::Element(Box::new(summary)))
             .child(VNode::Element(Box::new(body)));
+        if is_open {
+            group = group.attr("data-open", "").attr("open", "");
+        }
         return VNode::Element(Box::new(group));
     }
 
     // ── long strings get their own pager ────────────────────────────────
     if node.is_long_string {
         let length_label = format!("string ({})", json_long_string_length(node));
-        if !is_open {
-            let mut children: Vec<VNode> = Vec::new();
-            children.push(json_toggle_node(true));
-            json_key_nodes(node, &mut children);
-            children.push(VNode::Element(Box::new(
+        // Native <details>/<summary>, same reason as the container groups.
+        let mut head_children: Vec<VNode> = Vec::new();
+        head_children.push(json_toggle_node(true));
+        json_key_nodes(node, &mut head_children);
+        if is_open {
+            head_children.push(json_text_node("s-jt-badge is-open", &length_label));
+        } else {
+            head_children.push(VNode::Element(Box::new(
                 VElement::new("span").class("s-jt-indent"),
             )));
-            children.push(json_text_node(
+            head_children.push(json_text_node(
                 "s-jv-str s-jt-clamp",
                 &format!(
                     "\"{}\"",
                     json_truncate(&node.string_value, JSON_STR_PREVIEW_LEN)
                 ),
             ));
-            children.push(json_text_node("s-jt-type", &length_label));
-            let row = VElement::new("div")
-                .class("s-jt-row")
-                .attr("data-parent", "")
-                .style(format!("padding-left:{indent}px"))
-                .children(children);
-            return VNode::Element(Box::new(json_attach_toggle(
-                row,
-                node.id,
-                context.on_toggle,
-            )));
+            head_children.push(json_text_node("s-jt-type", &length_label));
         }
-
-        let mut head_children: Vec<VNode> = Vec::new();
-        head_children.push(json_toggle_node(true));
-        json_key_nodes(node, &mut head_children);
-        head_children.push(json_text_node("s-jt-badge is-open", &length_label));
-        let head = VElement::new("div")
+        let summary = VElement::new("summary")
             .class("s-jt-row")
             .attr("data-parent", "")
             .style(format!("padding-left:{indent}px"))
@@ -856,15 +827,13 @@ fn render_json_node(node: &JsonNode, context: &JsonRenderContext<'_>) -> VNode {
                 indent + JSON_TREE_GUIDE_OFFSET
             ))
             .children(line_nodes);
-        let group = VElement::new("div")
+        let mut group = VElement::new("details")
             .class("s-jt-group")
-            .attr("data-open", "")
-            .child(VNode::Element(Box::new(json_attach_toggle(
-                head,
-                node.id,
-                context.on_toggle,
-            ))))
+            .child(VNode::Element(Box::new(summary)))
             .child(VNode::Element(Box::new(body)));
+        if is_open {
+            group = group.attr("data-open", "").attr("open", "");
+        }
         return VNode::Element(Box::new(group));
     }
 
@@ -1149,12 +1118,20 @@ mod tests {
         assert!(html.contains("--guide-left:7px"), "{html}");
         assert!(html.contains("s-jv-num"), "{html}");
         assert!(html.contains("Array(2)"), "{html}");
-        // The root row is a toggle target.
+        // The root row is a toggle target — a native <summary> now: the
+        // docs embed render_to_html() statically and no runtime dispatches
+        // the tairitsu handlers, so the fold is the browser's own
+        // details/summary semantics (keyboard interaction included).
         assert!(html.contains("data-parent"), "{html}");
+        // Attribute order in the serialiser is attrs-then-class, so the
+        // pins below match elements and attributes separately.
+        assert_eq!(html.matches("<details").count(), 2, "{html}");
+        assert_eq!(html.matches("<summary").count(), 2, "{html}");
         // Expanded nodes carry the motion hook the sheet rotates from, and
         // the chevron is the single classed glyph (not a swapped pair).
         assert!(html.contains("s-jt-group"), "{html}");
         assert!(html.contains("data-open"), "{html}");
+        assert!(html.contains("open=\"\""), "{html}");
         assert!(html.contains("s-jt-chevron"), "{html}");
         // The chevron is Vue's EXACT channel: the svg itself carries the
         // rotation class and the 10px pair — not the retired boxed legacy
@@ -1172,7 +1149,12 @@ mod tests {
     }
 
     #[test]
-    fn json_tree_collapsed_root_shows_only_the_preview() {
+    fn json_tree_closed_groups_stay_foldable_in_static_html() {
+        // The docs embed render_to_html() with no runtime: a closed group
+        // must still carry its children INSIDE the closed <details> (the
+        // browser hides them natively) — otherwise a static page could
+        // never fold open. This is the one deliberate DOM divergence from
+        // Vue's per-state tree.
         let value = json_parse(r#"{"a": 1, "b": 2, "c": 3, "d": 4}"#).unwrap();
         let html = JsonTree(JsonTreeProps {
             value: Some(value),
@@ -1182,11 +1164,14 @@ mod tests {
         .render_to_html();
         assert!(html.contains("s-jt-preview"), "{html}");
         assert!(html.contains("{a: 1, b: 2, c: 3, …}"), "{html}");
-        // Nothing is expanded, so no children container is emitted.
-        assert!(!html.contains("s-jt-children"), "{html}");
-        assert_eq!(html.matches("s-jt-row").count(), 1, "{html}");
-        // Collapsed renders the final state only: no data-open hook.
-        assert!(!html.contains("data-open"), "{html}");
+        // The children ride INSIDE the closed details (native hiding).
+        assert!(html.contains("s-jt-children"), "{html}");
+        assert_eq!(html.matches("<details").count(), 1, "{html}");
+        assert_eq!(html.matches("<summary").count(), 1, "{html}");
+        assert!(!html.contains(" data-open"), "{html}");
+        // The four child rows exist in the DOM (hidden by the closed
+        // details), plus the root summary row.
+        assert_eq!(html.matches("s-jt-key").count(), 4, "{html}");
     }
 
     #[test]
@@ -1226,7 +1211,11 @@ mod tests {
         .render_to_html();
         assert!(collapsed.contains("s-jv-str s-jt-clamp"), "{collapsed}");
         assert!(collapsed.contains("string (85)"), "{collapsed}");
-        assert!(!collapsed.contains("s-jv-str-raw"), "{collapsed}");
+        // The paged lines ride INSIDE the closed long-string details
+        // (native hiding keeps the static page foldable).
+        assert!(collapsed.contains("s-jv-str-raw"), "{collapsed}");
+        // Only the root group is open.
+        assert_eq!(collapsed.matches("data-open").count(), 1, "{collapsed}");
 
         let paged = JsonTree(JsonTreeProps {
             value: Some(parsed),

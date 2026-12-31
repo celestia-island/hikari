@@ -71,6 +71,7 @@
     "hikari::filePicker.currentPath": "المسار الحالي",
     "hikari::filePicker.cut": "قص",
     "hikari::filePicker.empty": "هذا المجلد فارغ",
+    "hikari::filePicker.estimateSize": "تقدير الحجم",
     "hikari::filePicker.fieldChooseMany": "اختر ملفات…",
     "hikari::filePicker.fieldChooseOne": "اختر ملفًا…",
     "hikari::filePicker.fieldChooseRemoteMany": "اختر ملفات بعيدة…",

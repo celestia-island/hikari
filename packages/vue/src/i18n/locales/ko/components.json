@@ -71,6 +71,7 @@
     "hikari::filePicker.currentPath": "현재 경로",
     "hikari::filePicker.cut": "잘라내기",
     "hikari::filePicker.empty": "이 폴더는 비어 있습니다",
+    "hikari::filePicker.estimateSize": "크기 추정",
     "hikari::filePicker.fieldChooseMany": "여러 파일 선택…",
     "hikari::filePicker.fieldChooseOne": "파일 선택…",
     "hikari::filePicker.fieldChooseRemoteMany": "여러 원격 파일 선택…",

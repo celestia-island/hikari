@@ -71,6 +71,7 @@
     "hikari::filePicker.currentPath": "現在のパス",
     "hikari::filePicker.cut": "切り取り",
     "hikari::filePicker.empty": "このフォルダーは空です",
+    "hikari::filePicker.estimateSize": "サイズを推定",
     "hikari::filePicker.fieldChooseMany": "複数のファイルを選択…",
     "hikari::filePicker.fieldChooseOne": "ファイルを選択…",
     "hikari::filePicker.fieldChooseRemoteMany": "複数のリモートファイルを選択…",

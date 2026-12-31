@@ -71,6 +71,7 @@
     "hikari::filePicker.currentPath": "目前路徑",
     "hikari::filePicker.cut": "剪下",
     "hikari::filePicker.empty": "此資料夾為空",
+    "hikari::filePicker.estimateSize": "估算大小",
     "hikari::filePicker.fieldChooseMany": "選擇多個檔案…",
     "hikari::filePicker.fieldChooseOne": "選擇檔案…",
     "hikari::filePicker.fieldChooseRemoteMany": "選擇多個遠端檔案…",

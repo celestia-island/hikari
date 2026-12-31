@@ -2,6 +2,7 @@ import {
   computed,
   defineComponent,
   nextTick,
+  onBeforeUnmount,
   ref,
   watch,
   type PropType,
@@ -77,21 +78,29 @@ function compareEntries(a: RemoteFileEntry, b: RemoteFileEntry): number {
 }
 
 /** Human-readable byte size on the shared `formatBytes` scale; an unknown
- *  size renders empty (the cell shows nothing rather than a fake zero). */
+ *  size renders the shared dash (never a fake zero). */
 function formatSize(size: number | undefined): string {
-  if (size === undefined || size === null || Number.isNaN(size)) return "";
+  if (size === undefined || size === null || Number.isNaN(size)) return "—";
   return formatBytes(size);
 }
 
-/** Best-effort modified timestamp: epoch millis render as locale strings. */
+/** Best-effort modified timestamp rendered through the shared hikari
+ *  date-time formatter (ISO strings and epoch millis alike). A missing or
+ *  unparseable stamp degrades to the same dash the size column uses. */
 function formatModified(value: string | number | undefined): string {
-  if (value === undefined) return "";
-  if (typeof value === "number") {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? String(value) : formatDateTime(date);
-  }
-  return value;
+  if (value === undefined || value === null || value === "") return "—";
+  const date = typeof value === "number" ? new Date(value) : new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return formatDateTime(date);
 }
+
+/** How many path segments a listing path names ("/" -> 0, "/mnt" -> 1). */
+function pathDepth(path: string): number {
+  return path.split("/").filter(Boolean).length;
+}
+
+/** One directory-size estimate's UI state, keyed by the entry's full path. */
+type DirSizeState = { phase: "running" | "done" | "error"; bytes: number };
 
 /**
  * HkFilePicker — the canonical OS-file-manager-like file picker, built
@@ -216,6 +225,71 @@ export default defineComponent({
      * user already left must never overwrite the current view.
      */
     let listSeq = 0;
+    /** Directory-size estimates, keyed by the entry's full path. */
+    const dirSizes = ref<Record<string, DirSizeState>>({});
+    /** The AbortController behind each in-flight estimate. */
+    const dirSizeControls = new Map<string, AbortController>();
+
+    /** Abort every in-flight estimation — called whenever the view moves on
+     *  (navigation, close, adapter swap, unmount, refresh). */
+    function cancelDirSizes() {
+      for (const ctrl of dirSizeControls.values()) ctrl.abort();
+      dirSizeControls.clear();
+    }
+
+    function clearDirSizes() {
+      cancelDirSizes();
+      dirSizes.value = {};
+    }
+
+    /** Start (or retry) one directory's size estimate. */
+    function startDirSize(entry: RemoteFileEntry) {
+      const estimate = props.adapter.estimateDirSize;
+      if (!estimate || entry.kind !== "dir") return;
+      const path = joinPath(currentPath.value, entry.name);
+      if (dirSizes.value[path]?.phase === "running") return;
+      const ctrl = new AbortController();
+      dirSizeControls.set(path, ctrl);
+      dirSizes.value = { ...dirSizes.value, [path]: { phase: "running", bytes: 0 } };
+      const onProgress = (bytes: number) => {
+        if (ctrl.signal.aborted) return;
+        const current = dirSizes.value[path];
+        if (!current || current.phase !== "running") return;
+        const next = Number.isFinite(bytes) ? Math.max(current.bytes, bytes) : current.bytes;
+        dirSizes.value = { ...dirSizes.value, [path]: { phase: "running", bytes: next } };
+      };
+      Promise.resolve()
+        .then(() => estimate.call(props.adapter, path, { onProgress, signal: ctrl.signal }))
+        .then((bytes) => {
+          if (dirSizeControls.get(path) === ctrl) dirSizeControls.delete(path);
+          if (ctrl.signal.aborted) return;
+          const current = dirSizes.value[path];
+          const finalBytes = Number.isFinite(bytes)
+            ? Math.max(current?.bytes ?? 0, bytes)
+            : current?.bytes ?? 0;
+          dirSizes.value = { ...dirSizes.value, [path]: { phase: "done", bytes: finalBytes } };
+        })
+        .catch(() => {
+          if (dirSizeControls.get(path) === ctrl) dirSizeControls.delete(path);
+          if (ctrl.signal.aborted) return;
+          const current = dirSizes.value[path];
+          dirSizes.value = {
+            ...dirSizes.value,
+            [path]: { phase: "error", bytes: current?.bytes ?? 0 },
+          };
+        });
+    }
+
+    /** Level-one directories (a root listing) start estimating immediately
+     *  when the adapter offers it; deeper ones keep the clickable tag. */
+    function autoStartDirSizes(nextEntries: RemoteFileEntry[]) {
+      if (!props.adapter.estimateDirSize) return;
+      if (pathDepth(currentPath.value) !== 0) return;
+      for (const entry of nextEntries) {
+        if (entry.kind !== "dir" || entry.estimatedSize !== undefined) continue;
+        startDirSize(entry);
+      }
+    }
 
     // --- View mode & grid size (controlled-or-uncontrolled) ---
     /** The internal (uncontrolled) layout; a controlled `viewMode` wins. */
@@ -275,6 +349,7 @@ export default defineComponent({
     }
     async function refresh() {
       const seq = ++listSeq;
+      clearDirSizes();
       loading.value = true;
       loadError.value = "";
       try {
@@ -282,6 +357,7 @@ export default defineComponent({
         if (seq !== listSeq) return;
         entries.value = [...listing.entries].sort(compareEntries);
         pruneSelection();
+        autoStartDirSizes(entries.value);
       } catch (err) {
         if (seq !== listSeq) return;
         entries.value = [];
@@ -308,8 +384,12 @@ export default defineComponent({
     watch(
       () => props.modelValue,
       (open) => {
-        if (!open) return;
+        if (!open) {
+          clearDirSizes();
+          return;
+        }
         listSeq++; // invalidate any in-flight listing from a prior session
+        clearDirSizes();
         currentPath.value = props.initialPath;
         entries.value = [];
         selected.value = new Set();
@@ -327,12 +407,17 @@ export default defineComponent({
     );
 
    // A hot-swapped adapter (host re-wired the transport) re-lists too.
-   watch(
-     () => props.adapter,
-     () => {
-       if (props.modelValue) void refresh();
-     },
-   );
+    watch(
+      () => props.adapter,
+      () => {
+        clearDirSizes();
+        if (props.modelValue) void refresh();
+      },
+    );
+
+    onBeforeUnmount(() => {
+      cancelDirSizes();
+    });
 
     // The dialog going away must never strand the grid-size popover:
     // it is a sibling surface (teleported to the overlay root), so the
@@ -412,6 +497,7 @@ export default defineComponent({
 
     function navigate(path: string) {
       if (path === currentPath.value) return;
+      clearDirSizes();
       currentPath.value = path;
       selected.value = new Set();
       renaming.value = false;
@@ -888,6 +974,66 @@ export default defineComponent({
         </div>
       );
     }
+    /** The text of a directory's current estimate (no trigger/spinner): the
+     *  grid tile meta and the list cell both start from this. */
+    function dirSizeLabel(entry: RemoteFileEntry): string {
+      if (entry.estimatedSize !== undefined && Number.isFinite(entry.estimatedSize)) {
+        return `~${formatBytes(entry.estimatedSize)}`;
+      }
+      const state = dirSizes.value[joinPath(currentPath.value, entry.name)];
+      if (state && (state.phase === "running" || state.phase === "done")) {
+        return `~${formatBytes(state.bytes)}`;
+      }
+      return "";
+    }
+
+    /**
+     * The directory size cell (list view): an immediate estimate when the
+     * listing carried one; while an async estimate runs, the shared spinner
+     * with the growing `~xx MiB` to its right; otherwise a clickable tag
+     * that asks the adapter. No estimator capability keeps the dash.
+     */
+    function renderDirSize(entry: RemoteFileEntry) {
+      if (entry.estimatedSize !== undefined && Number.isFinite(entry.estimatedSize)) {
+        return dirSizeLabel(entry);
+      }
+      const state = dirSizes.value[joinPath(currentPath.value, entry.name)];
+      if (state?.phase === "running") {
+        return (
+          <span class="hk-file-picker-size-estimating" data-testid="hk-file-picker-size-estimating">
+            <HSpinner size="sm" />
+            <span class="hk-file-picker-size-estimate">{dirSizeLabel(entry)}</span>
+          </span>
+        );
+      }
+      if (state?.phase === "done") return dirSizeLabel(entry);
+      if (typeof props.adapter.estimateDirSize === "function") {
+        const label = t("hikari::filePicker.estimateSize", "Estimate size");
+        return (
+          <span
+            role="button"
+            tabindex={0}
+            class="hk-file-picker-size-estimate-trigger"
+            data-testid="hk-file-picker-size-estimate-trigger"
+            title={label}
+            onClick={(e: MouseEvent) => {
+              e.stopPropagation();
+              startDirSize(entry);
+            }}
+            onKeydown={(e: KeyboardEvent) => {
+              if (e.key !== "Enter" && e.key !== " ") return;
+              e.preventDefault();
+              e.stopPropagation();
+              startDirSize(entry);
+            }}
+          >
+            {label}
+          </span>
+        );
+      }
+      return "—";
+    }
+
     function renderList(rows: RemoteFileEntry[]) {
       return (
         <div class="hk-file-picker-list">
@@ -924,7 +1070,7 @@ export default defineComponent({
             >
               <span class="hk-file-picker-col-name">{entry.name}</span>
               <span class="hk-file-picker-col-size">
-                {entry.kind === "file" ? formatSize(entry.size) : "—"}
+                {entry.kind === "file" ? formatSize(entry.size) : renderDirSize(entry)}
               </span>
               <span class="hk-file-picker-col-modified">
                 {formatModified(entry.modifiedAt)}
@@ -952,7 +1098,7 @@ export default defineComponent({
               <span class="hk-file-picker-tile-name">{entry.name}</span>
               <span class="hk-file-picker-tile-meta">
                 {[
-                  entry.kind === "file" ? formatSize(entry.size) : "",
+                  entry.kind === "file" ? formatSize(entry.size) : dirSizeLabel(entry),
                   formatModified(entry.modifiedAt),
                 ]
                   .filter(Boolean)

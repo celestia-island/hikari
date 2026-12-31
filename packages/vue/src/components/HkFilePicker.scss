@@ -108,13 +108,6 @@
     background-color var(--duration-normal) var(--ease-standard),
     color var(--duration-normal) var(--ease-standard);
 
-  /* "/" separators between segments (the root crumb renders its own). */
-  & + .hk-file-picker-crumb::before {
-    content: "/";
-    margin-inline-end: var(--space-4);
-    color: color-mix(in srgb, rgb(var(--color-muted)) 60%, transparent);
-  }
-
   &:hover:not([data-current]) {
     background: var(--c-primary-subtle);
     color: rgb(var(--color-text));
@@ -130,6 +123,16 @@
     font-weight: 600;
     cursor: default;
   }
+}
+
+/* "/" separators between path segments. The root crumb already renders the
+   leading slash itself, so the FIRST segment after it must not add another
+   one (the old `crumb + crumb` rule rendered `//mnt/codespace/…`); every
+   later segment keeps its separator. */
+.hk-file-picker-crumb + .hk-file-picker-crumb + .hk-file-picker-crumb::before {
+  content: "/";
+  margin-inline-end: var(--space-4);
+  color: color-mix(in srgb, rgb(var(--color-muted)) 60%, transparent);
 }
 
 .hk-file-picker-copy-path {
@@ -379,6 +382,50 @@
   text-align: end;
   font-size: var(--text-xs);
   color: rgb(var(--color-muted));
+}
+
+/* Directory size estimation (list view): the running state shows the shared
+   spinner with the growing `~xx MiB` beside it; the idle state is a small
+   tag-style button that asks the adapter for the estimate. */
+.hk-file-picker-size-estimating {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  min-width: 0;
+  vertical-align: middle;
+}
+
+.hk-file-picker-size-estimate {
+  font-variant-numeric: tabular-nums;
+}
+
+.hk-file-picker-size-estimate-trigger {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0 var(--space-6);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--hi-color-bg-subtle);
+  color: rgb(var(--color-muted));
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--duration-normal) var(--ease-standard),
+    border-color var(--duration-normal) var(--ease-standard);
+
+  &:hover {
+    color: rgb(var(--color-text));
+    border-color: var(--c-primary-medium);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-primary));
+    outline-offset: 1px;
+  }
 }
 
 // ------

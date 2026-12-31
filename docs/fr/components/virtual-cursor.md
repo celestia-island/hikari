@@ -20,7 +20,7 @@ component:
 
 ```tsx
 import { HkVirtualCursor, MASK_LEFT, MASK_MIDDLE, MASK_RIGHT } from "@celestia-island/hikari";
-import type { RemoteViewport } from "@celestia-island/hikari";
+import type { RemoteViewport, VirtualCursorSize } from "@celestia-island/hikari";
 ```
 
 `MASK_LEFT` (`0b001`), `MASK_MIDDLE` (`0b010`) et `MASK_RIGHT` (`0b100`) sont le même masque de bouton que celui du fil distant ; `buttons` prend le masque vivant et `press` rapporte un seul bit qui descend ou remonte.
@@ -148,7 +148,6 @@ export default () => (
 ```
 
 L'échantillon est l'interactif : maintenez un lobe et le masque fait l'aller-retour par l'hôte, si bien que le lobe reste allumé pendant le maintien — et un lobe relâché ailleurs sur la page (un `pointerleave` pendant la pression) émet son propre `false`. Relâcher le bit gauche ne touche pas au droit.
-
 <!-- api:start -->
 ## API
 
@@ -164,6 +163,7 @@ L'échantillon est l'interactif : maintenez un lobe et le masque fait l'aller-re
 | `buttons` | `Number` | `0` | — |
 | `label` | `String` | `""` | — |
 | `middle` | `Boolean` | `false` | — |
+| `size` | `[String, Number] as PropType<VirtualCursorSize>` | `"md"` | — |
 
 **Événements**
 
@@ -172,6 +172,12 @@ L'échantillon est l'interactif : maintenez un lobe et le masque fait l'aller-re
 | `press` | `number, boolean` |
 
 <!-- api:end -->
+
+## Taille du curseur
+
+`size` règle l'échelle du curseur : « sm », « md » (par défaut), « lg », ou un nombre utilisé comme multiplicateur de la géométrie md (1 = md, donc 1.5 vaut une fois et demie plus grand). La base md est la flèche historique 18×27 sur des lobes 30×24 ; le défaut md ne change aucun pixel rendu.
+
+Le composant n'écrit une propriété personnalisée `--hk-virtual-cursor-scale` sur le glyphe que lorsque l'échelle résolue diffère de md (la feuille de style retombe sur 1), et la flèche comme ses lobes multiplient leurs dimensions, le texte de légende et le rayon des lobes par celle-ci, si bien que le pointeur entier s'échelonne d'un bloc. Un nombre non fini ou non positif retombe sur md au lieu d'écraser le curseur.
 
 ## Accessibilité
 

@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // ListRowProps, rsx!, VNode, MdiIcon, EventH
 
 ## التشريح: الأيقونة والعمود الرئيسي واللاحق
 
-الصف سطر flex من ثلاث خلايا على الأكثر. و`icon` (في Vue: أي مكوّن أيقونة) يُرسم داخل `HkIconChip` القياسي، ويختار `iconTone` صبغتها من لوحة بطاقة الإحصاء — `primary` افتراضياً، زائد `success` و`warning` و`error` و`info` و`muted`. ويتبع العمود الرئيسي: `title` و`subtitle` لكلٍّ منهما سطره، وكلاهما يُكتب بعناية (ellipsize) بدل أن يوسّع الصف، والفتحة الافتراضية تُرسم تحتهما كجسم الصف الحر. والخليفة اللاحقة هي فتحة `trailing`، مدفوعة إلى نهاية السطر ولا تُرسم إلا إذا حملت الفتحة شيئاً.
+الصف سطر flex من خمس خلايا على الأكثر. و`icon` (في Vue: أي مكوّن أيقونة) يُرسم داخل `HkIconChip` القياسي، ويختار `iconTone` صبغتها من لوحة بطاقة الإحصاء — `primary` افتراضياً، زائد `success` و`warning` و`error` و`info` و`muted`. ويتبع العمود الرئيسي: `title` و`subtitle` لكلٍّ منهما سطره، وكلاهما يُكتب بعناية (ellipsize) بدل أن يوسّع الصف، والفتحة الافتراضية تُرسم تحتهما كجسم الصف الحر. والخليفة اللاحقة هي فتحة `trailing`، مدفوعة إلى نهاية السطر ولا تُرسم إلا إذا حملت الفتحة شيئاً.
 
 وحذف `icon` يُسقط خلية الحبّة كلياً، فيبدأ العمود الرئيسي عند حشو الصف نفسه. وتطبع Vue `icon` كمكوّن وتركّبه بحجم محرف الحبّة نفسه؛ ونظير Rust يأخذ `MdiIcon` مطبوعة النوع ويرسم الحبّة نفسها، فتُنتج الصيغتان صناديق متطابقة بتوصيل محارف مختلف.
 
@@ -233,6 +233,9 @@ export default () => (
 | `iconTone` | `String as PropType<StatTone>` | `"primary"` | — |
 | `title` | `String` | `undefined` | — |
 | `subtitle` | `String` | `undefined` | — |
+| `value` | `String` | `undefined` | — |
+| `chevron` | `Boolean` | `false` | — |
+| `disabled` | `Boolean` | `false` | — |
 | `clickable` | `Boolean` | `false` | — |
 | `actions` | `Array as PropType<HkListRowAction[]>` | `undefined` | — |
 | `actionsMode` | `String as PropType<HkListRowActionsMode>` | `"overlay"` | — |
@@ -255,6 +258,9 @@ export default () => (
 | `icon_tone` | `StatTone` | `StatTone::Muted` | — |
 | `title` | `Option<String>` | `None` | — |
 | `subtitle` | `Option<String>` | `None` | — |
+| `value` | `Option<String>` | `None` | Right-aligned state text before the trailing slot ("On", "Auto"). |
+| `chevron` | `bool` | `false` | Decorative navigation chevron after the trailing slot (aria-hidden). |
+| `disabled` | `bool` | `false` | Whole-row disabled: aria-disabled, no tab stop, no click. |
 | `clickable` | `bool` | `false` | Whole-row click (drill-through). |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` | — |
 | `trailing` | `Option<Element>` | `None` | The trailing slot: badges, switches, actions. |
@@ -272,6 +278,14 @@ export default () => (
 - **`HkRowActions`** زر أيقونة شفاف مستقل مع منبثقة `HkMenu` اختيارية، وإطلاقَي `open` / `select`، ودرجة `size`، وتسمية افتراضية مترجمة. وهو أداة التحكّم العامة للصفوف في الجداول وأي حاوية أخرى ليست قائمة بطاقات. انظر [RowActions](./row-actions.md).
 
 وقائمة بطاقات تريد أداة `⋯` مع قائمة بهذه البساطة تستطيع أن تضع `HkRowActions` في `trailing` بدل استخدام الممر؛ وصف جدول يستخدم `HkRowActions` وليس له ممر على الإطلاق.
+
+## الصفوف ذات القيمة والسهم والمعطَّلة
+
+تضيف `value` عمود حالة بمحاذاة اليمين بين العمود الرئيسي والفتحة الختامية — «On» و«Auto» وعدّاً — بنمط قصّ بعلامة الحذف كي لا يدفع القيمة الطويلة عنصر التحكم الختامي خارج الصف. وتضيف `chevron` سهماً زخرفياً `ChevronRight` بعد الفتحة الختامية (aria-hidden): يُعلّم صفاً قابلاً للتعمّق دون إضافة نص.
+
+تجعل `disabled` الصف كله خامداً: تعرض `aria-disabled="true"`، وتسقط محطة التبويب وعقد التمرير القابل للنقر، ويتوقف الصف القابل للنقر عن إصدار `click` عند ضغط المؤشر وعند Enter أو Space. ويحتفظ المحتوى الختامي بحارس stopPropagation الخاص به، فيبقى المفتاح أو الزر الذي يتركه المضيف مفعّلاً مالكاً لضغطاته.
+
+تحمل المرآة في Rust الحقول الثلاثة نفسها (`value: Option<String>` و`chevron: bool` و`disabled: bool`) وتعرض الترميز نفسه `hk-list-row-value` و`hk-list-row-chevron` و`hk-list-row-disabled`، مع إسقاط الصف المعطَّل لـ tabindex ومعالج النقر وkeydown.
 
 ## إمكانية الوصول
 

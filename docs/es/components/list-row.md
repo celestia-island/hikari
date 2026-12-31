@@ -33,7 +33,7 @@ La forma de Rust es una función simple, `ListRow(ListRowProps { … })`; dentro
 
 ## Anatomía: icono, columna principal y final
 
-La fila es una línea flex de hasta tres celdas. `icon` (Vue: cualquier componente de icono) se renderiza dentro del `HkIconChip` estándar, y `iconTone` elige su tinte de la paleta de la tarjeta de estadísticas: `primary` por defecto, más `success`, `warning`, `error`, `info` y `muted`. La columna principal sigue: `title` y `subtitle` reciben cada uno su línea y ambos se recortan con puntos suspensivos en lugar de ensanchar la fila, y el slot predeterminado se renderiza bajo ellos como el cuerpo de forma libre de la fila. La celda final es el slot `trailing`, empujado al borde en línea y renderizado solo cuando el slot contiene algo.
+La fila es una línea flex de hasta cinco celdas. `icon` (Vue: cualquier componente de icono) se renderiza dentro del `HkIconChip` estándar, y `iconTone` elige su tinte de la paleta de la tarjeta de estadísticas: `primary` por defecto, más `success`, `warning`, `error`, `info` y `muted`. La columna principal sigue: `title` y `subtitle` reciben cada uno su línea y ambos se recortan con puntos suspensivos en lugar de ensanchar la fila, y el slot predeterminado se renderiza bajo ellos como el cuerpo de forma libre de la fila. La celda final es el slot `trailing`, empujado al borde en línea y renderizado solo cuando el slot contiene algo.
 
 Omitir `icon` descarta del todo la celda del chip, así que la columna principal empieza en el sangrado propio de la fila. Vue tipa `icon` como componente y lo monta al tamaño de glifo propio del chip; el espejo de Rust toma un `MdiIcon` tipado y renderiza el mismo chip, así que las dos formas producen cajas idénticas con cableado de glifo distinto.
 
@@ -231,7 +231,6 @@ Dos componentes ofrecen ahora «un `⋯` en una fila», y no son intercambiables
 - **`HkRowActions`** es un botón de icono fantasma autónomo con un popup `HkMenu` opcional, emits `open` / `select`, un escalón `size` y una etiqueta predeterminada localizada. Es el recurso general de control de fila para tablas y cualquier otro contenedor que no sea una lista de tarjetas. Véase [RowActions](./row-actions.md).
 
 Una lista de tarjetas que quiera el recurso simple de `⋯` más menú puede poner un `HkRowActions` en `trailing` en lugar de usar el carril; una fila de tabla usa `HkRowActions` y no tiene ningún carril.
-
 <!-- api:start -->
 ## API
 
@@ -245,6 +244,9 @@ Una lista de tarjetas que quiera el recurso simple de `⋯` más menú puede pon
 | `iconTone` | `String as PropType<StatTone>` | `"primary"` | — |
 | `title` | `String` | `undefined` | — |
 | `subtitle` | `String` | `undefined` | — |
+| `value` | `String` | `undefined` | — |
+| `chevron` | `Boolean` | `false` | — |
+| `disabled` | `Boolean` | `false` | — |
 | `clickable` | `Boolean` | `false` | — |
 | `actions` | `Array as PropType<HkListRowAction[]>` | `undefined` | — |
 | `actionsMode` | `String as PropType<HkListRowActionsMode>` | `"overlay"` | — |
@@ -267,12 +269,23 @@ Una lista de tarjetas que quiera el recurso simple de `⋯` más menú puede pon
 | `icon_tone` | `StatTone` | `StatTone::Muted` | — |
 | `title` | `Option<String>` | `None` | — |
 | `subtitle` | `Option<String>` | `None` | — |
+| `value` | `Option<String>` | `None` | Right-aligned state text before the trailing slot ("On", "Auto"). |
+| `chevron` | `bool` | `false` | Decorative navigation chevron after the trailing slot (aria-hidden). |
+| `disabled` | `bool` | `false` | Whole-row disabled: aria-disabled, no tab stop, no click. |
 | `clickable` | `bool` | `false` | Whole-row click (drill-through). |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` | — |
 | `trailing` | `Option<Element>` | `None` | The trailing slot: badges, switches, actions. |
 | `children` | `Element` | `(empty)` | — |
 
 <!-- api:end -->
+
+## Filas con valor, chevron y deshabilitadas
+
+`value` añade una columna de estado alineada a la derecha entre la columna principal y el slot final — «On», «Auto», un recuento — con estilo de elipsis para que un valor largo nunca empuje el control final fuera de la fila. `chevron` añade un `ChevronRight` decorativo tras el slot final (aria-hidden): marca una fila de perforación sin añadir etiqueta.
+
+`disabled` marca toda la fila como inerte: renderiza `aria-disabled="true"`, quita la parada de tabulación y el contrato de hover clicable, y una fila clicable deja de emitir `click` al pulsar con puntero y con Enter o Space. El contenido final conserva su guarda stopPropagation, así un switch o botón que el host deje activo sigue siendo dueño de sus pulsaciones.
+
+El espejo de Rust lleva los mismos tres campos (`value: Option<String>`, `chevron: bool`, `disabled: bool`) y renderiza el mismo marcado `hk-list-row-value`, `hk-list-row-chevron` y `hk-list-row-disabled`, con la fila deshabilitada soltando su tabindex, su clic y sus manejadores keydown.
 
 ## Accesibilidad
 

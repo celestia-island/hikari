@@ -118,4 +118,13 @@ export interface HkRemoteDockItem {
   disabled?: boolean;
   /** The named slot the dock renders inside this seat's popover. */
   popover: string;
+  /** Persistent active state — the selected-seat highlight of a remote
+   *  dock bar. A seat whose popover is open counts as active too, so the
+   *  host only needs this flag for a seat that stays highlighted while
+   *  its panel is closed. */
+  active?: boolean;
+  /** Standard corner count badge (the HkCornerBadge primitive). The host
+   *  supplies `label` when the count must be announced to assistive
+   *  technology; without it the mark is decorative (aria-hidden). */
+  badge?: { count: number; max?: number; label?: string };
 }

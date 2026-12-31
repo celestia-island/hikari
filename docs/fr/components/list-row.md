@@ -33,7 +33,7 @@ La forme Rust est une fonction ordinaire, `ListRow(ListRowProps { … })` ; dans
 
 ## Anatomie : icône, colonne principale et queue
 
-La ligne est une ligne flex d'au plus trois cellules. `icon` (Vue : n'importe quel composant d'icône) se rend dans l'`HkIconChip` standard, et `iconTone` choisit sa teinte dans la palette de la carte de statistique — `primary` par défaut, plus `success`, `warning`, `error`, `info` et `muted`. La colonne principale suit : `title` et `subtitle` ont chacun leur ligne et s'ellipsent tous deux plutôt que d'élargir la ligne, et le slot par défaut se rend dessous comme corps libre de la ligne. La cellule de queue est le slot `trailing`, poussé à l'extrémité en ligne et rendu seulement quand le slot porte quelque chose.
+La ligne est une ligne flex d'au plus cinq cellules. `icon` (Vue : n'importe quel composant d'icône) se rend dans l'`HkIconChip` standard, et `iconTone` choisit sa teinte dans la palette de la carte de statistique — `primary` par défaut, plus `success`, `warning`, `error`, `info` et `muted`. La colonne principale suit : `title` et `subtitle` ont chacun leur ligne et s'ellipsent tous deux plutôt que d'élargir la ligne, et le slot par défaut se rend dessous comme corps libre de la ligne. La cellule de queue est le slot `trailing`, poussé à l'extrémité en ligne et rendu seulement quand le slot porte quelque chose.
 
 Omettre `icon` retire entièrement la cellule de puce, pour que la colonne principale commence au retrait propre à la ligne. Vue type `icon` comme un composant et le monte à la taille de glyphe propre à la puce ; le miroir Rust prend un `MdiIcon` typé et rend la même puce, si bien que les deux formes produisent des boîtes identiques avec une plomberie de glyphe différente.
 
@@ -231,7 +231,6 @@ Deux composants offrent désormais « un `⋯` sur une ligne », et ils ne sont 
 - **`HkRowActions`** est un bouton à icône ghost autonome avec un popup `HkMenu` facultatif, des émissions `open` / `select`, un palier `size` et un libellé par défaut localisé. C'est l'affordance générale de contrôle de ligne pour les tableaux et tout autre conteneur qui n'est pas une liste de cartes. Voir [RowActions](./row-actions.md).
 
 Une liste de cartes qui veut l'affordance ordinaire `⋯`-plus-menu peut mettre un `HkRowActions` dans `trailing` au lieu d'utiliser la voie ; une ligne de tableau utilise `HkRowActions` et n'a aucune voie.
-
 <!-- api:start -->
 ## API
 
@@ -245,6 +244,9 @@ Une liste de cartes qui veut l'affordance ordinaire `⋯`-plus-menu peut mettre 
 | `iconTone` | `String as PropType<StatTone>` | `"primary"` | — |
 | `title` | `String` | `undefined` | — |
 | `subtitle` | `String` | `undefined` | — |
+| `value` | `String` | `undefined` | — |
+| `chevron` | `Boolean` | `false` | — |
+| `disabled` | `Boolean` | `false` | — |
 | `clickable` | `Boolean` | `false` | — |
 | `actions` | `Array as PropType<HkListRowAction[]>` | `undefined` | — |
 | `actionsMode` | `String as PropType<HkListRowActionsMode>` | `"overlay"` | — |
@@ -267,12 +269,23 @@ Une liste de cartes qui veut l'affordance ordinaire `⋯`-plus-menu peut mettre 
 | `icon_tone` | `StatTone` | `StatTone::Muted` | — |
 | `title` | `Option<String>` | `None` | — |
 | `subtitle` | `Option<String>` | `None` | — |
+| `value` | `Option<String>` | `None` | Right-aligned state text before the trailing slot ("On", "Auto"). |
+| `chevron` | `bool` | `false` | Decorative navigation chevron after the trailing slot (aria-hidden). |
+| `disabled` | `bool` | `false` | Whole-row disabled: aria-disabled, no tab stop, no click. |
 | `clickable` | `bool` | `false` | Whole-row click (drill-through). |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` | — |
 | `trailing` | `Option<Element>` | `None` | The trailing slot: badges, switches, actions. |
 | `children` | `Element` | `(empty)` | — |
 
 <!-- api:end -->
+
+## Lignes à valeur, chevron et désactivées
+
+`value` ajoute une colonne d'état alignée à droite entre la colonne principale et le slot de fin — « On », « Auto », un compteur — stylée en ellipse pour qu'une valeur longue ne pousse jamais le contrôle de fin hors de la ligne. `chevron` ajoute un `ChevronRight` décoratif après le slot de fin (aria-hidden) : il signale une ligne de navigation sans ajouter de libellé.
+
+`disabled` rend toute la ligne inerte : elle rend `aria-disabled="true"`, retire l'étape de tabulation et le contrat de survol cliquable, et une ligne cliquable cesse d'émettre `click` sur appui pointeur comme sur Enter ou Space. Le contenu de fin garde son garde stopPropagation, donc un interrupteur ou bouton que l'hôte laisse actif conserve ses propres pressions.
+
+Le miroir Rust porte les mêmes trois champs (`value: Option<String>`, `chevron: bool`, `disabled: bool`) et rend le même balisage `hk-list-row-value`, `hk-list-row-chevron` et `hk-list-row-disabled`, la ligne désactivée retirant son tabindex, son clic et ses gestionnaires keydown.
 
 ## Accessibilité
 

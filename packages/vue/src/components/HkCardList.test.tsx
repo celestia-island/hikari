@@ -165,4 +165,94 @@ describe("HkListRow", () => {
     expect(row.className).not.toContain("hk-list-row-clickable");
     expect(row.getAttribute("tabindex")).toBeNull();
   });
+
+  it("renders the value column before the trailing slot and drops it when empty", () => {
+    const c = mount(
+      h(HkListRow, { title: "Quality", value: "Auto" }, {
+        trailing: () => h("span", { class: "probe-switch" }, "switch"),
+      }),
+    );
+    const row = c.querySelector(".hk-list-row") as HTMLElement;
+    const value = row.querySelector(".hk-list-row-value") as HTMLElement;
+    expect(value.textContent).toBe("Auto");
+    const trailing = row.querySelector(".hk-list-row-trailing") as HTMLElement;
+    expect(
+      Array.from(row.children).indexOf(value),
+      "the value column sits between the main column and the trailing slot",
+    ).toBeLessThan(Array.from(row.children).indexOf(trailing));
+    expect(row.querySelector(".probe-switch")?.textContent).toBe("switch");
+    const empty = mount(h(HkListRow, { title: "T", value: "" }));
+    expect(empty.querySelector(".hk-list-row-value")).toBeNull();
+  });
+
+  it("renders a decorative chevron after the trailing slot", () => {
+    const c = mount(
+      h(HkListRow, { title: "More", clickable: true, chevron: true }, {
+        trailing: () => h("span", { class: "probe-trailing" }, "x"),
+      }),
+    );
+    const row = c.querySelector(".hk-list-row") as HTMLElement;
+    const chevron = row.querySelector(".hk-list-row-chevron") as HTMLElement;
+    expect(chevron).toBeTruthy();
+    expect(chevron.getAttribute("aria-hidden")).toBe("true");
+    expect(chevron.querySelector("svg")).toBeTruthy();
+    const trailing = row.querySelector(".hk-list-row-trailing") as HTMLElement;
+    expect(Array.from(row.children).indexOf(chevron)).toBeGreaterThan(
+      Array.from(row.children).indexOf(trailing),
+    );
+    const plain = mount(h(HkListRow, { title: "T" }));
+    expect(plain.querySelector(".hk-list-row-chevron")).toBeNull();
+  });
+
+  it("a disabled row is inert even when clickable", async () => {
+    const clicks: string[] = [];
+    const c = mount(
+      h(HkListRow, {
+        title: "Locked",
+        clickable: true,
+        disabled: true,
+        onClick: () => clicks.push("row"),
+      }, {
+        trailing: () => h("button", { class: "probe-action" }, "go"),
+      }),
+    );
+    const row = c.querySelector(".hk-list-row") as HTMLElement;
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    expect(row.getAttribute("tabindex")).toBeNull();
+    expect(row.tabIndex).toBe(-1);
+    expect(row.className).toContain("hk-list-row-disabled");
+    expect(row.className).not.toContain("hk-list-row-clickable");
+    row.click();
+    row.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    row.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    expect(clicks).toEqual([]);
+    // The trailing control keeps owning its own press (stopPropagation),
+    // so it still fires without producing a row click.
+    let trailingPresses = 0;
+    const action = row.querySelector(".probe-action") as HTMLElement;
+    action.addEventListener("click", () => { trailingPresses += 1; });
+    action.click();
+    expect(trailingPresses).toBe(1);
+    expect(clicks).toEqual([]);
+  });
+
+  it("an enabled clickable row still emits click on press and keyboard", async () => {
+    const clicks: string[] = [];
+    const c = mount(
+      h(HkListRow, {
+        title: "Open",
+        clickable: true,
+        chevron: true,
+        onClick: () => clicks.push("row"),
+      }),
+    );
+    const row = c.querySelector(".hk-list-row") as HTMLElement;
+    expect(row.getAttribute("aria-disabled")).toBeNull();
+    expect(row.getAttribute("tabindex")).toBe("0");
+    row.click();
+    row.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    expect(clicks).toEqual(["row", "row"]);
+  });
 });

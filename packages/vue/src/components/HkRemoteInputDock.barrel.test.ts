@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as barrel from "../index";
-import type { HkVirtualMousePadButtonsSlot } from "../index";
+import type { HkVirtualMousePadButtonsSlot, VirtualCursorSize } from "../index";
 import { asIndexable } from "../utils/typing";
 
 /**
@@ -50,5 +50,13 @@ describe("the public barrel", () => {
     expect(typeof barrel.useRemoteTouchGestures).toBe("function");
     expect(typeof barrel.useOrientationLock).toBe("function");
     expect([barrel.MASK_LEFT, barrel.MASK_MIDDLE, barrel.MASK_RIGHT]).toEqual([1, 2, 4]);
+  });
+
+  it("exports the cursor size TYPE from the barrel", () => {
+    // Type-only pin (the HkVirtualMousePadButtonsSlot shape): the runtime
+    // assertion below sees nothing, so the pin is vue-tsc — dropping the
+    // barrel export turns the named import above into TS2724.
+    const sizes: VirtualCursorSize[] = ["sm", "md", "lg", 1.25];
+    expect(sizes).toHaveLength(4);
   });
 });

@@ -69,6 +69,29 @@
   white-space: nowrap;
 }
 
+/* The value column: right-aligned state text ("On", "Auto") sitting between
+   the main column and the trailing slot. It shrinks before it wraps and
+   ellipsizes, so a long value never pushes the trailing control out of the
+   row. */
+.hk-list-row-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  margin-left: auto;
+  font-size: var(--text-sm, 0.875rem);
+  color: rgb(var(--color-muted));
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A disabled row is visually inert (the TSX also drops the clickable class
+   and the tab stop); trailing controls stay the host's to disable. */
+.hk-list-row-disabled {
+  opacity: 0.55;
+}
+
 .hk-list-row-trailing {
   margin-left: auto;
   display: flex;
@@ -97,6 +120,19 @@
    edges. */
 .hk-list-row-trailing--parked {
   margin-left: 0;
+}
+
+/* The navigation chevron: a decorative trailing glyph after the trailing
+   slot. Fixed flex so a narrow row never squashes it. */
+.hk-list-row-chevron {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: rgb(var(--color-muted));
+
+  svg {
+    display: block;
+  }
 }
 
 /* ── Option-control array (HkListRow's `actions`) ───────────────────────

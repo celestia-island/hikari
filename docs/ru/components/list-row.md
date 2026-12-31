@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // ListRowProps, rsx!, VNode, MdiIcon, EventH
 
 ## Анатомия: значок, главный столбец и завершающая часть
 
-Строка — flex-линия до трёх ячеек. `icon` (во Vue: любой компонент значка) рендерится внутри стандартного `HkIconChip`, а `iconTone` выбирает его оттенок из палитры статистических карточек — по умолчанию `primary`, плюс `success`, `warning`, `error`, `info` и `muted`. Далее идёт главный столбец: `title` и `subtitle` получают каждый свою строку и оба усекаются многоточием, вместо того чтобы расширять строку, а слот по умолчанию рендерится под ними как свободное тело строки. Завершающая ячейка — слот `trailing`, прижатый к inline-концу и рендеримый только когда в слоте что-то есть.
+Строка — flex-линия до пяти ячеек. `icon` (во Vue: любой компонент значка) рендерится внутри стандартного `HkIconChip`, а `iconTone` выбирает его оттенок из палитры статистических карточек — по умолчанию `primary`, плюс `success`, `warning`, `error`, `info` и `muted`. Далее идёт главный столбец: `title` и `subtitle` получают каждый свою строку и оба усекаются многоточием, вместо того чтобы расширять строку, а слот по умолчанию рендерится под ними как свободное тело строки. Завершающая ячейка — слот `trailing`, прижатый к inline-концу и рендеримый только когда в слоте что-то есть.
 
 Если оставить `icon` вне, ячейка чипа пропадает целиком, и главный столбец начинается с собственного отступа строки. Vue типизирует `icon` как компонент и монтирует его в размере глифа самого чипа; Rust-зеркало принимает типизированный `MdiIcon` и рендерит тот же чип, поэтому обе формы дают одинаковые рамки при разной проводке глифов.
 
@@ -231,7 +231,6 @@ export default () => (
 - **`HkRowActions`** — самостоятельная призрачная кнопка со значком с необязательным всплывающим `HkMenu`, испусканиями `open` / `select`, шагом `size` и локализованной подписью по умолчанию. Это общий элемент управления строкой для таблиц и любого другого контейнера, который не является карточным списком. См. [RowActions](./row-actions.md).
 
 Карточный список, которому нужен просто вариант «`⋯`-плюс-меню», может положить `HkRowActions` в `trailing` вместо использования дорожки; строка таблицы использует `HkRowActions` и не имеет дорожки вовсе.
-
 <!-- api:start -->
 ## API
 
@@ -245,6 +244,9 @@ export default () => (
 | `iconTone` | `String as PropType<StatTone>` | `"primary"` | — |
 | `title` | `String` | `undefined` | — |
 | `subtitle` | `String` | `undefined` | — |
+| `value` | `String` | `undefined` | — |
+| `chevron` | `Boolean` | `false` | — |
+| `disabled` | `Boolean` | `false` | — |
 | `clickable` | `Boolean` | `false` | — |
 | `actions` | `Array as PropType<HkListRowAction[]>` | `undefined` | — |
 | `actionsMode` | `String as PropType<HkListRowActionsMode>` | `"overlay"` | — |
@@ -267,12 +269,23 @@ export default () => (
 | `icon_tone` | `StatTone` | `StatTone::Muted` | — |
 | `title` | `Option<String>` | `None` | — |
 | `subtitle` | `Option<String>` | `None` | — |
+| `value` | `Option<String>` | `None` | Right-aligned state text before the trailing slot ("On", "Auto"). |
+| `chevron` | `bool` | `false` | Decorative navigation chevron after the trailing slot (aria-hidden). |
+| `disabled` | `bool` | `false` | Whole-row disabled: aria-disabled, no tab stop, no click. |
 | `clickable` | `bool` | `false` | Whole-row click (drill-through). |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` | — |
 | `trailing` | `Option<Element>` | `None` | The trailing slot: badges, switches, actions. |
 | `children` | `Element` | `(empty)` | — |
 
 <!-- api:end -->
+
+## Строки со значением, шевроном и отключённые
+
+`value` добавляет выровненную по правому краю колонку состояния между основной колонкой и хвостовым слотом — «On», «Auto», счётчик — со стилем усечения многоточием, чтобы длинное значение никогда не выталкивало хвостовой элемент управления из строки. `chevron` добавляет декоративный `ChevronRight` после хвостового слота (aria-hidden): он отмечает строку с переходом глубже, не добавляя подписи.
+
+`disabled` делает всю строку инертной: рендерит `aria-disabled="true"`, снимает остановку табуляции и контракт наведения кликабельной строки, а кликабельная строка перестаёт порождать `click` при нажатии указателем и на Enter или Space. Хвостовое содержимое сохраняет собственную защиту stopPropagation, поэтому переключатель или кнопка, которые хост оставил активными, по-прежнему владеют своими нажатиями.
+
+Rust-зеркало несёт те же три поля (`value: Option<String>`, `chevron: bool`, `disabled: bool`) и рендерит ту же разметку `hk-list-row-value`, `hk-list-row-chevron` и `hk-list-row-disabled`, причём отключённая строка снимает свой tabindex, обработчик клика и keydown.
 
 ## Доступность
 

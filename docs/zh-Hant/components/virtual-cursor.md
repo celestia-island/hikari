@@ -20,7 +20,7 @@ component:
 
 ```tsx
 import { HkVirtualCursor, MASK_LEFT, MASK_MIDDLE, MASK_RIGHT } from "@celestia-island/hikari";
-import type { RemoteViewport } from "@celestia-island/hikari";
+import type { RemoteViewport, VirtualCursorSize } from "@celestia-island/hikari";
 ```
 
 `MASK_LEFT`（`0b001`）、`MASK_MIDDLE`（`0b010`）與 `MASK_RIGHT`（`0b100`）是遠端線路所用的同一個按鈕遮罩；`buttons` 取活遮罩而 `press` 回報單一位元落下或升起。
@@ -148,7 +148,6 @@ export default () => (
 ```
 
 樣本是互動那個：按住一個瓣，遮罩經宿主往返，所以瓣按住期間保持亮——而在頁面別處釋放的瓣（按著時 `pointerleave`）發出自己的 `false`。釋放左位元不碰右邊那個。
-
 <!-- api:start -->
 ## API
 
@@ -164,6 +163,7 @@ export default () => (
 | `buttons` | `Number` | `0` | — |
 | `label` | `String` | `""` | — |
 | `middle` | `Boolean` | `false` | — |
+| `size` | `[String, Number] as PropType<VirtualCursorSize>` | `"md"` | — |
 
 **事件**
 
@@ -172,6 +172,12 @@ export default () => (
 | `press` | `number, boolean` |
 
 <!-- api:end -->
+
+## 游標尺寸
+
+`size` 設定游標縮放："sm"、"md"（預設）、"lg"，或以 md 幾何倍數使用的數字（1 = md，所以 1.5 是 1.5 倍大）。md 基準就是歷史尺寸：18×27 箭頭配 30×24 兩瓣；md 預設讓每個渲染像素保持原樣。
+
+元件只在解析出的縮放與 md 不同時，才在字形上寫入 `--hk-virtual-cursor-scale` 自訂屬性（樣式表的回退值為 1），箭頭與其兩瓣的尺寸、文字字號與兩瓣圓角都依它相乘，於是整個指標一起縮放。非有限或非正的數字會回退到 md，而不是讓游標塌縮。
 
 ## 無障礙
 

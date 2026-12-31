@@ -31,7 +31,7 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock` toma seis props y dos v-models:
+`HkRemoteInputDock` toma ocho props y tres v-models:
 
 - `mode` (`"direct"` o `"virtual"`, `"direct"` por defecto) es `v-model:mode`: el componente emite `update:mode` y nunca lo cambia él mismo;
 - `actions` (`RemoteButtonActions | null`, `null` por defecto) es el cierre de transporte del host. Cuando falta, el pad se renderiza **deshabilitado**;
@@ -39,6 +39,8 @@ import {
 - `items` (`HkRemoteDockItem[]`, `[]` por defecto) es la lista de asientos de la barra del dock. Una lista vacía conserva la forma de dial, así que un consumidor existente no se toca;
 - `collapsed` (`false` por defecto) es `v-model:collapsed` — el estado plegado. Desplegarse desde el asa emite `false`; Escape o un pointerdown exterior emite `true`;
 - `sheetOnMobile` (`false` por defecto) se reenvía al `HkPopover` de cada asiento: en anchos móviles (<768px), el panel abierto del asiento se acopla como hoja inferior — velo clicable, panel `aria-modal`, banda de título con cierre — en lugar del popover anclado. Los anchos de escritorio y la tarjeta del dial v1 no cambian.
+- `open` (`undefined` por defecto) es `v-model:open` — la clave del asiento abierto propiedad del host. Si se omite, el dock conserva su estado interno de un solo asiento abierto; si se pasa (incluido `null`), el dock sigue la prop y las acciones del usuario emiten `update:open` en lugar de mutar, de modo que el host puede abrir automáticamente un asiento como el teclado al conectar;
+- `popPadding` (`undefined` por defecto) reenvía un escalón de relleno de contenedor compartido al `HkPopover` (`padding`) de cada asiento. Sin definir, conserva exactamente el inset propio del popover; cualquier escalón `HkPad` (`"none"`, `"xs"`, `"sm"`, `"md"`, `"lg"`) da al cuerpo del panel ese marco de contenido estándar sin sobrescritura CSS del host.
 
 El slot predeterminado son los controles de vista del host (ajustar/rellenar, un bloqueo de horizontal), renderizados como una fila dentro de la tarjeta bajo el pad — y, en la forma de barra del dock, como el asiento de cabeza de la barra.
 
@@ -156,6 +158,8 @@ Los asientos de la barra del dock son vocabulario del host: el dock sabe CÓMO s
 - `label` — el nombre accesible del asiento y el título de su popover (lo localiza el host);
 - `disabled` — opcional; el asiento no puede abrir su popover;
 - `popover` — el NOMBRE DEL SLOT que el dock renderiza dentro del popover de ese asiento.
+- `active` — opcional; resaltado seleccionado persistente (el asiento abierto también cuenta como activo);
+- `badge` — insignia de recuento en esquina opcional `{ count, max?, label? }` renderizada con `HkCornerBadge`; decorativa salvo que el host aporte `label`.
 
 El dock renderiza un `HkPopover` por asiento, anclado sobre el botón (`placement="top"`), y mantiene exactamente uno abierto. El componente no incluye ningún panel: selector de modo, historial del portapapeles, explorador de archivos — cada panel es contenido del host, y el patrón de la casa para un selector de modo dentro de estos popovers es `HkTabs variant="segmented"` (un radiogroup segmentado), nunca un control nuevo.
 Cada asiento es un `HkIconButton` envuelto en el `HkTooltip` estándar cuyo texto es el `label` del asiento, y el dial v1 lleva el mismo tooltip como nombre accesible. El contenido del panel abierto queda acotado dentro del popover (`max-height: min(60dvh, 32rem)`, `overflow-y: auto`, `overscroll-behavior: contain`), de modo que un panel alto —el teclado virtual con sus zonas extra, un historial largo— se desplaza internamente en lugar de desbordar la pantalla; el panel de `HkPopover` en sí queda intacto para otros consumidores.
@@ -195,7 +199,6 @@ export default () => (
   </div>
 );
 ```
-
 <!-- api:start -->
 ## API
 
@@ -211,6 +214,8 @@ export default () => (
 | `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
 | `collapsed` | `Boolean` | `false` | — |
 | `sheetOnMobile` | `Boolean` | `false` | — |
+| `open` | <code>String as PropType&lt;string &#124; null&gt;</code> | `undefined` | — |
+| `popPadding` | `String as PropType<HkPad>` | `undefined` | — |
 
 **Eventos**
 
@@ -218,8 +223,17 @@ export default () => (
 | --- | --- |
 | `update:mode` | <code>"direct" &#124; "virtual"</code> |
 | `update:collapsed` | `boolean` |
+| `update:open` | <code>string &#124; null</code> |
 
 <!-- api:end -->
+
+## El estado del asiento: active, badge y el open controlado
+
+`active` marca un asiento como seleccionado de forma persistente, y la variante primaria del asiento sigue ese indicador o un popover abierto: un asiento cuenta como activo mientras su panel está abierto y conserva el resaltado tras cerrarse cuando el host fija `active`. Un asiento activo renderiza `data-active="true"` y `aria-current="true"`, porque el asiento abre un panel y la semántica de destino actual encaja.
+
+`badge` renderiza una marca de recuento en esquina estándar mediante la primitiva `HkCornerBadge`: la marca se limita a `max` («9+») y se oculta en cero. Permanece decorativa (aria-hidden) salvo que el host aporte `label`, que nombra el recuento para las tecnologías de asistencia.
+
+`open` es `v-model:open`: si se omite, el dock conserva su estado interno de un solo asiento abierto, mientras que un `open` enlazado sigue la prop y las pulsaciones de asiento, Escape y el cierre exterior emiten `update:open` (un cierre emite `null`). `popPadding` reenvía un escalón de relleno de contenedor compartido (`none`, `xs`, `sm`, `md`, `lg`) a cada popover de asiento, y en anchos de teléfono (<768px) la barra se mantiene en una sola fila con asientos compactos de 32px, desplazamiento horizontal y barra de desplazamiento oculta.
 
 ## Accesibilidad
 

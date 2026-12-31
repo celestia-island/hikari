@@ -31,7 +31,7 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`HkRemoteInputDock` は 6 つのプロップと 2 つの v-model を取ります。
+`HkRemoteInputDock` は 8 つのプロップと 3 つの v-model を取ります。
 
 - `mode`（`"direct"` または `"virtual"`、既定 `"direct"`）は `v-model:mode` です。コンポーネントは `update:mode` を発行し、自分では決して変更しません。
 - `actions`（`RemoteButtonActions | null`、既定 `null`）はホストのトランスポートのクロージャです。存在しないときパッドは **無効** として描画されます。
@@ -39,6 +39,8 @@ import {
 - `items`（`HkRemoteDockItem[]`、既定 `[]`）はドックバーの座席リストです。空リストはダイヤルの形を保つので、既存の呼び出し側は影響を受けません。
 - `collapsed`（既定 `false`）は `v-model:collapsed` です。ハンドルからの展開は `false` を、Escape か外側の pointerdown は `true` を出します。
 - `sheetOnMobile`（既定 `false`）は各座席の `HkPopover` に転送されます。モバイル幅（768px 未満）では、開いた座席パネルがアンカー付きポップオーバーではなくボトムシート（クリック可能なスクリム、`aria-modal` パネル、閉じるボタン付きの見出し行）としてドッキングします。デスクトップ幅と v1 ダイヤルカードは変わりません。
+- `open`（既定 `undefined`）は `v-model:open` です——ホストが所有する開いている座席のキーです。省略するとドックは内部の単一座席オープン状態を保ち、渡すと（`null` を含む）ドックは prop に従い、ユーザー操作は状態を書き換えずに `update:open` を発行します。これによりホストは接続時にキーボードなどの座席を自動で開けます。
+- `popPadding`（既定 `undefined`）は共有コンテナパディングの段階を各座席の `HkPopover`（`padding`）へ転送します。未設定ならポップオーバー自身の内側余白をそのまま保ち、任意の `HkPad` 段階（`"none"`、`"xs"`、`"sm"`、`"md"`、`"lg"`）を渡すとホストの CSS 上書きなしでパネル本体にその標準の内容枠を与えます。
 
 デフォルトスロットはホスト自身のビューコントロール（フィット／フィル、横向きロック）で、パッドの下のカードの行として描画されます。ドックバーの形では横帯の先頭の席として描画されます。
 
@@ -156,6 +158,8 @@ export default () => (
 - `label` — 座席のアクセシブルな名前とポップオーバーのタイトル（ホストがローカライズします）。
 - `disabled` — 任意。座席はポップオーバーを開けません。
 - `popover` — ドックがその座席のポップオーバー内に描く**スロット名**。
+- `active` — 任意。持続的な選択ハイライト（開いている座席もアクティブに数えます）。
+- `badge` — 任意のコーナー件数バッジ `{ count, max?, label? }` で、`HkCornerBadge` を通じて描画されます。ホストが `label` を渡さない限り装飾です。
 
 ドックは座席ごとに `HkPopover` を 1 つ、ボタンの上にアンカーして（`placement="top"`）描画し、同時に開くのは 1 つだけです。コンポーネント自身はパネルを一切持ちません。モード選択、クリップボード履歴、ファイルブラウザー——どのパネルもホストの内容で、こうしたポップオーバー内のモード選択の標準は `HkTabs variant="segmented"`（セグメント化されたラジオグループ）であり、新しいコントロールを作ってはいけません。
 各座席は標準の `HkTooltip` で包まれた `HkIconButton` で、そのテキストは座席の `label` です。v1 ダイヤルも同じツールチップをアクセシブル名として持ちます。開いたパネルの内容はポップオーバー内に制限され（`max-height: min(60dvh, 32rem)`、`overflow-y: auto`、`overscroll-behavior: contain`）、追加ゾーン付きの仮想キーボードや長い履歴のような高いパネルは、画面からはみ出すのではなく内部でスクロールします。`HkPopover` 自身のパネルは他の利用者のためにそのままです。
@@ -195,7 +199,6 @@ export default () => (
   </div>
 );
 ```
-
 <!-- api:start -->
 ## API
 
@@ -211,6 +214,8 @@ export default () => (
 | `items` | `Array as PropType<HkRemoteDockItem[]>` | `() => []` | — |
 | `collapsed` | `Boolean` | `false` | — |
 | `sheetOnMobile` | `Boolean` | `false` | — |
+| `open` | <code>String as PropType&lt;string &#124; null&gt;</code> | `undefined` | — |
+| `popPadding` | `String as PropType<HkPad>` | `undefined` | — |
 
 **イベント**
 
@@ -218,8 +223,17 @@ export default () => (
 | --- | --- |
 | `update:mode` | <code>"direct" &#124; "virtual"</code> |
 | `update:collapsed` | `boolean` |
+| `update:open` | <code>string &#124; null</code> |
 
 <!-- api:end -->
+
+## 座席の状態 — active、badge、制御された open
+
+`active` は座席を継続的に選択された状態として示し、プライマリの座席バリエーションはそのフラグか開いているポップオーバーのどちらかに従います——座席はパネルが開いている間アクティブと見なされ、ホストが `active` を設定していれば閉じた後もハイライトを保ちます。アクティブな座席は `data-active="true"` と `aria-current="true"` を描画します——座席はパネルを開くため、現在地の意味論が適しています。
+
+`badge` は `HkCornerBadge` プリミティブを通じて標準のコーナー件数マークを描画します——`max` を超えると「9+」に切り詰め、ゼロでは隠れます。ホストが `label` を渡さない限りマークは装飾（aria-hidden）のままで、`label` を渡すと支援技術向けに件数を名付けます。
+
+`open` は `v-model:open` です——省略するとドックは内部の単一座席オープン状態を保ち、バインドするとドックは prop に従い、座席の押下・Escape・外側からの閉じは `update:open` を発行します（閉じるときは `null`）。`popPadding` は共有コンテナパディングの段階（`none`、`xs`、`sm`、`md`、`lg`）を各座席ポップオーバーへ転送し、携帯幅（<768px）ではバーは 1 行のまま 32px のコンパクト座席、横スクロール、スクロールバー非表示を保ちます。
 
 ## アクセシビリティ
 

@@ -33,7 +33,7 @@ The Rust form is a plain function, `ListRow(ListRowProps { … })`; inside `rsx!
 
 ## Anatomy: icon, main column and trailing
 
-The row is a flex line of up to three cells. `icon` (Vue: any icon component) renders inside the standard `HkIconChip`, and `iconTone` picks its tint from the stat-card palette — `primary` by default, plus `success`, `warning`, `error`, `info` and `muted`. The main column follows: `title` and `subtitle` each get their own line and both ellipsize rather than widening the row, and the default slot renders under them as the row's free-form body. The trailing cell is the `trailing` slot, pushed to the inline end and rendered only when the slot carries something.
+The row is a flex line of up to five cells. `icon` (Vue: any icon component) renders inside the standard `HkIconChip`, and `iconTone` picks its tint from the stat-card palette — `primary` by default, plus `success`, `warning`, `error`, `info` and `muted`. The main column follows: `title` and `subtitle` each get their own line and both ellipsize rather than widening the row, and the default slot renders under them as the row's free-form body. The trailing cell is the `trailing` slot, pushed to the inline end and rendered only when the slot carries something.
 
 Leaving `icon` out drops the chip cell entirely, so the main column starts at the row's own inset. Vue types `icon` as a component and mounts it at the chip's own glyph size; the Rust mirror takes a typed `MdiIcon` and renders the same chip, so the two forms produce identical boxes with different glyph plumbing.
 
@@ -231,7 +231,6 @@ Two components now offer "a `⋯` on a row", and they are not interchangeable:
 - **`HkRowActions`** is a standalone ghost icon button with an optional `HkMenu` popup, `open` / `select` emits, a `size` step and a localized default label. It is the general row-control affordance for tables and any other container that is not a card list. See [RowActions](./row-actions.md).
 
 A card list that wants the plain `⋯`-plus-menu affordance can put an `HkRowActions` in `trailing` instead of using the lane; a table row uses `HkRowActions` and has no lane at all.
-
 <!-- api:start -->
 ## API
 
@@ -245,6 +244,9 @@ A card list that wants the plain `⋯`-plus-menu affordance can put an `HkRowAct
 | `iconTone` | `String as PropType<StatTone>` | `"primary"` | — |
 | `title` | `String` | `undefined` | — |
 | `subtitle` | `String` | `undefined` | — |
+| `value` | `String` | `undefined` | — |
+| `chevron` | `Boolean` | `false` | — |
+| `disabled` | `Boolean` | `false` | — |
 | `clickable` | `Boolean` | `false` | — |
 | `actions` | `Array as PropType<HkListRowAction[]>` | `undefined` | — |
 | `actionsMode` | `String as PropType<HkListRowActionsMode>` | `"overlay"` | — |
@@ -267,12 +269,23 @@ A card list that wants the plain `⋯`-plus-menu affordance can put an `HkRowAct
 | `icon_tone` | `StatTone` | `StatTone::Muted` | — |
 | `title` | `Option<String>` | `None` | — |
 | `subtitle` | `Option<String>` | `None` | — |
+| `value` | `Option<String>` | `None` | Right-aligned state text before the trailing slot ("On", "Auto"). |
+| `chevron` | `bool` | `false` | Decorative navigation chevron after the trailing slot (aria-hidden). |
+| `disabled` | `bool` | `false` | Whole-row disabled: aria-disabled, no tab stop, no click. |
 | `clickable` | `bool` | `false` | Whole-row click (drill-through). |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` | — |
 | `trailing` | `Option<Element>` | `None` | The trailing slot: badges, switches, actions. |
 | `children` | `Element` | `(empty)` | — |
 
 <!-- api:end -->
+
+## Value, chevron and disabled rows
+
+`value` adds a right-aligned state column between the main column and the trailing slot — "On", "Auto", a count — styled to ellipsize so a long value never pushes the trailing control out of the row. `chevron` appends a decorative `ChevronRight` after the trailing slot (aria-hidden): it marks a drill-in row without adding a label.
+
+`disabled` marks the whole row inert: it renders `aria-disabled="true"`, drops the tab stop and the clickable hover contract, and a clickable row stops emitting `click` on pointer press and on Enter or Space. Trailing content keeps its own stopPropagation guard, so a switch or button the host leaves enabled still owns its presses.
+
+The Rust mirror carries the same three fields (`value: Option<String>`, `chevron: bool`, `disabled: bool`) and renders the same `hk-list-row-value`, `hk-list-row-chevron` and `hk-list-row-disabled` markup, with the disabled row dropping its tabindex, click and keydown handlers.
 
 ## Accessibility
 

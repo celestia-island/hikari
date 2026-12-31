@@ -1782,6 +1782,7 @@ export {
 // (useOrientationLock).
 export { default as HkRemoteInputDock, default as HRemoteInputDock } from "./components/HkRemoteInputDock";
 export { default as HkVirtualCursor, default as HVirtualCursor } from "./components/HkVirtualCursor";
+export type { VirtualCursorSize } from "./components/HkVirtualCursor";
 export { default as HkVirtualKeyboard, default as HVirtualKeyboard } from "./components/HkVirtualKeyboard";
 export type { VirtualKeyboardLayout } from "./components/HkVirtualKeyboard";
 export { default as HkVirtualMousePad, default as HVirtualMousePad } from "./components/HkVirtualMousePad";

@@ -20,7 +20,7 @@ component:
 
 ```tsx
 import { HkVirtualCursor, MASK_LEFT, MASK_MIDDLE, MASK_RIGHT } from "@celestia-island/hikari";
-import type { RemoteViewport } from "@celestia-island/hikari";
+import type { RemoteViewport, VirtualCursorSize } from "@celestia-island/hikari";
 ```
 
 `MASK_LEFT` (`0b001`) و`MASK_MIDDLE` (`0b010`) و`MASK_RIGHT` (`0b100`) قناع الأزرار نفسه الذي يستخدمه سلك التحكّم البعيد؛ فـ `buttons` تأخذ القناع الحيّ و`press` تُبلِّغ ببت واحد ينزل أو يصعد.
@@ -160,6 +160,7 @@ export default () => (
 | `buttons` | `Number` | `0` | — |
 | `label` | `String` | `""` | — |
 | `middle` | `Boolean` | `false` | — |
+| `size` | `[String, Number] as PropType<VirtualCursorSize>` | `"md"` | — |
 
 **الأحداث**
 
@@ -170,6 +171,12 @@ export default () => (
 <!-- api:end -->
 
 العيّنة تفاعلية: احتفظ بفصّ فيرتدّ القناع عبر المضيف، فيبقى الفصّ مضاءً وهو محتفظ به — وفصّ يُحرَّر في مكان آخر من الصفحة (`pointerleave` أثناء الضغط) يُطلق `false` الخاصة به. وتحرير البت الأيسر لا يمسّ الأيمن.
+
+## حجم المؤشر
+
+تضبط `size` مقياس المؤشر: «sm» أو «md» (الافتراضية) أو «lg»، أو رقماً يُستخدم مضاعفاً لهندسة md (1 = md، أي إن 1.5 أكبر مرة ونصف). وأساس md هو السهم التاريخي 18×27 فوق الفصّين 30×24؛ والقيمة الافتراضية md لا تغيّر أي بكسل مرسوم.
+
+لا يكتب المكوّن خاصية مخصّصة `--hk-virtual-cursor-scale` على الرسم إلا حين يختلف المقياس المحسوب عن md (فورقة الأنماط ترجع إلى 1)، ويضرب السهم وفصّاه أبعادهما ونص الأسطورة ونصف قطر الفصّين بها، فيتحجّم المؤشر كله معاً. والعدد غير المنتهي أو غير الموجب يرجع إلى md بدلاً من أن يُسقط المؤشر.
 
 ## إمكانية الوصول
 

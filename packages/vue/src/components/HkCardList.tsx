@@ -1,5 +1,5 @@
 import { computed, defineComponent, h, inject, onBeforeUnmount, onMounted, ref, type Component, type PropType } from "vue";
-import { MoreHorizontal } from "lucide-vue-next";
+import { ChevronRight, MoreHorizontal } from "lucide-vue-next";
 
 import HkCard from "./HkCard";
 import { HkIconChip } from "./HkIconChip";
@@ -163,6 +163,15 @@ export const HkListRow = defineComponent({
     iconTone: { type: String as PropType<StatTone>, default: "primary" },
     title: { type: String, default: undefined },
     subtitle: { type: String, default: undefined },
+    /** Right-aligned state text before the trailing slot ("On", "Auto") —
+     *  the value column of a toggle / value-select row. Ellipsized. */
+    value: { type: String, default: undefined },
+    /** Decorative trailing navigation chevron (aria-hidden): the drill-in
+     *  marker of a navigation row. */
+    chevron: { type: Boolean, default: false },
+    /** Whole-row disabled: aria-disabled, no tab stop, and a clickable row
+     *  stops emitting click. Trailing content stays the host's business. */
+    disabled: { type: Boolean, default: false },
     /** Whole-row click (drill-through). */
     clickable: { type: Boolean, default: false },
     /** The row's option-control array: named icon actions rendered as
@@ -216,15 +225,28 @@ export const HkListRow = defineComponent({
     function stopRowClick(e: MouseEvent) {
       e.stopPropagation();
     }
-    return () => (
+    return () => {
+      // A disabled row is inert even when clickable: no tab stop, no
+      // pointer hover contract and no click emit. aria-disabled on
+      // role=listitem is advisory (not every assistive technology
+      // enforces it), so the contract is structural — no tabindex, no
+      // click/keydown handlers, plus the hk-list-row-disabled class — and
+      // the disabled test pins all three together.
+      const interactive = props.clickable && !props.disabled;
+      return (
       <div
         ref={rowEl}
         onPointerdown={onRowPointerDown}
-        class={["hk-list-row", props.clickable && "hk-list-row-clickable"]}
+        class={[
+          "hk-list-row",
+          interactive && "hk-list-row-clickable",
+          props.disabled && "hk-list-row-disabled",
+        ]}
         role="listitem"
-        tabindex={props.clickable ? 0 : undefined}
+        aria-disabled={props.disabled ? "true" : undefined}
+        tabindex={interactive ? 0 : undefined}
         onKeydown={
-          props.clickable
+          interactive
             ? (e: KeyboardEvent) => {
                 // role listitem + tabindex promises keyboard activation
                 // only when the row itself is made interactive; keys
@@ -236,7 +258,7 @@ export const HkListRow = defineComponent({
               }
             : undefined
         }
-        onClick={props.clickable ? (e: MouseEvent) => emit("click", e) : undefined}
+        onClick={interactive ? (e: MouseEvent) => emit("click", e) : undefined}
 
       >
         {props.icon ? <HkIconChip icon={props.icon} tone={props.iconTone} /> : null}
@@ -245,6 +267,7 @@ export const HkListRow = defineComponent({
           {props.subtitle ? <div class="hk-list-row-subtitle">{props.subtitle}</div> : null}
           {slots.default?.()}
         </div>
+        {props.value ? <div class="hk-list-row-value">{props.value}</div> : null}
         {slots.trailing ? (
           <div
             class={[
@@ -306,6 +329,11 @@ export const HkListRow = defineComponent({
             )}
           </div>
         )}
+        {props.chevron ? (
+          <span class="hk-list-row-chevron" aria-hidden="true">
+            <ChevronRight size={16} />
+          </span>
+        ) : null}
         {menuOpen.value && (
           <HkMenu
             variant="popup"
@@ -322,6 +350,7 @@ export const HkListRow = defineComponent({
           />
         )}
       </div>
-    );
+      );
+    };
   },
 });

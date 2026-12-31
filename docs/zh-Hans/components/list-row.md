@@ -33,7 +33,7 @@ Rust 形态是普通函数 `ListRow(ListRowProps { … })`；在 `rsx!` 里元�
 
 ## 解剖：图标、主列与尾部
 
-这一行是一条最多三个格子的 flex 行。`icon`（Vue：任意图标组件）渲染在标准的 `HkIconChip` 里，`iconTone` 从统计卡片调色板里取出它的色调——默认 `primary`，另有 `success`、`warning`、`error`、`info` 与 `muted`。接下来是主列：`title` 与 `subtitle` 各占一行，两者都省略号截断而不是把行撑宽，默认插槽在它们下方渲染，作为行的自由形式表体。尾部格子是 `trailing` 插槽，被推到行内末端，只在插槽确实带了东西时才渲染。
+这一行是一条最多五个格子的 flex 行。`icon`（Vue：任意图标组件）渲染在标准的 `HkIconChip` 里，`iconTone` 从统计卡片调色板里取出它的色调——默认 `primary`，另有 `success`、`warning`、`error`、`info` 与 `muted`。接下来是主列：`title` 与 `subtitle` 各占一行，两者都省略号截断而不是把行撑宽，默认插槽在它们下方渲染，作为行的自由形式表体。尾部格子是 `trailing` 插槽，被推到行内末端，只在插槽确实带了东西时才渲染。
 
 省略 `icon` 会整格去掉芯片，于是主列从行自身的内缩处开始。Vue 把 `icon` 类型化为组件，并以芯片自身字形尺寸挂载它；Rust 镜像接受有类型的 `MdiIcon` 并渲染同一个芯片，所以两种形态产出相同的盒子，只是字形的管线不同。
 
@@ -231,7 +231,6 @@ export default () => (
 - **`HkRowActions`** 是一颗独立的 ghost 图标按钮，带可选的 `HkMenu` 弹窗、`open` / `select` 事件、一个 `size` 档与一个本地化的默认标签。它是表格以及任何不是卡片列表的容器的通用行控件能力。见 [RowActions](./row-actions.md)。
 
 想要朴素「`⋯` + 菜单」能力的卡片列表，可以把一个 `HkRowActions` 放进 `trailing`，而不用动作通道；表格行使用 `HkRowActions`，根本没有通道。
-
 <!-- api:start -->
 ## API
 
@@ -245,6 +244,9 @@ export default () => (
 | `iconTone` | `String as PropType<StatTone>` | `"primary"` | — |
 | `title` | `String` | `undefined` | — |
 | `subtitle` | `String` | `undefined` | — |
+| `value` | `String` | `undefined` | — |
+| `chevron` | `Boolean` | `false` | — |
+| `disabled` | `Boolean` | `false` | — |
 | `clickable` | `Boolean` | `false` | — |
 | `actions` | `Array as PropType<HkListRowAction[]>` | `undefined` | — |
 | `actionsMode` | `String as PropType<HkListRowActionsMode>` | `"overlay"` | — |
@@ -267,12 +269,23 @@ export default () => (
 | `icon_tone` | `StatTone` | `StatTone::Muted` | — |
 | `title` | `Option<String>` | `None` | — |
 | `subtitle` | `Option<String>` | `None` | — |
+| `value` | `Option<String>` | `None` | Right-aligned state text before the trailing slot ("On", "Auto"). |
+| `chevron` | `bool` | `false` | Decorative navigation chevron after the trailing slot (aria-hidden). |
+| `disabled` | `bool` | `false` | Whole-row disabled: aria-disabled, no tab stop, no click. |
 | `clickable` | `bool` | `false` | Whole-row click (drill-through). |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` | — |
 | `trailing` | `Option<Element>` | `None` | The trailing slot: badges, switches, actions. |
 | `children` | `Element` | `(empty)` | — |
 
 <!-- api:end -->
+
+## 值、chevron 与禁用行
+
+`value` 在主列与尾随插槽之间加一列右对齐的状态文本——“开启”“自动”或一个计数——并带省略截断样式，让长值不会把尾随控件挤出整行。`chevron` 在尾随插槽之后追加一个装饰性的 `ChevronRight`（aria-hidden）：它标示可下钻的行，而不增加文字标签。
+
+`disabled` 把整行标为不可交互：渲染 `aria-disabled="true"`，去掉 Tab 停靠点与可点击悬停契约，可点击的行不再在指针按压以及 Enter 或 Space 上发出 `click`。尾随内容保留自己的 stopPropagation 守卫，因此宿主未禁用的开关或按钮仍拥有自己的按压。
+
+Rust 镜像携带同样三个字段（`value: Option<String>`、`chevron: bool`、`disabled: bool`），并渲染相同的 `hk-list-row-value`、`hk-list-row-chevron` 与 `hk-list-row-disabled` 标记；禁用的行会去掉 tabindex、点击与 keydown 处理器。
 
 ## 无障碍
 

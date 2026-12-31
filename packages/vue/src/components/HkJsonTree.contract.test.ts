@@ -210,7 +210,14 @@ describe("HkJsonTree selection + motion contract", () => {
     );
     expect(markerAt).toBeGreaterThanOrEqual(0);
     expect(scss.slice(markerAt, scss.indexOf("}", markerAt))).toContain("display: none;");
-    expect(scss).toContain("details.s-jt-group[open] > summary.s-jt-row .s-jt-chevron {");
+    // The rotation rule's BODY, not just its selector: the native details
+    // carry `open` (no `data-open`; W329 S2-1), so this rule is what
+    // actually turns their chevron — slicing to the first `}` pins the
+    // transform inside the details form's rule.
+    const openAt = scss.indexOf("details.s-jt-group[open] > summary.s-jt-row .s-jt-chevron {");
+    expect(openAt).toBeGreaterThanOrEqual(0);
+    const openRule = scss.slice(openAt, scss.indexOf("}", openAt));
+    expect(openRule).toContain("transform: rotate(90deg);");
   });
 
   it("pins the selectable prop default to off", () => {

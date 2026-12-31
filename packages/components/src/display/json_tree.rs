@@ -55,12 +55,17 @@
 //     children), and no `dangerous_inner_html` host exists in this file —
 //     a JSON payload cannot inject markup.
 //   * Motion (2026-11-05): the sheet drives the chevron rotation from
-//     `data-open`, so the icon animates in BOTH forms; the height fold
+//     `data-open` in Vue's div groups and from the native `details` `open`
+//     attribute in the Rust mirror (native details carry NO `data-open`: the
+//     browser removes only `open` on a close, so a second marker would leave
+//     the chevron rotated after folding shut — W329 S2-1). The height fold
 //     itself is Vue-only (tairitsu has no <Transition> hook machinery — see
 //     phase_transition.rs for the documented precedent), and Vue's collapsed
 //     node additionally wraps its row in `.s-jt-group` so its children
 //     <Transition> has a stable home. The Rust collapsed row stays ONE row:
-//     same classes, same sheet, final state only.
+//     same classes, same sheet, final state only. Native folding only turns
+//     the chevron and shows/hides the children; the summary's badge or
+//     clamped preview keeps what the render produced.
 //   * Selection: the sheet denies row text selection by default; the
 //     `selectable` prop mirrors Vue's deliberate opt-in (`s-jt-selectable`).
 
@@ -663,8 +668,10 @@ fn json_toggle_node(is_parent: bool) -> VNode {
     let mut toggle = VElement::new("span").class("s-jt-toggle");
     if is_parent {
         // One right-pointing glyph; the sheet rotates it from the group's
-        // `data-open` with the same fold tokens Vue uses. Swapping icons
-        // would teleport on click and cannot animate. Vue's glyph is the raw
+        // `data-open` (Vue div groups) or from the native details `open`
+        // attribute (Rust mirror, W329 S2-1) with the same fold tokens Vue
+        // uses. Swapping icons would teleport on click and cannot animate.
+        // Vue's glyph is the raw
         // lucide `ChevronRight size={10} class="s-jt-chevron"`: the class
         // rides the SVG (the rotation rule's target) and the svg carries the
         // 10px width/height pair — the exact channel, not a boxed legacy Icon.
@@ -738,8 +745,11 @@ fn render_json_node(node: &JsonNode, context: &JsonRenderContext<'_>) -> VNode {
         // HTML statically (render_to_html — no runtime dispatches the
         // tairitsu event handlers there), so a toggleable group must fold
         // without a host event loop: the browser's own details semantics do
-        // it, keyboard interaction included. Classes and the data-open/open
-        // markers keep the shared sheet's fold tokens working; Vue's DOM
+        // it, keyboard interaction included. Classes and the native `open`
+        // attribute keep the shared sheet's fold tokens working — no
+        // `data-open` on details: a native close removes only `open`, so a
+        // second marker would leave the chevron rotated after folding shut
+        // (W329 S2-1); Vue's DOM
         // never renders details/summary, so the sheet rules added for this
         // are inert on the Vue side. Children are ALWAYS emitted (details
         // hides them natively while closed) — that is what makes the static
@@ -785,7 +795,7 @@ fn render_json_node(node: &JsonNode, context: &JsonRenderContext<'_>) -> VNode {
             .child(VNode::Element(Box::new(summary)))
             .child(VNode::Element(Box::new(body)));
         if is_open {
-            group = group.attr("data-open", "").attr("open", "");
+            group = group.attr("open", "");
         }
         return VNode::Element(Box::new(group));
     }
@@ -853,7 +863,7 @@ fn render_json_node(node: &JsonNode, context: &JsonRenderContext<'_>) -> VNode {
             .child(VNode::Element(Box::new(summary)))
             .child(VNode::Element(Box::new(body)));
         if is_open {
-            group = group.attr("data-open", "").attr("open", "");
+            group = group.attr("open", "");
         }
         return VNode::Element(Box::new(group));
     }
@@ -945,6 +955,8 @@ impl StyledComponent for JsonTreeComponent {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::RefCell;
+    use std::rc::Rc;
 
     fn sample_root() -> JsonNode {
         let value = json_parse(r#"{"a": [1, 2, 3, 4, 5], "b": "x"}"#).unwrap();
@@ -1148,13 +1160,18 @@ mod tests {
         // pins below match elements and attributes separately.
         assert_eq!(html.matches("<details").count(), 2, "{html}");
         assert_eq!(html.matches("<summary").count(), 2, "{html}");
-        // Expanded nodes carry the motion hook the sheet rotates from, and
-        // the chevron is the single classed glyph (not a swapped pair).
+        // Expanded groups carry the native `open` attribute the sheet's
+        // `details.s-jt-group[open]` rule rotates from, and the chevron is
+        // the single classed glyph (not a swapped pair). The details carry
+        // NO `data-open`: a native close removes only `open`, so a second
+        // marker would leave the chevron rotated after folding shut
+        // (W329 S2-1).
         assert!(html.contains("s-jt-group"), "{html}");
-        assert!(html.contains("data-open"), "{html}");
-        // Exact attribute form: a bare "open=\"\"" would be satisfied by
-        // the data-open="\"\" substring (W299 S3-1).
-        assert!(html.contains(" open=\"\""), "{html}");
+        assert!(!html.contains("data-open"), "{html}");
+        // Exact attribute form: a bare "open=\"\"" is not a substring of
+        // any other attribute here (W299 S3-1), and the sample opens exactly
+        // two groups — root and `items`.
+        assert_eq!(html.matches(" open=\"\"").count(), 2, "{html}");
         // Row geometry: every depth indents by exactly JSON_TREE_INDENT —
         // 0/14/28 across the sample's three levels (mut m06: the readable
         // hierarchy is the component's core geometry and no other pin
@@ -1198,7 +1215,7 @@ mod tests {
         assert!(html.contains("s-jt-children"), "{html}");
         assert_eq!(html.matches("<details").count(), 1, "{html}");
         assert_eq!(html.matches("<summary").count(), 1, "{html}");
-        assert!(!html.contains(" data-open"), "{html}");
+        assert!(!html.contains("data-open"), "{html}");
         // The four child rows exist in the DOM (hidden by the closed
         // details), plus the root summary row.
         assert_eq!(html.matches("s-jt-key").count(), 4, "{html}");
@@ -1244,8 +1261,11 @@ mod tests {
         // The paged lines ride INSIDE the closed long-string details
         // (native hiding keeps the static page foldable).
         assert!(collapsed.contains("s-jv-str-raw"), "{collapsed}");
-        // Only the root group is open.
-        assert_eq!(collapsed.matches("data-open").count(), 1, "{collapsed}");
+        // Only the root group is open — exactly one native `open` attribute,
+        // and no `data-open` anywhere on the details (W329 S2-1: the chevron
+        // follows `open`, not a mirror-only marker).
+        assert_eq!(collapsed.matches(" open=\"\"").count(), 1, "{collapsed}");
+        assert!(!collapsed.contains("data-open"), "{collapsed}");
 
         let paged = JsonTree(JsonTreeProps {
             value: Some(parsed),
@@ -1256,6 +1276,92 @@ mod tests {
         assert!(paged.contains("s-jv-str-raw"), "{paged}");
         assert!(paged.contains("head"), "{paged}");
         assert!(paged.contains("s-jt-badge is-open"), "{paged}");
+        // Both groups are open now: two native `open` attributes, still no
+        // `data-open` on either path (the long-string group included).
+        assert_eq!(paged.matches(" open=\"\"").count(), 2, "{paged}");
+        assert!(!paged.contains("data-open"), "{paged}");
+    }
+
+    #[test]
+    fn json_tree_summary_click_reports_each_toggle_id() {
+        // The controlled-host seam: BOTH summary paths — the container group
+        // and the long-string pager — report their node id through
+        // `on_toggle`. Deleting either wiring alone used to stay green (only
+        // deleting both tripped clippy), so this test fires every summary's
+        // click listener and reads what the host would receive (W329 S3-1).
+        fn summaries_of<'a>(node: &'a VNode, out: &mut Vec<&'a VElement>) {
+            match node {
+                VNode::Element(element) => {
+                    if element.tag == "summary" {
+                        out.push(element);
+                    }
+                    for child in &element.children {
+                        summaries_of(child, out);
+                    }
+                }
+                VNode::Fragment(children) => {
+                    for child in children {
+                        summaries_of(child, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        fn click_summaries(vnode: &VNode) -> usize {
+            let mut found: Vec<&VElement> = Vec::new();
+            summaries_of(vnode, &mut found);
+            for summary in &found {
+                let handler = summary
+                    .event_handlers
+                    .get("click")
+                    .expect("every summary carries the click wiring");
+                handler.borrow_mut()(Box::new(MouseEvent::default()) as Box<dyn EventData>);
+            }
+            found.len()
+        }
+
+        // Container path: root open, `items` closed (children stay emitted),
+        // two summaries; the clicks report [root, items] in document order.
+        let container = json_parse(r#"{"count": 2, "items": [1, 2]}"#).unwrap();
+        let root = json_tree(&container, JSON_TREE_MAX_DEPTH).unwrap();
+        let root_id = root.id;
+        let items_id = root.children[1].id;
+        let seen = Rc::new(RefCell::new(Vec::<usize>::new()));
+        let sink = Rc::clone(&seen);
+        let on_toggle = EventHandler::new(move |id: usize| {
+            sink.borrow_mut().push(id);
+        });
+        let vnode = JsonTree(JsonTreeProps {
+            value: Some(container),
+            expanded: Some(vec![root_id]),
+            on_toggle: Some(on_toggle),
+            ..Default::default()
+        });
+        assert_eq!(click_summaries(&vnode), 2);
+        assert_eq!(seen.borrow().clone(), vec![root_id, items_id]);
+
+        // Long-string path: the paged body is a second summary and reports
+        // its own id.
+        let padding = "x".repeat(80);
+        let source = format!("{{\"body\": \"head\\n{padding}\"}}");
+        let parsed = json_parse(&source).unwrap();
+        let root = json_tree(&parsed, JSON_TREE_MAX_DEPTH).unwrap();
+        let root_id = root.id;
+        let body_id = root.children[0].id;
+        let seen = Rc::new(RefCell::new(Vec::<usize>::new()));
+        let sink = Rc::clone(&seen);
+        let on_toggle = EventHandler::new(move |id: usize| {
+            sink.borrow_mut().push(id);
+        });
+        let vnode = JsonTree(JsonTreeProps {
+            value: Some(parsed),
+            expanded: Some(vec![root_id, body_id]),
+            on_toggle: Some(on_toggle),
+            ..Default::default()
+        });
+        assert_eq!(click_summaries(&vnode), 2);
+        assert_eq!(seen.borrow().clone(), vec![root_id, body_id]);
     }
 
     #[test]

@@ -692,6 +692,19 @@ fn json_text_node(class: &str, text: &str) -> VNode {
     ))
 }
 
+fn json_attach_toggle(
+    row: VElement,
+    id: usize,
+    on_toggle: &Option<EventHandler<usize>>,
+) -> VElement {
+    let handler = on_toggle.clone();
+    row.on_click(move |_: MouseEvent| {
+        if let Some(handler) = &handler {
+            handler.call(id);
+        }
+    })
+}
+
 fn json_attach_copy(
     row: VElement,
     on_copy: &Option<EventHandler<String>>,
@@ -748,6 +761,13 @@ fn render_json_node(node: &JsonNode, context: &JsonRenderContext<'_>) -> VNode {
             .attr("data-parent", "")
             .style(format!("padding-left:{indent}px"))
             .children(head_children);
+        // The click handler rides the summary ALONGSIDE the native details
+        // toggle: static embeds drop it (the browser's fold works alone),
+        // while runtime hosts receive on_toggle(id) and re-render the
+        // controlled frame — without it a controlled host would never hear
+        // about the fold and would snap the group back on the next render
+        // (W299 S2-1). Adv probe p5 FIX-GREEN: the two coexist, 17/17.
+        let summary = json_attach_toggle(summary, node.id, context.on_toggle);
 
         let mut rows: Vec<VNode> = Vec::with_capacity(node.children.len());
         for child in &node.children {
@@ -797,6 +817,7 @@ fn render_json_node(node: &JsonNode, context: &JsonRenderContext<'_>) -> VNode {
             .attr("data-parent", "")
             .style(format!("padding-left:{indent}px"))
             .children(head_children);
+        let summary = json_attach_toggle(summary, node.id, context.on_toggle);
 
         let mut line_nodes: Vec<VNode> = Vec::new();
         for line in node.string_value.split('\n') {
@@ -1131,7 +1152,9 @@ mod tests {
         // the chevron is the single classed glyph (not a swapped pair).
         assert!(html.contains("s-jt-group"), "{html}");
         assert!(html.contains("data-open"), "{html}");
-        assert!(html.contains("open=\"\""), "{html}");
+        // Exact attribute form: a bare "open=\"\"" would be satisfied by
+        // the data-open="\"\" substring (W299 S3-1).
+        assert!(html.contains(" open=\"\""), "{html}");
         assert!(html.contains("s-jt-chevron"), "{html}");
         // The chevron is Vue's EXACT channel: the svg itself carries the
         // rotation class and the 10px pair — not the retired boxed legacy

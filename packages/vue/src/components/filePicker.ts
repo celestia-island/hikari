@@ -14,6 +14,10 @@ export interface RemoteFileEntry {
   size?: number;
   /** Best-effort display timestamp (ISO string or epoch millis). */
   modifiedAt?: string | number;
+  /** Immediate, already-known size estimate for a directory (bytes). The
+   *  picker renders it as `~xx MiB` without asking the adapter. When absent
+   *  the row shows the adapter's on-demand estimator (or a dash). */
+  estimatedSize?: number;
 }
 
 /** Result of listing one remote directory. */
@@ -21,6 +25,16 @@ export interface RemoteDirListing {
   /** Normalized absolute path actually listed (echoed back for confirmation). */
   path: string;
   entries: RemoteFileEntry[];
+}
+
+/** One directory-size estimation request handed to an adapter. */
+export interface RemoteDirSizeRequest {
+  /** Running total in bytes as the backend walks the directory. */
+  onProgress: (bytes: number) => void;
+  /** Aborted when the picker leaves the view that asked for the estimate
+   *  (dialog closed, directory changed, adapter swapped, picker unmounted).
+   *  The adapter must stop its server-side work and reject the promise. */
+  signal: AbortSignal;
 }
 
 /**
@@ -31,6 +45,11 @@ export interface RemoteDirListing {
  */
 export interface RemoteFsAdapter {
   list(path: string): Promise<RemoteDirListing>;
+  /** Optional: estimate a directory's recursive size, reporting progress as
+   *  the total grows. Resolves with the final byte count. Aborted through
+   *  `request.signal` when the user leaves the view. Without this capability
+   *  directory rows keep the dash (never a faked number). */
+  estimateDirSize?(path: string, request: RemoteDirSizeRequest): Promise<number>;
   /** Create a directory inside `path`. */
   mkdir?(path: string, name: string): Promise<void>;
   /** Rename `from` (full path) to `toName` (a bare sibling name). */

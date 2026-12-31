@@ -71,6 +71,7 @@
     "hikari::filePicker.currentPath": "Current path",
     "hikari::filePicker.cut": "Cut",
     "hikari::filePicker.empty": "This folder is empty",
+    "hikari::filePicker.estimateSize": "Estimate size",
     "hikari::filePicker.fieldChooseMany": "Choose files…",
     "hikari::filePicker.fieldChooseOne": "Choose a file…",
     "hikari::filePicker.fieldChooseRemoteMany": "Choose remote files…",

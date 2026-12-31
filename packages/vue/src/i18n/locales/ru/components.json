@@ -71,6 +71,7 @@
     "hikari::filePicker.currentPath": "Текущий путь",
     "hikari::filePicker.cut": "Вырезать",
     "hikari::filePicker.empty": "Эта папка пуста",
+    "hikari::filePicker.estimateSize": "Оценить размер",
     "hikari::filePicker.fieldChooseMany": "Выбрать файлы…",
     "hikari::filePicker.fieldChooseOne": "Выбрать файл…",
     "hikari::filePicker.fieldChooseRemoteMany": "Выбрать удалённые файлы…",

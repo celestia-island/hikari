@@ -69,6 +69,7 @@ interface MountOptions {
   defaultGridSize?: FilePickerGridSize;
   pickDirectory?: boolean;
   accept?: string;
+  initialPath?: string;
 }
 
 interface Harness {
@@ -106,6 +107,7 @@ function mountPicker(
           adapter: currentAdapter.value,
           pickDirectory: opts.pickDirectory ?? false,
           accept: opts.accept,
+          initialPath: opts.initialPath ?? "/",
           defaultViewMode: opts.defaultViewMode,
           defaultGridSize: opts.defaultGridSize,
           // Controlled props ride in ONLY when the host owns them:
@@ -620,5 +622,153 @@ describe("HkFilePicker style contracts (source pins)", () => {
     expect(popoverCall).toContain("sheetOnMobile");
     expect(popoverCall).toContain("gridSizeTitle");
     expect(popoverCall).toContain("anchorRef={gridMoreAnchor.value}");
+  });
+});
+
+describe("HkFilePicker breadcrumb separators", () => {
+  it("never adds a separator between the root crumb and the first segment", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const scss = readFileSync(join(here, "HkFilePicker.scss"), "utf-8");
+    // The root crumb renders "/" itself; an adjacent-crumb rule put a
+    // second slash before the first segment ("//mnt/codespace/plana").
+    expect(scss).not.toMatch(
+      /(^|\n)\.hk-file-picker-crumb \+ \.hk-file-picker-crumb::before\b/,
+    );
+    expect(scss).toContain(
+      ".hk-file-picker-crumb + .hk-file-picker-crumb + .hk-file-picker-crumb::before",
+    );
+  });
+
+  it("renders /mnt/codespace/plana through real, clickable segments", async () => {
+    const adapter: RemoteFsAdapter = {
+      list: async (path) => ({ path, entries: [] }),
+    };
+    mountPicker(adapter, { initialPath: "/mnt/codespace/plana" });
+    await flush();
+    const crumbs = qa<HTMLElement>(".hk-file-picker-crumb").map((el) => el.textContent);
+    expect(crumbs).toEqual(["/", "mnt", "codespace", "plana"]);
+  });
+});
+
+describe("HkFilePicker modified column", () => {
+  it("renders a real timestamp through formatDateTime and degrades to a dash", async () => {
+    const adapter: RemoteFsAdapter = {
+      list: async (path) => ({
+        path,
+        entries: [
+          { name: "stamped.csv", kind: "file", size: 1, modifiedAt: "2026-12-30T12:00:00Z" },
+          { name: "bare.txt", kind: "file", size: 1 },
+          { name: "broken.txt", kind: "file", size: 1, modifiedAt: "not a date" },
+        ],
+      }),
+    };
+    mountPicker(adapter);
+    await flush();
+    const rows = qa<HTMLElement>(".hk-file-picker-row");
+    const stamp = rows.find((r) => r.textContent?.includes("stamped.csv"))!;
+    const modified = stamp.querySelector<HTMLElement>(".hk-file-picker-col-modified")!;
+    expect(modified.textContent).not.toBe("");
+    expect(modified.textContent).not.toBe("?");
+    expect(modified.textContent).not.toBe("—");
+    for (const name of ["bare.txt", "broken.txt"]) {
+      const row = rows.find((r) => r.textContent?.includes(name))!;
+      expect(row.querySelector<HTMLElement>(".hk-file-picker-col-modified")!.textContent).toBe("—");
+    }
+  });
+});
+
+describe("HkFilePicker directory size estimation", () => {
+  it("auto-estimates root-level dirs, shows the spinner with a growing ~size, then settles", async () => {
+    let progress: ((bytes: number) => void) | undefined;
+    let finish: ((bytes: number) => void) | undefined;
+    const estimateDirSize = vi.fn((path: string, req: { onProgress: (b: number) => void; signal: AbortSignal }) => {
+      expect(path).toBe("/reports");
+      progress = req.onProgress;
+      return new Promise<number>((resolve, reject) => {
+        finish = resolve;
+        req.signal.addEventListener("abort", () => reject(new Error("aborted")));
+      });
+    });
+    const adapter: RemoteFsAdapter = {
+      list: async (path) => ({
+        path,
+        entries: [
+          { name: "reports", kind: "dir" },
+          { name: "data.csv", kind: "file", size: 10 },
+        ],
+      }),
+      estimateDirSize,
+    };
+    mountPicker(adapter);
+    await flush();
+    expect(estimateDirSize).toHaveBeenCalledTimes(1);
+    const estimating = q<HTMLElement>('[data-testid="hk-file-picker-size-estimating"]');
+    expect(estimating.querySelector(".hk-spinner")).toBeTruthy();
+    progress!(2 * 1024 * 1024);
+    await flush();
+    expect(
+      q<HTMLElement>('[data-testid="hk-file-picker-size-estimating"]').textContent,
+    ).toContain("~2.0 MiB");
+    progress!(3 * 1024 * 1024);
+    await flush();
+    expect(
+      q<HTMLElement>('[data-testid="hk-file-picker-size-estimating"]').textContent,
+    ).toContain("~3.0 MiB");
+    finish!(3 * 1024 * 1024);
+    await flush();
+    expect(document.body.querySelector('[data-testid="hk-file-picker-size-estimating"]')).toBeNull();
+    const row = qa<HTMLElement>(".hk-file-picker-row").find((r) => r.textContent?.includes("reports"))!;
+    expect(row.querySelector<HTMLElement>(".hk-file-picker-col-size")!.textContent).toBe("~3.0 MiB");
+  });
+
+  it("keeps deeper directories behind a clickable tag on demand", async () => {
+    const estimateDirSize = vi.fn(async (_path: string, req: { onProgress: (b: number) => void }) => {
+      req.onProgress(1024 * 1024);
+      return 1024 * 1024;
+    });
+    const adapter: RemoteFsAdapter = {
+      list: async (path) => ({
+        path,
+        entries: [{ name: "reports", kind: "dir" }],
+      }),
+      estimateDirSize,
+    };
+    mountPicker(adapter, { initialPath: "/mnt" });
+    await flush();
+    expect(estimateDirSize).not.toHaveBeenCalled();
+    const trigger = q<HTMLElement>('[data-testid="hk-file-picker-size-estimate-trigger"]');
+    expect(trigger.textContent).toBe("Estimate size");
+    trigger.click();
+    await flush();
+    expect(estimateDirSize).toHaveBeenCalledTimes(1);
+    expect(estimateDirSize.mock.calls[0]![0]).toBe("/mnt/reports");
+    const row = qa<HTMLElement>(".hk-file-picker-row").find((r) => r.textContent?.includes("reports"))!;
+    expect(row.querySelector<HTMLElement>(".hk-file-picker-col-size")!.textContent).toBe("~1.0 MiB");
+  });
+
+  it("aborts the server-side query when the dialog closes or the directory changes", async () => {
+    const signals: AbortSignal[] = [];
+    const adapter: RemoteFsAdapter = {
+      list: async (path) => ({
+        path,
+        entries:
+          path === "/"
+            ? [{ name: "reports", kind: "dir" }, { name: "next", kind: "dir" }]
+            : [],
+      }),
+      estimateDirSize: (_path, req) =>
+        new Promise<number>((_resolve, reject) => {
+          signals.push(req.signal);
+          req.signal.addEventListener("abort", () => reject(new Error("aborted")));
+        }),
+    };
+    const h = mountPicker(adapter);
+    await flush();
+    expect(signals.length).toBe(2);
+    expect(signals.every((s) => !s.aborted)).toBe(true);
+    // Closing the dialog retires both in-flight estimates.
+    h.open.value = false;
+    await flush();
+    expect(signals.every((s) => s.aborted)).toBe(true);
   });
 });

@@ -71,6 +71,7 @@
     "hikari::filePicker.currentPath": "Ruta actual",
     "hikari::filePicker.cut": "Cortar",
     "hikari::filePicker.empty": "Esta carpeta está vacía",
+    "hikari::filePicker.estimateSize": "Estimar tamaño",
     "hikari::filePicker.fieldChooseMany": "Elegir archivos…",
     "hikari::filePicker.fieldChooseOne": "Elegir un archivo…",
     "hikari::filePicker.fieldChooseRemoteMany": "Elegir archivos remotos…",

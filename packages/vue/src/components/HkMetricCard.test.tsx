@@ -67,7 +67,10 @@ describe("HkMetricCard", () => {
     // The chart layer renders the grid + axis ink (ticks exist because the
     // card supplies default formats).
     expect(el.querySelectorAll("line.hk-trend-chart__grid").length).toBeGreaterThan(0);
-    expect(el.querySelectorAll("text.hk-trend-chart__y-tick").length).toBeGreaterThan(0);
+    // The y-axis numbers are the AXIS layer's (2027-01-01 amendment): the
+    // data layer still emits them but the sheet hides that copy (one owner,
+    // no doubled glyphs). x ticks stay on the data layer.
+    expect(el.querySelectorAll(".hk-metric-card__axis text.hk-trend-chart__y-tick").length).toBeGreaterThan(0);
     expect(el.querySelectorAll("text.hk-trend-chart__x-tick").length).toBeGreaterThan(0);
     // No inline positional offsets anywhere in the card (the design rule the
     // 1px-nudge review pinned).
@@ -91,11 +94,12 @@ describe("HkMetricCard", () => {
       now: 1000,
       timeWindowMs: 1000,
     }));
-    expect(el.querySelector(".hk-trend-chart__svg")?.getAttribute("viewBox")).toBe("0 0 640 112");
-    expect([...el.querySelectorAll(".hk-trend-chart__x-tick")].map((node) => node.textContent)).toEqual(["0", "500", "1000"]);
-    expect([...el.querySelectorAll(".hk-trend-chart__x-tick")].map((node) => node.getAttribute("text-anchor"))).toEqual(["start", "middle", "end"]);
-    expect([...el.querySelectorAll(".hk-trend-chart__y-tick")].map((node) => node.textContent)).toEqual(["0", "50", "100"]);
-    const horizontal = [...el.querySelectorAll(".hk-trend-chart__grid")]
+    // Both layers render the SAME sheet geometry (same viewBox).
+    expect([...el.querySelectorAll(".hk-trend-chart__svg")].map((node) => node.getAttribute("viewBox"))).toEqual(["0 0 640 112", "0 0 640 112"]);
+    expect([...el.querySelectorAll(".hk-metric-card__chart text.hk-trend-chart__x-tick")].map((node) => node.textContent)).toEqual(["0", "500", "1000"]);
+    expect([...el.querySelectorAll(".hk-metric-card__chart text.hk-trend-chart__x-tick")].map((node) => node.getAttribute("text-anchor"))).toEqual(["start", "middle", "end"]);
+    expect([...el.querySelectorAll(".hk-metric-card__axis text.hk-trend-chart__y-tick")].map((node) => node.textContent)).toEqual(["0", "50", "100"]);
+    const horizontal = [...el.querySelectorAll(".hk-metric-card__chart line.hk-trend-chart__grid")]
       .filter((node) => node.getAttribute("y1") === node.getAttribute("y2"))
       .map((node) => Number(node.getAttribute("y1")));
     expect(horizontal).toEqual([92, 48, 4]);
@@ -108,7 +112,7 @@ describe("HkMetricCard", () => {
       now: 10_000, timeWindowMs: 10_000, xTickCount: 3,
       xTickFormat: (time) => String(time),
     }));
-    expect([...el.querySelectorAll(".hk-trend-chart__x-tick")].map((node) => node.textContent)).toEqual(["0", "5000", "10000"]);
+    expect([...el.querySelectorAll(".hk-metric-card__chart text.hk-trend-chart__x-tick")].map((node) => node.textContent)).toEqual(["0", "5000", "10000"]);
   });
 
   it("matches the SVG viewBox to the measured OPEN sheet width", async () => {
@@ -144,6 +148,56 @@ describe("HkMetricCard", () => {
       expect(el.querySelector(".hk-metric-card__sheet-box")).not.toBeNull();
       mounts.find((item) => item.container === el)?.app.unmount();
       expect(disconnect).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("MUT:axis-layer-rest-edge — the y-axis layer is pinned to the rest edge and slides to its seat on open", async () => {
+    // 2027-01-01 ruling: the numbers read AT REST (outside the data clip),
+    // sit on the rest clip's left edge (36% of the measured sheet), and
+    // travel with that edge to the plot's left inset on open — the same
+    // transition as the clip, so no jump and no residual offset.
+    let callback: ResizeObserverCallback | null = null;
+    class ObservedBox {
+      constructor(cb: ResizeObserverCallback) { callback = cb; }
+      observe(target: Element) {
+        callback?.([{ target, contentRect: { width: target.classList.contains("hk-metric-card__sheet-box") ? 400 : 300 } }] as unknown as ResizeObserverEntry[], this as unknown as ResizeObserver);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("ResizeObserver", ObservedBox);
+    try {
+      const el = mount(h(HkMetricCard, {
+        label: "CPU", value: "50%", pct: 50, height: "112px", ringSize: 88,
+        plotPadding: { top: 4, right: 8, bottom: 20, left: 40 }, pens: PENS, now: 5000,
+      }));
+      await nextTick();
+      const root = el.querySelector<HTMLElement>(".hk-metric-card")!;
+      const style = root.style as CSSStyleDeclaration & Record<string, string>;
+      // The rest band is the clip's own number: the axis layer must agree.
+      expect(style.getPropertyValue("--hk-metric-card-rest-left")).toBe("36%");
+      // Δ = 36% × 400 − 40 (the plot's left inset) = 104px at rest.
+      expect(style.getPropertyValue("--hk-metric-card-axis-shift")).toBe("104px");
+      expect(el.querySelector(".hk-metric-card__axis")).not.toBeNull();
+      // Rest: closed. Open: the card flips the class; the SCSS contract
+      // (checked in the styles test) maps it to translateX(0).
+      expect(root.classList.contains("hk-metric-card--open")).toBe(false);
+      root.dispatchEvent(pointer("pointerenter", "mouse"));
+      await nextTick();
+      expect(root.classList.contains("hk-metric-card--open")).toBe(true);
+      // Δ follows the measured width: a 600px sheet moves the rest edge
+      // to 216 → Δ = 176. The component re-measures through whichever
+      // observer instance it holds; drive the live callback the way the
+      // stub's own observe() does (same entry shape, same receiver).
+      const live = callback as unknown as ResizeObserverCallback;
+      live(
+        [{ target: el.querySelector(".hk-metric-card__sheet-box")!, contentRect: { width: 600 } }] as unknown as ResizeObserverEntry[],
+        null as unknown as ResizeObserver,
+      );
+      await nextTick();
+      expect(style.getPropertyValue("--hk-metric-card-axis-shift")).toBe("176px");
     } finally {
       vi.unstubAllGlobals();
     }

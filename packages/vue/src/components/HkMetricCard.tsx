@@ -24,6 +24,17 @@ export type MetricTone = StatTone;
  * Mouse drives hover; touch/pen taps toggle, tapping elsewhere dismisses.
  * Both directions animate through the same transition, so leaving is the
  * entering animation played backwards.
+ *
+ * Y-AXIS AMENDMENT (2027-01-01 user ruling, supersedes ONLY the "axis
+ * stays put" reading of the 12-30 reveal): the y-axis numbers and the axis
+ * line are visible AT REST too, pinned to the rest clip's left edge (the
+ * 36% band), and on open they slide LEFT with that edge — the axis layer
+ * rides translateX(+Δ) → 0 where Δ = 36% of the MEASURED sheet width minus
+ * the plot's left inset, i.e. exactly the distance from the rest edge to
+ * the axis's final seat — on the same transition as the clip, so numbers
+ * and clip edge travel together. Everything else about the 12-30 ruling
+ * stands: the DATA plot is still revealed by the clip alone, never
+ * re-projected, never shifted; the painted polyline stays pixel-stable.
  * CONSUMER-FACING CHANGE vs the pre-rework card: at rest the sheet shows
  * the NEWEST ~64% of `timeWindowMs` (the covered left part is clipped
  * away, not squeezed in) at full ink — the old card drew the whole
@@ -183,10 +194,30 @@ export default defineComponent({
       xTickDomain: props.xTickDomain,
     }));
 
+    // The rest band the data layer is clipped to (12-30 reveal) — the ONE
+    // number the axis layer must agree with (2027-01-01 amendment).
+    const REST_LEFT = "36%";
+    // How far the axis layer sits right of its final seat at rest: from the
+    // rest edge (36% of the MEASURED sheet width) back to the plot's left
+    // inset. viewBox px == CSS px here (the sheet width is the measured
+    // open width, preserveAspectRatio none), so both terms are CSS px and
+    // the translateX lands the numbers exactly on the rest clip's edge;
+    // open animates it to 0 on the same transition as the clip, so the
+    // numbers and the clip edge travel together (no jump, no residual).
+    const axisShift = computed(() => {
+      const rest = Math.round(chartWidth.value * 0.36);
+      const seat = props.plotPadding?.left ?? 32;
+      return `${Math.max(0, rest - seat)}px`;
+    });
+
     return () => (
       <div
         ref={root}
         class={classes.value}
+        style={{
+          "--hk-metric-card-rest-left": REST_LEFT,
+          "--hk-metric-card-axis-shift": axisShift.value,
+        }}
         onPointerenter={onPointerEnter}
         onPointerleave={onPointerLeave}
         onPointerdown={onPointerDown}
@@ -194,6 +225,14 @@ export default defineComponent({
         <div class="hk-metric-card__chart">
           <HkTrendChart {...chartProps.value} />
           <div class="hk-metric-card__fade" aria-hidden="true" />
+        </div>
+        {/* The y-axis layer (2027-01-01 amendment): the same sheet again,
+            inked down to the axis column (numbers + axis line), pinned to
+            the rest clip's left edge and sliding to its seat on open —
+            outside the data layer's clip so it reads at rest. aria-hidden:
+            the data layer already carries the sheet for assistive tech. */}
+        <div class="hk-metric-card__axis" aria-hidden="true">
+          <HkTrendChart {...chartProps.value} />
         </div>
         <div ref={chartMeasureRoot} class="hk-metric-card__sheet-box" aria-hidden="true" />
         <div class="hk-metric-card__face">

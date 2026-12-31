@@ -9,8 +9,13 @@
  * user direction). The ring plate fades/slides out on open; the same
  * transition runs backwards on the way back.
  *
- * Tone rides the ring ink only (statToneColor), exactly like HkStatCard's
- * dot/chip rules — the value text never carries the tone. */
+ * Y-AXIS AMENDMENT (2027-01-01 user ruling, supersedes ONLY the
+ * "axis stays put" reading of the 12-30 reveal): the y-axis numbers and
+ * the axis line are visible AT REST too — pinned to the rest clip's left
+ * edge — and on open they SLIDE LEFT with that edge (translateX(+Δ) → 0,
+ * Δ = the rest band's width) until they land on the plot's axis. The
+ * data plot keeps the 12-30 contract untouched: clip-revealed only,
+ * never shifted, pixel-stable. */
 .hk-metric-card {
   position: relative;
   overflow: hidden;
@@ -24,23 +29,66 @@
 }
 
 /* The chart layer: full-bleed under the face at FIXED geometry. The clip
- * is the only animated edge: rest clips everything left of the ring
- * column (left: 36% → nothing paints there), open releases the clip to
- * the final inset. Because the box itself never moves or resizes, the
- * SVG inside never re-projects. */
+ * is the only animated edge on the DATA plot: rest clips everything left
+ * of the ring column (left: 36% → nothing paints there), open releases
+ * the clip to the final inset. Because the box itself never moves or
+ * resizes, the SVG inside never re-projects. */
 .hk-metric-card__chart {
   position: absolute;
   top: var(--space-8, 0.5rem);
   bottom: var(--space-8, 0.5rem);
   left: var(--space-10, 0.625rem);
   right: var(--space-10, 0.625rem);
-  clip-path: inset(0 0 0 36%);
+  clip-path: inset(0 0 0 var(--hk-metric-card-rest-left, 36%));
   transition:
     clip-path var(--duration-normal, 0.3s) ease;
 }
 
 .hk-metric-card--open .hk-metric-card__chart {
   clip-path: inset(0 0 0 0);
+}
+
+/* The data layer NEVER paints the y-axis numbers: the axis layer below
+ * owns them in both states (at rest outside the clip, on open at the
+ * seat). Two copies of the same glyphs at the same seat would double the
+ * anti-aliasing and read as a bolder axis on open. */
+.hk-metric-card__chart .hk-trend-chart__y-tick {
+  visibility: hidden;
+}
+
+/* The y-axis layer (2027-01-01 amendment): the SAME sheet again, inked
+ * down to the axis column only (numbers + the axis line; grid, plot,
+ * dots and x ticks blanked). It lives OUTSIDE the data layer's clip so
+ * it reads at rest, pinned to the rest clip's left edge by a translateX
+ * of +Δ (the rest band's width, set by the component from the MEASURED
+ * sheet width — see `--hk-metric-card-axis-shift`), and slides to Δ=0 on
+ * open on the same transition as the clip, so numbers and clip edge
+ * travel together: no jump, no residual offset. */
+.hk-metric-card__axis {
+  position: absolute;
+  top: var(--space-8, 0.5rem);
+  bottom: var(--space-8, 0.5rem);
+  left: var(--space-10, 0.625rem);
+  right: var(--space-10, 0.625rem);
+  transform: translateX(var(--hk-metric-card-axis-shift, 0px));
+  transition:
+    transform var(--duration-normal, 0.3s) ease;
+  pointer-events: none;
+}
+
+.hk-metric-card--open .hk-metric-card__axis {
+  transform: translateX(0);
+}
+
+.hk-metric-card__axis .hk-trend-chart__grid,
+.hk-metric-card__axis .hk-trend-chart__guide,
+.hk-metric-card__axis .hk-trend-chart__threshold,
+.hk-metric-card__axis .hk-trend-chart__area,
+.hk-metric-card__axis .hk-trend-chart__line,
+.hk-metric-card__axis .hk-trend-chart__dot,
+.hk-metric-card__axis .hk-trend-chart__x-tick,
+.hk-metric-card__axis .hk-trend-chart__guide-label {
+  visibility: hidden;
 }
 
 /* The sheet measurement box: sits at the sheet's final geometry in both
@@ -58,16 +106,15 @@
 
 /* The surface-colored fade off the chart's reading edge (rest only). A
  * child of the chart layer so it never tints the ring column. The rest
- * clip edge sits at 36%, so the gradient starts THERE and recedes
- * rightward — the old stops (0%/38%) sat almost entirely inside the
- * clipped-away region and left the band ending on a hard cut. */
+ * clip edge sits at the rest band, so the gradient starts THERE and
+ * recedes rightward. */
 .hk-metric-card__fade {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     to right,
-    rgb(var(--color-surface)) 36%,
-    rgb(var(--color-surface) / 0) 54%
+    rgb(var(--color-surface)) var(--hk-metric-card-rest-left, 36%),
+    rgb(var(--color-surface) / 0) calc(var(--hk-metric-card-rest-left, 36%) + 18%)
   );
   opacity: 1;
   transition: opacity var(--duration-normal, 0.3s) ease;
@@ -140,7 +187,8 @@
 @media (prefers-reduced-motion: reduce) {
   .hk-metric-card__chart,
   .hk-metric-card__fade,
-  .hk-metric-card__ring {
+  .hk-metric-card__ring,
+  .hk-metric-card__axis {
     transition-duration: 0.01ms;
   }
 }

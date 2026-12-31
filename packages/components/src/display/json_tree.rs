@@ -1155,6 +1155,13 @@ mod tests {
         // Exact attribute form: a bare "open=\"\"" would be satisfied by
         // the data-open="\"\" substring (W299 S3-1).
         assert!(html.contains(" open=\"\""), "{html}");
+        // Row geometry: every depth indents by exactly JSON_TREE_INDENT —
+        // 0/14/28 across the sample's three levels (mut m06: the readable
+        // hierarchy is the component's core geometry and no other pin
+        // held it — flattening every row to one depth stayed green).
+        assert!(html.contains("padding-left:0px"), "{html}");
+        assert!(html.contains("padding-left:14px"), "{html}");
+        assert!(html.contains("padding-left:28px"), "{html}");
         assert!(html.contains("s-jt-chevron"), "{html}");
         // The chevron is Vue's EXACT channel: the svg itself carries the
         // rotation class and the 10px pair — not the retired boxed legacy

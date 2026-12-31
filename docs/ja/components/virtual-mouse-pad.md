@@ -19,7 +19,7 @@ component:
 ## インポート
 
 ```tsx
-import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { HkVirtualMousePad, useVirtualPadGestures, useVirtualPointer, type VirtualPadGestureOptions } from "@celestia-island/hikari";
 ```
 
 `HkVirtualMousePad` は 5 つのプロップと 1 つのイベントを受け取ります:
@@ -29,7 +29,7 @@ import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 - `viewport`（`RemoteViewport`、必須）はポインターが住むリモートのピクセル空間です。
 - `buttonsTarget`（`HTMLElement`、任意）は planar の 3 ボタン座席を描く場所で、通常はドックバーの 1 席です。
 - `gestures`（"move" または "full"、既定 "move"）がジェスチャーの文法を選びます。"move" は上記の移動専用の面、"full" はタップ、ホールド、ホールドドラッグ、マウスドラッグを追加します。
-- `activity` はパッド根の pointerdown ごとに（どちらのモードでも）発火し、ホストはキーボードフォーカスをキャンバスへ戻せます。
+- `activity` はパッド根の内部の pointerdown ごとに（どちらのモードでも）発火し、インラインのローブボタンも含みます。`buttonsTarget` に転送された座席は根の外にあり、これを発火しません。
 
 ## 2 つのモデル
 
@@ -94,9 +94,10 @@ export default defineComponent({
 - `LONG_PRESS_MIN_MS` 経過後に動き出したホールドは左ボタンドラッグになり、パッドは左ボタンを一度押し、ビットを押したまま動かし、pointerup または pointercancel で放します。
 - 物理マウスの主ボタン押下は即座に左ボタンドラッグを始め、副ボタンの解放はそれを終わらせません。
 
-所有権と同一性は「1 ビットに 1 人の持ち主」規則に従います。認識器は他の面がまだ持っていないビットだけを押し、自分が押したビットだけを放し、ジェスチャーを `pointerId` に紐付けるので、2 本目の指が最初のドラッグに参加したり終わらせたりしません。ウィンドウのブラー、ドキュメントの非表示、`lostpointercapture`、`pointercancel`、ジェスチャーモードの切り替えはすべて認識器自身のビットだけを放してジェスチャーを破棄します。ボタン上の押下はそのボタンに任せます。`activity` イベントはどちらのモードでもパッド根の pointerdown ごとに発火し、ホストはキーボードフォーカスをキャンバスへ戻せます。
+所有権と同一性は「1 ビットに 1 人の持ち主」規則に従います。認識器は他の面がまだ持っていないビットだけを押し、自分が押したビットだけを放し、ジェスチャーを `pointerId` に紐付けるので、2 本目の指が最初のドラッグに参加したり終わらせたりしません。ウィンドウのブラー、ドキュメントの非表示、`lostpointercapture`、`pointercancel`、ジェスチャーモードの切り替えはすべて認識器自身のビットだけを放してジェスチャーを破棄します。ボタン上の押下はそのボタンに任せます。`activity` イベントはどちらのモードでもパッド根の内部の pointerdown ごとに発火し、インラインのローブは含み、`buttonsTarget` に転送された座席は除き、ホストはこれでキーボードフォーカスをキャンバスへ戻せます。
 
-composable のシグネチャは `useVirtualPadGestures(host, pointer, enabled, opts?)` です。`host` はパッド要素の ref、`pointer` はホストの `UseVirtualPointer`、`enabled` は文法のゲート、任意の `{ longPressMs, tapMaxMs, travelPx }` 閾値の既定値は共有定数 `LONG_PRESS_MIN_MS`、`TAP_MAX_MS`、`TAP_MAX_TRAVEL_PX` です。戻り値は `{ reset() }` で、進行中のジェスチャーを破棄してビットを放します。
+composable のシグネチャは `useVirtualPadGestures(host, pointer, enabled, opts?)` です。`host` はパッド要素の ref、`pointer` はホストの `UseVirtualPointer` またはそれを返す getter（各ジェスチャーの開始時に解決されるので、途中で pointer プロップを変えても追従します）、`enabled` は文法のゲート、任意の `{ longPressMs, tapMaxMs, travelPx }` 閾値の既定値は共有定数 `LONG_PRESS_MIN_MS`、`TAP_MAX_MS`、`TAP_MAX_TRAVEL_PX` です。戻り値は `{ reset() }` で、進行中のジェスチャーを破棄してビットを放します。
+
 ## 1 つのポインター状態、1 ビットに 1 つの持ち主
 
 パッドは 3 種類の遷移を、すべてホストが渡したポインター経由で起こします。`state` を読み（ポインター位置と押されているビット）、ドラッグから `nudge` を呼び、ボタンのローブから `press` を呼びます。だからホストの sink はすべてのフレームを見ます。二つ目の部分的な状態機械は真実を分岐させるので、パッドはコンポジションを自分で呼ばず `pointer` をプロップで受け取ります。

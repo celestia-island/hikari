@@ -19,7 +19,7 @@ component:
 ## 导入
 
 ```tsx
-import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { HkVirtualMousePad, useVirtualPadGestures, useVirtualPointer, type VirtualPadGestureOptions } from "@celestia-island/hikari";
 ```
 
 `HkVirtualMousePad` 接受五个 prop、一个事件：
@@ -29,7 +29,7 @@ import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 - `viewport`（`RemoteViewport`，必填）是指针所在的远端像素空间；
 - `buttonsTarget`（`HTMLElement`，可选）是 planar 三键座位的渲染位置——通常是 Dock 栏里的一个座位。
 - `gestures`（"move" 或 "full"，默认 "move"）选择手势语法："move" 是上文的只移动表面，"full" 增加点按、长按、长按拖动与鼠标拖动；
-- `activity` 在平面根元素上的每次 pointerdown 都会发出（两种模式皆然），宿主可借此把键盘焦点交还给画布。
+- `activity` 在平面根元素内部的每次 pointerdown 都会发出（两种模式皆然），内联的按键瓣也包含在内；传送到 `buttonsTarget` 的座位位于根元素之外，绝不会发出它。
 
 ## 两种模型
 
@@ -94,9 +94,10 @@ export default defineComponent({
 - 保持后在 `LONG_PRESS_MIN_MS` 之后开始移动则变为左键拖动：平面按下左键一次、带着该位移动，并在 pointerup 或 pointercancel 时释放；
 - 实体鼠标的主键按下立即开始左键拖动，副键释放不会结束它。
 
-归属与身份遵循「一位一持有者」规则：识别器只在没有其它表面已持有某个位时按下它，只释放自己按下的位，并把手势绑定到其 `pointerId`，因此第二根手指绝不会加入或结束第一根手指的拖动。窗口失焦、文档隐藏、`lostpointercapture`、`pointercancel` 与手势模式切换都会只释放识别器自己的位并终止手势；按钮上的按下仍归该按钮处理。`activity` 事件在两种模式下都会于平面根元素的每次 pointerdown 触发，宿主可借此把键盘焦点交回画布。
+归属与身份遵循「一位一持有者」规则：识别器只在没有其它表面已持有某个位时按下它，只释放自己按下的位，并把手势绑定到其 `pointerId`，因此第二根手指绝不会加入或结束第一根手指的拖动。窗口失焦、文档隐藏、`lostpointercapture`、`pointercancel` 与手势模式切换都会只释放识别器自己的位并终止手势；按钮上的按下仍归该按钮处理。`activity` 事件在两种模式下都会于平面根元素内部的每次 pointerdown 触发——内联按键瓣包含在内，传送到 `buttonsTarget` 的座位除外——宿主可借此把键盘焦点交回画布。
 
-composable 签名为 `useVirtualPadGestures(host, pointer, enabled, opts?)`：`host` 是平面元素 ref，`pointer` 是宿主的 `UseVirtualPointer`，`enabled` 控制语法开关，可选的 `{ longPressMs, tapMaxMs, travelPx }` 阈值默认取共享常量 `LONG_PRESS_MIN_MS`、`TAP_MAX_MS` 与 `TAP_MAX_TRAVEL_PX`。它返回 `{ reset() }`，用于丢弃进行中的手势并释放其位。
+composable 签名为 `useVirtualPadGestures(host, pointer, enabled, opts?)`：`host` 是平面元素 ref，`pointer` 是宿主的 `UseVirtualPointer` 或返回它的 getter（在每次手势开始时解析，因此中途替换 pointer prop 会被跟随），`enabled` 控制语法开关，可选的 `{ longPressMs, tapMaxMs, travelPx }` 阈值默认取共享常量 `LONG_PRESS_MIN_MS`、`TAP_MAX_MS` 与 `TAP_MAX_TRAVEL_PX`。它返回 `{ reset() }`，用于丢弃进行中的手势并释放其位。
+
 ## 一份指针状态，一位持有者
 
 平面产生三类迁移，全部经过宿主传入的指针：读取 `state`（指针位置与按住的位），拖动调用 `nudge`，按键瓣调用 `press`。因此宿主的 sink 能看到每一帧——第二份局部状态机会分叉真相，这就是平面以 prop 接收 `pointer`、而不自己调用组合式函数的原因。

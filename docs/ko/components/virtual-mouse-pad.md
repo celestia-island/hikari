@@ -19,7 +19,7 @@ component:
 ## 임포트
 
 ```tsx
-import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { HkVirtualMousePad, useVirtualPadGestures, useVirtualPointer, type VirtualPadGestureOptions } from "@celestia-island/hikari";
 ```
 
 `HkVirtualMousePad`는 prop 다섯 개와 이벤트 하나를 받습니다.
@@ -29,7 +29,7 @@ import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 - `viewport`(`RemoteViewport`, 필수)는 포인터가 사는 원격 픽셀 공간입니다.
 - `buttonsTarget`(`HTMLElement`, 선택)은 planar의 세 버튼 좌석을 그릴 곳이며 보통 도크 바의 한 좌석입니다.
 - `gestures`("move" 또는 "full", 기본 "move")가 제스처 문법을 고릅니다. "move"는 위의 이동 전용 표면이고 "full"는 탭, 홀드, 홀드 드래그, 마우스 드래그를 추가합니다.
-- `activity`는 패드 루트의 모든 pointerdown에서(두 모드 모두) 발생하므로 호스트가 키보드 포커스를 캔버스로 돌려줄 수 있습니다.
+- `activity`는 패드 루트 내부의 모든 pointerdown에서(두 모드 모두) 발생하며 인라인 로브 버튼도 포함합니다. `buttonsTarget`으로 전송된 좌석은 루트 밖에 있으므로 이를 발생하지 않습니다.
 
 ## 두 가지 모델
 
@@ -94,9 +94,10 @@ export default defineComponent({
 - `LONG_PRESS_MIN_MS` 뒤에 움직이기 시작한 홀드는 왼쪽 버튼 드래그가 되며, 패드는 왼쪽 버튼을 한 번 누르고 비트를 유지한 채 움직인 뒤 pointerup 또는 pointercancel에서 놓습니다.
 - 물리 마우스의 주 버튼 누름은 즉시 왼쪽 버튼 드래그를 시작하며, 보조 버튼의 해제는 그것을 끝내지 않습니다.
 
-소유권과 동일성은 QQ비트마다 하나의 소유자QQ 규칙을 따릅니다. 인식기는 다른 표면이 이미 가진 비트는 누르지 않고 자신이 누른 비트만 놓으며, 제스처를 `pointerId`에 묶으므로 두 번째 손가락이 첫 드래그에 합류하거나 끝내지 않습니다. 창 블러, 문서 숨김, `lostpointercapture`, `pointercancel`, 제스처 모드 전환은 모두 인식기 자신의 비트만 놓고 제스처를 버립니다. 버튼 위의 눌림은 그 버튼에 맡깁니다. `activity` 이벤트는 두 모드 모두에서 패드 루트의 모든 pointerdown에 발생하므로 호스트가 키보드 포커스를 캔버스로 돌려줄 수 있습니다.
+소유권과 동일성은 "비트마다 하나의 소유자" 규칙을 따릅니다. 인식기는 다른 표면이 이미 가진 비트는 누르지 않고 자신이 누른 비트만 놓으며, 제스처를 `pointerId`에 묶으므로 두 번째 손가락이 첫 드래그에 합류하거나 끝내지 않습니다. 창 블러, 문서 숨김, `lostpointercapture`, `pointercancel`, 제스처 모드 전환은 모두 인식기 자신의 비트만 놓고 제스처를 버립니다. 버튼 위의 눌림은 그 버튼에 맡깁니다. `activity` 이벤트는 두 모드 모두에서 패드 루트 내부의 모든 pointerdown에 발생하며 인라인 로브는 포함하고 `buttonsTarget`으로 전송된 좌석은 제외하므로 호스트가 키보드 포커스를 캔버스로 돌려줄 수 있습니다.
 
-composable 시그니처는 `useVirtualPadGestures(host, pointer, enabled, opts?)`입니다. `host`는 패드 요소 ref, `pointer`는 호스트의 `UseVirtualPointer`, `enabled`는 문법 게이트이며, 선택적 `{ longPressMs, tapMaxMs, travelPx }` 임계값의 기본값은 공유 상수 `LONG_PRESS_MIN_MS`, `TAP_MAX_MS`, `TAP_MAX_TRAVEL_PX`입니다. 반환값 `{ reset() }`은 진행 중인 제스처를 버리고 비트를 놓습니다.
+composable 시그니처는 `useVirtualPadGestures(host, pointer, enabled, opts?)`입니다. `host`는 패드 요소 ref, `pointer`는 호스트의 `UseVirtualPointer` 또는 이를 반환하는 getter(각 제스처 시작 시 해석하므로 중간에 pointer prop을 바꿔도 따라갑니다), `enabled`는 문법 게이트이며, 선택적 `{ longPressMs, tapMaxMs, travelPx }` 임계값의 기본값은 공유 상수 `LONG_PRESS_MIN_MS`, `TAP_MAX_MS`, `TAP_MAX_TRAVEL_PX`입니다. 반환값 `{ reset() }`은 진행 중인 제스처를 버리고 비트를 놓습니다.
+
 ## 하나의 포인터 상태, 비트마다 하나의 소유자
 
 패드는 세 가지 전이를 모두 호스트가 넘긴 포인터를 통해 일으킵니다. `state`를 읽고(포인터 위치와 눌린 비트), 드래그에서 `nudge`를, 버튼 로브에서 `press`를 호출합니다. 그래서 호스트의 sink는 모든 프레임을 봅니다. 두 번째 부분 상태 기계는 진실을 갈라놓기 때문에, 패드는 컴포지션을 직접 부르지 않고 `pointer`를 prop으로 받습니다.

@@ -19,7 +19,7 @@ component:
 ## 导入
 
 ```tsx
-import { HkVirtualKeyboard, type VirtualKeyboardLayout } from "@celestia-island/hikari";
+import { HkVirtualKeyboard, type VirtualKeyboardLayout, type VirtualKeyboardPlatform } from "@celestia-island/hikari";
 ```
 
 `HkVirtualKeyboard` 接收五个 prop、两个事件，并暴露一个方法：
@@ -72,9 +72,9 @@ export default () => (
 
 每个键都是真正的 `<button>`：可聚焦、有按键自己的可访问名称，键盘用户也能激活。每个键显示实体键帽上的标识（`Shift`、`Ctrl`、`Esc`、`Space` 等），可访问名称则使用本地化键名。瞬时键（字母、数字、空格、方向键）在 `pointerdown` 按下、在 `pointerup`、`pointercancel` 和丢失指针捕获时释放；按下时会捕获指针，因此手指滑出按键仍保持按住直到释放。按住同一键时的重复按下不会重复上报——down/up 始终配对。
 
-修饰键遵循 `virtual` 中的按住/锁存状态机：短点按锁存；按住它以与下一键构成组合键；再次点按解除锁存；下一个完成的非修饰键在该键 `up` 之后释放所有锁存。`aria-pressed` 表示锁存状态，便于辅助技术将锁存修饰键读作开关；按住中的修饰键不是开关，不会暴露该属性。
+修饰键在该状态机生效时遵循 `virtual` 中的按住/锁存状态机：在锁存状态机下（`virtual` 布局的默认行为，或 `chordMode=true`），短点按锁存；按住它以与下一键构成组合键；再次点按解除锁存；下一个完成的非修饰键在该键 `up` 之后释放所有锁存；`chordMode=false` 时修饰键只按住而从不锁存。`aria-pressed` 表示锁存状态，便于辅助技术将锁存修饰键读作开关；按住中的修饰键不是开关，不会暴露该属性。
 
-`disabled` 会静音整个键盘：所有按键被拒绝，组件不发出任何 `key` 事件；区域切换仍然可用，因为切换区域不发出任何事件。打开 `disabled`、改变 `layout` 或卸载组件都会释放所有按住或锁存的状态——包括原生输入框中通过焦点移动追踪的按键——因为被移除的键盘绝不能让远端修饰键卡住。切换布局还会把额外区域重置为关闭。
+`disabled` 会静音整个键盘：所有按键被拒绝，组件不发出任何 `key` 事件，区域切换仍然可用——切换绝不发出 `key`，但会发出携带下一个列表的 `update:zones`（无论受控还是非受控模式，甚至在 `disabled` 期间）。打开 `disabled`、改变 `layout` 或卸载组件都会释放所有按住或锁存的状态——包括原生输入框中通过焦点移动追踪的按键——因为被移除的键盘绝不能让远端修饰键卡住。切换布局还会关闭额外区域：非受控列表静默重置为空，受控宿主会收到携带空列表的 `update:zones`。
 
 
 宿主负责翻译这些事件。RDP 类宿主把 `code` 直接映射为扫描码并忽略字形。控制台通道（X11 keysym）的宿主优先使用 native 布局附加的字形——已经是上档、布局正确的字符——只在按钮布局（不带字形，按钮只是物理位置）才自行映射可打印 `code`。仅当字形恰好是一个可打印字符时才把它当文本：native 输入还会报告 `Dead`、`Unidentified`、`Process` 以及 `Enter` 这类多字符值，宿主不得翻译它们。native 布局会转发系统键盘报告的一切，包括固定研究之外的 code；宿主应忽略不认识的 code。
@@ -87,7 +87,7 @@ export default () => (
 
 `chordMode` 选择修饰键状态机：未设置时保持布局默认（virtual 布局锁存、gaming 布局按住），`true` 让任意布局中的修饰键短按为组合键输入而锁存，`false` 让修饰键始终为按住语义——按下发 down、释放发 up，不锁存也不暴露 `aria-pressed`。在按住期间改变 `chordMode` 会像切换布局一样释放键盘当前持有的一切。
 
-`zones` 把附加键区列表变成受控的 `v-model:zones` 值：宿主传入已打开的键区名称——`function`、`navigation` 与 `numpad`——并在工具栏变化时收到携带下一个列表的 `update:zones`。未设置 `zones` 时由组件自己持有列表并从全部关闭开始，因此现有宿主无需改动。切换 `layout` 会关闭附加键区：非受控列表重置为空，受控宿主会收到携带空列表的 `update:zones`。
+`zones` 把额外键区列表变成受控的 `v-model:zones` 值：宿主传入已打开的键区名称——`function`、`navigation` 与 `numpad`——并在工具栏变化时收到携带下一个列表的 `update:zones`。未设置 `zones` 时由组件自己持有列表并从全部关闭开始，因此现有宿主无需改动。切换 `layout` 会关闭额外键区：非受控列表重置为空且不发出 `update:zones`，受控宿主会收到携带空列表的 `update:zones`。
 
 <!-- api:start -->
 ## API

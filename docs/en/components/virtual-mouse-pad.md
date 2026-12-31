@@ -19,7 +19,7 @@ component:
 ## Import
 
 ```tsx
-import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
+import { HkVirtualMousePad, useVirtualPadGestures, useVirtualPointer, type VirtualPadGestureOptions } from "@celestia-island/hikari";
 ```
 
 `HkVirtualMousePad` takes five props and one event:
@@ -29,7 +29,7 @@ import { HkVirtualMousePad, useVirtualPointer } from "@celestia-island/hikari";
 - `viewport` (a `RemoteViewport`, required) is the remote pixel space the pointer lives in;
 - `buttonsTarget` (an `HTMLElement`, optional) is where a planar pad's three-button seat renders — typically a seat in the dock bar.
 - `gestures` ("move" or "full", default "move") picks the gesture grammar: "move" is the move-only surface described above, "full" adds tap, hold, hold-drag and mouse-drag handling;
-- `activity` is emitted on every pointerdown on the pad root (in either mode), so a host can return keyboard focus to its canvas.
+- `activity` is emitted on every pointerdown inside the pad root (in either mode), including inline lobe buttons; a teleported `buttonsTarget` seat sits outside the root and never emits it.
 
 ## The two models
 
@@ -96,9 +96,10 @@ The example paints a dimensionless "session surface" with `position: relative` b
 - a hold that moves after `LONG_PRESS_MIN_MS` becomes a LEFT-button drag: the pad presses LEFT once, nudges with the bit held, and releases it on pointerup or pointercancel;
 - a physical mouse's primary press starts a LEFT-button drag immediately, and a secondary button's release does not end it.
 
-Ownership and identity follow the one-holder-per-bit rule: the recogniser presses a bit only when no other surface already holds it, releases only the bits it pressed, and keys the gesture to its `pointerId` so a second finger never joins or ends the first drag. Window blur, a hidden document, `lostpointercapture`, `pointercancel` and a gesture-mode change all release only the recogniser's own bits and dispose the gesture; a press on a button is left to that button. The `activity` event fires on every pointerdown on the pad root in either mode, so the host can hand keyboard focus back to its canvas.
+Ownership and identity follow the one-holder-per-bit rule: the recogniser presses a bit only when no other surface already holds it, releases only the bits it pressed, and keys the gesture to its `pointerId` so a second finger never joins or ends the first drag. Window blur, a hidden document, `lostpointercapture`, `pointercancel` and a gesture-mode change all release only the recogniser's own bits and dispose the gesture; a press on a button is left to that button. The `activity` event fires on every pointerdown inside the pad root in either mode — inline lobes included, a teleported `buttonsTarget` seat excluded — so the host can hand keyboard focus back to its canvas.
 
-The composable signature is `useVirtualPadGestures(host, pointer, enabled, opts?)`: `host` is the pad element ref, `pointer` is the host's `UseVirtualPointer`, `enabled` gates the grammar, and the optional `{ longPressMs, tapMaxMs, travelPx }` thresholds default to the shared `LONG_PRESS_MIN_MS`, `TAP_MAX_MS` and `TAP_MAX_TRAVEL_PX` constants. It returns `{ reset() }`, which drops an in-flight gesture and releases its bits.
+The composable signature is `useVirtualPadGestures(host, pointer, enabled, opts?)`: `host` is the pad element ref, `pointer` is the host's `UseVirtualPointer` or a getter returning it (resolved when each gesture starts, so a swapped pointer prop is followed), `enabled` gates the grammar, and the optional `{ longPressMs, tapMaxMs, travelPx }` thresholds default to the shared `LONG_PRESS_MIN_MS`, `TAP_MAX_MS` and `TAP_MAX_TRAVEL_PX` constants. It returns `{ reset() }`, which drops an in-flight gesture and releases its bits.
+
 ## One pointer state, one holder per bit
 
 The pad produces three kinds of transition, all through the pointer the host passes in: `state` is read (the cursor position and the held bits), `nudge` is called from a drag, and `press` is called from a button lobe. The host's sinks therefore see every frame — a partial second state machine would fork the truth, which is why the pad takes `pointer` as a prop instead of calling the composable itself.

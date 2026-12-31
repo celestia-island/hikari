@@ -30,8 +30,14 @@ pub struct CollapseProps {
 
 #[component]
 pub fn Collapse(props: CollapseProps) -> Element {
-    let is_expanded = use_signal(|| props.expanded);
-
+    // The fold is NATIVE <details>/<summary> (W289, the JsonTree decision):
+    // the docs pages embed render_to_html() statically — no runtime
+    // dispatches the tairitsu handlers there — so the disclosure must fold
+    // without a host event loop, keyboard interaction included.
+    // props.expanded seeds the initial frame; on_expand stays part of the
+    // API for runtime hosts (it does not fire on the static render). The
+    // arrow's rotation moves to the sheet's [open] rule — an inline
+    // transform here would override it.
     let animation_style = if props.animated {
         format!(
             "transition: max-height {}ms ease-in-out, opacity {}ms ease-in-out;",
@@ -41,29 +47,15 @@ pub fn Collapse(props: CollapseProps) -> Element {
         String::from("")
     };
 
-    // Use a large max-height for expanded state (will be clamped by content height)
-    let max_height = if is_expanded.get() {
-        "1000px".to_string()
-    } else {
-        "0px".to_string()
-    };
+    // A large max-height for the expanded state (clamped by content height)
+    // keeps the animated wrapper's geometry identical to the signal-driven
+    // render; when closed the details hides the content natively.
+    let max_height = if props.expanded { "1000px" } else { "0px" };
 
-    let opacity = if is_expanded.get() { "1" } else { "0" };
+    let opacity = if props.expanded { "1" } else { "0" };
 
-    let arrow_rotation = if is_expanded.get() { "90deg" } else { "0deg" };
-
-    let is_expanded_for_toggle = is_expanded.clone();
-    let on_expand_for_toggle = props.on_expand.clone();
-    let handle_toggle = move |_| {
-        is_expanded_for_toggle.set(!is_expanded_for_toggle.get());
-
-        if let Some(handler) = on_expand_for_toggle.as_ref() {
-            handler.call(is_expanded_for_toggle.get());
-        }
-    };
-
-    // Use CollapseClass for the content area
-    let content_classes = if is_expanded.read() {
+    // CollapseClass for the content area
+    let content_classes = if props.expanded {
         ClassesBuilder::new()
             .add(CollapseClass::CollapseContent)
             .add(CollapseClass::Expanded)
@@ -76,19 +68,18 @@ pub fn Collapse(props: CollapseProps) -> Element {
     };
 
     rsx! {
-        div { class: format!("hk-collapse {}", props.class),
+        details { class: format!("hk-collapse {}", props.class),
+            open: props.expanded.then_some(""),
 
-            div {
+            summary {
                 class: "hk-collapse-header",
                 style: "cursor: pointer; display: flex; align-items: center; gap: 8px;",
-                onclick: handle_toggle,
 
                 span {
                     class: "hk-collapse-arrow",
                     style: format!(
-                        "display: inline-block; transition: transform {}ms ease-in-out; transform: rotate({});",
+                        "display: inline-block; transition: transform {}ms ease-in-out;",
                         props.duration,
-                        arrow_rotation,
                     ),
                     "›"
                 }
@@ -246,5 +237,37 @@ mod tests {
     #[test]
     fn test_collapse_component_name() {
         assert_eq!(CollapseComponent::name(), "collapse");
+    }
+
+    #[test]
+    fn test_collapse_fold_is_native_details() {
+        // W289: the fold is native <details>/<summary> — a static
+        // render_to_html() embed must fold without a runtime, keyboard
+        // interaction included. The content rides inside the details in
+        // BOTH states (the browser hides it while closed).
+        let open = Collapse(CollapseProps {
+            expanded: true,
+            children: rsx! { div { class: "body", "payload" } },
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(open.contains("<details"), "{open}");
+        assert!(open.contains("open"), "{open}");
+        assert!(open.contains("<summary"), "{open}");
+        assert!(open.contains("hk-collapse-content"), "{open}");
+        assert!(open.contains("payload"), "{open}");
+        assert!(!open.contains("onclick"), "no signal handlers: {open}");
+
+        let closed = Collapse(CollapseProps {
+            children: rsx! { div { class: "body", "payload" } },
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(closed.contains("<details"), "{closed}");
+        // Closed carries no open attribute.
+        assert!(!closed.contains("open=\"\""), "closed carries no open attr: {closed}");
+        // The content stays in the DOM inside the closed details.
+        assert!(closed.contains("hk-collapse-content"), "{closed}");
+        assert!(closed.contains("payload"), "{closed}");
     }
 }

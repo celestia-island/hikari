@@ -657,25 +657,17 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
         });
     }
 
-    let toggle_wiring = ctx.wiring.clone();
-    let toggle_id = item.id.clone();
-    let toggle_open = is_open;
-    let toggle_loaded = children_loaded;
-    // Vue stops the toggle's click so the row handler never doubles it up.
-    let toggle_click = move |event: MouseEvent| {
-        event.stop_propagation();
-        if !has_children {
-            return;
-        }
-        toggle_wiring.request(&toggle_id, toggle_open, toggle_loaded);
-    };
+    // W289: expandable nodes fold as NATIVE <details>/<summary> (see the
+    // node construction below) — the chevron carries no click handler; the
+    // native summary toggle replaces it in every host that embeds this
+    // HTML statically. The data-* markers keep the sheet's rotation and
+    // loading hooks.
     parts.push(rsx! {
         span {
             class: "hk-tree-toggle",
             "data-parent": has_children.then_some(""),
             "data-open": is_open.then_some(""),
             "data-loading": is_loading.then_some(""),
-            onclick: toggle_click,
             if has_children {
                 {svg_host(if is_open { CHEVRON_OPEN_SVG } else { CHEVRON_SVG })}
             } else {
@@ -725,48 +717,69 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
         }
     });
 
-    // ── the row ──────────────────────────────────────────────────────────
-    let row_wiring = ctx.wiring.clone();
-    let row_id = item.id.clone();
-    let row_has_children = has_children;
-    let row_open = is_open;
-    let row_loaded = children_loaded;
-    let row_click = move |_event: MouseEvent| {
-        row_wiring.select(&row_id);
-        row_wiring.activate(&row_id);
-        if row_wiring.expand_on_click && row_has_children {
-            row_wiring.request(&row_id, row_open, row_loaded);
-        }
-    };
-
+    // ── the row + the node ───────────────────────────────────────────────
+    // W289: expandable nodes fold as NATIVE <details>/<summary> — the docs
+    // pages embed render_to_html() statically (no runtime dispatches the
+    // tairitsu handlers), so the fold must work without a host event loop.
+    // The whole row rides the <summary>: clicking it folds, keyboard
+    // interaction included. Deliberate divergences from Vue, both pinned
+    // by the render contract tests: (1) a container's children are ALWAYS
+    // in the DOM (the closed details hides them natively), and (2) the
+    // container row's click handlers (select/activate/expand_on_click) no
+    // longer fire — container selection and expand_on_click need the
+    // runtime bridge (W283 audit, P2). Leaf rows keep their handlers.
+    // Leaf rows keep the div + the select/activate handlers (there is
+    // nothing to fold); expandable rows ride the native <summary>.
     let row = rsx! {
-        div {
-            class: "hk-tree-row",
-            // `aria-activedescendant` on the root points here, so the row id is
-            // the host-prefixed item id — and it exists only while a cursor is
-            // active: the ids back `aria-activedescendant` alone, and emitting
-            // them unconditionally would turn an unprefixed item id into a
-            // page-level `#{id}` style target in an embedding host.
-            id: ctx.active.is_some().then(|| format!("{}{}", ctx.id_prefix, item.id)),
-            "role": "treeitem",
-            "aria-level": depth + 1,
-            "data-status": item.status.as_deref(),
-            "data-selected": is_selected.then_some(""),
-            "aria-selected": is_selected.then_some("true"),
-            "data-selection": selection.data_selection(),
-            "data-loading": is_loading.then_some(""),
-            "data-active": is_active.then_some("true"),
-            onclick: row_click,
-            ..parts
-        }
+        {if has_children {
+            rsx! {
+                summary {
+                    class: "hk-tree-row",
+                    // `aria-activedescendant` on the root points here, so the row id is
+                    // the host-prefixed item id — and it exists only while a cursor is
+                    // active: the ids back `aria-activedescendant` alone, and emitting
+                    // them unconditionally would turn an unprefixed item id into a
+                    // page-level `#{id}` style target in an embedding host.
+                    id: ctx.active.is_some().then(|| format!("{}{}", ctx.id_prefix, item.id)),
+                    "role": "treeitem",
+                    "aria-level": depth + 1,
+                    "aria-expanded": if is_open { "true" } else { "false" },
+                    "data-status": item.status.as_deref(),
+                    "data-selected": is_selected.then_some(""),
+                    "aria-selected": is_selected.then_some("true"),
+                    "data-selection": selection.data_selection(),
+                    "data-loading": is_loading.then_some(""),
+                    "data-active": is_active.then_some("true"),
+                    ..parts
+                }
+            }
+        } else {
+            let row_wiring = ctx.wiring.clone();
+            let row_id = item.id.clone();
+            let row_click = move |_event: MouseEvent| {
+                row_wiring.select(&row_id);
+                row_wiring.activate(&row_id);
+            };
+            rsx! {
+                div {
+                    class: "hk-tree-row",
+                    id: ctx.active.is_some().then(|| format!("{}{}", ctx.id_prefix, item.id)),
+                    "role": "treeitem",
+                    "aria-level": depth + 1,
+                    "data-status": item.status.as_deref(),
+                    "data-selected": is_selected.then_some(""),
+                    "aria-selected": is_selected.then_some("true"),
+                    "data-selection": selection.data_selection(),
+                    "data-loading": is_loading.then_some(""),
+                    "data-active": is_active.then_some("true"),
+                    onclick: row_click,
+                    ..parts
+                }
+            }
+        }}
     };
 
-    // ── the node (row + its open children) ───────────────────────────────
-    let mut node = VElement::new("div")
-        .class("hk-tree-node")
-        .key(item.id.as_str());
-    node = node.child(row);
-    if has_children && is_open {
+    if has_children {
         let children: Vec<Element> = item
             .children
             .iter()
@@ -774,6 +787,13 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
             .collect();
         // Vue: `guideLeft = depth * indent + 16`.
         let guide_left = depth * indent + 16;
+        let mut node = VElement::new("details")
+            .class("hk-tree-node")
+            .key(item.id.as_str());
+        if is_open {
+            node = node.attr("data-open", "").attr("open", "");
+        }
+        node = node.child(row);
         node = node.child(rsx! {
             div {
                 class: "hk-tree-children",
@@ -781,7 +801,13 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
                 ..children
             }
         });
+        return VNode::Element(Box::new(node));
     }
+
+    let mut node = VElement::new("div")
+        .class("hk-tree-node")
+        .key(item.id.as_str());
+    node = node.child(row);
     VNode::Element(Box::new(node))
 }
 
@@ -1204,9 +1230,15 @@ mod tests {
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
-        // Collapsed sibling stays out of the DOM; the closed parent shows the
-        // leaf-less chevron without `data-open`.
-        assert!(!html.contains(">Jobs<"), "{html}");
+        // The collapsed sibling rides a CLOSED <details>: its subtree stays
+        // in the DOM (the browser hides it natively) so the static page can
+        // fold it open without a runtime — the one deliberate DOM
+        // divergence from Vue's per-state tree (W289).
+        assert!(html.contains(">Jobs<"), "{html}");
+        assert!(html.contains("<details"), "{html}");
+        assert!(html.contains("<summary"), "{html}");
+        assert!(html.contains("aria-expanded=\"true\""), "{html}");
+        assert!(html.contains("aria-expanded=\"false\""), "{html}");
         // No cursor is active, so the render carries no row ids at all — an
         // unprefixed item id ("app") must not become a page-level style
         // target in an embedding host.

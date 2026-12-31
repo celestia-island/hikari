@@ -74,20 +74,15 @@ pub struct ExpansionPanelProps {
 
 #[component]
 pub fn ExpansionPanel(props: ExpansionPanelProps) -> Element {
-    let toggle = {
-        let disabled = props.disabled;
-        let open = props.open;
-        let on_open_change = props.on_open_change.clone();
-        move |_event: MouseEvent| {
-            if disabled {
-                return;
-            }
-            if let Some(handler) = on_open_change.as_ref() {
-                handler.call(!open);
-            }
-        }
-    };
-
+    // The fold is NATIVE <details>/<summary> (W289, the JsonTree decision):
+    // the docs pages embed render_to_html() statically — no runtime
+    // dispatches the tairitsu handlers there — so the disclosure must fold
+    // without a host event loop, keyboard interaction included.
+    // props.open seeds the initial frame; on_open_change stays part of the
+    // API for runtime hosts (it does not fire on the static render). The
+    // disabled state rides data-disabled/aria-disabled plus the sheet's
+    // pointer-events rule on the summary — HTML has no disabled attribute
+    // for details/summary.
     let title_node = match &props.title_slot {
         Some(slot) => slot.clone(),
         None if !props.title.is_empty() => rsx! {
@@ -117,21 +112,19 @@ pub fn ExpansionPanel(props: ExpansionPanelProps) -> Element {
         None => empty_vnode(),
     };
 
-    let mut root = VElement::new("div").class("hk-expansion-panel");
+    let mut root = VElement::new("details").class("hk-expansion-panel");
     if props.open {
-        root = root.attr("data-open", "");
+        root = root.attr("data-open", "").attr("open", "");
     }
     if props.disabled {
         root = root.attr("data-disabled", "");
     }
 
-    let mut header = VElement::new("button")
-        .attr("type", "button")
+    let mut header = VElement::new("summary")
         .class("hk-expansion-panel-header")
-        .attr("aria-expanded", if props.open { "true" } else { "false" })
-        .on_click(toggle);
+        .attr("aria-expanded", if props.open { "true" } else { "false" });
     if props.disabled {
-        header = header.attr("aria-disabled", "true").attr("disabled", "");
+        header = header.attr("aria-disabled", "true");
     }
     header = header
         .child(rsx! {
@@ -254,36 +247,31 @@ mod tests {
     }
 
     #[test]
-    fn expansion_panel_header_toggle_fires_the_next_state() {
-        let fired = std::rc::Rc::new(std::cell::Cell::new(false));
-        let sink = std::rc::Rc::clone(&fired);
-        let node = ExpansionPanel(ExpansionPanelProps {
-            open: false,
-            on_open_change: Some(EventHandler::new(move |next: bool| {
-                sink.set(next);
-            })),
+    fn expansion_panel_fold_is_native_details() {
+        // W289: the fold is native <details>/<summary> — a static
+        // render_to_html() embed must fold without a runtime, keyboard
+        // interaction included. on_open_change stays part of the API for
+        // runtime hosts; the static render carries no handlers.
+        let closed = ExpansionPanel(ExpansionPanelProps {
+            title: "Group".to_string(),
             children: empty_vnode(),
             ..Default::default()
-        });
-        fn click_header(node: &Element) -> bool {
-            match node {
-                VNode::Element(el) => {
-                    if el.class.to_string().contains("hk-expansion-panel-header")
-                        && let Some(handler) = el.event_handlers.get("click")
-                    {
-                        handler.borrow_mut()(
-                            Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
-                        );
-                        return true;
-                    }
-                    el.children.iter().any(click_header)
-                }
-                VNode::Fragment(children) => children.iter().any(click_header),
-                _ => false,
-            }
-        }
-        assert!(click_header(&node));
-        assert!(fired.get(), "the toggle must request open");
+        })
+        .render_to_html();
+        assert!(closed.contains("<details"), "{closed}");
+        assert!(closed.contains("<summary"), "{closed}");
+        assert!(!closed.contains("open=\"\""), "closed carries no open attr: {closed}");
+        assert!(!closed.contains("onclick"), "no signal handlers: {closed}");
+
+        let open = ExpansionPanel(ExpansionPanelProps {
+            open: true,
+            title: "G".to_string(),
+            children: empty_vnode(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(open.contains("open=\"\""), "{open}");
+        assert!(open.contains("<summary"), "{open}");
     }
 
     #[test]

@@ -24,6 +24,33 @@ export type MetricTone = StatTone;
  * Mouse drives hover; touch/pen taps toggle, tapping elsewhere dismisses.
  * Both directions animate through the same transition, so leaving is the
  * entering animation played backwards.
+ *
+ * Y-AXIS AMENDMENT (2027-01-01 user ruling, supersedes ONLY the "axis
+ * stays put" reading of the 12-30 reveal): the y-axis numbers and the axis
+ * line are visible AT REST too, pinned to the rest clip's left edge, and
+ * on open they slide LEFT with that edge — the axis layer rides
+ * translateX(+Δ) → 0 where Δ = the distance from the rest clip's edge to
+ * the axis's final seat (the plot's left inset) — on the same transition
+ * as the clip, so numbers and clip edge travel together.
+ *
+ * WHERE Δ COMES FROM (2027-01-01 W344, the seam W306 S2 follow-up): the
+ * rest clip is READ, not assumed. A host page may override the chart
+ * layer's `clip-path` (shittim-chest's node dashboard clips to
+ * `calc(50% + 12px)`, its network card to `calc(50% + 30px)`, so the
+ * edge lands on the −10 min mark) — and the numbers must sit on THAT edge,
+ * not on a band the component guessed. So after mount, on every resize,
+ * and after each close transition settles, the component reads the chart
+ * layer's computed `clip-path`, resolves its left inset to CSS px
+ * (`restClipLeftPx`), and sets Δ = inset − seat. It never reads mid-
+ * transition (a clip in flight is an interpolated value), and when the
+ * value cannot be resolved — no layout engine (happy-dom), `none`, or a
+ * shape other than `inset()` — it falls back to the sheet's own 36% rest
+ * band. Nothing here needs `!important`: the rest band variable is NOT
+ * set inline (a page may define `--hk-metric-card-rest-left` for the fade
+ * gradient), and only the resolved Δ rides inline, which no page needs to
+ * override. Everything else about the 12-30 ruling
+ * stands: the DATA plot is still revealed by the clip alone, never
+ * re-projected, never shifted; the painted polyline stays pixel-stable.
  * CONSUMER-FACING CHANGE vs the pre-rework card: at rest the sheet shows
  * the NEWEST ~64% of `timeWindowMs` (the covered left part is clipped
  * away, not squeezed in) at full ink — the old card drew the whole
@@ -42,7 +69,71 @@ export type MetricTone = StatTone;
  *
  * AI-generated (glm-5.3-flash via DeepSeek Harness), 2026-12-21 — SySL-1.0 §2.3.
  * Reveal rework (static sheet + clip reveal), 2026-12-30.
+ * Δ follows the chart's real rest clip (W344), 2027-01-01.
  */
+
+/** The component's own rest band — the `clip-path` fallback in the sheet
+ *  and the Δ fallback when the real clip cannot be read. */
+const REST_LEFT_FALLBACK = 0.36;
+
+/**
+ * Resolve the left inset of a computed `clip-path: inset(...)` to CSS px
+ * relative to `width`. Browsers hand back the RESOLVED value
+ * (`inset(0px 0px 0px 162.5px)`); a style engine without layout (happy-dom)
+ * hands the declared one back verbatim, `calc(50% + 12px)` included, so
+ * both spellings are parsed. Returns `null` for `none`, a non-inset shape,
+ * or an inset whose left edge is not a length the function understands —
+ * the caller falls back to the 36% band.
+ *
+ * MUT:rest-clip-left-px — pure and exported for the test; the four-value
+ * form is `inset(top right bottom left)`, so the LEFT edge is the last
+ * token (a mutant reading the first token lands on the top inset, 0).
+ */
+export function restClipLeftPx(clipPath: string, width: number): number | null {
+  const match = /^inset\((.*)\)$/.exec(clipPath.trim());
+  if (!match) return null;
+  const parts = splitTopLevel(match[1].trim());
+  if (parts.length !== 4) return null;
+  return lengthPx(parts[3], width);
+}
+
+/** Split on whitespace that is NOT inside parentheses: `calc(50% + 12px)`
+ *  is ONE inset component, so a naive `split(/\s+/)` would tear it into
+ *  three and the left edge would read as `calc(50%`. */
+function splitTopLevel(value: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of value) {
+    if (ch === "(") depth += 1;
+    if (ch === ")") depth -= 1;
+    if (/\s/.test(ch) && depth === 0) {
+      if (current) parts.push(current);
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  if (current) parts.push(current);
+  return parts;
+}
+
+/** One `<length-percentage>` token to px: `12px`, `50%`, or a `calc()`
+ *  sum of both in either order (the chest overrides' spelling). */
+function lengthPx(token: string, width: number): number | null {
+  const px = /^(-?[\d.]+)px$/.exec(token);
+  if (px) return Number(px[1]);
+  const pct = /^(-?[\d.]+)%$/.exec(token);
+  if (pct) return (Number(pct[1]) / 100) * width;
+  const calc = /^calc\(\s*(-?[\d.]+)(px|%)\s*\+\s*(-?[\d.]+)(px|%)\s*\)$/.exec(token);
+  if (calc) {
+    const a = Number(calc[1]) * (calc[2] === "%" ? width / 100 : 1);
+    const b = Number(calc[3]) * (calc[4] === "%" ? width / 100 : 1);
+    return a + b;
+  }
+  return null;
+}
+
 export default defineComponent({
   name: "HkMetricCard",
   props: {
@@ -100,7 +191,33 @@ export default defineComponent({
      *  contract explicit and unclipped). */
     const chartMeasureRoot = ref<HTMLElement | null>(null);
     const chartWidth = ref(640);
+    /** The chart LAYER (clipped), read for its computed rest clip. */
+    const chartLayer = ref<HTMLElement | null>(null);
+    /** The rest clip's left edge in CSS px, resolved from the chart layer's
+     *  computed `clip-path` at rest. `null` = not (yet) read → Δ falls
+     *  back to the 36% band. */
+    const restLeftPx = ref<number | null>(null);
     let chartObserver: ResizeObserver | null = null;
+    /** Read the chart layer's rest clip. Only ever called at REST and at
+     *  rest: while open (or mid-transition) the computed value is the
+     *  interpolated one, and a clip in flight is not where the numbers sit.
+     *  A page that clips with something other than `inset()` — or a style
+     *  engine that resolves nothing — leaves `null` and the 36% fallback. */
+    const readRestClip = () => {
+      const layer = chartLayer.value;
+      if (!layer || open.value) return;
+      const computed = getComputedStyle(layer).clipPath;
+      restLeftPx.value = computed ? restClipLeftPx(computed, chartWidth.value) : null;
+    };
+    /** `transitionend` on the chart layer's clip: after a transition settles,
+     *  re-read the rest edge (a page may have resized while open, where the
+     *  read is skipped). The at-rest guard lives in `readRestClip` itself —
+     *  ONE place — so an OPEN settle (clip 0, not the rest edge) is ignored
+     *  there, and the test pins that single guard. */
+    const onChartTransitionEnd = (event: TransitionEvent) => {
+      if (event.propertyName !== "clip-path") return;
+      readRestClip();
+    };
     onMounted(() => {
       if (!chartMeasureRoot.value || typeof ResizeObserver === "undefined") return;
       chartObserver = new ResizeObserver((entries) => {
@@ -112,8 +229,14 @@ export default defineComponent({
         // sheet, because the measured box is the sheet layer itself,
         // whose geometry does not animate (the clip edge does).
         if (width > 0) chartWidth.value = Math.round(width);
+        // The sheet box resized: the rest edge moved with it (a percentage
+        // clip scales, a px one does not — either way re-resolve). Skipped
+        // while open; the close transition's end re-reads it.
+        readRestClip();
       });
       chartObserver.observe(chartMeasureRoot.value);
+      // First read: the card mounts at rest, before any transition runs.
+      readRestClip();
     });
     onBeforeUnmount(() => chartObserver?.disconnect());
 
@@ -183,17 +306,40 @@ export default defineComponent({
       xTickDomain: props.xTickDomain,
     }));
 
+    // How far the axis layer sits right of its final seat at rest: from the
+    // rest clip's REAL left edge (read off the chart layer — W344) back to
+    // the plot's left inset; the 36% band when the clip could not be read.
+    // viewBox px == CSS px here (the sheet width is the measured open
+    // width, preserveAspectRatio none), so both terms are CSS px and the
+    // translateX lands the numbers exactly on the rest clip's edge; open
+    // animates it to 0 on the same transition as the clip, so the numbers
+    // and the clip edge travel together (no jump, no residual).
+    const axisShift = computed(() => {
+      const rest = Math.round(restLeftPx.value ?? chartWidth.value * REST_LEFT_FALLBACK);
+      const seat = props.plotPadding?.left ?? 32;
+      return `${Math.max(0, rest - seat)}px`;
+    });
+
     return () => (
       <div
         ref={root}
         class={classes.value}
+        style={{ "--hk-metric-card-axis-shift": axisShift.value }}
         onPointerenter={onPointerEnter}
         onPointerleave={onPointerLeave}
         onPointerdown={onPointerDown}
       >
-        <div class="hk-metric-card__chart">
+        <div ref={chartLayer} class="hk-metric-card__chart" onTransitionend={onChartTransitionEnd}>
           <HkTrendChart {...chartProps.value} />
           <div class="hk-metric-card__fade" aria-hidden="true" />
+        </div>
+        {/* The y-axis layer (2027-01-01 amendment): the same sheet again,
+            inked down to the axis column (numbers + axis line), pinned to
+            the rest clip's left edge and sliding to its seat on open —
+            outside the data layer's clip so it reads at rest. aria-hidden:
+            the data layer already carries the sheet for assistive tech. */}
+        <div class="hk-metric-card__axis" aria-hidden="true">
+          <HkTrendChart {...chartProps.value} />
         </div>
         <div ref={chartMeasureRoot} class="hk-metric-card__sheet-box" aria-hidden="true" />
         <div class="hk-metric-card__face">

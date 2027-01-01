@@ -102,7 +102,7 @@ rsx! { div { {degraded_pill()} } }
 
 卡片只在宿主要求時開：`popup_open` 在鏡像受控、在 Vue 內部擁有，而按藥丸在兩者都是同樣的「要求開啟，模式允許時重試」語意。裡面標題永遠是確定的狀態——永不是「fetching」佔位——版本列先出現，而依賴探測的部分（重試、延遲下方的傳輸列、額外細節）只在它們的事實存在時加入。
 
-`transport_tier` 現在是延遲小膠囊下方摘要列裡的協定標籤，不再是獨立一列；哨兵值 `none`（以及 `unknown`）會壓下整條傳輸列，那是桌面外殼在「connected」只意味本地面起來、沒有傳輸可描述時所傳的。`region`、`asn` 與 `is_localhost` 的事實在第二列按 `region · AS<n> · Local` 保留；網路區仍由呼叫方依據自治域（ASN）資料源分析後傳入——本次只移動顯示位置，不改區域判定，也不改資料來源。`attempt_number` / `max_retries` / `countdown` 填重試列。`extra_details` 在版本列之後附加宿主列（一個閘道端點、一個 registry）。
+`transport_tier` 現在是延遲小膠囊下方摘要列裡的協定標籤，不再是獨立一列。哨兵值 `none`（以及 `unknown`）會壓下整條傳輸列，那是桌面外殼在「connected」只意味本地面起來、沒有傳輸可描述時所傳的。`region`、`asn` 與 `is_localhost` 的事實在第二列按 `region · AS<n> · Local` 保留；網路區仍由呼叫方依據自治域（ASN）資料源分析後傳入——本次只移動顯示位置，不改區域判定，也不改資料來源。`attempt_number` / `max_retries` / `countdown` 填重試列。`extra_details` 在版本列之後附加宿主列（一個閘道端點、一個 registry）。
 
 中繼資料欄上限為 `min(200px, 45vw)` 並靠右對齊；協定標籤保持自身寬度，網路區儲存格以省略號截斷，完整句子仍可透過 `title` 讀取。連線中時協定標籤讀作 `Probing...`，並戴上警告色。來到 `none`/`unknown` 哨兵時整條傳輸列照舊被壓下；若有延遲小膠囊，它仍會單獨顯示。
 

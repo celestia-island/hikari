@@ -1,7 +1,8 @@
 [site]
 title = "Hikari"
-logo = "https://celestia.world/logos/hikari.webp"
+logo = "logo.webp"
 description = "A next-generation UI library — one design system for Vue 3 and Rust/WASM"
+favicon = "logo.webp"
 
 cname = "hikari.docs.celestia.world"
 [languages]

@@ -15,6 +15,10 @@
 
 #[cfg(target_family = "wasm")]
 mod bindings {
+    // The generated Guest dispatch expands to one many-argument function;
+    // wit_bindgen's shape is the contract, not a smell.
+    #![allow(clippy::too_many_arguments)]
+
     use super::MirrorFold;
 
     wit_bindgen::generate!({

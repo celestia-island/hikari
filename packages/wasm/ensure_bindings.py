@@ -51,7 +51,7 @@ import source_digest
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 BINDINGS = ROOT / "packages" / "vue" / "src" / "wasm"
-COMPONENTS = ("qr", "mermaid", "scene3d", "highlight", "formula")
+COMPONENTS = ("qr", "mermaid", "scene3d", "highlight", "formula", "mirror-fold")
 BUILD = HERE / "build.py"
 STAMP = "inputs.sha256"
 

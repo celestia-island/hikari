@@ -5,8 +5,18 @@
 //
 // Loading mirrors the qr lane's wrapper: one cached import attempt, a
 // typed not-ready error, and retry on transient failure.
+//
+// W299 seam-review boundary (S1): the WIT list<u64> arrives as
+// BigUint64Array, so the wrapper's public surface stays JS-friendly
+// (bigint[]) and the conversion happens HERE — no double cast, the glue
+// module keeps its real types and vue-tsc actually checks it.
 
-import type { FoldState, JsonTreeProps } from "../wasm/mirror-fold/hikari_wasm_mirror_fold.js";
+import type {
+  FoldState,
+  JsonTreeProps,
+} from "../wasm/mirror-fold/hikari_wasm_mirror_fold.js";
+
+type Glue = typeof import("../wasm/mirror-fold/hikari_wasm_mirror_fold.js");
 
 export interface MirrorJsonTreeProps {
   /** The raw JSON payload (containers only, mirror-parsed). */
@@ -31,11 +41,6 @@ export class MirrorFoldNotReadyError extends Error {
   }
 }
 
-type Glue = {
-  renderJsonTree(props: JsonTreeProps): string;
-  toggleJsonTree(props: JsonTreeProps, state: FoldState, nodeId: bigint): FoldState;
-};
-
 let surface: Glue | undefined;
 let loadFailure: MirrorFoldNotReadyError | undefined;
 let loadPromise: Promise<void> | undefined;
@@ -44,7 +49,7 @@ function ensureLoadedOnce(): Promise<void> {
   if (!loadPromise) {
     loadPromise = import("../wasm/mirror-fold/hikari_wasm_mirror_fold.js")
       .then((glue) => {
-        surface = glue as unknown as Glue;
+        surface = glue;
       })
       .catch((error: unknown) => {
         loadFailure = new MirrorFoldNotReadyError(error);
@@ -65,8 +70,9 @@ export function renderJsonTree(props: MirrorJsonTreeProps): string {
   return surface.renderJsonTree({
     text: props.text,
     maxDepth: props.maxDepth,
-    expanded: props.expanded,
-  });
+    // bigint[] -> WIT list<u64> (BigUint64Array) at the boundary.
+    expanded: new BigUint64Array(props.expanded),
+  } satisfies JsonTreeProps);
 }
 
 export function toggleJsonTree(
@@ -76,9 +82,14 @@ export function toggleJsonTree(
 ): MirrorFoldState {
   if (!surface) throw new MirrorFoldNotReadyError(undefined);
   const next = surface.toggleJsonTree(
-    { text: props.text, maxDepth: props.maxDepth, expanded: props.expanded },
-    { expanded: state.expanded },
+    {
+      text: props.text,
+      maxDepth: props.maxDepth,
+      expanded: new BigUint64Array(props.expanded),
+    } satisfies JsonTreeProps,
+    { expanded: new BigUint64Array(state.expanded) } satisfies FoldState,
     nodeId,
   );
-  return { expanded: next.expanded };
+  // WIT list<u64> -> bigint[] for the JS-friendly public state.
+  return { expanded: Array.from(next.expanded) };
 }

@@ -217,13 +217,48 @@ mod tests {
             toggle_json_tree(PAYLOAD, 8, &[0], 0).unwrap().is_empty(),
             "toggling twice flips back out"
         );
+        // A CONTAINER id flips too (W378 S3-2: the root, post-order id 7).
+        assert_eq!(
+            toggle_json_tree(PAYLOAD, 8, &[], 7).unwrap(),
+            vec![7],
+            "the root container joins the expanded set"
+        );
         assert!(
             toggle_json_tree(PAYLOAD, 8, &[], 999).is_err(),
             "bogus ids are refused"
         );
+        // Symmetric with node_id (W377 S3-2): a state member outside the
+        // tree is refused exactly like a bogus node id.
+        assert!(
+            toggle_json_tree(PAYLOAD, 8, &[777], 0).is_err(),
+            "bogus state members are refused"
+        );
         assert!(
             render_json_tree("", 8, &[]).is_err(),
             "empty payload refused"
+        );
+    }
+
+    #[test]
+    fn render_max_depth_truncates_the_tree() {
+        // W378 S3-1: max_depth gates tree CONSTRUCTION — deeper containers
+        // render without their children. Payload: 0=[1=[2=[3=[4=[5=[6]]]]]]
+        // (ids 0..=6 post-order; only the root container).
+        let deep = "[1,[2,[3,[4,[5,[6]]]]]]";
+        let full = render_json_tree(deep, 8, &[0]).expect("renders");
+        let truncated = render_json_tree(deep, 1, &[0]).expect("renders");
+        // The full render walks to the deepest leaf.
+        assert!(full.contains(">6<"), "the depth-6 leaf renders: {full}");
+        // max_depth = 1 stops after the root container's own children.
+        assert!(
+            truncated.len() < full.len(),
+            "the truncated render is strictly smaller: {} vs {}",
+            truncated.len(),
+            full.len()
+        );
+        assert!(
+            !truncated.contains(">4<"),
+            "depth-4 content must not render at max_depth 1: {truncated}"
         );
     }
 }

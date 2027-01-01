@@ -13,4 +13,4 @@ kind = "wasm.component"
 
 [resources.payload.File]
 path = "target/wasm32-wasip2/release/hikari_wasm_mirror_fold.wasm"
-sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+sha256 = "5d2f3fec43f002abc7846407bbdb56bab0220e18bc7839bf8c030ac867010ad4"

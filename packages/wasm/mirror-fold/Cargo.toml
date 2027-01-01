@@ -1,0 +1,15 @@
+[package]
+name = "hikari-wasm-mirror-fold"
+version = "0.1.0"
+license = "SySL-1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+hikari-components = { version = "^0.6", path = "../../components", default-features = false, features = ["display"] }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+wit-bindgen = { version = "^0.57", features = ["macros"] }
+
+[lib]
+crate-type = ["cdylib", "rlib"]

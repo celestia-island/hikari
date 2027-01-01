@@ -1,0 +1,16 @@
+schema = 1
+id = "hikari-mirror-fold"
+version = "0.1.0"
+provider = "celestia-island"
+description = "Mirror components' fold bridge wasm component (celestia:hikari-mirror-fold world mirror-fold)"
+form = "wasm.component"
+platforms = ["web"]
+capabilities = []
+requires-contract = ["celestia:hikari-mirror-fold/mirror-fold@0.1"]
+
+[[resources]]
+kind = "wasm.component"
+
+[resources.payload.File]
+path = "target/wasm32-wasip2/release/hikari_wasm_mirror_fold.wasm"
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"

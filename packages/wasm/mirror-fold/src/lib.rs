@@ -1,0 +1,196 @@
+//! hikari-wasm-mirror-fold — the mirror components' fold bridge (slice 1).
+//!
+//! Wraps the hikari_components Rust mirror's interactive fold family so a
+//! browser runtime can drive it without a tairitsu host: render one
+//! instance's HTML, flip a node in the controlled fold state, re-render.
+//! Slice 1 carries the JSON tree (the W283 user-reported component); the
+//! WIT contract is additive, so later slices add components without
+//! breaking the world id.
+//!
+//! The render path is the SAME code the docs fences execute —
+//! `JsonTree(props).render_to_html()` over hikari_components — so the wasm
+//! bridge cannot drift from the canonical renderer: there is no second
+//! implementation, only this one, running on the other side of the WIT
+//! boundary.
+
+#[cfg(target_family = "wasm")]
+mod bindings {
+    use super::MirrorFold;
+
+    wit_bindgen::generate!({
+        path: "wit",
+        world: "mirror-fold",
+    });
+    export!(MirrorFold);
+}
+
+use hikari_components::display::json_tree::{JsonTree, JsonTreeProps, json_try_parse_container};
+
+/// Render one JSON-tree instance from the WIT record.
+///
+/// `expanded` == empty seeds the Vue initial set (root + direct
+/// containers) via the mirror's own `json_initial_expanded`; a non-empty
+/// list is the controlled expanded set verbatim.
+pub fn render_json_tree(text: &str, max_depth: u32, expanded: &[u64]) -> Result<String, String> {
+    if text.is_empty() {
+        return Err("props.text is empty".to_string());
+    }
+    let parsed = json_try_parse_container(text)
+        .ok_or_else(|| "props.text is not a JSON container (object or array)".to_string())?;
+    // The mirror model numbers nodes in usize; the WIT contract carries
+    // u64 (the boundary conversion, W354).
+    let expanded_ids = if expanded.is_empty() {
+        None
+    } else {
+        Some(
+            expanded
+                .iter()
+                .map(|id| *id as usize)
+                .collect::<Vec<usize>>(),
+        )
+    };
+    eprintln!("W289DEBUG render expanded_ids = {:?}", expanded_ids);
+    let vnode = JsonTree(JsonTreeProps {
+        text: text.to_string(),
+        value: Some(parsed),
+        max_depth: max_depth as usize,
+        expanded: expanded_ids,
+        ..Default::default()
+    });
+    Ok(vnode.render_to_html())
+}
+
+/// Flip one node in the expanded set (WIT `toggle-json-tree`).
+pub fn toggle_json_tree(
+    text: &str,
+    max_depth: u32,
+    state_expanded: &[u64],
+    node_id: u64,
+) -> Result<Vec<u64>, String> {
+    if text.is_empty() {
+        return Err("props.text is empty".to_string());
+    }
+    // The node id must belong to this tree: parse and walk the model so a
+    // bogus id cannot smuggle an arbitrary fold state past the caller.
+    let parsed = json_try_parse_container(text)
+        .ok_or_else(|| "props.text is not a JSON container (object or array)".to_string())?;
+    let root = hikari_components::display::json_tree::json_tree(&parsed, max_depth as usize)
+        .ok_or_else(|| "props.text is not a JSON container (object or array)".to_string())?;
+    fn walk(node: &hikari_components::display::json_tree::JsonNode, ids: &mut Vec<u64>) {
+        ids.push(node.id as u64);
+        for child in &node.children {
+            walk(child, ids);
+        }
+    }
+    let mut all_ids = Vec::new();
+    walk(&root, &mut all_ids);
+    if !all_ids.contains(&node_id) {
+        return Err(format!("node id {node_id} is not part of this tree"));
+    }
+
+    let node_id_usize = node_id as usize;
+    let mut next = state_expanded
+        .iter()
+        .map(|id| *id as usize)
+        .collect::<Vec<usize>>();
+    if let Some(pos) = next.iter().position(|id| *id == node_id_usize) {
+        next.remove(pos);
+    } else {
+        next.push(node_id_usize);
+    }
+    Ok(next.into_iter().map(|id| id as u64).collect())
+}
+
+// tairitsu_web's init path references this symbol (unsafe extern "C"), and
+// rust-lld refuses the wasip2 link while it is undefined. The fold bridge
+// never executes that init path — it only builds VNodes and serialises them
+// to HTML — so a deliberately empty definition satisfies the linker without
+// pretending to initialise a tairitsu environment. If a later slice drives
+// tairitsu DOM ops from the bridge, this must become a real import provided
+// by the embedding runtime instead of a stub (W354 slice 1, documented).
+#[cfg(target_family = "wasm")]
+#[unsafe(no_mangle)]
+pub extern "C" fn tairitsu_component_bootstrap() {}
+
+#[cfg(target_family = "wasm")]
+struct MirrorFold;
+
+#[cfg(target_family = "wasm")]
+impl bindings::Guest for MirrorFold {
+    fn render_json_tree(
+        props: bindings::celestia::hikari_mirror_fold::types::JsonTreeProps,
+    ) -> Result<String, String> {
+        crate::render_json_tree(&props.text, props.max_depth, &props.expanded)
+    }
+
+    fn toggle_json_tree(
+        props: bindings::celestia::hikari_mirror_fold::types::JsonTreeProps,
+        state: bindings::celestia::hikari_mirror_fold::types::FoldState,
+        node_id: u64,
+    ) -> Result<bindings::celestia::hikari_mirror_fold::types::FoldState, String> {
+        let expanded =
+            crate::toggle_json_tree(&props.text, props.max_depth, &state.expanded, node_id)?;
+        Ok(bindings::celestia::hikari_mirror_fold::types::FoldState { expanded })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PAYLOAD: &str =
+        "{\"regions\":[\"fra\",\"nrt\",\"iad\"],\"limits\":{\"rps\":1200,\"burst\":60}}";
+
+    #[test]
+    fn render_returns_the_native_fold_html() {
+        let html = render_json_tree(PAYLOAD, 8, &[]).expect("renders");
+        // Native details/summary fold marks (the #2215 contract).
+        assert!(html.contains("<details"), "{html}");
+        assert!(html.contains("<summary"), "{html}");
+        assert!(html.contains("Array(3)"), "{html}");
+        assert!(html.contains("regions"), "{html}");
+        // Initial expanded set: root + direct containers.
+        assert!(html.contains(" open=\"\""), "{html}");
+    }
+
+    #[test]
+    fn render_honours_the_controlled_expanded_set() {
+        // Post-order ids for this payload: fra=0, nrt=1, iad=2, regions=3,
+        // rps=4, burst=5, limits=6, root=7.
+        // Root + regions expanded: regions shows its open badge. The state
+        // carrier is the native open attribute only (the merged #2217 kept
+        // no data-open on details).
+        let html = render_json_tree(PAYLOAD, 8, &[7, 3]).expect("renders");
+        assert!(html.contains(" open=\"\""), "{html}");
+        assert!(html.contains("Array(3)"), "{html}");
+        // Regions collapsed again: the preview replaces the badge and the
+        // open markers disappear.
+        let folded = render_json_tree(PAYLOAD, 8, &[7]).expect("renders");
+        assert!(folded.contains("\"fra\", \"nrt\", \"iad\""), "{folded}");
+        assert!(!folded.contains("Array(3)"), "{folded}");
+        // Fully closed: no open markers anywhere.
+        let closed = render_json_tree(PAYLOAD, 8, &[99]).expect("renders");
+        assert!(!closed.contains(" open=\"\""), "{closed}");
+    }
+
+    #[test]
+    fn toggle_flips_membership_and_validates_the_node() {
+        assert_eq!(
+            toggle_json_tree(PAYLOAD, 8, &[], 0).unwrap(),
+            vec![0],
+            "a new id joins the expanded set"
+        );
+        assert!(
+            toggle_json_tree(PAYLOAD, 8, &[0], 0).unwrap().is_empty(),
+            "toggling twice flips back out"
+        );
+        assert!(
+            toggle_json_tree(PAYLOAD, 8, &[], 999).is_err(),
+            "bogus ids are refused"
+        );
+        assert!(
+            render_json_tree("", 8, &[]).is_err(),
+            "empty payload refused"
+        );
+    }
+}

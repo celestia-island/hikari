@@ -44,3 +44,33 @@
 .hk-collapse-inner {
   padding: 0.5rem 0;
 }
+
+/* The Rust mirror folds the disclosure with NATIVE <details>/<summary>
+   (the docs pages embed render_to_html() statically — no runtime
+   dispatches the tairitsu handlers there), so the fold tokens repeat on
+   the native elements. Vue's DOM never renders details/summary — these
+   rules are inert on the Vue side; the mirror's sheet is a synced copy of
+   this file. The arrow's open-state rotation moves here from the inline
+   style, which would otherwise override it. */
+summary.hk-collapse-header {
+  list-style: none;
+}
+
+summary.hk-collapse-header::-webkit-details-marker {
+  display: none;
+}
+
+details.hk-collapse[open] .hk-collapse-arrow {
+  transform: rotate(90deg);
+}
+
+/* The closed Rust mirror pins NO inline max-height / opacity (W339): the
+   closed look is this base rule plus the details hiding, and the browser's
+   own toggle only removes the hiding — so the open state has to lift the
+   base rule here, or a reader who opens a closed group would see the arrow
+   turn over an invisible body. The same numbers as the expanded inline
+   style, so a runtime host's re-render and a native fold look alike. */
+details.hk-collapse[open] .hk-collapse-content {
+  max-height: 1000px;
+  opacity: 1;
+}

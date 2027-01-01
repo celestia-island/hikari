@@ -34,7 +34,7 @@ La forma en Rust es una función simple, `Tree(TreeProps { … })`, y es un comp
 
 En Vue el conjunto abierto es privado: `expanded` es un `ref<Set<string>>` creado en el setup, la pulsación del cheurón lo alterna y emite `toggle` con la carga del nodo, y ninguna prop puede leerlo o sembrarlo salvo `defaultExpandAll`, que siembra **todos los padres** una vez: el recorrido corre al montar y de nuevo cuando cambia `nodes`, pero `ensureExpanded` se sale en cuanto el conjunto no está vacío (`if (expanded.value.size > 0) return;`). Contraiga todo a mano y la siguiente actualización de `nodes` volverá a expandir todo el árbol; mute el array en su sitio y el `watch` nunca se dispara.
 
-El espejo tampoco puede guardar ese conjunto (un `use_signal` asigna una señal nueva en cada renderizado), así que `expanded_keys` es el estado y `on_toggle` entrega el **id** de la fila pulsada. El `defaultExpandAll` de Vue no tiene contrapartida en prop —un componente controlado no puede sembrarse a sí mismo—, así que llame una vez a `tree_expandable_keys(&nodes)` y pase el resultado como `expanded_keys`; es el mismo recorrido en orden de documento que corre Vue, e incluye un padre perezoso que aún no tiene nada cargado.
+El espejo tampoco puede guardar ese conjunto (un `use_signal` asigna una señal nueva en cada renderizado), así que `expanded_keys` es el estado y `on_toggle` entrega el **id** de la fila pulsada. El pliegue en sí es **nativo** (W289): un nodo expandible se renderiza como `<details class="hk-tree-node" [open]>` con la fila entera sobre un `<summary class="hk-tree-row">` y sus hijos en `div.hk-tree-children`, así que una incrustación estática de `render_to_html()` —las páginas de documentación incluidas— se pliega sin runtime, teclado incluido. El `onclick` propio del summary convive con el alternado nativo y nunca lo detiene: un host con runtime sigue recibiendo `on_select` + `on_active_change` de la fila y, bajo `expand_on_click`, la petición de alternar (o la carga perezosa `on_load`), y re-renderiza su fotograma controlado; una incrustación estática descarta el manejador y deja que el navegador pliegue. Una diferencia de DOM deliberada respecto al árbol por estados de Vue: los hijos de un nodo cerrado están **siempre en el DOM** (el `<details>` cerrado los oculta de forma nativa) —eso es lo que hace plegable una página estática. El `defaultExpandAll` de Vue no tiene contrapartida en prop —un componente controlado no puede sembrarse a sí mismo—, así que llame una vez a `tree_expandable_keys(&nodes)` y pase el resultado como `expanded_keys`; es el mismo recorrido en orden de documento que corre Vue, e incluye un padre perezoso que aún no tiene nada cargado.
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";
@@ -77,7 +77,7 @@ rsx! {
 }
 ```
 
-La instantánea de arriba es un fotograma fijo: la forma de Rust dibuja el estado abierto que se le da y no ejecuta nada. Vue convierte uno de estos dos estados en el otro con una pulsación: esa es la interacción de abajo, no un segundo ejemplo.
+La instantánea de arriba es un fotograma fijo: la forma de Rust dibuja el estado abierto que se le da y no ejecuta ningún *manejador*. Como el pliegue es `<details>` nativo, pulsar el summary de un contenedor en el navegador sí lo abre; los dos estados se siguen mostrando como dos fotogramas para que un lector estático vea ambos.
 
 ## Comportamiento al pulsar y selección
 
@@ -170,7 +170,7 @@ rsx! {
 
 Vue no tiene ningún soporte de teclado: la raíz del árbol no toma el foco, las filas son `div`s simples, y la única forma de abrir un nodo es su cheurón. El espejo añade el cursor de árbol estándar sobre la raíz enfocable (`role="tree"`, `tabindex="0"`, `aria-activedescendant` apuntando al id de fila con prefijo del host): Abajo / Arriba recorren la lista aplanada sin dar la vuelta, Derecha abre un padre cerrado y si no entra en uno abierto, Izquierda cierra un padre abierto y si no sale hacia él, e Inicio / Fin van a los extremos.
 
-Una pulsación de fila también informa de la fila activa, así que el cursor sigue al puntero y un host nunca cablea los dos por separado.
+Una pulsación de fila también informa de la fila activa, así que el cursor sigue al puntero y un host nunca cablea los dos por separado. En la forma de Rust esos dos informes (`on_select` y luego `on_active_change`) van sobre el `onclick` del summary en una fila contenedora y sobre el `onclick` del `div` de la fila en una hoja; bajo `expand_on_click`, una pulsación de contenedor además pide alternar (`on_toggle`) o la carga perezosa (`on_load`) para un padre que aún no tiene nada cargado.
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";
@@ -202,7 +202,7 @@ export default () => (
 );
 ```
 
-La forma de Rust es solo declarativa —la instantánea no ejecuta ningún manejador—, así que los mismos estados se alcanzan pasando las props que el host habría guardado.
+La forma de Rust es solo declarativa —la instantánea no ejecuta ningún manejador—, así que los mismos estados se alcanzan pasando las props que el host habría guardado. El pliegue nativo de `<details>` es la única interacción que una instantánea estática *sí* responde en el navegador; todo lo demás (seleccionar, activar, el alternado controlado) necesita un host con runtime.
 
 ## Carga perezosa y la lista visible
 
@@ -285,8 +285,8 @@ rsx! {
 ## Accesibilidad
 
 - La raíz es `role="tree"` con `tabindex="0"` y sin nombre accesible propio: no hay prop `aria-label`, así que el árbol se anuncia como un árbol sin nombre. Nómbrelo desde el título circundante o ponga la etiqueta en el marcado propio del host encima.
-- Cada fila es `role="treeitem"` con `aria-level`. Los hijos de un nodo abierto viven en un `div.hk-tree-children` y **no** van envueltos en `role="group"`, así que la tecnología de asistencia recibe el número de nivel pero no un límite de grupo declarado; la línea guía es CSS decorativa.
-- El `span` del cheurón no tiene `aria-expanded` ni etiqueta en ninguna de las dos formas: el estado abierto es el atributo `data-open` y un glifo rotado, que es solo visual. Un usuario de lector de pantalla en el lado de Rust aún puede llegar al estado mediante el cursor de árbol (Derecha / Izquierda); en Vue no hay ninguna vía de teclado.
+- Cada fila es `role="treeitem"` con `aria-level`. Los hijos de un nodo abierto viven en un `div.hk-tree-children` **envuelto en `role="group"`** (la forma ARIA `treeitem > group > treeitem`), así que la tecnología de asistencia recibe el número de nivel y un límite de grupo declarado; la línea guía es CSS decorativo.
+- El `span` del cheurón no tiene `aria-expanded` ni etiqueta en ninguna de las dos formas: el estado abierto es el atributo `data-open` y un glifo rotado, que es solo visual. **En Rust la fila contenedora es un `<summary aria-expanded>` nativo**: enfocable, plegable con Enter / Espacio, anunciada desde la semántica propia del elemento `<details>` (una incrustación estática no vuelve a sincronizar el atributo `aria-expanded` cuando el usuario pliega —el anuncio nativo del disclosure es el autoritario—), además del cursor de árbol (Derecha / Izquierda). En Vue las filas son `div` simples y no hay ninguna vía de teclado; el espejo de Rust va aquí por delante de la mitad Vue.
 - En Vue nada del árbol es enfocable —la raíz no toma parada de tabulación y ninguna fila es un control—, así que un árbol de Vue es solo de puntero. La raíz enfocable del espejo, el `aria-activedescendant` y el cursor son la vía accesible, y `aria-selected` / `data-selected` son los únicos hechos de selección anunciados.
 - La celda de icono es un glifo decorativo sin etiqueta, y una fila con estado se anuncia solo por su texto de etiqueta: `completed` / `failed` / `muted` nunca pasan a palabras, así que un host que necesite el estado hablado tiene que ponerlo en la etiqueta o en un texto hermano.
 

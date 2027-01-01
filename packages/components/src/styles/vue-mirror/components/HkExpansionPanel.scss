@@ -124,6 +124,49 @@
   transform: rotate(180deg);
 }
 
+/* The Rust mirror folds the panel with NATIVE <details>/<summary> (the
+   docs pages embed render_to_html() statically — no runtime dispatches
+   the tairitsu handlers there), so the fold tokens repeat on the native
+   elements. Vue's DOM never renders details/summary — these rules are
+   inert on the Vue side; the mirror's sheet is a synced copy of this
+   file. A disabled panel has no native summary attribute: the sheet
+   keeps pointer clicks off the header, and the Rust render also puts
+   tabindex="-1" on the header so it leaves the Tab order (a summary
+   that cannot be focused cannot be folded with Enter / Space — see the
+   mirror render tests). */
+summary.hk-expansion-panel-header {
+  list-style: none;
+}
+
+summary.hk-expansion-panel-header::-webkit-details-marker {
+  display: none;
+}
+
+details.hk-expansion-panel[data-disabled] > summary.hk-expansion-panel-header {
+  pointer-events: none;
+}
+
+/* A NATIVE click flips the "open" attribute but NOT the data-open marker,
+   so every [data-open] fold rule above repeats on details[open] — the
+   border, the chevron rotation, the body's 1fr track and the content's
+   visibility all follow the native toggle. */
+details.hk-expansion-panel[open] {
+  border-color: var(--c-primary-dim);
+}
+
+details.hk-expansion-panel[open] .hk-expansion-panel-chevron {
+  transform: rotate(180deg);
+}
+
+details.hk-expansion-panel[open] .hk-expansion-panel-body {
+  grid-template-rows: 1fr;
+}
+
+details.hk-expansion-panel[open] .hk-expansion-panel-content {
+  visibility: visible;
+  transition: visibility 0s;
+}
+
 .hk-expansion-panel-body {
   display: grid;
   grid-template-rows: 0fr;

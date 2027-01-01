@@ -30,7 +30,7 @@ use hikari_components::prelude::*; // ExpansionPanelProps, rsx!, VNode, EventHan
 
 Rust 형태는 평범한 함수 `ExpansionPanel(ExpansionPanelProps { … })`이며, 구조체는 프렐류드에 있습니다. 모든 필드에 기본값이 있으므로 `rsx!` 안에서 모든 prop을 생략할 수 있습니다. Vue와의 대응은 세 가지 이름 변경을 빼면 직접적입니다: `modelValue`는 `open`이고, `#title` / `#subtitle` 슬롯은 `title_slot` / `subtitle_slot`(`Some(rsx! { … })`)이며, `#action` 슬롯은 `action`, 기본 슬롯은 `children`입니다.
 
-미러는 **제어형 전용**입니다 — `open`과 `on_open_change` — Rust 프레임워크에는 인스턴스별 컴포넌트 상태가 없으므로 Vue의 비제어 `defaultOpen` 씨앗에는 대응물이 없습니다. Vue 형태의 두 이벤트 emit(`update:modelValue`, 그다음 `toggle`)은 단일 `on_open_change` 콜백으로 접히며, 이 콜백은 패널이 *갖게 될* 값(`!open`)으로 발생하고 현재 값을 갖는 것으로 발생하지 않습니다.
+미러는 **제어형 전용**입니다 — `open`과 `on_open_change` — Rust 프레임워크에는 인스턴스별 컴포넌트 상태가 없으므로 Vue의 비제어 `defaultOpen` 씨앗에는 대응물이 없습니다. Vue 형태의 두 이벤트 emit(`update:modelValue`, 그다음 `toggle`)은 단일 `on_open_change` 콜백으로 접히며, 이 콜백은 패널이 *갖게 될* 값(`!open`)으로 발생하고 현재 값을 갖는 것으로 발생하지 않습니다. 접기 자체는 **네이티브**입니다(W289): Rust 형태는 `<details class="hk-expansion-panel" [open] [data-open] [data-disabled]>`를 렌더링하고 헤더는 `<summary class="hk-expansion-panel-header">`에 놓이므로, 정적 `render_to_html()` 임베드(문서 페이지 포함)는 런타임 없이 키보드까지 포함해 접을 수 있습니다. `summary` 자체의 `onclick`은 네이티브 토글과 나란히 가며 그것을 결코 막지 않습니다: 런타임 호스트는 여전히 `on_open_change(!open)`를 받아 제어된 프레임을 다시 렌더링하고(`open` / `data-open` / `aria-expanded`도 다시 동기화됨) 정적 임베드는 핸들러를 버리고 브라우저가 접게 합니다.
 
 ## 헤더: 제목, 부제, 동작
 
@@ -94,7 +94,7 @@ rsx! {
 }
 ```
 
-Rust 스냅샷은 닫힌 상태에서 멈춥니다: 헤더가 렌더링되고, 화살표는 정지 회전에 있으며, 본문은 높이 0의 트랙으로 DOM에 있습니다. 스냅샷은 `open`을 뒤집을 누름을 결코 실행하지 않으므로, 열린 상태는 자체 예제로 렌더링해야 합니다(다음 절).
+Rust 스냅샷은 닫힌 상태에서 멈춥니다: 헤더가 렌더링되고, 화살표는 정지 회전에 있으며, 본문은 높이 0의 트랙으로 DOM에 있습니다. 스냅샷은 *핸들러*를 결코 실행하지 않지만, 접기가 네이티브 `<details>`이므로 브라우저에서 summary를 누르면 실제로 열립니다(본문은 시트의 `details[open]` 규칙을 통해 같은 `0fr → 1fr` 트랙을 따릅니다). 정적 독자가 두 프레임을 모두 보도록 열린 상태는 여전히 자체 예제로 렌더링됩니다(다음 절).
 
 ## 제어된 열림: 두 상태
 
@@ -264,11 +264,11 @@ rsx! {
 ## 접근성
 
 - 헤더 행 전체가 하나의 `<button type="button">`이므로 제목, 부제, 모든 액션 슬롯이 한 덩어리로 눌립니다: 행에서 Enter나 Space가 패널을 토글하고, 행의 접근 가능한 이름은 텍스트 콘텐츠입니다 — 제목이 먼저, 부제가 둘째입니다.
-- `aria-expanded`는 헤더 버튼에 있고 두 형태 모두에서 상태를 따릅니다(`"true"` / `"false"`). 화살표는 `aria-hidden`이므로 회전은 장식이고 상태는 속성에서 한 번만 알려집니다.
+- `aria-expanded`는 헤더에 있고 두 형태 모두에서 상태를 따릅니다(`"true"` / `"false"`). 화살표는 `aria-hidden`이므로 회전은 장식이고 상태는 속성에서 한 번만 알려집니다. Rust에서 헤더는 네이티브 `<summary>`이므로 브라우저는 `<details>` 요소 자체의 시맨틱에서 열림 상태를 *추가로* 알립니다. 정적 임베드는 사용자가 접을 때 `aria-expanded` 속성을 다시 동기화하지 않습니다(네이티브 disclosure 알림이 권위입니다). 런타임 호스트는 다시 렌더링해 다시 동기화합니다.
 - 본문은 닫혔을 때도 DOM에 남고 CSS만으로 숨겨집니다(`grid-template-rows: 0fr`과 `visibility: hidden`이 클립과 안쪽 래퍼에 적용됩니다). `display: none`도 아니고 제거되지도 않으므로, 읽기 모드가 숨겨졌으나 존재하는 박스를 어떻게 훑는지에 따라 콘텐츠는 "건너뜀"과 "알려짐" 사이 어디에도 놓일 수 있습니다. 닫힌 패널을 없는 것으로가 아니라 시각적으로 숨겨진 것으로 취급하십시오: 접힘에 의존해 본문을 접근성 트리 밖에 두려 하지 마십시오.
-- `disabled`는 헤더 버튼에 `aria-disabled="true"`와 네이티브 `disabled`를 함께 쓰고, 이는 헤더를 Tab 순서에서도 빼냅니다 — 비활성화된 패널은 사용자가 눌러 볼 수 있는 오류가 아니라 도달할 수 없는 것입니다.
+- `disabled`는 헤더 버튼에 `aria-disabled="true"`와 네이티브 `disabled`를 함께 쓰고, 이는 헤더를 Tab 순서에서도 빼냅니다 — 비활성화된 패널은 사용자가 눌러 볼 수 있는 오류가 아니라 도달할 수 없는 것입니다. Rust에는 `<summary>`용 `disabled` 속성이 없습니다: 미러는 `aria-disabled="true"`를 쓰고 래퍼에 `data-disabled`를 두며 `tabindex="-1"`로 헤더를 Tab 순서에서 빼냅니다(포커스할 수 없는 summary는 Enter / Space로 접을 수 없습니다. `pointer-events: none`만으로는 키보드를 결코 막지 못합니다). 시트도 포인터 누름을 막습니다.
 - 액션 슬롯의 래퍼는 클릭 전파를 멈추지만 role을 더하지 않습니다: 안의 상호작용 컨트롤은(`HkButton`에서처럼) 그 자체로 실제 버튼이어야 합니다. 그렇지 않으면 보조 기술에 이름이 없고 키보드로 닿을 수 없습니다.
-- Rust 미러도 같은 구조를 출력합니다 — 래퍼의 `data-open` / `data-disabled`, 헤더의 `aria-expanded`와 비활성 속성 — 두 쪽이 같은 스타일시트를 렌더링하기 때문입니다. 차이는 플래그가 호스트에서 온다는 것뿐입니다.
+- Rust 미러도 같은 페인트 마커를 출력합니다 — 래퍼의 `data-open` / `data-disabled`, 헤더의 `aria-expanded`와 비활성 속성 — 두 쪽이 같은 스타일시트를 렌더링하기 때문입니다. 차이는 플래그가 호스트에서 온다는 것과 요소가 `<div>/<button>`이 아니라 네이티브 `<details>/<summary>`라는 것입니다.
 
 ## 관련 컴포넌트
 

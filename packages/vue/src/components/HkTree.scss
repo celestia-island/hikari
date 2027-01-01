@@ -26,6 +26,28 @@
   }
 }
 
+/* The Rust mirror folds expandable nodes with NATIVE <details>/<summary>
+   (W289: the docs pages embed render_to_html() statically — no runtime
+   dispatches the tairitsu handlers there), so the fold tokens repeat on
+   the native elements. Vue's DOM never renders details/summary — these
+   rules are inert on the Vue side; the mirror's sheet is a synced copy of
+   this file. */
+details.hk-tree-node > summary.hk-tree-row {
+  list-style: none;
+}
+
+details.hk-tree-node > summary.hk-tree-row::-webkit-details-marker {
+  display: none;
+}
+
+/* The native summary toggle flips `open`, not the Vue `data-open` marker,
+   so the expanded chevron needs the same 90° rotation on the details[open]
+   path (Collapse and ExpansionPanel repeat their [data-open] rules the
+   same way). */
+details.hk-tree-node[open] .hk-tree-chevron {
+  transform: rotate(90deg);
+}
+
 .hk-tree-row {
   display: flex;
   align-items: center;

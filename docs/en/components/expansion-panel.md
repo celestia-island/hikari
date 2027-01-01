@@ -30,7 +30,7 @@ use hikari_components::prelude::*; // ExpansionPanelProps, rsx!, VNode, EventHan
 
 The Rust form is a plain function, `ExpansionPanel(ExpansionPanelProps { … })`, and the struct is in the prelude. Every field has a default, so inside `rsx!` every prop may be omitted. The mapping to Vue is direct except for three renames: `modelValue` is `open`, the `#title` / `#subtitle` slots are `title_slot` / `subtitle_slot` (`Some(rsx! { … })`), the `#action` slot is `action`, and the default slot is `children`.
 
-The mirror is **controlled only** — `open` plus `on_open_change` — because the Rust framework has no per-instance component state, so Vue's uncontrolled `defaultOpen` seed has no counterpart there. The two event emits of the Vue form (`update:modelValue`, then `toggle`) fold into the single `on_open_change` callback, which fires with the value the panel *would* take (`!open`), not the value it has.
+The mirror is **controlled only** — `open` plus `on_open_change` — because the Rust framework has no per-instance component state, so Vue's uncontrolled `defaultOpen` seed has no counterpart there. The two event emits of the Vue form (`update:modelValue`, then `toggle`) fold into the single `on_open_change` callback, which fires with the value the panel *would* take (`!open`), not the value it has. The fold itself is **native** (W289): the Rust form renders `<details class="hk-expansion-panel" [open] [data-open] [data-disabled]>` with the header on a `<summary class="hk-expansion-panel-header">`, so a static `render_to_html()` embed — the docs pages included — folds without a runtime, keyboard included. The summary's own `onclick` rides alongside the native toggle and never stops it: a runtime host still receives `on_open_change(!open)` and re-renders its controlled frame (which re-syncs `open` / `data-open` / `aria-expanded`), while a static embed drops the handler and lets the browser fold.
 
 ## The header: title, subtitle and action
 
@@ -94,7 +94,7 @@ rsx! {
 }
 ```
 
-The Rust snapshot stops at the closed state: the header renders, the chevron sits in its resting rotation, and the body is in the DOM at a zero-height track. A snapshot never executes the press that would flip `open`, so the open state has to be rendered as its own example (the next section).
+The Rust snapshot stops at the closed state: the header renders, the chevron sits in its resting rotation, and the body is in the DOM at a zero-height track. The snapshot never executes a *handler* — but because the fold is native `<details>`, pressing the summary in the browser does open it (the body rides the same `0fr → 1fr` track via the sheet's `details[open]` rule). The open state is still rendered as its own example (the next section) so a static reader sees both frames.
 
 ## Controlled open: the two states
 
@@ -264,11 +264,11 @@ rsx! {
 ## Accessibility
 
 - The whole header row is one `<button type="button">`, so the title, the subtitle and any action slot are pressed as a unit: Enter or Space on the row toggles the panel, and the row's accessible name is its text content — title first, subtitle second.
-- `aria-expanded` is on the header button and follows the state in both forms (`"true"` / `"false"`); the chevron is `aria-hidden`, so the rotation is decoration and the state is announced once, from the attribute.
+- `aria-expanded` is on the header and follows the state in both forms (`"true"` / `"false"`); the chevron is `aria-hidden`, so the rotation is decoration and the state is announced once, from the attribute. In Rust the header is a native `<summary>`, so the browser *also* announces the open state from the `<details>` element's own semantics; a static embed does not re-sync the `aria-expanded` attribute on a user fold (the native disclosure announcement is the authoritative one), while a runtime host re-renders and re-syncs it.
 - The body stays in the DOM when closed and is hidden by CSS alone (`grid-template-rows: 0fr` and `visibility: hidden`, on the clip and on an inner wrapper). It is not `display: none` and it is not removed, so the content may sit anywhere between "skipped" and "announced" depending on how the reading mode walks hidden-but-present boxes. Treat a closed panel as visually hidden, not as absent: do not rely on the fold to keep a body out of the accessibility tree.
-- `disabled` writes both `aria-disabled="true"` and the native `disabled` on the header button, which also takes the header out of the Tab order — a disabled panel is unreachable rather than an error the user can try to trigger.
+- `disabled` writes both `aria-disabled="true"` and the native `disabled` on the header button, which also takes the header out of the Tab order — a disabled panel is unreachable rather than an error the user can try to trigger. In Rust there is no `disabled` attribute for `<summary>`: the mirror writes `aria-disabled="true"`, `data-disabled` on the wrapper, takes the header out of the Tab order with `tabindex="-1"` (a `summary` that cannot be focused cannot be folded with Enter / Space — `pointer-events: none` alone never stopped the keyboard), and the sheet keeps pointer presses off it too.
 - The action slot's wrapper stops click propagation but adds no role: an interactive control inside it must be its own real button (as in `HkButton`), or it will be unnamed for assistive technology and unreachable by keyboard.
-- The Rust mirror emits the same structure — `data-open` / `data-disabled` on the wrapper, `aria-expanded` and the disabled attributes on the header — because the two render the same stylesheet; the difference is only that the flag comes from the host.
+- The Rust mirror emits the same paint markers — `data-open` / `data-disabled` on the wrapper, `aria-expanded` and the disabled attributes on the header — because the two render the same stylesheet; the difference is that the flag comes from the host and that the element is a native `<details>/<summary>` rather than a `<div>/<button>`.
 
 ## Related components
 

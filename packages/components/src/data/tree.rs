@@ -12,9 +12,13 @@
 //
 //   div.hk-tree [data-size=sm] [host class] role=tree tabindex=0
 //       [aria-activedescendant=…]
-//     div.hk-tree-node                                   (key = item id)
-//       div.hk-tree-row [id={idPrefix + itemId}]
-//           role=treeitem [aria-level=N]
+//     details.hk-tree-node [data-open] [open]              (key = item id;
+//       │                                                   leaf: div.hk-tree-node)
+//       │  ── W289: expandable nodes fold as NATIVE <details>/<summary>; the
+//       │     browser flips [open], [data-open] keeps the sheet's Vue rotation
+//       │     hook. A leaf keeps a plain div.hk-tree-node ──
+//       summary.hk-tree-row [id={idPrefix + itemId}]        (leaf: div.hk-tree-row)
+//           role=treeitem [aria-level=N] [aria-expanded]
 //           [data-status] [data-selected] [aria-selected] [data-selection]
 //           [data-loading] [data-active]
 //         span.hk-tree-indent  (style: width={depth × indent}px)   (depth > 0)
@@ -26,8 +30,10 @@
 //                                          carries width=13 height=13)
 //         span.hk-tree-label
 //           span.hk-tree-label-tag?  " "?  {label text}
-//       div.hk-tree-children (style: --guide-left={depth × indent + 16}px)
-//         …recursive nodes…                              (has children && open)
+//       div.hk-tree-children role=group (style: --guide-left={depth × indent + 16}px)
+//                                              (the ARIA group boundary: treeitem > group > treeitem)
+//         …recursive nodes…                   (has children: ALWAYS in the DOM —
+//                                              a closed details hides them natively)
 //
 // State contract (tairitsu 0.5.22, ledger L48): Vue keeps `expanded` in a local
 // `ref<Set>`. `use_signal` allocates a fresh signal per render and `use_state`
@@ -657,25 +663,17 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
         });
     }
 
-    let toggle_wiring = ctx.wiring.clone();
-    let toggle_id = item.id.clone();
-    let toggle_open = is_open;
-    let toggle_loaded = children_loaded;
-    // Vue stops the toggle's click so the row handler never doubles it up.
-    let toggle_click = move |event: MouseEvent| {
-        event.stop_propagation();
-        if !has_children {
-            return;
-        }
-        toggle_wiring.request(&toggle_id, toggle_open, toggle_loaded);
-    };
+    // W289: expandable nodes fold as NATIVE <details>/<summary> (see the
+    // node construction below) — the chevron carries no click handler; the
+    // native summary toggle replaces it in every host that embeds this
+    // HTML statically. The data-* markers keep the sheet's rotation and
+    // loading hooks.
     parts.push(rsx! {
         span {
             class: "hk-tree-toggle",
             "data-parent": has_children.then_some(""),
             "data-open": is_open.then_some(""),
             "data-loading": is_loading.then_some(""),
-            onclick: toggle_click,
             if has_children {
                 {svg_host(if is_open { CHEVRON_OPEN_SVG } else { CHEVRON_SVG })}
             } else {
@@ -725,48 +723,86 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
         }
     });
 
-    // ── the row ──────────────────────────────────────────────────────────
-    let row_wiring = ctx.wiring.clone();
-    let row_id = item.id.clone();
-    let row_has_children = has_children;
-    let row_open = is_open;
-    let row_loaded = children_loaded;
-    let row_click = move |_event: MouseEvent| {
-        row_wiring.select(&row_id);
-        row_wiring.activate(&row_id);
-        if row_wiring.expand_on_click && row_has_children {
-            row_wiring.request(&row_id, row_open, row_loaded);
-        }
-    };
-
+    // ── the row + the node ───────────────────────────────────────────────
+    // W289: expandable nodes fold as NATIVE <details>/<summary> — the docs
+    // pages embed render_to_html() statically (no runtime dispatches the
+    // tairitsu handlers), so the fold must work without a host event loop.
+    // The whole row rides the <summary>: clicking it folds, keyboard
+    // interaction included. Deliberate divergences from Vue, both pinned
+    // by the render contract tests: (1) a container's children are ALWAYS
+    // in the DOM (the closed details hides them natively), and (2) the
+    // row's select/activate/expand_on_click handlers ride the summary's
+    // own `onclick` WITHOUT stopping the native toggle (the #2215 p5
+    // path): a static docs page drops the handler and folds natively; a
+    // runtime host still receives select/activate — and the lazy
+    // `on_load` / `on_toggle` request when `expand_on_click` is on — and
+    // re-renders its controlled frame, so nothing bounces back.
     let row = rsx! {
-        div {
-            class: "hk-tree-row",
-            // `aria-activedescendant` on the root points here, so the row id is
-            // the host-prefixed item id — and it exists only while a cursor is
-            // active: the ids back `aria-activedescendant` alone, and emitting
-            // them unconditionally would turn an unprefixed item id into a
-            // page-level `#{id}` style target in an embedding host.
-            id: ctx.active.is_some().then(|| format!("{}{}", ctx.id_prefix, item.id)),
-            "role": "treeitem",
-            "aria-level": depth + 1,
-            "data-status": item.status.as_deref(),
-            "data-selected": is_selected.then_some(""),
-            "aria-selected": is_selected.then_some("true"),
-            "data-selection": selection.data_selection(),
-            "data-loading": is_loading.then_some(""),
-            "data-active": is_active.then_some("true"),
-            onclick: row_click,
-            ..parts
-        }
+        {if has_children {
+            let row_wiring = ctx.wiring.clone();
+            let row_id = item.id.clone();
+            let row_open = is_open;
+            let row_loaded = children_loaded;
+            // No stop_propagation / prevent_default here: the native
+            // <summary> toggle must keep folding the <details>; this handler
+            // only informs the host (select + activate, plus the lazy
+            // request under expand_on_click) and never fights the browser.
+            let summary_click = move |_event: MouseEvent| {
+                row_wiring.select(&row_id);
+                row_wiring.activate(&row_id);
+                if row_wiring.expand_on_click {
+                    row_wiring.request(&row_id, row_open, row_loaded);
+                }
+            };
+            rsx! {
+                summary {
+                    class: "hk-tree-row",
+                    // `aria-activedescendant` on the root points here, so the row id is
+                    // the host-prefixed item id — and it exists only while a cursor is
+                    // active: the ids back `aria-activedescendant` alone, and emitting
+                    // them unconditionally would turn an unprefixed item id into a
+                    // page-level `#{id}` style target in an embedding host.
+                    id: ctx.active.is_some().then(|| format!("{}{}", ctx.id_prefix, item.id)),
+                    "role": "treeitem",
+                    "aria-level": depth + 1,
+                    "aria-expanded": if is_open { "true" } else { "false" },
+                    "data-status": item.status.as_deref(),
+                    "data-selected": is_selected.then_some(""),
+                    "aria-selected": is_selected.then_some("true"),
+                    "data-selection": selection.data_selection(),
+                    "data-loading": is_loading.then_some(""),
+                    "data-active": is_active.then_some("true"),
+                    onclick: summary_click,
+                    ..parts
+                }
+            }
+        } else {
+            let row_wiring = ctx.wiring.clone();
+            let row_id = item.id.clone();
+            let row_click = move |_event: MouseEvent| {
+                row_wiring.select(&row_id);
+                row_wiring.activate(&row_id);
+            };
+            rsx! {
+                div {
+                    class: "hk-tree-row",
+                    id: ctx.active.is_some().then(|| format!("{}{}", ctx.id_prefix, item.id)),
+                    "role": "treeitem",
+                    "aria-level": depth + 1,
+                    "data-status": item.status.as_deref(),
+                    "data-selected": is_selected.then_some(""),
+                    "aria-selected": is_selected.then_some("true"),
+                    "data-selection": selection.data_selection(),
+                    "data-loading": is_loading.then_some(""),
+                    "data-active": is_active.then_some("true"),
+                    onclick: row_click,
+                    ..parts
+                }
+            }
+        }}
     };
 
-    // ── the node (row + its open children) ───────────────────────────────
-    let mut node = VElement::new("div")
-        .class("hk-tree-node")
-        .key(item.id.as_str());
-    node = node.child(row);
-    if has_children && is_open {
+    if has_children {
         let children: Vec<Element> = item
             .children
             .iter()
@@ -774,14 +810,32 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
             .collect();
         // Vue: `guideLeft = depth * indent + 16`.
         let guide_left = depth * indent + 16;
+        let mut node = VElement::new("details")
+            .class("hk-tree-node")
+            .key(item.id.as_str());
+        if is_open {
+            node = node.attr("data-open", "").attr("open", "");
+        }
+        node = node.child(row);
         node = node.child(rsx! {
             div {
                 class: "hk-tree-children",
+                // ARIA tree shape: treeitem > group > treeitem. The rows
+                // carry aria-level, and this wrapper is the declared
+                // group boundary assistive technology expects between a
+                // parent and its children (W334, seam S3-4).
+                "role": "group",
                 style: format!("--guide-left:{guide_left}px"),
                 ..children
             }
         });
+        return VNode::Element(Box::new(node));
     }
+
+    let mut node = VElement::new("div")
+        .class("hk-tree-node")
+        .key(item.id.as_str());
+    node = node.child(row);
     VNode::Element(Box::new(node))
 }
 
@@ -1197,6 +1251,11 @@ mod tests {
             // depth 1 × indent 16.
             "style=\"width:16px\"",
             "class=\"hk-tree-children\"",
+            // MUT:tree-children-group — the children wrapper is the ARIA
+            // group boundary (treeitem > group > treeitem), pinned on its
+            // own start tag so a bare `role="group"` elsewhere could not
+            // satisfy it.
+            "role=\"group\" class=\"hk-tree-children\"",
             // depth 0 × indent 16 + 16.
             "style=\"--guide-left:16px\"",
             "class=\"hk-tree-label\"",
@@ -1204,9 +1263,56 @@ mod tests {
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
-        // Collapsed sibling stays out of the DOM; the closed parent shows the
-        // leaf-less chevron without `data-open`.
-        assert!(!html.contains(">Jobs<"), "{html}");
+        // The collapsed sibling rides a CLOSED <details>: its subtree stays
+        // in the DOM (the browser hides it natively) so the static page can
+        // fold it open without a runtime — the one deliberate DOM
+        // divergence from Vue's per-state tree (W289).
+        assert!(html.contains(">Jobs<"), "{html}");
+        assert!(html.contains("<details"), "{html}");
+        assert!(html.contains("<summary"), "{html}");
+        assert!(html.contains("aria-expanded=\"true\""), "{html}");
+        assert!(html.contains("aria-expanded=\"false\""), "{html}");
+        // MUT:tree-open-attr — the expanded parent's NATIVE open attribute,
+        // pinned with its leading space so `data-open=""` / `aria-expanded`
+        // can never satisfy it (#2215 S3-1 lesson; the adv probe t2 —
+        // deleting `open` — survived on the previous head).
+        assert!(html.contains(" open=\"\""), "{html}");
+        // Exactly ONE node is expanded (app), so exactly one native open.
+        assert_eq!(html.matches(" open=\"\"").count(), 1, "{html}");
+        // The closed sibling (jobs) is a details WITHOUT open.
+        let jobs = html.find(">Jobs<").expect("jobs row");
+        let jobs_details = html[..jobs].rfind("<details").expect("jobs details");
+        assert!(
+            !html[jobs_details..jobs].contains(" open=\"\""),
+            "the closed jobs subtree must not carry open: {}",
+            &html[jobs_details..jobs]
+        );
+        // MUT:tree-details-data-open — the <details> opening tag itself
+        // carries BOTH `data-open=""` and `open=""`; the bare substrings
+        // above are satisfied by the chevron span / svg (mut MT3 deleted the
+        // details' `data-open` and stayed green). Pin the start tag.
+        let app = html.find(">API<").expect("app row");
+        let app_details = html[..app].rfind("<details").expect("app details");
+        let app_tag_end = app_details + html[app_details..].find('>').expect("app tag end");
+        let app_tag = &html[app_details..=app_tag_end];
+        assert!(
+            app_tag.contains("data-open=\"\""),
+            "the open app details must carry data-open: {app_tag}"
+        );
+        assert!(
+            app_tag.contains(" open=\"\""),
+            "the open app details must carry open: {app_tag}"
+        );
+        let jobs_tag_end = jobs_details + html[jobs_details..].find('>').expect("jobs tag end");
+        let jobs_tag = &html[jobs_details..=jobs_tag_end];
+        assert!(
+            !jobs_tag.contains("data-open=\"\""),
+            "the closed jobs details must not carry data-open: {jobs_tag}"
+        );
+        assert!(
+            !jobs_tag.contains(" open=\"\""),
+            "the closed jobs details must not carry open: {jobs_tag}"
+        );
         // No cursor is active, so the render carries no row ids at all — an
         // unprefixed item id ("app") must not become a page-level style
         // target in an embedding host.
@@ -1303,5 +1409,112 @@ mod tests {
         }
         // The selected leaf rolls up to `all` on its own subtree.
         assert!(html.contains("data-selection=\"all\""), "{html}");
+    }
+
+    /// Click the FIRST `<summary>` (a container row) in the rendered tree
+    /// through its serialized `click` handler — the #2215 p5 path.
+    fn click_first_summary(node: &Element) -> bool {
+        match node {
+            VNode::Element(el) => {
+                if el.tag == "summary"
+                    && let Some(handler) = el.event_handlers.get("click")
+                {
+                    handler.borrow_mut()(
+                        Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
+                    );
+                    return true;
+                }
+                el.children.iter().any(click_first_summary)
+            }
+            _ => false,
+        }
+    }
+
+    #[test]
+    fn tree_summary_click_fires_select_activate_and_toggle() {
+        // The #2215 p5 path: the container row's onclick rides the native
+        // `<summary>` WITHOUT stopping the browser's own fold, so a
+        // runtime host still receives select + activate (always) and the
+        // toggle request (under expand_on_click) and re-renders its
+        // controlled frame. Without this wiring the three callbacks are
+        // dead and the API lies (adv W297 S2-1).
+        let selected = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+        let activated = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+        let toggled = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+        let sel_sink = std::rc::Rc::clone(&selected);
+        let act_sink = std::rc::Rc::clone(&activated);
+        let tog_sink = std::rc::Rc::clone(&toggled);
+        let node = Tree(TreeProps {
+            nodes: sample_nodes(),
+            expand_on_click: true,
+            on_select: Some(EventHandler::new(move |id: String| {
+                sel_sink.borrow_mut().push(id);
+            })),
+            on_active_change: Some(EventHandler::new(move |id: String| {
+                act_sink.borrow_mut().push(id);
+            })),
+            on_toggle: Some(EventHandler::new(move |id: String| {
+                tog_sink.borrow_mut().push(id);
+            })),
+            ..Default::default()
+        });
+        assert!(
+            click_first_summary(&node),
+            "a container summary must carry a click handler"
+        );
+        // sample_nodes()'s first node is "app".
+        assert_eq!(*selected.borrow(), vec!["app".to_string()]);
+        assert_eq!(*activated.borrow(), vec!["app".to_string()]);
+        assert_eq!(
+            *toggled.borrow(),
+            vec!["app".to_string()],
+            "expand_on_click requests the toggle"
+        );
+    }
+
+    #[test]
+    fn tree_summary_click_without_expand_on_click_skips_the_toggle() {
+        let toggled = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+        let tog_sink = std::rc::Rc::clone(&toggled);
+        let node = Tree(TreeProps {
+            nodes: sample_nodes(),
+            expand_on_click: false,
+            on_toggle: Some(EventHandler::new(move |id: String| {
+                tog_sink.borrow_mut().push(id);
+            })),
+            ..Default::default()
+        });
+        assert!(click_first_summary(&node));
+        // MUT:tree-expand-on-click-consumed — the prop is READ: with it off,
+        // a summary click selects/activates but never requests a toggle.
+        assert!(
+            toggled.borrow().is_empty(),
+            "no toggle without expand_on_click"
+        );
+    }
+
+    #[test]
+    fn tree_summary_click_on_a_lazy_closed_parent_fires_on_load() {
+        // lazy + a parent with no children yet: the summary click asks the
+        // host to load (on_load) instead of toggling — the lazy path that
+        // was dead on the previous head.
+        let loaded = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+        let load_sink = std::rc::Rc::clone(&loaded);
+        let lazy_parent = TreeItem::new("remote", "Remote").expandable();
+        let node = Tree(TreeProps {
+            nodes: vec![lazy_parent],
+            lazy: true,
+            expand_on_click: true,
+            on_load: Some(EventHandler::new(move |id: String| {
+                load_sink.borrow_mut().push(id);
+            })),
+            ..Default::default()
+        });
+        assert!(click_first_summary(&node));
+        assert_eq!(
+            *loaded.borrow(),
+            vec!["remote".to_string()],
+            "the lazy parent requests its children"
+        );
     }
 }

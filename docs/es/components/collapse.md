@@ -31,9 +31,9 @@ use hikari_components::prelude::*; // CollapseProps, rsx!, VNode, EventHandler
 
 ## La cabecera, el cheurón y la marca de abierto
 
-La cabecera es un `div` cuyo estilo en línea la hace parecer clicable (`cursor: pointer`, una fila flex, un hueco de 8px) y cuya pulsación alterna la señal interna de abierto y después informa del **nuevo** valor mediante `onExpand` / `on_expand`. El cheurón es el texto literal `"›"` en `span.hk-collapse-arrow`, girado `0deg` cuando está cerrado y `90deg` cuando está abierto, con la duración de la rotación tomada de `duration`.
+En Vue la cabecera es un `div` cuyo estilo en línea la hace parecer clicable (`cursor: pointer`, una fila flex, un hueco de 8px) y cuya pulsación alterna la señal interna de abierto y después informa del **nuevo** valor mediante `onExpand`. En Rust el pliegue es **nativo**: el componente renderiza `<details class="hk-collapse" open?>` con la cabecera sobre un `<summary class="hk-collapse-header">` (W289, la misma decisión que el árbol JSON), así que cualquier host que incruste la salida estática de `render_to_html()` —las páginas de documentación incluidas— lo pliega sin runtime, teclado incluido. El `onclick` propio del summary convive con el alternado nativo y nunca lo detiene: un host con runtime sigue recibiendo `on_expand(!expanded)` y re-renderiza su fotograma controlado, mientras que una incrustación estática descarta el manejador y deja que el navegador pliegue. El cheurón es el texto literal `"›"` en `span.hk-collapse-arrow`, girado `0deg` cuando está cerrado y `90deg` cuando está abierto (Vue: un transform en línea según `duration`; Rust: la regla `details[open]` de la hoja).
 
-La marca de abierto es privada en ambas mitades: `expanded` la **siembra** una vez (`use_signal(|| props.expanded)` en Rust, `ref(props.expanded)` en Vue) y nada vuelve a leer la prop después. Un host puede por lo tanto fijar el estado inicial pero no puede cerrar un grupo desde fuera, no puede saber qué hizo el usuario salvo por la devolución de llamada, y no puede mantener varios grupos sincronizados. Un padre que quiera un acordeón posee el estado y no usa este componente.
+La marca de abierto es privada en Vue (`ref(props.expanded)`, sembrada una vez, nunca releída) y nativa en Rust (`expanded` siembra el atributo `open`; la pulsación del usuario lo alterna en el navegador, y nada vuelve a leer la prop después). Un host puede por lo tanto fijar el estado inicial pero no puede cerrar un grupo desde fuera, no puede saber qué hizo el usuario salvo por la devolución de llamada, y no puede mantener varios grupos sincronizados. Un padre que quiera un acordeón posee el estado y no usa este componente.
 
 `animated: false` elimina las cadenas de transición pero **no** la diferencia abierto/cerrado: la altura y la opacidad siguen cambiando, solo que cambian al instante.
 
@@ -60,7 +60,7 @@ rsx! {
 }
 ```
 
-Ambos grupos son fotogramas fijos: `expanded: true` siembra el estado abierto, y en una instantánea no se ejecuta ninguna pulsación.
+Ambos grupos son fotogramas fijos: `expanded: true` siembra el estado abierto, y en una instantánea no se ejecuta ninguna pulsación. La instantánea de Rust, al ser `<details>` nativo, *sí* se pliega en el navegador cuando el lector pulsa su summary, en **ambos** sentidos y desde cualquiera de los dos estados iniciales: el grupo abierto se cierra y el grupo cerrado por defecto se abre mostrando su contenido (el aspecto cerrado vive en la hoja de estilos, no en un style inline congelado, así que el toggle propio del navegador basta); el fotograma sigue siendo un fotograma hasta que el lector lo toca.
 
 ## Los hijos, dos veces
 
@@ -179,9 +179,9 @@ rsx! {
 
 ## Accesibilidad
 
-- **La cabecera es un `div`** en ambas mitades, no un `<button>` ni un `<summary>`: no es enfocable, no tiene rol y no es operable desde el teclado en absoluto. Una pulsación de puntero es la única forma de plegar un grupo.
-- Nada anuncia el estado abierto: no hay `aria-expanded`, no hay `aria-controls`. El cheurón es un `›` de texto en un span simple sin etiqueta, así que un lector de pantalla no puede saber qué grupos están abiertos y lee el glifo como un signo de puntuación suelto.
-- El cuerpo cerrado **no queda oculto** al árbol de accesibilidad —solo recibe `max-height: 0` y `opacity: 0`—, así que el contenido de un grupo cerrado se sigue anunciando (dos veces, según la duplicación de arriba), y cualquier control enfocable de dentro sigue siendo alcanzable por Tab aunque sea invisible. Eso es un defecto, no un compromiso.
+- **En Vue la cabecera es un `div`**, no un `<button>`: no es enfocable, no tiene rol y no es operable desde el teclado en absoluto; una pulsación de puntero es la única forma de plegar un grupo. **En Rust la cabecera es un `<summary>` nativo**: enfocable, operable con Enter / Espacio, y el navegador anuncia el estado abierto desde la semántica propia del elemento `<details>` (el espejo también lleva `aria-expanded` en el summary, sembrado desde `expanded`; una incrustación estática no vuelve a sincronizar ese atributo cuando el usuario pliega —el anuncio nativo del disclosure es el autoritario—).
+- En Vue nada anuncia el estado abierto: no hay `aria-expanded`, no hay `aria-controls`. El cheurón es un `›` de texto en un span simple sin etiqueta, así que un lector de pantalla no puede saber qué grupos están abiertos y lee el glifo como un signo de puntuación suelto. En Rust el `<details>` cerrado oculta el cuerpo de forma nativa, así que el defecto de abajo («grupo cerrado aún anunciado / enfocable aunque invisible») es solo de Vue.
+- En Vue el cuerpo cerrado **no queda oculto** al árbol de accesibilidad —solo recibe `max-height: 0` y `opacity: 0`—, así que el contenido de un grupo cerrado se sigue anunciando (dos veces, según la duplicación de arriba), y cualquier control enfocable de dentro sigue siendo alcanzable por Tab aunque sea invisible. Eso es un defecto, no un compromiso. En Rust el elemento `<details>` cerrado oculta su contenido de forma nativa, así que este defecto no ocurre allí.
 - Como los hijos se renderizan también en la cabecera, un grupo cerrado anuncia el texto de su cuerpo como etiqueta de su cabecera.
 - `duration: 0` y `animated: false` no cambian nada de esto: la falta de ruta de teclado no es un problema de temporización.
 

@@ -133,7 +133,13 @@ describe("HkExpansionPanel body padding contract (2026-11-19, relocated 2026-11-
 
   it("keeps the clipped grid item padding-free so a closed panel collapses to zero", () => {
     const scss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "HkExpansionPanel.scss"), "utf8");
-    const content = scss.match(/\.hk-expansion-panel-content\s*{([^}]*)}/)?.[1] ?? "";
+    // Anchor to the rule's OWN selector line: the sheet also carries
+    // `details.hk-expansion-panel[open] .hk-expansion-panel-content {…}`
+    // (the native-fold mirror rule), and an unanchored match grabbed that
+    // descendant rule first — the padding-free pin then read the wrong
+    // block (adv W297 S1-1).
+    const content =
+      scss.match(/^\.hk-expansion-panel-content\s*{([^}]*)}/m)?.[1] ?? "";
     // Strip comments first — the prose explains the rule and mentions the
     // word; only the declarations count.
     const declarations = content.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");

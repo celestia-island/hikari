@@ -34,7 +34,7 @@ The Rust form is a plain function, `Tree(TreeProps { … })`, and it is a **cont
 
 In Vue the open set is private: `expanded` is a `ref<Set<string>>` created at setup, the chevron press flips it and emits `toggle` with the node payload, and no prop can read or seed it except `defaultExpandAll`, which seeds **every parent** once — the walk runs on mount and again whenever `nodes` changes, but `ensureExpanded` bails out as soon as the set is non-empty (`if (expanded.value.size > 0) return;`). Collapse everything by hand and the next `nodes` update re-expands the whole tree; mutate the array in place and the `watch` never fires at all.
 
-The mirror cannot keep that set either (a `use_signal` allocates a fresh signal on every render), so `expanded_keys` is the state and `on_toggle` hands you the pressed row's **id**. Vue's `defaultExpandAll` has no prop counterpart — a controlled component cannot seed itself — so call `tree_expandable_keys(&nodes)` once and pass the result as `expanded_keys`; it is the same document-order walk Vue runs, and it includes a lazy parent that has nothing loaded yet.
+The mirror cannot keep that set either (a `use_signal` allocates a fresh signal on every render), so `expanded_keys` is the state and `on_toggle` hands you the pressed row's **id**. The fold itself is **native** (W289): an expandable node renders as `<details class="hk-tree-node" [open]>` with the whole row on a `<summary class="hk-tree-row">` and its children in `div.hk-tree-children`, so a static `render_to_html()` embed — the docs pages included — folds without a runtime, keyboard included. The summary's own `onclick` rides alongside the native toggle and never stops it: a runtime host still receives `on_select` + `on_active_change` for the row and, under `expand_on_click`, the toggle (or lazy `on_load`) request, and re-renders its controlled frame; a static embed drops the handler and lets the browser fold. One deliberate DOM difference from Vue's per-state tree: a closed node's children are **always in the DOM** (the closed `<details>` hides them natively) — that is what makes a static page foldable. Vue's `defaultExpandAll` has no prop counterpart — a controlled component cannot seed itself — so call `tree_expandable_keys(&nodes)` once and pass the result as `expanded_keys`; it is the same document-order walk Vue runs, and it includes a lazy parent that has nothing loaded yet.
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";
@@ -77,7 +77,7 @@ rsx! {
 }
 ```
 
-The snapshot above is a still: the Rust form draws the open state it is handed and runs nothing. Vue converts one of these two states from the other with a press — that is the interaction below, not a second example.
+The snapshot above is a still: the Rust form draws the open state it is handed and runs no *handler*. Because the fold is native `<details>`, pressing a container's summary in the browser does open it; the two states are still shown as two frames so a static reader sees both.
 
 ## Click behaviour and selection
 
@@ -170,7 +170,7 @@ rsx! {
 
 Vue has no keyboard support at all: the tree root does not take focus, rows are plain `div`s, and the only way to open a node is its chevron. The mirror adds the standard tree cursor on the focusable root (`role="tree"`, `tabindex="0"`, `aria-activedescendant` pointing at the host-prefixed row id): ArrowDown / ArrowUp walk the flattened list without wrapping, ArrowRight opens a closed parent and otherwise steps into an open one, ArrowLeft closes an open parent and otherwise steps out to it, Home / End jump to the ends, and Enter or Space select. The resolution lives in `tree_keydown_action` and is reported through `on_active_change`; `id_prefix` keeps the row ids unique when several trees share a page.
 
-A row click also reports the active row, so the cursor follows the pointer and a host never wires the two separately.
+A row click also reports the active row, so the cursor follows the pointer and a host never wires the two separately. In the Rust form the same two reports (`on_select`, then `on_active_change`) ride the summary's `onclick` for a container row and the row `div`'s `onclick` for a leaf; under `expand_on_click` a container click additionally requests the toggle (`on_toggle`), or the lazy load (`on_load`) for a parent with nothing loaded yet.
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";
@@ -202,7 +202,7 @@ export default () => (
 );
 ```
 
-The Rust form is declarative only — the snapshot runs no handler — so the same states are reached by passing the props the host would have stored.
+The Rust form is declarative only — the snapshot runs no handler — so the same states are reached by passing the props the host would have stored. The native `<details>` fold is the one interaction a static snapshot *does* answer in the browser; everything else (select, activate, the controlled toggle) needs a runtime host.
 
 ## Lazy loading and the visible list
 
@@ -285,8 +285,8 @@ rsx! {
 ## Accessibility
 
 - The root is `role="tree"` with `tabindex="0"` and no accessible name of its own — there is no `aria-label` prop, so the tree is announced as an unnamed tree. Name it from the surrounding heading or put the label in the host's own markup above it.
-- Each row is `role="treeitem"` with `aria-level`. Children of an open node live in a `div.hk-tree-children` and are **not** wrapped in `role="group"`, so assistive technology gets the level number but not a declared group boundary; the guide line is decorative CSS.
-- The chevron `span` has no `aria-expanded` and no label in either form: the open state is the `data-open` attribute and a rotated glyph, which is visual only. A screen-reader user on the Rust side can still reach the state through the tree cursor (ArrowRight / ArrowLeft); in Vue there is no keyboard path at all.
+- Each row is `role="treeitem"` with `aria-level`. Children of an open node live in a `div.hk-tree-children` **wrapped in `role="group"`** (the ARIA tree shape `treeitem > group > treeitem`), so assistive technology gets both the level number and a declared group boundary; the guide line is decorative CSS.
+- The chevron `span` has no `aria-expanded` and no label in either form: the open state is the `data-open` attribute and a rotated glyph, which is visual only. **In Rust the container row is a native `<summary aria-expanded>`**: focusable, folded with Enter / Space, and announced from the `<details>` element's own semantics (a static embed does not re-sync the `aria-expanded` attribute on a user fold — the native disclosure announcement is the authoritative one), in addition to the tree cursor (ArrowRight / ArrowLeft). In Vue rows are plain `div`s and there is no keyboard path at all — the Rust mirror is ahead of the Vue half here.
 - In Vue nothing in the tree is focusable — the root takes no tab stop and no row is a control — so a Vue tree is pointer-only. The mirror's focusable root, `aria-activedescendant` and cursor are the accessible path, and `aria-selected` / `data-selected` are the only announced selection facts.
 - The icon cell is a decorative glyph with no label, and a status row is announced only as its label text: `completed` / `failed` / `muted` never become words, so a host that needs the state spoken must put it in the label or a sibling text.
 

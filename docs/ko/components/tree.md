@@ -34,7 +34,7 @@ Rust 형태는 일반 함수, `Tree(TreeProps { … })`이며 **제어형** 컴�
 
 Vue에서 열린 집합은 비공개입니다. `expanded`는 setup에서 만든 `ref<Set<string>>`이고, 셰브론 누름이 그것을 뒤집으며 노드 페이로드와 함께 `toggle`을 발생시키고, `defaultExpandAll`을 빼고는 어느 prop도 그것을 읽거나 시드하지 못합니다. 이 prop은 **모든 부모**를 한 번 시드하며, 걷기는 마운트 시 그리고 `nodes`가 바뀔 때마다 다시 돌지만, `ensureExpanded`는 집합이 비어 있지 않으면 바로 빠져나갑니다(`if (expanded.value.size > 0) return;`). 모두 손으로 접어 둔 상태에서 다음 `nodes` 갱신이 오면 트리 전체가 다시 펼쳐지고, 배열을 제자리에서 변형하면 `watch`가 아예 발생하지 않습니다.
 
-미러도 그 집합을 유지할 수 없으므로(`use_signal`은 렌더마다 새 시그널을 할당합니다) `expanded_keys`가 상태이고 `on_toggle`이 누른 행의 **id**를 넘겨 줍니다. Vue의 `defaultExpandAll`에는 대응하는 prop이 없습니다. 제어형 컴포넌트는 스스로 시드할 수 없기 때문입니다. 그래서 `tree_expandable_keys(&nodes)`를 한 번 호출해 결과를 `expanded_keys`로 넘기십시오. Vue가 도는 것과 같은 문서 순서 걷기이며, 아직 아무것도 로드되지 않은 지연 부모도 포함합니다.
+미러도 그 집합을 유지할 수 없으므로(`use_signal`은 렌더마다 새 시그널을 할당합니다) `expanded_keys`가 상태이고 `on_toggle`이 누른 행의 **id**를 넘겨 줍니다. 접기 자체는 **네이티브**입니다(W289): 펼칠 수 있는 노드는 `<details class="hk-tree-node" [open]>`로 렌더링되고 행 전체가 `<summary class="hk-tree-row">`에, 자식은 `div.hk-tree-children`에 놓이므로, 정적 `render_to_html()` 임베드(문서 페이지 포함)는 런타임 없이 키보드까지 포함해 접을 수 있습니다. `summary` 자체의 `onclick`은 네이티브 토글과 나란히 가며 그것을 결코 막지 않습니다: 런타임 호스트는 그 행의 `on_select` + `on_active_change`를 받고, `expand_on_click` 아래에서는 토글(또는 지연 `on_load`) 요청도 받아 제어된 프레임을 다시 렌더링합니다. 정적 임베드는 핸들러를 버리고 브라우저가 접게 합니다. Vue의 상태별 트리와의 의도적인 DOM 차이가 하나 있습니다: 닫힌 노드의 자식은 **항상 DOM에 있습니다**(닫힌 `<details>`가 네이티브로 숨김). 이것이 정적 페이지를 접을 수 있게 만드는 것입니다. Vue의 `defaultExpandAll`에는 대응하는 prop이 없습니다. 제어형 컴포넌트는 스스로 시드할 수 없기 때문입니다. 그래서 `tree_expandable_keys(&nodes)`를 한 번 호출해 결과를 `expanded_keys`로 넘기십시오. Vue가 도는 것과 같은 문서 순서 걷기이며, 아직 아무것도 로드되지 않은 지연 부모도 포함합니다.
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";
@@ -77,7 +77,7 @@ rsx! {
 }
 ```
 
-위의 스냅샷은 정지 화면입니다. Rust 형태는 넘겨받은 열림 상태를 그리고 아무것도 실행하지 않습니다. Vue는 두 상태 중 하나를 누름으로써 다른 상태에서 만들어 내며, 그것은 아래의 상호작용이지 두 번째 예제가 아닙니다.
+위의 스냅샷은 정지 화면입니다. Rust 형태는 넘겨받은 열림 상태를 그리고 *핸들러*를 아무것도 실행하지 않습니다. 접기가 네이티브 `<details>`이므로 브라우저에서 컨테이너의 summary를 누르면 실제로 열립니다. 정적 독자가 둘 다 보도록 두 상태는 여전히 두 프레임으로 표시됩니다.
 
 ## 클릭 동작과 선택
 
@@ -170,7 +170,7 @@ rsx! {
 
 Vue에는 키보드 지원이 전혀 없습니다. 트리 루트는 포커스를 받지 않고, 행은 평범한 `div`이며, 노드를 여는 유일한 방법은 그 셰브론입니다. 미러는 포커스를 받는 루트에 표준 트리 커서를 더합니다(`role="tree"`, `tabindex="0"`, 호스트 접두사가 붙은 행 id를 가리키는 `aria-activedescendant`). ArrowDown / ArrowUp은 평평하게 만든 리스트를 순환 없이 걷고, ArrowRight는 닫힌 부모를 열고 그 밖에는 열린 부모 안으로 들어가며, ArrowLeft는 열린 부모를 닫고 그 밖에는 그리로 나가며, Home / End는 양 끝으로 점프하고, Enter나 Space는 선택합니다. 해석은 `tree_keydown_action`에 있고 `on_active_change`로 보고되며, `id_prefix`는 여러 트리가 한 페이지를 공유할 때 행 id를 고유하게 유지합니다.
 
-행 클릭도 활성 행을 보고하므로 커서가 포인터를 따라가고, 호스트가 둘을 따로 배선할 필요가 없습니다.
+행 클릭도 활성 행을 보고하므로 커서가 포인터를 따라가고, 호스트가 둘을 따로 배선할 필요가 없습니다. Rust 형태에서 이 두 보고(`on_select`, 그다음 `on_active_change`)는 컨테이너 행에서는 summary의 `onclick`에, 잎 행에서는 행 `div`의 `onclick`에 놓입니다. `expand_on_click` 아래에서 컨테이너 클릭은 추가로 토글(`on_toggle`)을, 아직 아무것도 로드되지 않은 부모에 대해서는 지연 로드(`on_load`)를 요청합니다.
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";
@@ -202,7 +202,7 @@ export default () => (
 );
 ```
 
-Rust 형태는 선언적일 뿐이라(스냅샷은 핸들러를 실행하지 않습니다) 같은 상태는 호스트가 저장했을 prop을 넘겨서 도달합니다.
+Rust 형태는 선언적일 뿐이라(스냅샷은 핸들러를 실행하지 않습니다) 같은 상태는 호스트가 저장했을 prop을 넘겨서 도달합니다. 네이티브 `<details>` 접기는 정적 스냅샷이 브라우저 안에서 *실제로* 응답하는 유일한 상호작용입니다. 나머지 전부(선택, 활성화, 제어된 토글)는 런타임 호스트가 필요합니다.
 
 ## 지연 로딩과 보이는 리스트
 
@@ -285,8 +285,8 @@ rsx! {
 ## 접근성
 
 - 루트는 `tabindex="0"`을 가진 `role="tree"`이고 자체 접근 가능한 이름이 없습니다(`aria-label` prop이 없으므로 트리는 이름 없는 트리로 알려집니다). 주변 제목에서 이름을 붙이거나 레이블을 그 위의 호스트 마크업에 두십시오.
-- 각 행은 `aria-level`을 가진 `role="treeitem"`입니다. 열린 노드의 자식은 `div.hk-tree-children`에 살며 `role="group"`으로 감싸이지 않으므로, 보조 기술은 레벨 번호는 얻지만 선언된 그룹 경계는 얻지 못합니다. 안내선은 장식용 CSS입니다.
-- 셰브론 `span`은 두 형태 모두에서 `aria-expanded`도 레이블도 없습니다. 열림 상태는 `data-open` 속성과 회전된 글리프이며, 이것은 시각적일 뿐입니다. Rust 쪽의 스크린 리더 사용자는 트리 커서(ArrowRight / ArrowLeft)로 여전히 상태에 도달할 수 있지만, Vue에는 키보드 경로가 전혀 없습니다.
+- 각 행은 `aria-level`을 가진 `role="treeitem"`입니다. 열린 노드의 자식은 `div.hk-tree-children`에 살며 `role="group"`으로 **감싸집니다**(ARIA 트리 구조 `treeitem > group > treeitem`). 따라서 보조 기술은 레벨 번호와 선언된 그룹 경계를 모두 얻습니다. 안내선은 장식용 CSS입니다.
+- 셰브론 `span`은 두 형태 모두에서 `aria-expanded`도 레이블도 없습니다. 열림 상태는 `data-open` 속성과 회전된 글리프이며, 이것은 시각적일 뿐입니다. **Rust에서 컨테이너 행은 네이티브 `<summary aria-expanded>`입니다**: 포커스 가능하고 Enter / Space로 접히며 `<details>` 요소 자체의 시맨틱에서 알려집니다(정적 임베드는 사용자가 접을 때 `aria-expanded` 속성을 다시 동기화하지 않습니다. 네이티브 disclosure 알림이 권위입니다). 트리 커서(ArrowRight / ArrowLeft)도 추가로 있습니다. Vue에서 행은 평범한 `div`이고 키보드 경로가 전혀 없습니다. Rust 미러는 여기서 Vue 쪽보다 앞서 있습니다.
 - Vue에서는 트리 안의 어떤 것도 포커스를 받을 수 없으므로(루트가 Tab 정지점을 갖지 않고 행은 컨트롤이 아닙니다) Vue 트리는 포인터 전용입니다. 미러의 포커스를 받는 루트, `aria-activedescendant`, 커서가 접근 가능한 경로이고, `aria-selected` / `data-selected`가 유일하게 알려지는 선택 사실입니다.
 - 아이콘 셀은 레이블이 없는 장식용 글리프이고, 상태가 있는 행은 레이블 텍스트로만 알려집니다. `completed` / `failed` / `muted`는 결코 말이 되지 않으므로, 상태가 읽혀야 하는 호스트는 그것을 레이블이나 형제 텍스트에 두어야 합니다.
 

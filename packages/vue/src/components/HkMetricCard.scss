@@ -12,10 +12,17 @@
  * Y-AXIS AMENDMENT (2027-01-01 user ruling, supersedes ONLY the
  * "axis stays put" reading of the 12-30 reveal): the y-axis numbers and
  * the axis line are visible AT REST too — pinned to the rest clip's left
- * edge — and on open they SLIDE LEFT with that edge (translateX(+Δ) → 0,
- * Δ = the rest band's width) until they land on the plot's axis. The
- * data plot keeps the 12-30 contract untouched: clip-revealed only,
- * never shifted, pixel-stable. */
+ * edge — and on open they SLIDE LEFT with that edge (translateX(+Δ) → 0)
+ * until they land on the plot's axis. Δ is NOT a fixed fraction of the
+ * sheet: the component reads the chart layer's computed `clip-path` at
+ * rest (W344) so a host page that overrides the clip — e.g.
+ * `inset(0 0 0 calc(50% + 12px))` — gets its numbers on ITS edge with no
+ * page-side override of the axis layer and no `!important`. The rest
+ * band below is the DEFAULT: the clip's own fallback and the Δ fallback
+ * when the clip cannot be read; a page may define
+ * `--hk-metric-card-rest-left` (it is not set inline) to move the fade
+ * gradient with its own clip. The data plot keeps the 12-30 contract
+ * untouched: clip-revealed only, never shifted, pixel-stable. */
 .hk-metric-card {
   position: relative;
   overflow: hidden;

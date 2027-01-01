@@ -63,3 +63,14 @@ summary.hk-collapse-header::-webkit-details-marker {
 details.hk-collapse[open] .hk-collapse-arrow {
   transform: rotate(90deg);
 }
+
+/* The closed Rust mirror pins NO inline max-height / opacity (W339): the
+   closed look is this base rule plus the details hiding, and the browser's
+   own toggle only removes the hiding — so the open state has to lift the
+   base rule here, or a reader who opens a closed group would see the arrow
+   turn over an invisible body. The same numbers as the expanded inline
+   style, so a runtime host's re-render and a native fold look alike. */
+details.hk-collapse[open] .hk-collapse-content {
+  max-height: 1000px;
+  opacity: 1;
+}

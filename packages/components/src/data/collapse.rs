@@ -59,10 +59,20 @@ pub fn Collapse(props: CollapseProps) -> Element {
 
     // A large max-height for the expanded state (clamped by content height)
     // keeps the animated wrapper's geometry identical to the signal-driven
-    // render; when closed the details hides the content natively.
-    let max_height = if props.expanded { "1000px" } else { "0px" };
-
-    let opacity = if props.expanded { "1" } else { "0" };
+    // render. The CLOSED state pins nothing inline (W339, seam S1-1): a
+    // static docs page folds natively, and the browser's own toggle only
+    // removes the details hiding — it never rewrites an inline style, so a
+    // frozen `max-height: 0; opacity: 0` would keep the content invisible
+    // after the reader opens it. The closed look comes from the sheet's
+    // `.hk-collapse-content` base rule plus the details hiding, and the
+    // sheet's `details[open]` rule lifts it once the browser opens the
+    // group. A runtime host re-renders with the new `expanded` and lands
+    // back on the explicit expanded branch below.
+    let open_state_style = if props.expanded {
+        "max-height: 1000px; opacity: 1;"
+    } else {
+        ""
+    };
 
     // CollapseClass for the content area
     let content_classes = if props.expanded {
@@ -102,9 +112,8 @@ pub fn Collapse(props: CollapseProps) -> Element {
             div {
                 class: content_classes,
                 style: format!(
-                    "max-height: {}; overflow: hidden; opacity: {}; {};",
-                    max_height,
-                    opacity,
+                    "overflow: hidden; {}; {}",
+                    open_state_style,
                     animation_style,
                 ),
 
@@ -291,6 +300,39 @@ mod tests {
         // The content stays in the DOM inside the closed details.
         assert!(closed.contains("hk-collapse-content"), "{closed}");
         assert!(closed.contains("payload"), "{closed}");
+
+        // MUT:collapse-closed-no-frozen-style (W339, seam S1-1) — the closed
+        // content wrapper must NOT freeze the closed look inline: the
+        // browser's native toggle never rewrites an inline style, so a
+        // frozen `max-height: 0; opacity: 0` would keep the body invisible
+        // after the reader opens the group on a static page. Pin the whole
+        // wrapper start tag so the expanded branch cannot satisfy it.
+        let closed_tag_start = closed
+            .find("class=\"hk-collapse-content")
+            .expect("closed content");
+        let closed_tag_end =
+            closed_tag_start + closed[closed_tag_start..].find('>').expect("tag end");
+        let closed_tag = &closed[closed_tag_start..=closed_tag_end];
+        // The serializer strips the space after the colon, so pin the
+        // frozen values in both spellings.
+        assert!(
+            !closed_tag.contains("max-height: 0")
+                && !closed_tag.contains("max-height:0")
+                && !closed_tag.contains("opacity: 0")
+                && !closed_tag.contains("opacity:0"),
+            "closed content must not freeze the closed look inline: {closed_tag}"
+        );
+        // The expanded branch keeps the explicit open geometry inline: a
+        // runtime host re-renders through this branch after on_expand.
+        let open_tag_start = open
+            .find("class=\"hk-collapse-content")
+            .expect("open content");
+        let open_tag_end = open_tag_start + open[open_tag_start..].find('>').expect("tag end");
+        let open_tag = &open[open_tag_start..=open_tag_end];
+        assert!(
+            open_tag.contains("max-height:1000px") && open_tag.contains("opacity:1"),
+            "open content keeps its inline open geometry: {open_tag}"
+        );
     }
 
     #[test]

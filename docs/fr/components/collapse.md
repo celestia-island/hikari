@@ -59,7 +59,7 @@ rsx! {
 }
 ```
 
-Les deux groupes sont encore des images fixes : `expanded: true` amorce l'état ouvert, et aucune pression ne s'exécute dans une capture. La capture Rust, étant un `<details>` natif, se replie *bien* dans le navigateur quand le lecteur presse son summary — l'image reste une image jusqu'à ce que le lecteur la touche.
+Les deux groupes sont encore des images fixes : `expanded: true` amorce l'état ouvert, et aucune pression ne s'exécute dans une capture. La capture Rust, étant un `<details>` natif, se replie *bien* dans le navigateur quand le lecteur presse son summary, dans **les deux** sens et depuis l'un ou l'autre état initial : le groupe ouvert se ferme, et le groupe fermé par défaut s'ouvre sur un contenu visible (l'apparence fermée vit dans la feuille de style, pas dans un style inline figé, donc le basculement propre du navigateur suffit) — l'image reste une image jusqu'à ce que le lecteur la touche.
 
 ## Les enfants, deux fois
 

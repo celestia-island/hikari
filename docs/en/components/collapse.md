@@ -60,7 +60,7 @@ rsx! {
 }
 ```
 
-Both groups are still frames: `expanded: true` seeds the open state, and no press runs in a snapshot. The Rust snapshot, being native `<details>`, *does* fold in the browser when its summary is pressed — the frame stays a frame until the reader touches it.
+Both groups are still frames: `expanded: true` seeds the open state, and no press runs in a snapshot. The Rust snapshot, being native `<details>`, *does* fold in the browser when its summary is pressed, in **both** directions and from either seed: the open group closes, and the default-closed group opens onto visible content (the closed look lives in the sheet, not in a frozen inline style, so the browser's own toggle is enough) — the frame stays a frame until the reader touches it.
 
 ## The children, twice
 

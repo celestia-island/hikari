@@ -60,7 +60,7 @@ rsx! {
 }
 ```
 
-Ambos grupos son fotogramas fijos: `expanded: true` siembra el estado abierto, y en una instantánea no se ejecuta ninguna pulsación. La instantánea de Rust, al ser `<details>` nativo, *sí* se pliega en el navegador cuando el lector pulsa su summary; el fotograma sigue siendo un fotograma hasta que el lector lo toca.
+Ambos grupos son fotogramas fijos: `expanded: true` siembra el estado abierto, y en una instantánea no se ejecuta ninguna pulsación. La instantánea de Rust, al ser `<details>` nativo, *sí* se pliega en el navegador cuando el lector pulsa su summary, en **ambos** sentidos y desde cualquiera de los dos estados iniciales: el grupo abierto se cierra y el grupo cerrado por defecto se abre mostrando su contenido (el aspecto cerrado vive en la hoja de estilos, no en un style inline congelado, así que el toggle propio del navegador basta); el fotograma sigue siendo un fotograma hasta que el lector lo toca.
 
 ## Los hijos, dos veces
 

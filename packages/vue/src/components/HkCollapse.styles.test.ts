@@ -74,4 +74,15 @@ describe("HkCollapse stylesheet contract (compiled)", () => {
     const body = ruleBody("details.hk-collapse[open] .hk-collapse-arrow");
     expect(declaration(body, "transform")).toBe("rotate(90deg)");
   });
+
+  it("the native details[open] path lifts the content base rule (closed Rust mirror pins nothing inline)", () => {
+    // MUT:collapse-open-content — the closed Rust mirror carries NO inline
+    // max-height / opacity (a frozen `0` would survive the browser's own
+    // toggle and keep the body invisible, seam S1-1), so the open state must
+    // be lifted HERE: both the base rule's `opacity: 0` and the max-height
+    // ceiling, or a reader who opens a closed group sees nothing.
+    const body = ruleBody("details.hk-collapse[open] .hk-collapse-content");
+    expect(declaration(body, "opacity")).toBe("1");
+    expect(declaration(body, "max-height")).toBe("1000px");
+  });
 });

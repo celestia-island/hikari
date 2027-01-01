@@ -6,8 +6,8 @@
 // (`packages/vue/src/components/HkExpansionPanel.scss`, vendored under
 // `src/styles/vue-mirror/`), compiled with `no_hash`.
 //
-//   div.hk-expansion-panel [data-open] [data-disabled]
-//     button.hk-expansion-panel-header [aria-expanded] [aria-disabled?] [disabled]
+//   details.hk-expansion-panel [data-open] [open] [data-disabled]   (W289: native fold)
+//     summary.hk-expansion-panel-header [aria-expanded] [aria-disabled?] [tabindex=-1 when disabled]
 //       div.hk-expansion-panel-header-text
 //         {title slot | span.hk-expansion-panel-title}
 //         {subtitle slot | span.hk-expansion-panel-subtitle}

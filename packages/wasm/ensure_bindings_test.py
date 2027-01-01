@@ -95,7 +95,7 @@ def fake_build(comps: list[str]) -> None:
     for comp in comps:
         out = ensure.BINDINGS / comp
         out.mkdir(parents=True, exist_ok=True)
-        (out / f"hikari_wasm_{comp}.js").write_bytes(b"// jco output")
+        (out / f"hikari_wasm_{comp.replace(chr(45), chr(95))}.js").write_bytes(b"// jco output")
         (out / ensure.STAMP).write_text(
             ensure.source_digest.component_digest(comp) + "\n", encoding="utf-8"
         )
@@ -188,6 +188,20 @@ def test_the_descriptor_and_target_are_excluded(lane: Path) -> None:
 # ── missing / stale detection ────────────────────────────────────────────────
 
 
+def test_a_hyphenated_component_resolves_its_real_entry_module(lane: Path) -> None:
+    # W388 regression pin: mirror-fold is the first lane member whose
+    # component id carries a hyphen. The entry module on disk is named
+    # after the CRATE (hikari_wasm_mirror_fold.js) while the component id
+    # keeps the hyphen - a missing() that built the name straight from
+    # the component id reported the freshly built component missing
+    # forever.
+    build_all(lane)
+    out = ensure.BINDINGS
+    assert ensure.missing() == [], "the hyphenated component is found via its crate name"
+    assert not (out / "mirror-fold" / "hikari_wasm_mirror-fold.js").exists(), (
+        "no file is ever written with the hyphenated crate spelling"
+    )
+
 def test_missing_returns_components_without_their_entry_module(lane: Path) -> None:
     # comment-gate-ok: the pre-existing existence check, unchanged by this
     # change; pinned so the staleness work cannot weaken it.
@@ -227,7 +241,7 @@ def test_an_absent_stamp_is_stale(
     for comp in ensure.COMPONENTS:
         out = bindings(lane) / comp
         out.mkdir(parents=True)
-        (out / f"hikari_wasm_{comp}.js").write_bytes(b"// jco output")
+        (out / f"hikari_wasm_{comp.replace(chr(45), chr(95))}.js").write_bytes(b"// jco output")
     assert ensure.stale() == list(ensure.COMPONENTS)
 
 

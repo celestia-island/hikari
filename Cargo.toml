@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "packages/wasm/qr",
+    "packages/wasm/mirror-fold",
     "packages/wasm/mermaid",
     "packages/wasm/scene3d",
     "packages/wasm/highlight",

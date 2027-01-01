@@ -1,0 +1,48 @@
+package celestia:hikari-mirror-fold@0.1.0;
+
+// Contract version 0.1.0. Compatibility policy: additive changes bump the
+// MINOR component version; anything that removes or changes the meaning of
+// an existing item bumps MAJOR (a new package id, not a silent break).
+//
+// The mirror-fold world exposes the hikari_components Rust mirror's
+// interactive fold family to a browser runtime: RENDER the mirror's HTML
+// for one component instance, and TOGGLE a fold node to get the next
+// controlled state — the docs pages embed render_to_html() statically, so
+// this world is what lets a static embed fold without a host event loop
+// (W283 audit P2, slice 1: JsonTree).
+
+interface types {
+    /// Render inputs for one mirror component instance. Slice 1 carries the
+    /// JSON tree: the raw payload text is parsed by the mirror's own
+    /// RFC 8259 reader (containers only).
+    record json-tree-props {
+        /// The raw JSON payload (same contract as JsonTreeProps.text).
+        text: string,
+        /// Build-depth limit. Default 8 (JsonTreeProps.max_depth).
+        max-depth: u32,
+        /// Node ids (post-order, Vue-numbered) to render expanded. An EMPTY
+        /// list seeds the Vue initial set (root + direct containers) — the
+        /// mirror's json_initial_expanded.
+        expanded: list<u64>,
+    }
+
+    /// The controlled fold state of one rendered instance: the expanded
+    /// node-id set. Rendered back through render-json-tree.
+    record fold-state {
+        expanded: list<u64>,
+    }
+}
+
+/// Static-render and controlled-fold access to the mirror components.
+world mirror-fold {
+    use types.{json-tree-props, fold-state};
+
+    /// Render one instance's current HTML (details/summary fold marks
+    /// included; children always in the DOM, hidden by the closed
+    /// details).
+    export render-json-tree: func(props: json-tree-props) -> result<string, string>;
+
+    /// Flip one node in the expanded set and return the next controlled
+    /// state. The caller re-renders through render-json-tree.
+    export toggle-json-tree: func(props: json-tree-props, state: fold-state, node-id: u64) -> result<fold-state, string>;
+}

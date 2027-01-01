@@ -51,14 +51,22 @@ import source_digest
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 BINDINGS = ROOT / "packages" / "vue" / "src" / "wasm"
-COMPONENTS = ("qr", "mermaid", "scene3d", "highlight", "formula")
+COMPONENTS = ("qr", "mermaid", "scene3d", "highlight", "formula", "mirror-fold")
 BUILD = HERE / "build.py"
 STAMP = "inputs.sha256"
 
 
 def missing() -> list[str]:
     """The components whose generated entry module is absent."""
-    return [c for c in COMPONENTS if not (BINDINGS / c / f"hikari_wasm_{c}.js").is_file()]
+    return [
+        c for c in COMPONENTS
+        # build.py names the artifact after the PACKAGE name, which
+        # replaces hyphens with underscores (hikari-wasm-mirror-fold ->
+        # hikari_wasm_mirror_fold) - the entry module follows the crate
+        # name, not the component id (W388: mirror-fold was the first
+        # hyphenated lane member and was perpetually "missing").
+        if not (BINDINGS / c / f"hikari_wasm_{c.replace(chr(45), chr(95))}.js").is_file()
+    ]
 
 
 def stamp_digest(comp: str) -> str | None:

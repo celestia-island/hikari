@@ -1376,6 +1376,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "hikari-wasm-mirror-fold"
+version = "0.1.0"
+dependencies = [
+ "hikari-components",
+ "wit-bindgen",
+]
+
+[[package]]
 name = "hikari-wasm-qr"
 version = "0.1.0"
 dependencies = [

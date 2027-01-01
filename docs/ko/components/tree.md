@@ -285,7 +285,7 @@ rsx! {
 ## 접근성
 
 - 루트는 `tabindex="0"`을 가진 `role="tree"`이고 자체 접근 가능한 이름이 없습니다(`aria-label` prop이 없으므로 트리는 이름 없는 트리로 알려집니다). 주변 제목에서 이름을 붙이거나 레이블을 그 위의 호스트 마크업에 두십시오.
-- 각 행은 `aria-level`을 가진 `role="treeitem"`입니다. 열린 노드의 자식은 `div.hk-tree-children`에 살며 `role="group"`으로 감싸이지 않으므로, 보조 기술은 레벨 번호는 얻지만 선언된 그룹 경계는 얻지 못합니다. 안내선은 장식용 CSS입니다.
+- 각 행은 `aria-level`을 가진 `role="treeitem"`입니다. 열린 노드의 자식은 `div.hk-tree-children`에 살며 `role="group"`으로 **감싸집니다**(ARIA 트리 구조 `treeitem > group > treeitem`). 따라서 보조 기술은 레벨 번호와 선언된 그룹 경계를 모두 얻습니다. 안내선은 장식용 CSS입니다.
 - 셰브론 `span`은 두 형태 모두에서 `aria-expanded`도 레이블도 없습니다. 열림 상태는 `data-open` 속성과 회전된 글리프이며, 이것은 시각적일 뿐입니다. **Rust에서 컨테이너 행은 네이티브 `<summary aria-expanded>`입니다**: 포커스 가능하고 Enter / Space로 접히며 `<details>` 요소 자체의 시맨틱에서 알려집니다(정적 임베드는 사용자가 접을 때 `aria-expanded` 속성을 다시 동기화하지 않습니다. 네이티브 disclosure 알림이 권위입니다). 트리 커서(ArrowRight / ArrowLeft)도 추가로 있습니다. Vue에서 행은 평범한 `div`이고 키보드 경로가 전혀 없습니다. Rust 미러는 여기서 Vue 쪽보다 앞서 있습니다.
 - Vue에서는 트리 안의 어떤 것도 포커스를 받을 수 없으므로(루트가 Tab 정지점을 갖지 않고 행은 컨트롤이 아닙니다) Vue 트리는 포인터 전용입니다. 미러의 포커스를 받는 루트, `aria-activedescendant`, 커서가 접근 가능한 경로이고, `aria-selected` / `data-selected`가 유일하게 알려지는 선택 사실입니다.
 - 아이콘 셀은 레이블이 없는 장식용 글리프이고, 상태가 있는 행은 레이블 텍스트로만 알려집니다. `completed` / `failed` / `muted`는 결코 말이 되지 않으므로, 상태가 읽혀야 하는 호스트는 그것을 레이블이나 형제 텍스트에 두어야 합니다.

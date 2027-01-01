@@ -285,7 +285,7 @@ rsx! {
 ## 无障碍
 
 - 根是 `role="tree"`，带 `tabindex="0"`，而且没有自己的可访问名——没有 `aria-label` prop，所以这棵树会被播报为一棵无名树。请用周围的标题为它命名，或把标签放进宿主自己标记里位于它上方的元素。
-- 每一行是 `role="treeitem"`，带 `aria-level`。已打开节点的子项住在一个 `div.hk-tree-children` 里，并且**没有**包进 `role="group"`，所以辅助技术拿到层级数字，却拿不到一个声明的分组边界；引导线是装饰性 CSS。
+- 每一行是 `role="treeitem"`，带 `aria-level`。已打开节点的子项住在一个 `div.hk-tree-children` 里，并且**包进了 `role="group"`**（ARIA 树形结构 `treeitem > group > treeitem`），所以辅助技术既能拿到层级数字，也能拿到一个声明的分组边界；引导线是装饰性 CSS。
 - 折叠箭头的 `span` 在两种形态下都没有 `aria-expanded`，也没有标签：打开状态是 `data-open` 属性和一个旋转的字形，纯属视觉。**Rust 里容器行是原生 `<summary aria-expanded>`**：可聚焦、可用 Enter / Space 折叠、从 `<details>` 元素自身的语义播报（静态内嵌在用户折叠时不会重新同步 `aria-expanded` 属性——原生 disclosure 的播报才是权威的），此外还有树光标（ArrowRight / ArrowLeft）。Vue 里行是普通 `div`、完全没有键盘路径——Rust 镜像在这一点上领先于 Vue 半边。
 - 在 Vue 里树中没有任何东西可聚焦——根不占 Tab 停靠点，行也不是控件——所以 Vue 的树只能指针操作。镜像的可聚焦根、`aria-activedescendant` 与光标才是可访问路径，而 `aria-selected` / `data-selected` 是唯一被播报的选择事实。
 - 图标格是一个没有标签的装饰字形，带状态的行也只以它的标签文字被播报：`completed` / `failed` / `muted` 永远不会变成词，所以需要把状态读出来的宿主，必须把它放进标签或一个相邻文本里。

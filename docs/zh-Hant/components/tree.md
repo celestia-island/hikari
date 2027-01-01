@@ -285,7 +285,7 @@ rsx! {
 ## 無障礙
 
 - 根是 `role="tree"` 配 `tabindex="0"` 且沒有自己的無障礙名稱——沒有 `aria-label` prop，所以樹被播報為無名樹。請從周圍標題命名它，或在它上方的宿主標記裡放標籤。
-- 每列是帶 `aria-level` 的 `role="treeitem"`。開著節點的子節點住在 `div.hk-tree-children` 裡且**不**包進 `role="group"`，所以輔助技術得到層號但沒有宣告的群組邊界；導引線是裝飾 CSS。
+- 每列是帶 `aria-level` 的 `role="treeitem"`。開著節點的子節點住在 `div.hk-tree-children` 裡且**包進** `role="group"`（ARIA 樹狀結構 `treeitem > group > treeitem`），所以輔助技術既得到層號，也得到一個宣告的群組邊界；導引線是裝飾 CSS。
 - 雪佛龍 `span` 兩種形態都沒有 `aria-expanded` 也沒有標籤：開啟狀態是 `data-open` 屬性與旋轉的字形，那只是視覺的。**Rust 裡容器列是原生 `<summary aria-expanded>`**：可聚焦、可用 Enter / Space 摺疊、從 `<details>` 元件自身的語意播報（靜態內嵌在使用者摺疊時不會重新同步 `aria-expanded` 屬性——原生 disclosure 的播報才是權威的），此外還有樹游標（ArrowRight / ArrowLeft）。Vue 裡列是純 `div`、完全沒有鍵盤路徑——Rust 鏡像在這一點上領先於 Vue 半邊。
 - Vue 裡樹中沒有東西可聚焦——根不取 Tab 停靠點，列也不是控制項——所以 Vue 樹僅限指標。鏡像的可聚焦根、`aria-activedescendant` 與游標是可存取的路径，而 `aria-selected` / `data-selected` 是唯一被播報的選取事實。
 - 圖示格是沒有標籤的裝飾字形，而狀態列只以其標籤文字被播報：`completed` / `failed` / `muted` 永不變成詞，所以需要狀態被說出的宿主必須把它放進標籤或兄弟文字。

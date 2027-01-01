@@ -30,7 +30,8 @@
 //                                          carries width=13 height=13)
 //         span.hk-tree-label
 //           span.hk-tree-label-tag?  " "?  {label text}
-//       div.hk-tree-children (style: --guide-left={depth × indent + 16}px)
+//       div.hk-tree-children role=group (style: --guide-left={depth × indent + 16}px)
+//                                              (the ARIA group boundary: treeitem > group > treeitem)
 //         …recursive nodes…                   (has children: ALWAYS in the DOM —
 //                                              a closed details hides them natively)
 //
@@ -819,6 +820,11 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
         node = node.child(rsx! {
             div {
                 class: "hk-tree-children",
+                // ARIA tree shape: treeitem > group > treeitem. The rows
+                // carry aria-level, and this wrapper is the declared
+                // group boundary assistive technology expects between a
+                // parent and its children (W334, seam S3-4).
+                "role": "group",
                 style: format!("--guide-left:{guide_left}px"),
                 ..children
             }
@@ -1245,6 +1251,11 @@ mod tests {
             // depth 1 × indent 16.
             "style=\"width:16px\"",
             "class=\"hk-tree-children\"",
+            // MUT:tree-children-group — the children wrapper is the ARIA
+            // group boundary (treeitem > group > treeitem), pinned on its
+            // own start tag so a bare `role="group"` elsewhere could not
+            // satisfy it.
+            "role=\"group\" class=\"hk-tree-children\"",
             // depth 0 × indent 16 + 16.
             "style=\"--guide-left:16px\"",
             "class=\"hk-tree-label\"",

@@ -12,7 +12,7 @@ component:
 
 # StatusBar Barre d'état
 
-`HkStatusBar` est la pastille d'état de la bande de pied : un point de feu de circulation, la version du panneau servi et (facultativement) la version du moteur, avec une carte de détails à la demande qui liste l'état du lien, le palier de protocole, la latence, la région réseau et le numéro d'AS, plus la progression de nouvelle tentative et les rangées supplémentaires qu'un hôte ajoute. C'est la barre qui dit à un opérateur de console si la chose qu'il regarde parle encore à la chose derrière elle.
+`HkStatusBar` est la pastille d'état de la bande de pied : un point de feu de circulation, la version du panneau servi et (facultativement) la version du moteur, avec une carte de détails à la demande qui liste l'état du lien et sa latence, avec une seconde ligne sous les millisecondes nommant le palier de protocole, la région réseau et le numéro d'AS, plus la progression de nouvelle tentative et les rangées supplémentaires qu'un hôte ajoute. C'est la barre qui dit à un opérateur de console si la chose qu'il regarde parle encore à la chose derrière elle.
 
 - Recourez-y comme slot `footer` de [AdminShell](./admin-shell.md) / [FaceShell](./face-shell.md) — une bande fixe réservée au bas du cadre — ou comme pastille nue dans une bande que l'hôte possède déjà (`standalone={false}`).
 - `compact` la replie sur le point seul pour les téléphones et les pieds étroits ; l'état voyage alors dans le nom accessible et les rangées de détail passent dans la carte.
@@ -98,11 +98,13 @@ rsx! { div { {degraded_pill()} } }
 
 La carte ci-dessus est la forme jaune : une pastille, un aller-retour de 640 ms, aucun réessai nulle part.
 
-## La carte de détails : état, protocole, réseau et nouvelles tentatives
+## La carte de détails : état, résumé de latence et nouvelles tentatives
 
-La carte ne s'ouvre que quand l'hôte le demande : `popup_open` est contrôlé dans le miroir et possédé en interne en Vue, et une pression sur la pastille a la même sémantique « demander l'ouverture et, quand le mode le permet, réessayer » des deux côtés. Dedans, le titre est toujours un état définitif — jamais un substitut « chargement » — les rangées de version apparaissent d'emblée, et les rangées dépendantes de la sonde (nouvelle tentative, protocole, réseau, détails supplémentaires) ne rejoignent la carte qu'une fois leurs faits existants.
+La carte ne s'ouvre que quand l'hôte le demande : `popup_open` est contrôlé dans le miroir et possédé en interne en Vue, et une pression sur la pastille a la même sémantique « demander l'ouverture et, quand le mode le permet, réessayer » des deux côtés. Dedans, le titre est toujours un état définitif — jamais un substitut « chargement » — les rangées de version apparaissent d'emblée, et les éléments dépendants de la sonde (nouvelle tentative, la ligne de transport sous la latence, détails supplémentaires) ne rejoignent la carte qu'une fois leurs faits existants.
 
-`transport_tier` est la rangée de protocole ; la valeur sentinelle `none` supprime la rangée de protocole comme celle de réseau, ce que passe une coquille de bureau quand « connecté » ne signifie que la face locale est debout et qu'il n'y a aucun transport à décrire. `region` et `asn` remplissent la rangée réseau, et `is_localhost` marque un panneau local. `attempt_number` / `max_retries` / `countdown` remplissent la rangée de nouvelle tentative. `extra_details` ajoute des rangées d'hôte (un endpoint de passerelle, un registre) après la rangée réseau.
+`transport_tier` est désormais l'étiquette de protocole de la ligne de résumé sous la pastille de latence, et non une rangée autonome. La valeur sentinelle `none` (ainsi que `unknown`) supprime toute la ligne de transport, ce que passe une coquille de bureau quand « connecté » ne signifie que la face locale est debout et qu'il n'y a aucun transport à décrire. `region`, `asn` et `is_localhost` conservent leurs faits sur cette seconde ligne sous la forme `region · AS<n> · Local` ; la région reste l'analyse dérivée de l'ASN fournie par l'appelant — ce changement ne déplace que son affichage et ne modifie ni le verdict ni sa source de données. `attempt_number` / `max_retries` / `countdown` remplissent la rangée de nouvelle tentative. `extra_details` ajoute des rangées d'hôte (un endpoint de passerelle, un registre) après les rangées de version.
+
+La colonne de métadonnées est plafonnée à `min(200px, 45vw)` et alignée à droite ; l'étiquette de protocole garde sa largeur tandis que la cellule réseau se tronque par une ellipse et que la phrase complète reste lisible via son `title`. Pendant la connexion, l'étiquette lit `Probing...` et porte la teinte d'avertissement. Avec la sentinelle `none`/`unknown`, toute la ligne de transport est supprimée (comme avant) ; une pastille de latence, si elle existe, reste seule.
 
 L'encre de la puce de latence roule sur la même échelle que le verdict dégradé : `<= 120ms` et `<= 350ms` se lisent comme sains, `<= 900ms` porte la teinte d'avertissement, et seul un aller-retour plus lent passe au rouge — un panneau à 100 ms sur une liaison montante lente n'est pas une panne.
 
@@ -146,7 +148,7 @@ fn card_rows() -> VNode {
 rsx! { div { {card_rows()} } }
 ```
 
-La carte ci-dessus est la forme « les faits arrivent » : une rangée de protocole, une latence, un budget de nouvelle tentative avec compte à rebours, et une rangée fournie par l'hôte. La rangée de connexion est toujours le titre ; tout le reste apparaît à mesure que ses faits existent.
+La carte ci-dessus est la forme « les faits arrivent » : une latence avec son résumé de protocole en dessous, un budget de nouvelle tentative avec compte à rebours, et une rangée fournie par l'hôte. La rangée de connexion est toujours le titre ; tout le reste apparaît à mesure que ses faits existent.
 
 ## Bande autonome, compactage et écarts
 
@@ -245,7 +247,7 @@ La carte Vue est la forme compacte mais en ligne avec un verdict de données pé
 | `standalone` | `bool` | `true` | Render the shell's own `footer.s-status-bar` band (Vue default true); `false` renders the tag alone for a host that owns its footer. |
 | `compact` | `bool` | `false` | Collapse the pill to the bare dot (the version rows move into the details card via the sheet's `[data-compact]` rule). |
 | `inline_versions` | `bool` | `false` | Keep the version rows inline even when `compact` — the sheet's `[data-compact][data-inline-versions]` rule shows what `[data-compact]` alone hides, and folds them back below 1024px (the mirrored sheet carries the fold). |
-| `extra_details` | `Vec<StatusBarExtraDetail>` | `[]` | Extra rows appended after the network row. |
+| `extra_details` | `Vec<StatusBarExtraDetail>` | `[]` | Extra rows appended after the version rows. |
 | `popup_open` | `bool` | `false` | CONTROLLED details-card visibility (Vue: `popupOpen`). |
 | `popup_touch_opened` | `bool` | `false` | Whether the open card was opened by a TAP — Vue uses it to close on an outside tap instead of the mouseleave timer (touch has no hover model). |
 | `popup_anchor` | `Option<PopoverAnchorRect>` | `None` | The trigger rect to anchor the card against (`feedback::popover::anchor_rect_from_element_id` measures one by id). |

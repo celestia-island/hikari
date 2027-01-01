@@ -242,10 +242,9 @@ describe("the status light's degraded state", () => {
       });
       await nextTick();
       const card = await openCard(container);
-      const chip = Array.from(card.querySelectorAll<HTMLElement>("span")).find((span) =>
-        (span.textContent ?? "").trim().endsWith(" ms"),
-      );
+      const chip = card.querySelector<HTMLElement>("[data-status-latency]");
       expect(chip, latency + "ms chip renders").toBeTruthy();
+      expect(chip!.textContent?.trim()).toBe(latency + " ms");
       expect(chip!.style.color, latency + "ms chip ink").toContain(ink);
       app_unmount_last();
     }

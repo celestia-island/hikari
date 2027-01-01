@@ -12,7 +12,7 @@ component:
 
 # StatusBar
 
-`HkStatusBar` はフッターバンドのステータスピルです。信号機のようなドット、配信されているパネルのバージョン、そして（任意で）エンジンのバージョンを表示し、要求に応じて詳細カードを開いてリンクの状態、プロトコル層、レイテンシ、ネットワークリージョンと AS 番号、さらに再試行の進捗とホストが加える追加行を並べます。コンソールのオペレーターに、見ているものが背後のものとまだ通信できているかを伝えるバーです。
+`HkStatusBar` はフッターバンドのステータスピルです。信号機のようなドット、配信されているパネルのバージョン、そして（任意で）エンジンのバージョンを表示し、要求に応じて詳細カードを開いてリンクの状態とレイテンシを並べ、そのミリ秒のすぐ下の行にプロトコル層・ネットワークリージョン・AS 番号を記します。さらに再試行の進捗とホストが加える追加行も並べます。コンソールのオペレーターに、見ているものが背後のものとまだ通信できているかを伝えるバーです。
 
 - [AdminShell](./admin-shell.md) / [FaceShell](./face-shell.md) の `footer` スロット（フレームの下部に確保された固定バンド）として使うか、ホストがすでに持つバンドの中の素のピル（`standalone={false}`）として使います。
 - `compact` はスマートフォンや狭いフッター向けにドットだけへ折りたたみます。状態はアクセシブル名が担い、詳細行はカードへ移ります。
@@ -98,11 +98,13 @@ rsx! { div { {degraded_pill()} } }
 
 上のカードは黄色の形です。1 つのピル、1 回の 640ms の往復、どこにも再試行はありません。
 
-## 詳細カード：状態、プロトコル、ネットワーク、再試行
+## 詳細カード：状態、レイテンシー注記、再試行
 
-カードはホストが求めたときにだけ開きます。`popup_open` はミラーでは制御され、Vue では内部で所有され、ピルの押下はどちらでも同じ「開くよう求め、モードが許せば再試行する」意味です。内側の見出しは常に確定した状態で、決して「取得中」のプレースホルダーではなく、バージョン行は先頭に表示され、プローブに依存する行（再試行、プロトコル、ネットワーク、追加詳細）は事実が揃ってから加わります。
+カードはホストが求めたときにだけ開きます。`popup_open` はミラーでは制御され、Vue では内部で所有され、ピルの押下はどちらでも同じ「開くよう求め、モードが許せば再試行する」意味です。内側の見出しは常に確定した状態で、決して「取得中」のプレースホルダーではなく、バージョン行は先頭に表示され、プローブに依存する要素（再試行、レイテンシ下の転送行、追加詳細）は事実が揃ってから加わります。
 
-`transport_tier` はプロトコル行です。センチネル値 `none` はプロトコル行とネットワーク行の両方を抑止し、デスクトップシェルが「接続済み」をローカルのフェイスが起動しているだけで記述すべき転送がない意味として渡すときに使います。`region` と `asn` がネットワーク行を、`is_localhost` がローカルパネルであることを示します。`attempt_number` / `max_retries` / `countdown` が再試行行を埋めます。`extra_details` はネットワーク行の後にホストの行（ゲートウェイのエンドポイント、レジストリなど）を追加します。
+`transport_tier` は独立した行ではなく、レイテンシのピルの下にある要約行のプロトコルラベルになりました。センチネル値 `none`（および `unknown`）は転送行全体を抑止し、デスクトップシェルが「接続済み」をローカルのフェイスが起動しているだけで記述すべき転送がない意味として渡すときに使います。`region`、`asn`、`is_localhost` は事実をその 2 行目に `region · AS<n> · Local` として保ちます。リージョンは呼び出し側による ASN 由来の分析のままで、今回の変更は表示位置だけを動かし、判定もデータ源も変えません。`attempt_number` / `max_retries` / `countdown` が再試行行を埋めます。`extra_details` はバージョン行の後にホストの行（ゲートウェイのエンドポイント、レジストリなど）を追加します。
+
+メタデータ列は `min(200px, 45vw)` に制限して右寄せにします。プロトコルラベルは幅を保ち、ネットワークのセルが省略記号で切り詰められ、全文は `title` から読めます。接続中はラベルが `Probing...` となり警告色を帯びます。`none`/`unknown` のセンチネルでは転送行全体を従来どおり抑止し、レイテンシのピルだけが残ります（存在する場合）。
 
 レイテンシチップのインクも、劣化の判定が使うのと同じラダーに乗ります。`<= 120ms` と `<= 350ms` は健全として読まれ、`<= 900ms` は警告の色味をまとい、それより遅い往復だけが赤くなります。遅い上り回線上の 100ms のパネルは故障ではありません。
 
@@ -146,7 +148,7 @@ fn card_rows() -> VNode {
 rsx! { div { {card_rows()} } }
 ```
 
-上のカードは「事実が届きつつある」ときの形です。プロトコル行、レイテンシ、カウントダウン付きの再試行予算、そしてホストが供給する 1 行。接続の行は常に見出しで、それ以外は事実が存在するにつれて現れます。
+上のカードは「事実が届きつつある」ときの形です。レイテンシとその下のプロトコル要約、カウントダウン付きの再試行予算、そしてホストが供給する 1 行。接続の行は常に見出しで、それ以外は事実が存在するにつれて現れます。
 
 ## スタンドアロンのバンド、圧縮、差分
 
@@ -245,7 +247,7 @@ Vue のカードはコンパクトでありながらインラインの形で、�
 | `standalone` | `bool` | `true` | Render the shell's own `footer.s-status-bar` band (Vue default true); `false` renders the tag alone for a host that owns its footer. |
 | `compact` | `bool` | `false` | Collapse the pill to the bare dot (the version rows move into the details card via the sheet's `[data-compact]` rule). |
 | `inline_versions` | `bool` | `false` | Keep the version rows inline even when `compact` — the sheet's `[data-compact][data-inline-versions]` rule shows what `[data-compact]` alone hides, and folds them back below 1024px (the mirrored sheet carries the fold). |
-| `extra_details` | `Vec<StatusBarExtraDetail>` | `[]` | Extra rows appended after the network row. |
+| `extra_details` | `Vec<StatusBarExtraDetail>` | `[]` | Extra rows appended after the version rows. |
 | `popup_open` | `bool` | `false` | CONTROLLED details-card visibility (Vue: `popupOpen`). |
 | `popup_touch_opened` | `bool` | `false` | Whether the open card was opened by a TAP — Vue uses it to close on an outside tap instead of the mouseleave timer (touch has no hover model). |
 | `popup_anchor` | `Option<PopoverAnchorRect>` | `None` | The trigger rect to anchor the card against (`feedback::popover::anchor_rect_from_element_id` measures one by id). |

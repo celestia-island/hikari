@@ -1,5 +1,5 @@
 import { computed, defineComponent, onBeforeUnmount, ref, watch, type DeepReadonly, type PropType } from "vue";
-import { Activity, Wifi, WifiOff, Globe, Cable, Monitor, Cog, Plug } from "lucide-vue-next";
+import { Activity, Wifi, WifiOff, Cable, Monitor, Cog } from "lucide-vue-next";
 
 import { useI18n } from "../i18n/context";
 import { HIKARI_FONT_MONO } from "../theme/fontContext";
@@ -21,8 +21,8 @@ export type HkStatusMessageRow = StatusMessage | DeepReadonly<StatusMessage>;
 const MESSAGE_TEXT_MAX_PX = 260;
 
 /** ONE detail-row geometry for every label/value row of this popover —
- *  version (panel/engine), protocol, network, stale-lane and extraDetails
- *  rows all render through these three styles.
+ *  version (panel/engine), stale-lane and extraDetails rows all render
+ *  through these three styles.
  *
  *  Vertical: `align-items: baseline`, so label and value share one true
  *  text baseline on every font stack. Plain `center` centers each side's
@@ -109,6 +109,47 @@ const DETAIL_LABEL_STYLE = {
   flexShrink: 0,
   marginRight: "auto",
 } as const;
+/** Title-row metadata column: the latency chip on top and the compact
+ *  protocol · network sentence right under it. The auto margin parks the
+ *  column on the row's right edge; the 400px family cap keeps it from
+ *  competing with long status words, and the 45vw ceiling lets the column
+ *  give room back on narrow phones instead of forcing a wrap. The region
+ *  segment owns truncation (see TRANSPORT_REGION_STYLE), the protocol
+ *  tier stays whole. */
+const STATUS_META_STYLE = {
+  marginLeft: "auto",
+  display: "inline-flex",
+  flexDirection: "column",
+  alignItems: "flex-end",
+  justifyContent: "center",
+  gap: "1px",
+  minWidth: 0,
+  maxWidth: "min(200px, 45vw)",
+  textAlign: "right",
+  fontWeight: 400,
+  lineHeight: 1.25,
+} as const;
+/** The second metadata line: protocol tier · network region, baseline
+ *  aligned, on one line. The protocol participates in the row's warning
+ *  tint only while a probe is in flight; the region segment shrinks and
+ *  ellipsizes (the full sentence stays on the line's native title). */
+const TRANSPORT_LINE_STYLE = {
+  display: "inline-flex",
+  alignItems: "baseline",
+  justifyContent: "flex-end",
+  minWidth: 0,
+  maxWidth: "100%",
+  fontSize: "0.6875rem",
+  fontWeight: 400,
+  lineHeight: 1.35,
+  whiteSpace: "nowrap",
+} as const;
+const TRANSPORT_REGION_STYLE = {
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
 
 /**
  * HkStatusBar — connection + version status pill for app footers.
@@ -120,8 +161,10 @@ const DETAIL_LABEL_STYLE = {
  * followed by the version rows — both render with or without probe facts
  * (2026-10-17 user direction: the popover must never sit on a perpetual
  * "fetching" placeholder, and the versions show up front). The quality
- * icon, latency, retry countdown and protocol/network rows join once the
- * probe supplies them.
+ * icon, retry countdown and extra rows join once the probe supplies them;
+ * the latency chip and the protocol · network summary stack on the title
+ * row's right edge (latency first, protocol · region underneath) instead
+ * of spending two standalone detail rows.
  * With `compact` the pill collapses to the BARE DOT only (mobile
  * logged-in footers) — no inline status text next to the light; that
  * label is a standing user directive (asked to be removed repeatedly,
@@ -385,18 +428,19 @@ export const HkStatusBar = defineComponent({
     inlineVersions: { type: Boolean, default: false },
     onRetry: { type: Function as PropType<() => void>, default: undefined },
     latencyMs: { type: Number, default: null },
-    // The sentinel tier "none" suppresses BOTH the protocol and the
-    // network rows — for hosts whose panel is local (the desktop shell:
-    // "connected" there only means the local face is up, so neither a
-    // transport protocol nor a network region is a fact about the link).
+    // The sentinel tier "none" suppresses the protocol · network summary
+    // under the latency chip — for hosts whose panel is local (the
+    // desktop shell: "connected" there only means the local face is up,
+    // so neither a transport protocol nor a network region is a fact
+    // about the link).
     transportTier: { type: String as PropType<string>, default: undefined },
     attemptNumber: { type: Number, default: undefined },
     countdown: { type: Number, default: undefined },
     /**
      * Optional extra rows appended to the connection-info popover (after
-     * the network row): host-supplied label/value pairs with a prebuilt
-     * icon vnode each — the same loose-icon contract as the auth kit's
-     * channel rows.
+     * the version rows and below the title's protocol/network summary):
+     * host-supplied label/value pairs with a prebuilt icon vnode each —
+     * the same loose-icon contract as the auth kit's channel rows.
      * Rows grow with their content but cap at 400px; values past the cap
      * ellipsize (full text rides the native title). Lets a host surface
      * stage endpoints (gateway, registry…) inside the popover without
@@ -743,6 +787,29 @@ export const HkStatusBar = defineComponent({
       const loudest = loudestMessageState();
 
       const connecting = mode === "reconnecting" || mode === "connecting";
+      // The title row's metadata column: the latency chip and, directly
+      // under it, the protocol tier · network region sentence. Those two
+      // used to be standalone detail rows; the summary keeps the same
+      // tier labels and the same region/ASN/localhost facts, only packed
+      // into one line. "none" (local panel) and "unknown" (inert shell)
+      // are sentinels with no transport facts — they suppress the whole
+      // line.
+      const showTransport = Boolean(info && tier !== "none" && tier !== "unknown");
+      const protocolText = showTransport
+        ? connecting
+          ? t("hikari::statusBar.probing", "Probing...")
+          : t(tierLabelKey, tier)
+        : "";
+      const networkParts: string[] = [];
+      if (showTransport && info) {
+        const regionName = regionDisplayName(info.region, locale, t);
+        if (regionName) networkParts.push(regionName);
+        if (info.asn != null) networkParts.push(`AS${info.asn}`);
+        if (info.isLocalhost) networkParts.push(t("hikari::statusBar.local", "Local"));
+      }
+      const networkText = networkParts.join(" · ");
+      const transportText = [protocolText, networkText].filter(Boolean).join(" · ");
+      const hasMeta = latency !== null || transportText.length > 0;
       // Recovery actions (2026-10-11 user direction): the old bottom
       // hairline row stacked a built-in "Reconnect now" button beside the
       // host's own refresh icon — on an outage the popover read as TWO
@@ -837,7 +904,7 @@ export const HkStatusBar = defineComponent({
               onMouseleave={onPopupLeave}
               style={{
                 // 300px default floor (2026-10-11 user direction: the
-                // version/protocol rows read cramped at the old 220px),
+                // version rows read cramped at the old 220px),
                 // clamped to the popover's own viewport budget so a
                 // 320px-class phone never spills past the viewport (the
                 // glass chrome eats a few px of the card's inner width
@@ -856,10 +923,10 @@ export const HkStatusBar = defineComponent({
                   never rests gray). The old info-null fallback is RETIRED;
                   the info-dependent rows below simply don't render until
                   the probe has facts to show. */}
-              {/* 9px icon-to-text gap (2026-12-29 user direction: 6px read
+              {/* 8px icon-to-text gap (2026-12-31 optical alignment; 6px read
                   cramped on the phone popover — the wifi glyph sat too close
                   to the status word). Uniform row gap: it also breathes on
-                  the latency chip and the actions cluster. */}
+                  the latency metadata column and the actions cluster. */}
               <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px", fontWeight: 600, fontSize: "0.8125rem" }}>
                 <span style={{ ...HEADING_ICON_STYLE }}>
                   {qualityIcon(info?.quality || (mode === "connected" ? "good" : "unknown"), tier, info?.isLocalhost ?? false, 14)}
@@ -867,9 +934,40 @@ export const HkStatusBar = defineComponent({
                 <span style={{ color: dotColorMap[dotMode] ?? dotColorMap.disconnected }}>
                   {statusText}
                 </span>
-                {latency !== null && (
-                  <span style={{ marginLeft: "auto", color: latencyColor(latency), fontFamily: `var(--font-mono, ${HIKARI_FONT_MONO})`, fontWeight: 600, fontSize: "0.6875rem" }}>
-                    {latency} ms
+                {hasMeta && (
+                  <span data-status-meta style={{ ...STATUS_META_STYLE }}>
+                    {latency !== null && (
+                      <span
+                        data-status-latency
+                        style={{ color: latencyColor(latency), fontFamily: `var(--font-mono, ${HIKARI_FONT_MONO})`, fontWeight: 600, fontSize: "0.6875rem", whiteSpace: "nowrap" }}
+                      >
+                        {latency} ms
+                      </span>
+                    )}
+                    {transportText && (
+                      <span
+                        data-status-transport
+                        title={transportText}
+                        style={{ ...TRANSPORT_LINE_STYLE, color: latencyColor(null) }}
+                      >
+                        {protocolText && (
+                          <span
+                            data-status-protocol
+                            style={{ flexShrink: 0, color: connecting ? "var(--hi-color-warning-fg, rgb(var(--color-warning)))" : undefined }}
+                          >
+                            {protocolText}
+                          </span>
+                        )}
+                        {protocolText && networkText && (
+                          <span aria-hidden="true" style={{ flexShrink: 0, whiteSpace: "pre" }}>{" · "}</span>
+                        )}
+                        {networkText && (
+                          <span data-status-network style={{ ...TRANSPORT_REGION_STYLE }}>
+                            {networkText}
+                          </span>
+                        )}
+                      </span>
+                    )}
                   </span>
                 )}
                 {hasActionsRow && (
@@ -879,9 +977,9 @@ export const HkStatusBar = defineComponent({
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "8px",
-                      // No latency chip to push against: the cluster
+                      // No metadata column to push against: the cluster
                       // still lands on the row's right edge.
-                      marginLeft: latency !== null ? undefined : "auto",
+                      marginLeft: hasMeta ? undefined : "auto",
                     }}
                   >
                     {actionVnodes}
@@ -1034,33 +1132,6 @@ export const HkStatusBar = defineComponent({
                     <HkVersionValue text={hkMergeVersionDisplay(ev, props.engineBuildHash)} />
                   </span>
                 </div>
-              )}
-              {info && tier !== "none" && tier !== "unknown" && (
-                // "unknown" is the inert shell's sentinel tier — no probe
-                // is wired, so there are no transport facts to show and a
-                // bare "Protocol unknown" row would leak (R3 catch).
-                <>
-              <div style={{ ...DETAIL_ROW_STYLE }}>
-                <span style={{ ...DETAIL_ICON_STYLE }}>
-                  <Plug size={12} style={{ marginBottom: "-0.12em" }} />
-                </span>
-                <span style={{ ...DETAIL_LABEL_STYLE }}>{t("hikari::statusBar.protocol", "Protocol")}</span>
-                {connecting ? (
-                  <span style={{ color: "var(--hi-color-warning-fg, rgb(var(--color-warning)))" }}>
-                    {t("hikari::statusBar.probing", "Probing...")}
-                  </span>
-                ) : (
-                  <span>{t(tierLabelKey, tier)}</span>
-                )}
-              </div>
-              <div style={{ ...DETAIL_ROW_STYLE }}>
-                <span style={{ ...DETAIL_ICON_STYLE }}>
-                  <Globe size={12} style={{ marginBottom: "-0.12em" }} />
-                </span>
-                <span style={{ ...DETAIL_LABEL_STYLE }}>{t("hikari::statusBar.network", "Network")}</span>
-                <span>{regionDisplayName(info.region, locale, t)}{info.asn != null ? ` · AS${info.asn}` : ""}{info.isLocalhost ? " · " + t("hikari::statusBar.local", "Local") : ""}</span>
-              </div>
-                </>
               )}
               {info && (props.extraDetails ?? []).map((row) => (
                 <div key={row.key} data-extra-detail={row.key} style={{ ...DETAIL_ROW_STYLE }}>

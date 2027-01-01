@@ -162,6 +162,10 @@ rsx! {
 }
 ```
 
+## 네이티브 날짜/시간 타입
+
+`HkInput`은 브라우저의 네이티브 날짜/시간 컨트롤을 렌더링하지 않습니다. `date`, `time`, `datetime-local`, `week`, `month` 입력 타입은 Vue와 Rust 모두에서 `type="text"`로 폴백하며, Vue는 차단한 각 타입마다 개발 환경에서 한 번만 경고를 기록합니다. 날짜와 시간 필드에는 `HkDatePicker`, `HkDateTimePicker`, `HkTimePicker`를 사용하고, `week`와 `month`에는 아직 전용 선택기가 없다는 점을 참고하세요. `textarea` 타입과 기타 모든 입력 타입은 변경되지 않습니다.
+
 ## 변형과 상태
 
 `variant="number"`는 엘리먼트를 `type="number"`로 매핑하고 네이티브 스핀 버튼을 숨깝니다. Rust 미러에서 변형은 클래스 전용입니다: 그 마커 동작은 유지하지만 ± 스텝퍼 열은 제공하지 않습니다 — 단계 조절이 있는 숫자 필드는 [HkNumberInput](./number-input.md)의 역할입니다. `type="textarea"`는 엘리먼트를 같은 박스 안의 `<textarea>`로 바꾸고, `rows`와 `autoGrow`가 높이를 결정합니다. `disabled`와 `readonly`는 네이티브 상태입니다 — 비활성화된 필드는 흐려지고 Tab 순서에서 건너뜁되며, 읽기 전용 필드는 여전히 포커스를 받아 텍스트를 선택하고 복사할 수 있습니다.

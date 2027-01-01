@@ -73,6 +73,12 @@
 //   * Vue drops a caller `class`/`style` on this component (`inheritAttrs:
 //     false` + a filtered attrs spread); the mirror appends `class` to the
 //     wrapper so hosts can still scope an instance.
+//   * native date/time input types (`date`, `time`, `datetime-local`,
+//     `week`, `month`, matched case-insensitively) fall back to `"text"`,
+//     mirroring Vue's guard. A `type` entry in `attrs` is ignored: Vue's
+//     declared `type` prop never reaches its attrs spread, and the guard
+//     must not be bypassable (nor may `attrs` replace the password surface's
+//     own input type).
 //
 // Compatibility tail (inert, documented): `data/pagination.rs` and
 // `feedback/message_box.rs` still drive this component through the retired
@@ -161,13 +167,24 @@ impl InputAlign {
     }
 }
 
+/// The HTML date/time input types that summon a browser-native control; the
+/// Vue guard matches the same five values case-insensitively.
+fn is_blocked_native_date_type(input_type: &str) -> bool {
+    ["date", "time", "datetime-local", "week", "month"]
+        .iter()
+        .any(|blocked| input_type.eq_ignore_ascii_case(blocked))
+}
+
 /// Vue's `resolvedType`: `variant="number"` wins, otherwise the `type`
-/// attribute with its `"text"` default. The password variant never reaches
-/// this function — it renders the password surface instead of an element.
+/// attribute with its `"text"` default. Native date/time input types fall
+/// back to `"text"` so the mirror never renders a browser-native control.
 fn resolve_input_type(variant: InputVariant, input_type: Option<&str>) -> &str {
     match variant {
         InputVariant::Number => "number",
-        InputVariant::Text | InputVariant::Password => input_type.unwrap_or("text"),
+        InputVariant::Text | InputVariant::Password => match input_type {
+            Some(input_type) if !is_blocked_native_date_type(input_type) => input_type,
+            _ => "text",
+        },
     }
 }
 
@@ -182,7 +199,8 @@ pub struct InputProps {
     pub value: Option<String>,
 
     /// Vue's `type` (`"text"`, `"number"`, `"textarea"`, …); `None` renders
-    /// `"text"`.
+    /// `"text"`. Native date/time input types (`date`, `time`,
+    /// `datetime-local`, `week`, `month`) fall back to `"text"`.
     pub input_type: Option<String>,
 
     /// Native placeholder. `None` ≡ Vue's `""` (no attribute is emitted).
@@ -346,7 +364,10 @@ pub struct InputProps {
     /// Attributes set on the field element by name, after the component's
     /// own — `maxlength`, `min`, `step`, `title`, `data-*`, `aria-*`, test
     /// hooks (Vue: the attrs spread on the element). A name the component
-    /// renders itself takes the host's value, as a spread attribute does.
+    /// renders itself takes the host's value, as a spread attribute does,
+    /// except `type`: it is reserved for [`InputProps::input_type`] and the
+    /// variant (Vue's declared `type` prop never reaches the attrs spread), so
+    /// a `type` entry here is ignored.
     pub attrs: Vec<(String, String)>,
 
     /// Render the field element alone: no caption, box, affixes or message
@@ -473,6 +494,16 @@ pub fn Input(props: InputProps) -> Element {
     let is_textarea = !is_password && resolved_type == "textarea";
     let is_number = !is_password && resolved_type == "number";
     let is_autogrow = props.auto_grow && is_textarea;
+
+    // `type` lives on Vue's declared prop, never in the attrs spread. Drop it
+    // here so the passthrough can neither bypass the guard nor overwrite the
+    // password surface's own input type.
+    let passthrough_attrs: Vec<(String, String)> = props
+        .attrs
+        .iter()
+        .filter(|(name, _)| !name.eq_ignore_ascii_case("type"))
+        .cloned()
+        .collect();
 
     // Vue truthiness: an empty string is falsy for every one of these.
     let label_text = props.label.clone().filter(|label| !label.is_empty());
@@ -624,7 +655,7 @@ pub fn Input(props: InputProps) -> Element {
         }
     };
     // Vue's attrs spread lands on the field element after the template's own.
-    let field = crate::utils::passthrough::onto_root(field, &props.attrs);
+    let field = crate::utils::passthrough::onto_root(field, &passthrough_attrs);
 
     let required = props.required;
     let hide_label = props.hide_label;
@@ -646,7 +677,7 @@ pub fn Input(props: InputProps) -> Element {
     if let Some(label) = aria_label.clone() {
         surface_input_attrs.push(("aria-label".to_string(), label));
     }
-    surface_input_attrs.extend(props.attrs.iter().cloned());
+    surface_input_attrs.extend(passthrough_attrs.iter().cloned());
 
     // The password surface, assembled ONCE for both arms: `bare` renders it
     // alone, the shell below renders it as the content. One construction means
@@ -862,6 +893,83 @@ mod tests {
             resolve_input_type(InputVariant::Number, Some("textarea")),
             "number"
         );
+        // Vue's guard: every native date/time type becomes plain text, also
+        // when the caller capitalizes it the way HTML's type keyword allows.
+        for input_type in ["date", "time", "datetime-local", "week", "month"] {
+            assert_eq!(
+                resolve_input_type(InputVariant::Text, Some(input_type)),
+                "text",
+                "{input_type}"
+            );
+            assert_eq!(
+                resolve_input_type(InputVariant::Password, Some(input_type)),
+                "text",
+                "{input_type}"
+            );
+        }
+        for input_type in ["DATE", "Time", "DateTime-Local", "WEEK", "Month"] {
+            assert_eq!(
+                resolve_input_type(InputVariant::Text, Some(input_type)),
+                "text",
+                "{input_type}"
+            );
+        }
+        assert_eq!(
+            resolve_input_type(InputVariant::Text, Some("search")),
+            "search"
+        );
+    }
+
+    #[test]
+    fn native_date_time_types_and_type_attrs_never_reach_the_field() {
+        for input_type in ["date", "time", "datetime-local", "week", "month"] {
+            let html = Input(InputProps {
+                input_type: Some(input_type.to_string()),
+                ..Default::default()
+            })
+            .render_to_html();
+            assert!(html.contains(r#"type="text""#), "{input_type}: {html}");
+            assert!(
+                !html.contains(&format!(r#"type="{input_type}""#)),
+                "{input_type}: {html}"
+            );
+        }
+
+        // The attrs spread cannot bypass the guard. The host's attributes
+        // still land, and the component's own type is untouched.
+        let html = Input(InputProps {
+            input_type: Some("search".to_string()),
+            attrs: vec![
+                ("type".to_string(), "date".to_string()),
+                ("maxlength".to_string(), "14".to_string()),
+            ],
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains(r#"type="search""#), "{html}");
+        assert!(!html.contains(r#"type="date""#), "{html}");
+        assert!(html.contains(r#"maxlength="14""#), "{html}");
+
+        // Attribute names are case-insensitive in HTML, so the reserved-name
+        // filter is too.
+        let html = Input(InputProps {
+            attrs: vec![("TYPE".to_string(), "date".to_string())],
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains(r#"type="text""#), "{html}");
+        assert!(!html.contains(r#"TYPE="date""#), "{html}");
+        assert!(!html.contains(r#"type="date""#), "{html}");
+
+        // The password surface owns its input type: attrs cannot replace it.
+        let html = Input(InputProps {
+            variant: InputVariant::Password,
+            attrs: vec![("type".to_string(), "date".to_string())],
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains(r#"type="password""#), "{html}");
+        assert!(!html.contains(r#"type="date""#), "{html}");
     }
 
     #[test]

@@ -162,6 +162,10 @@ rsx! {
 }
 ```
 
+## Types natifs de date et d'heure
+
+`HkInput` ne rend jamais les contrôles natifs de date et d'heure du navigateur. Les types d'entrée `date`, `time`, `datetime-local`, `week` et `month` retombent sur `type="text"` en Vue comme en Rust ; Vue consigne en plus, en développement uniquement, un avertissement par type bloqué. Pour les champs de date et d'heure, utilisez `HkDatePicker`, `HkDateTimePicker` ou `HkTimePicker`, en gardant en tête que `week` et `month` n'ont pas encore de sélecteur dédié. Le type `textarea` et tous les autres types d'entrée restent inchangés.
+
 ## Variantes et états
 
 `variant="number"` projette l'élément sur `type="number"` et cache les boutons de pas natifs. Dans le miroir Rust, la variante n'est qu'une classe : il garde ce comportement de marqueur mais ne livre aucune colonne de pas à pas ± — un champ numérique à paliers relève de [HkNumberInput](./number-input.md) ; `type="textarea"` échange l'élément contre un `<textarea>` dans la même boîte, `rows` et `autoGrow` décidant de sa hauteur. `disabled` et `readonly` sont les états natifs — un champ désactivé est atténué et sauté par l'ordre de tabulation, un champ en lecture seule prend encore le focus pour que son texte puisse être sélectionné et copié.

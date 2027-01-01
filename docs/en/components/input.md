@@ -162,6 +162,10 @@ rsx! {
 }
 ```
 
+## Native date/time types
+
+`HkInput` never renders a browser-native date or time control. The `date`, `time`, `datetime-local`, `week` and `month` input types fall back to `type="text"` in both Vue and Rust; Vue also logs a development-only warning once per blocked type. Use `HkDatePicker`, `HkDateTimePicker` or `HkTimePicker` for date and time fields, keeping in mind that `week` and `month` have no dedicated picker yet. The `textarea` type and all other input types remain unchanged.
+
 ## Variants and states
 
 `variant="number"` maps the element to `type="number"` and hides the native spin buttons. In the Rust mirror the variant is class-only: it keeps that marker behaviour but ships no ± stepper column — a numeric field with steps is [HkNumberInput](./number-input.md)'s job; `type="textarea"` swaps the element for a `<textarea>` inside the same box, with `rows` and `autoGrow` deciding its height. `disabled` and `readonly` are the native states — a disabled field is dimmed and skipped by the Tab order, a read-only one still takes focus so its text can be selected and copied.

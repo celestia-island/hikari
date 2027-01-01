@@ -162,6 +162,10 @@ rsx! {
 }
 ```
 
+## 原生日期/时间类型
+
+`HkInput` 不会渲染浏览器原生的日期或时间控件。`date`、`time`、`datetime-local`、`week` 与 `month` 五种输入类型在 Vue 和 Rust 中都会回退为 `type="text"`；Vue 还会在开发环境中对每种被拦截的类型只警告一次。日期与时间字段请使用 `HkDatePicker`、`HkDateTimePicker` 或 `HkTimePicker`，并注意 `week` 与 `month` 目前还没有专用选择器。`textarea` 类型和其余所有输入类型保持不变。
+
 ## 变体与状态
 
 `variant="number"` 把元素映射成 `type="number"` 并隐藏原生微调按钮。Rust 镜像里该变体只保留类标记：没有 ± 步进列——带步进的数字字段请用 [HkNumberInput](./number-input.md)；`type="textarea"` 把元素换成 `<textarea>`，仍在同一个盒子里，高度由 `rows` 与 `autoGrow` 决定。`disabled` 与 `readonly` 都是原生状态——禁用字段会变暗并被 Tab 顺序跳过，只读字段仍可获得焦点，以便选中复制。

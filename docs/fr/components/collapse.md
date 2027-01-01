@@ -106,6 +106,7 @@ La carte montre clairement la duplication : le bloc de deux lignes apparaît une
 ## Minutage, le plafond et les deux feuilles
 
 `max-height` est le canal d'animation et il est codé en dur à `1000px` à l'ouverture, dans les deux moitiés. Un contenu plus haut que cela est rogné, et un contenu bien plus court passe la plupart de la transition invisible, parce que la hauteur s'anime sur la totalité des `1000px` tandis que la rampe d'opacité fait le travail visible. `duration` déplace ensemble la transition de hauteur, la transition d'opacité et la rotation du chevron ; il n'y a aucun prop d'assouplissement, les deux moitiés codent `ease-in-out` en dur.
+Depuis le 2027-01-01 (W289/W299), le miroir rend le divulgateur comme un `<details>/<summary>` natif : la page statique construite se replie et se déplie sans aucun runtime (clavier inclus), et le contenu se cache nativement avec le details fermé. Dans les hôtes d'exécution, le gestionnaire de clic du summary signale `on_expand` avec le nouvel état ouvert.
 
 Les deux moitiés compilent la même feuille : le `styles()` de Rust consomme le miroir vendu de `HkCollapse.scss` — précisément la feuille que la moitié Vue importe — si bien que la marge intérieure d'en-tête, la taille du chevron et tous les autres nombres sont identiques par construction. Une feuille statique historique, `styles/components/collapse.scss`, peignait autrefois une troisième copie aux nombres différents (marge de `8px 12px`, voile au survol et à l'état actif, chevron de 16 px) ; elle est retirée avec ce câblage. Aucune des deux feuilles n'a de règle pour la classe repliée — l'aspect fermé vient entièrement de la règle de base partagée `.hk-collapse-content { opacity: 0 }` plus le `max-height: 0` en ligne, donc les deux classes d'état ne sont pas symétriques et seule celle d'ouverture change quelque chose.
 
@@ -180,7 +181,7 @@ rsx! {
 
 - **L'en-tête est un `div`** dans les deux moitiés, pas un `<button>` et pas un `<summary>` : non focalisable, sans rôle, et pas opérable au clavier du tout. Une pression de pointeur est le seul moyen de replier un groupe.
 - Rien n'annonce l'état ouvert : ni `aria-expanded`, ni `aria-controls`. Le chevron est un `›` textuel dans un span ordinaire sans libellé, donc un lecteur d'écran ne peut pas dire quels groupes sont ouverts et lit le glyphe comme une ponctuation parasite.
-- Le corps fermé n'est **pas caché** à l'arbre d'accessibilité — seulement `max-height: 0` et `opacity: 0` — donc le contenu d'un groupe fermé est encore annoncé (deux fois, selon la duplication ci-dessus), et tout contrôle focalisable dedans reste atteignable à la tabulation tout en étant invisible. C'est un défaut, pas un compromis.
+- Le contenu du groupe fermé quitte l'arbre d'accessibilité en bloc avec le `<details>` natif (l'ancien max-height: 0 et opacity: 0 ne le cachait que visuellement — c'était vraiment un défaut) ; la visibilité ne dépend plus de l'opacité, et le problème de l'"annoncé mais invisible" a disparu.
 - Parce que les enfants se rendent aussi dans l'en-tête, un groupe fermé annonce le texte de son corps comme libellé d'en-tête.
 - `duration: 0` et `animated: false` ne changent rien à cela : le chemin clavier manquant n'est pas une question de minutage.
 

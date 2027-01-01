@@ -103,6 +103,7 @@ En Vue el estado abierto tiene dos fuentes. Pase `modelValue` y el panel lo vigi
 Lo que hace una pulsación es lo mismo en ambos modos y tiene un paso que merece conocerse: la cabecera alterna primero la marca de abierto interna y después emite `update:modelValue` y `toggle` con el valor nuevo. Un host que enlaza `v-model` (o las dos props de aquí) pone la marca de nuevo de acuerdo a medida que el enlace escribe `modelValue`; un host que escucha los eventos pero nunca escribe `modelValue` obtiene igualmente un panel que se abre visiblemente, porque nada dentro del componente impide que la marca de abierto interna se mueva. Un host que pasa un `modelValue` *constante* nunca lo devuelve, así que la marca de abierto interna se mueve mientras el valor que él cree tener se queda quieto.
 
 En Rust hay una sola fuente —`open`— y ninguna marca interna. Un host que ignore `on_open_change` obtiene un panel que nunca se mueve, y por eso el espejo es la forma honesta de «el estado vive en el host».
+Desde el 2027-01-01 (W289/W299) el espejo renderiza el panel como un `<details>/<summary>` nativo: la página estática construida se expande y colapsa sin ningún runtime (teclado incluido), y `on_open_change` se reporta desde el manejador de clic del summary en hosts de runtime; el summary de un panel deshabilitado se mantiene sin clic por la hoja de estilos (el plegado por teclado en un panel deshabilitado es un residual conocido).
 
 ```hikari tsx
 import { HkExpansionPanel } from "@celestia-island/hikari";

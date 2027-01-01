@@ -103,6 +103,7 @@ In Vue the open state has two sources. Pass `modelValue` and the panel watches i
 What a press does is the same in both modes and has one step worth knowing: the header toggles the internal open flag first and then emits `update:modelValue` and `toggle` with the new value. A host that binds `v-model` (or the two props here) puts the flag back in agreement as the binding writes `modelValue`; a host that listens to the events but never writes `modelValue` still gets a panel that visibly opens, because nothing inside the component stops the internal open flag from moving. A host that passes a *constant* `modelValue` never writes it back, so the internal open flag moves while the prop stays put. The watcher only runs on a value change, which means the visible state can drift away from the prop you think you are controlling. Bind the value, not a literal, once the panel must follow the host.
 
 In Rust there is one source — `open` — and no internal flag at all. A host that ignores `on_open_change` gets a panel that never moves, which is why the mirror is the honest shape for "the state lives in the host".
+Since 2027-01-01 (W289/W299) the mirror renders the panel as a native `<details>/<summary>`: the built static page expands and collapses with no runtime at all (keyboard included), and `on_open_change` is reported from the summary's click handler in runtime hosts; a disabled panel's summary is kept click-free by the sheet (keyboard toggle on a disabled panel is a known residual).
 
 ```hikari tsx
 import { HkExpansionPanel } from "@celestia-island/hikari";

@@ -107,6 +107,7 @@ The card shows the duplication plainly: the two-row block appears once as the he
 ## Timing, the clamp and the two sheets
 
 `max-height` is the animation channel and it is hard-coded at `1000px` when open, on both halves. Content taller than that is clipped, and content much shorter than that spends most of the transition invisible, because the height animates across the full `1000px` while the opacity ramp does the visible work. `duration` moves the height transition, the opacity transition and the chevron rotation together; there is no easing prop, both halves hard-code `ease-in-out`.
+Since 2027-01-01 (W289/W299) the mirror renders the disclosure as a native `<details>/<summary>`: the built static page folds and unfolds with no runtime at all (keyboard included), and the content hides natively with the closed details. In runtime hosts the summary's click handler reports `on_expand` with the new open state.
 
 Both halves compile the same sheet: the Rust `styles()` consumes the vendored mirror of `HkCollapse.scss` — the very sheet the Vue half imports — so the header padding, the chevron size and every other number are identical by construction. A legacy static sheet, `styles/components/collapse.scss`, used to paint a third copy with different numbers (`8px 12px` padding, a hover and active wash, a 16px chevron); it is retired with this wiring. Neither sheet has a rule for the collapsed class — the closed look comes entirely from the shared `.hk-collapse-content { opacity: 0 }` base rule plus the inline `max-height: 0`, so the two state classes are not symmetric and only the open one changes anything.
 
@@ -181,7 +182,7 @@ rsx! {
 
 - **The header is a `div`** on both halves, not a `<button>` and not a `<summary>`: not focusable, no role, and not operable from the keyboard at all. A pointer press is the only way to fold a group.
 - Nothing announces the open state: no `aria-expanded`, no `aria-controls`. The chevron is a text `›` in a plain span with no label, so a screen reader cannot tell which groups are open and reads the glyph as stray punctuation.
-- The closed body is **not hidden** from the accessibility tree — only `max-height: 0` and `opacity: 0` — so a closed group's content is still announced (twice, per the duplication above), and any focusable control inside it stays reachable by Tab while invisible. That is a defect, not a trade-off.
+- The closed group's content leaves the accessibility tree wholesale with the native `<details>` (the old max-height: 0 and opacity: 0 only hid it visually — that part really was a defect); visibility no longer depends on opacity, so the "announced but unseen" problem is gone.
 - Because the children render in the header too, a closed group announces its body text as its header label.
 - `duration: 0` and `animated: false` change none of this: the missing keyboard path is not a timing issue.
 

@@ -84,6 +84,7 @@ La instantánea de arriba es un fotograma fijo: la forma de Rust dibuja el estad
 Una pulsación de fila emite `select` con la carga del nodo; con `expandOnClick` **también** alterna un padre, así que la misma pulsación selecciona y abre. La pulsación del cheurón es aparte y detiene la propagación (el manejador de la fila nunca la ve), así que una pulsación de cheurón alterna sin seleccionar.
 
 El espejo conserva los dos nombres pero cambia la carga por el **id** de la fila (`on_select` / `on_toggle`, ambos `EventHandler<String>`), y añade un estado de selección que Vue no tiene: Vue solo emite, no pinta nada y no guarda ningún conjunto. `selected_keys` es una prop controlada, una fila seleccionada informa `data-selected` y `aria-selected="true"`, y un padre resume su subárbol mediante `tree_selection_state` en `data-selection="all|partial"`. Ambas marcas son inertes en la pintura: la hoja canónica no tiene estilo de selección.
+Desde el 2027-01-01 (W289/W299) el espejo renderiza cada nodo expandible como un `<details>/<summary>` nativo: la página estática construida se pliega y despliega sin ningún runtime (teclado incluido), y el subárbol siempre viaja en el DOM dentro del details cerrado. En hosts de runtime, el manejador de clic del summary sigue reportando `on_toggle` / `on_select` / cambio de activo, y un nodo lazy lleva su petición `on_load`. Las filas hoja mantienen la selección por puntero; `aria-expanded` se escribe en el summary desde el conjunto inicial de expandidos.
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";

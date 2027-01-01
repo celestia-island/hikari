@@ -36,19 +36,7 @@
   }
 }
 
-/* The Rust mirror folds expandable nodes with NATIVE <details>/<summary>
-   (W289: the docs pages embed render_to_html() statically — no runtime
-   dispatches the tairitsu handlers there), so the fold tokens repeat on
-   the native elements. Vue's DOM never renders details/summary — these
-   rules are inert on the Vue side; the mirror's sheet is a synced copy of
-   this file. */
-details.hk-tree-node > summary.hk-tree-row {
-  list-style: none;
-}
 
-details.hk-tree-node > summary.hk-tree-row::-webkit-details-marker {
-  display: none;
-}
 
 .hk-tree-row {
   display: flex;
@@ -200,4 +188,21 @@ details.hk-tree-node > summary.hk-tree-row::-webkit-details-marker {
   border-radius: var(--radius-sm, 4px);
   line-height: 1.5;
   letter-spacing: 0.02em;
+}
+
+/* ── The Rust mirror's native-fold rules (W289/W299) ────────────────
+   Expandable nodes fold with NATIVE <details>/<summary>: the docs pages
+   embed render_to_html() statically — no runtime dispatches the
+   tairitsu handlers there — so the fold tokens repeat on the native
+   elements. These rules live at the END of the file so contract-test
+   first-match regexes keep seeing the canonical blocks above first
+   (W299 S1-1). Vue's DOM never renders details/summary — everything
+   here is inert on the Vue side; the mirror's sheet is a synced copy of
+   this file. */
+details.hk-tree-node > summary.hk-tree-row {
+  list-style: none;
+}
+
+details.hk-tree-node > summary.hk-tree-row::-webkit-details-marker {
+  display: none;
 }

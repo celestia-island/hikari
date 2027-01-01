@@ -103,6 +103,7 @@ Rust 快照停在關閉狀態：頁首渲染、雪佛龍停在靜止旋轉，而
 按壓做的事在兩種模式裡相同，而有一個步驟值得知道：頁首先切換內部展開旗標，然後以新的值發出 `update:modelValue` 與 `toggle`。綁 `v-model`（或這裡那兩個 props）的宿主，會在綁定寫入 `modelValue` 時讓旗標回復一致；只監聽事件卻從不寫回 `modelValue` 的宿主，仍得到看起來會展開的面板，因為元件內沒有任何東西阻止內部展開旗標移動。傳*常數* `modelValue` 的宿主永不把它寫回，所以內部展開旗標移動而 prop 停在原處。watcher 只在值變更時跑，那意味著可見狀態可能偏離你以為在控制的那個 prop。一旦面板必須跟隨宿主，請綁值，不要綁字面量。
 
 在 Rust 裡只有一個來源——`open`——完全沒有內部旗標。忽略 `on_open_change` 的宿主得到永不移動的面板，這就是為什麼鏡像才是「狀態住在宿主」的誠實形狀。
+自 2027-01-01 起（W289/W299），鏡像把面板渲染成原生 `<details>/<summary>`：構建出的靜態頁面無需任何執行時即可展開/收起（含鍵盤），`on_open_change` 由 summary 的點擊處理器在執行時宿主裡上報；停用面板的 summary 由樣式攔住指標（鍵盤折疊是已知殘餘）。
 
 ```hikari tsx
 import { HkExpansionPanel } from "@celestia-island/hikari";

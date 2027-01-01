@@ -67,6 +67,17 @@ pub fn Collapse(props: CollapseProps) -> Element {
             .build()
     };
 
+    // W299 S2: on_expand rides the summary's click alongside the native
+    // details fold (the JsonTree precedent) — static embeds drop the
+    // handler, runtime hosts receive the new open state.
+    let on_expand_for_toggle = props.on_expand.clone();
+    let expanded_for_toggle = props.expanded;
+    let handle_toggle = move |_: MouseEvent| {
+        if let Some(handler) = on_expand_for_toggle.as_ref() {
+            handler.call(!expanded_for_toggle);
+        }
+    };
+
     rsx! {
         details { class: format!("hk-collapse {}", props.class),
             open: props.expanded.then_some(""),
@@ -74,6 +85,7 @@ pub fn Collapse(props: CollapseProps) -> Element {
             summary {
                 class: "hk-collapse-header",
                 style: "cursor: pointer; display: flex; align-items: center; gap: 8px;",
+                onclick: handle_toggle,
 
                 span {
                     class: "hk-collapse-arrow",
@@ -265,9 +277,48 @@ mod tests {
         .render_to_html();
         assert!(closed.contains("<details"), "{closed}");
         // Closed carries no open attribute.
-        assert!(!closed.contains("open=\"\""), "closed carries no open attr: {closed}");
+        assert!(
+            !closed.contains("open=\"\""),
+            "closed carries no open attr: {closed}"
+        );
         // The content stays in the DOM inside the closed details.
         assert!(closed.contains("hk-collapse-content"), "{closed}");
         assert!(closed.contains("payload"), "{closed}");
+    }
+
+    #[test]
+    fn test_collapse_on_expand_rides_the_summary_click() {
+        // W299 S2: runtime hosts receive on_expand(new_state) from the
+        // summary's click handler even though the fold itself is native.
+        let fired = std::rc::Rc::new(std::cell::Cell::new(None));
+        let sink = std::rc::Rc::clone(&fired);
+        let node = Collapse(CollapseProps {
+            children: rsx! { div { class: "body", "payload" } },
+            on_expand: Some(EventHandler::new(move |next: bool| sink.set(Some(next)))),
+            ..Default::default()
+        });
+        fn click_header(node: &Element) -> bool {
+            match node {
+                VNode::Element(el) => {
+                    if el.class.to_string().contains("hk-collapse-header")
+                        && let Some(handler) = el.event_handlers.get("click")
+                    {
+                        handler.borrow_mut()(
+                            Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
+                        );
+                        return true;
+                    }
+                    el.children.iter().any(click_header)
+                }
+                VNode::Fragment(children) => children.iter().any(click_header),
+                _ => false,
+            }
+        }
+        assert!(click_header(&node), "the summary carries the click handler");
+        assert_eq!(
+            fired.get(),
+            Some(!CollapseProps::default().expanded),
+            "the new open state is reported"
+        );
     }
 }

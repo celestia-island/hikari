@@ -84,6 +84,7 @@ rsx! {
 行を押すとノードのペイロードとともに `select` を emit します。`expandOnClick` があると親も**同時に**トグルするので、同じ押下が選択と展開の両方を行います。シェブロンの押下は別で伝播を止める（行のハンドラーはそれを見ません）ので、シェブロンの押下は選択せずにトグルします。
 
 ミラーは 2 つの名前を保ちますが、ペイロードを行の **id**（`on_select` / `on_toggle`、どちらも `EventHandler<String>`）に変え、Vue にはない選択の状態を足します。Vue は emit するだけで、何も描かず、集合も保ちません。`selected_keys` は制御されたプロップで、選ばれた行は `data-selected` と `aria-selected="true"` を報告し、親はそのサブツリーを `tree_selection_state` で `data-selection="all|partial"` に集約します。どちらのマーカーも描画には効きません。正準のシートには選択行もチェックボックスの規則もないので、行にチェックボックスのマークアップはありません。自分で状態を描くにはサブクラスを使ってください。
+2027-01-01 以降（W289/W299）、ミラーは展開可能なノードをネイティブの `<details>/<summary>` として描画します。構築された静的ページはランタイムなしで（キーボード操作込みで）折り畳み・展開でき、サブツリーは閉じた details の内側に常に DOM に載ります。ランタイムホストでは行 summary のクリックハンドラが `on_toggle` / `on_select` / アクティブ変化を報告し、lazy ノードは `on_load` 要求を伴います。葉の行はポインタ選択のままで、`aria-expanded` は初期展開集合から summary に書き込まれます。
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";

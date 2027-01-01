@@ -84,6 +84,7 @@ rsx! {
 列按壓以節點負載發出 `select`；`expandOnClick` 時它**也**切換父節點，所以同一次按壓同時選取與開啟。雪佛龍按壓是分開的並停止傳播（列處理器永看不到它），所以雪佛龍按壓切換而不選取。
 
 鏡像保留兩個名字但把負載改成列 **id**（`on_select` / `on_toggle`，都是 `EventHandler<String>`），並加上 Vue 沒有的選取狀態：Vue 只發出，什麼都不畫也不保持集合。`selected_keys` 是受控 prop，已選列回報 `data-selected` 與 `aria-selected="true"`，而父節點經由 `tree_selection_state` 把子樹捲成 `data-selection="all|partial"`。兩個標記都對繪製無作用——標準樣式表沒有已選列或核取方塊規則——所以列上沒有核取方塊標記；請取用子類別自己畫那個狀態。
+自 2027-01-01 起（W289/W299），鏡像把每個可展開節點渲染成原生 `<details>/<summary>`：構建出的靜態頁面無需任何執行時即可折疊/展開（含鍵盤），子樹隨閉合的 `details` 常駐 DOM；執行時宿主裡，列 summary 的點擊處理器仍會發出 `on_toggle` / `on_select` / 活動變化，lazy 節點還會帶上 `on_load` 請求。葉列保持指標選擇；`aria-expanded` 隨初始展開集寫入 summary。
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";

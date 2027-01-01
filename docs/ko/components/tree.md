@@ -84,6 +84,7 @@ rsx! {
 행을 누르면 노드 페이로드와 함께 `select`가 발생합니다. `expandOnClick`이 있으면 **또한** 부모를 토글하므로, 같은 누름이 선택과 열기를 함께 합니다. 셰브론 누름은 별개이고 전파를 멈추므로(행 핸들러는 결코 그것을 보지 못합니다) 셰브론 누름은 선택 없이 토글합니다.
 
 미러는 두 이름을 유지하지만 페이로드를 행 **id**로 바꾸며(`on_select` / `on_toggle`, 둘 다 `EventHandler<String>`), Vue에 없는 선택 상태를 더합니다. Vue는 발생시킬 뿐 그리지도 않고 집합을 유지하지도 않습니다. `selected_keys`는 제어형 prop이고, 선택된 행은 `data-selected`와 `aria-selected="true"`를 보고하며, 부모는 `tree_selection_state`로 서브트리를 `data-selection="all|partial"`로 말아 올립니다. 두 표식은 그리기에 무효인데(표준 시트에는 선택 행이나 체크박스 규칙이 없습니다) 행에 체크박스 마크업이 없기 때문입니다. 상태를 직접 그리려면 서브클래스를 쓰십시오.
+2027-01-01부터(W289/W299) 미러는 펼칠 수 있는 노드를 네이티브 `<details>/<summary>`로 렌더링합니다. 빌드된 정적 페이지는 런타임 없이도(키보드 포함) 접고 펼칠 수 있으며, 하위 트리는 닫힌 details 안에 항상 DOM에 실립니다. 런타임 호스트에서는 행 summary의 클릭 핸들러가 `on_toggle` / `on_select` / 활성 변화를 보고하고, lazy 노드는 `on_load` 요청을 동반합니다. 잎 행은 포인터 선택을 유지하고, `aria-expanded`는 초기 펼침 집합에서 summary에 기록됩니다.
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";

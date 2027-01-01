@@ -84,6 +84,7 @@ The snapshot above is a still: the Rust form draws the open state it is handed a
 A row press emits `select` with the node payload; with `expandOnClick` it **also** toggles a parent, so the same press both selects and opens. The chevron press is separate and stops propagation (the row handler never sees it), so a chevron press toggles without selecting.
 
 The mirror keeps the two names but changes the payload to the row **id** (`on_select` / `on_toggle`, both `EventHandler<String>`), and adds a selection state Vue does not have: Vue only emits, it paints nothing and keeps no set. `selected_keys` is a controlled prop, a selected row reports `data-selected` and `aria-selected="true"`, and a parent rolls its subtree up through `tree_selection_state` onto `data-selection="all|partial"`. Both markers are paint-inert — the canonical sheet has no selected-row or checkbox rule — so there is no checkbox markup on the row; take the subclass to paint the state yourself.
+Since 2027-01-01 (W289/W299) the mirror renders every expandable node as a native `<details>/<summary>`: the built static page folds and unfolds with no runtime at all (keyboard included), and the subtree always rides the DOM inside the closed details. In runtime hosts the row summary's click handler still reports `on_toggle` / `on_select` / active-change, and a lazy node carries its `on_load` request. Leaf rows keep pointer selection; `aria-expanded` is written onto the summary from the initial expanded set.
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";

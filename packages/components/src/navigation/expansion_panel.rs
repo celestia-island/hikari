@@ -112,6 +112,23 @@ pub fn ExpansionPanel(props: ExpansionPanelProps) -> Element {
         None => empty_vnode(),
     };
 
+    // W299 S2: on_open_change rides the summary's click alongside the
+    // native details fold (the JsonTree precedent) — static embeds drop
+    // the handler, runtime hosts receive the next open state.
+    let toggle = {
+        let disabled = props.disabled;
+        let open = props.open;
+        let on_open_change = props.on_open_change.clone();
+        move |_event: MouseEvent| {
+            if disabled {
+                return;
+            }
+            if let Some(handler) = on_open_change.as_ref() {
+                handler.call(!open);
+            }
+        }
+    };
+
     let mut root = VElement::new("details").class("hk-expansion-panel");
     if props.open {
         root = root.attr("data-open", "").attr("open", "");
@@ -122,7 +139,8 @@ pub fn ExpansionPanel(props: ExpansionPanelProps) -> Element {
 
     let mut header = VElement::new("summary")
         .class("hk-expansion-panel-header")
-        .attr("aria-expanded", if props.open { "true" } else { "false" });
+        .attr("aria-expanded", if props.open { "true" } else { "false" })
+        .on_click(toggle);
     if props.disabled {
         header = header.attr("aria-disabled", "true");
     }
@@ -247,6 +265,41 @@ mod tests {
     }
 
     #[test]
+    fn expansion_panel_on_open_change_rides_the_summary_click() {
+        // W299 S2: runtime hosts receive on_open_change(next) from the
+        // summary's click handler even though the fold itself is native.
+        let fired = std::rc::Rc::new(std::cell::Cell::new(false));
+        let sink = std::rc::Rc::clone(&fired);
+        let node = ExpansionPanel(ExpansionPanelProps {
+            open: false,
+            on_open_change: Some(EventHandler::new(move |next: bool| {
+                sink.set(next);
+            })),
+            children: empty_vnode(),
+            ..Default::default()
+        });
+        fn click_header(node: &Element) -> bool {
+            match node {
+                VNode::Element(el) => {
+                    if el.class.to_string().contains("hk-expansion-panel-header")
+                        && let Some(handler) = el.event_handlers.get("click")
+                    {
+                        handler.borrow_mut()(
+                            Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
+                        );
+                        return true;
+                    }
+                    el.children.iter().any(click_header)
+                }
+                VNode::Fragment(children) => children.iter().any(click_header),
+                _ => false,
+            }
+        }
+        assert!(click_header(&node));
+        assert!(fired.get(), "the toggle must request open");
+    }
+
+    #[test]
     fn expansion_panel_fold_is_native_details() {
         // W289: the fold is native <details>/<summary> — a static
         // render_to_html() embed must fold without a runtime, keyboard
@@ -260,7 +313,10 @@ mod tests {
         .render_to_html();
         assert!(closed.contains("<details"), "{closed}");
         assert!(closed.contains("<summary"), "{closed}");
-        assert!(!closed.contains("open=\"\""), "closed carries no open attr: {closed}");
+        assert!(
+            !closed.contains("open=\"\""),
+            "closed carries no open attr: {closed}"
+        );
         assert!(!closed.contains("onclick"), "no signal handlers: {closed}");
 
         let open = ExpansionPanel(ExpansionPanelProps {

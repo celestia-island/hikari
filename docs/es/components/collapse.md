@@ -107,6 +107,7 @@ La tarjeta muestra la duplicación con claridad: el bloque de dos filas aparece 
 ## Temporización, el recorte y las dos hojas
 
 `max-height` es el canal de la animación y está codificado en `1000px` cuando el grupo está abierto, en ambas mitades. El contenido más alto que eso se recorta, y el contenido mucho más bajo pasa la mayor parte de la transición invisible, porque la altura se anima a lo largo de los `1000px` completos mientras la rampa de opacidad hace el trabajo visible. `duration` mueve a la vez la transición de altura, la de opacidad y la rotación del cheurón; no hay prop de easing, ambas mitades codifican `ease-in-out`.
+Desde el 2027-01-01 (W289/W299) el espejo renderiza el elemento de descubrimiento como un `<details>/<summary>` nativo: la página estática construida se pliega y despliega sin ningún runtime (teclado incluido), y el contenido se oculta de forma nativa con el details cerrado. En hosts de runtime, el manejador de clic del summary reporta `on_expand` con el nuevo estado abierto.
 
 Las dos mitades compilan la misma hoja: el `styles()` de Rust consume la copia vendida de `HkCollapse.scss` — exactamente la hoja que importa la mitad de Vue — así que el relleno de la cabecera, el tamaño del cheurón y todos los demás números son idénticos por construcción. Una hoja estática legada, `styles/components/collapse.scss`, pintaba antes una tercera copia con otros números (relleno de `8px 12px`, velo al pasar y al estar activo, cheurón de 16px); queda retirada con este cableado. Ninguna de las dos hojas tiene regla para la clase collapsed: el aspecto cerrado viene del todo de la regla base compartida `.hk-collapse-content { opacity: 0 }` más el `max-height: 0` en línea, así que las dos clases de estado no son simétricas y solo la abierta cambia algo.
 
@@ -181,7 +182,7 @@ rsx! {
 
 - **La cabecera es un `div`** en ambas mitades, no un `<button>` ni un `<summary>`: no es enfocable, no tiene rol y no es operable desde el teclado en absoluto. Una pulsación de puntero es la única forma de plegar un grupo.
 - Nada anuncia el estado abierto: no hay `aria-expanded`, no hay `aria-controls`. El cheurón es un `›` de texto en un span simple sin etiqueta, así que un lector de pantalla no puede saber qué grupos están abiertos y lee el glifo como un signo de puntuación suelto.
-- El cuerpo cerrado **no queda oculto** al árbol de accesibilidad —solo recibe `max-height: 0` y `opacity: 0`—, así que el contenido de un grupo cerrado se sigue anunciando (dos veces, según la duplicación de arriba), y cualquier control enfocable de dentro sigue siendo alcanzable por Tab aunque sea invisible. Eso es un defecto, no un compromiso.
+- El contenido del grupo cerrado sale del árbol de accesibilidad en bloque con el `<details>` nativo (el antiguo max-height: 0 y opacity: 0 solo lo ocultaban visualmente — eso sí era un defecto); la visibilidad ya no depende de la opacidad, así que desapareció el problema de "anunciado pero invisible".
 - Como los hijos se renderizan también en la cabecera, un grupo cerrado anuncia el texto de su cuerpo como etiqueta de su cabecera.
 - `duration: 0` y `animated: false` no cambian nada de esto: la falta de ruta de teclado no es un problema de temporización.
 

@@ -84,6 +84,7 @@ rsx! {
 按下一行会以节点载荷发出 `select`；开启 `expandOnClick` 时它**还会**切换一个父节点，所以同一次按下既选择又展开。折叠箭头的按下是独立的，并且阻止冒泡（行的处理器永远看不到它），所以按折叠箭头只切换、不选择。
 
 镜像保留这两个名字，但把载荷换成行的 **id**（`on_select` / `on_toggle`，都是 `EventHandler<String>`），并新增了 Vue 没有的选择状态：Vue 只发出事件，什么都不画，也不保存集合。`selected_keys` 是受控 prop，被选中的行上报 `data-selected` 与 `aria-selected="true"`，父节点则通过 `tree_selection_state` 把它的子树汇总到 `data-selection="all|partial"` 上。两个标记对绘制都是惰性的——标准样式表里没有选中行规则，也没有复选框规则——所以行上没有复选框标记；要画这个状态，请取子类自己上色。
+自 2027-01-01 起（W289/W299），镜像把每个可展开节点渲染成原生 `<details>/<summary>`：构建出的静态页面无需任何运行时即可折叠/展开（含键盘），子树随闭合的 `details` 常驻 DOM；运行时宿主里，行 summary 的点击处理器仍会发出 `on_toggle` / `on_select` / 活动变化，lazy 节点还会带上 `on_load` 请求。叶子行保持指针选择；`aria-expanded` 随初始展开集写入 summary。
 
 ```hikari tsx
 import { HkTree } from "@celestia-island/hikari";

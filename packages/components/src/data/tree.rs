@@ -730,6 +730,26 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
     // runtime bridge (W283 audit, P2). Leaf rows keep their handlers.
     // Leaf rows keep the div + the select/activate handlers (there is
     // nothing to fold); expandable rows ride the native <summary>.
+    // W299 S2: the container summary's click keeps the runtime contract
+    // alive alongside the native details fold (adv probe p5 FIX-GREEN
+    // coexistence, the JsonTree precedent): select + activate fire, and
+    // the toggle/lazy request rides the same press — gated on
+    // expand_on_click OR lazy so an unloaded node still asks for its
+    // children. Static embeds drop the handler and fold natively.
+    let summary_wiring = ctx.wiring.clone();
+    let summary_id = item.id.clone();
+    let summary_open = is_open;
+    let summary_loaded = children_loaded;
+    let summary_has_children = has_children;
+    let summary_click = move |event: MouseEvent| {
+        event.stop_propagation();
+        summary_wiring.select(&summary_id);
+        summary_wiring.activate(&summary_id);
+        if summary_has_children && (summary_wiring.expand_on_click || summary_wiring.lazy) {
+            summary_wiring.request(&summary_id, summary_open, summary_loaded);
+        }
+    };
+
     let row = rsx! {
         {if has_children {
             rsx! {
@@ -750,6 +770,7 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
                     "data-selection": selection.data_selection(),
                     "data-loading": is_loading.then_some(""),
                     "data-active": is_active.then_some("true"),
+                    onclick: summary_click,
                     ..parts
                 }
             }
@@ -1171,6 +1192,61 @@ mod tests {
     }
 
     #[test]
+    fn tree_container_summary_click_keeps_the_runtime_contract() {
+        // W299 S2: the container summary's click keeps select/activate and
+        // the toggle request alive alongside the native details fold (the
+        // lazy request stays gated on the lazy flag or expand_on_click).
+        // The first summary in the DOM is the "app" container (open).
+        let toggled = std::rc::Rc::new(std::cell::RefCell::new(String::new()));
+        let selected = std::rc::Rc::new(std::cell::RefCell::new(String::new()));
+        let t_sink = std::rc::Rc::clone(&toggled);
+        let s_sink = std::rc::Rc::clone(&selected);
+        let node = Tree(TreeProps {
+            nodes: sample_nodes(),
+            expanded_keys: vec!["app".to_string()],
+            expand_on_click: true,
+            on_toggle: Some(EventHandler::new(move |id: String| {
+                *t_sink.borrow_mut() = id;
+            })),
+            on_select: Some(EventHandler::new(move |id: String| {
+                *s_sink.borrow_mut() = id;
+            })),
+            ..Default::default()
+        });
+        fn dispatch_first_row(node: &Element) -> bool {
+            match node {
+                VNode::Element(el) => {
+                    if el.class.to_string().contains("hk-tree-row")
+                        && let Some(handler) = el.event_handlers.get("click")
+                    {
+                        handler.borrow_mut()(
+                            Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
+                        );
+                        return true;
+                    }
+                    el.children.iter().any(dispatch_first_row)
+                }
+                VNode::Fragment(children) => children.iter().any(dispatch_first_row),
+                _ => false,
+            }
+        }
+        assert!(
+            dispatch_first_row(&node),
+            "the container summary carries the click handler"
+        );
+        assert_eq!(
+            toggled.borrow().as_str(),
+            "app",
+            "on_toggle reports the container id"
+        );
+        assert_eq!(
+            selected.borrow().as_str(),
+            "app",
+            "on_select reports the container id"
+        );
+    }
+
+    #[test]
     fn tree_styles_come_from_the_canonical_vue_sheet() {
         let css = TreeComponent::styles();
         assert!(
@@ -1239,6 +1315,10 @@ mod tests {
         assert!(html.contains("<summary"), "{html}");
         assert!(html.contains("aria-expanded=\"true\""), "{html}");
         assert!(html.contains("aria-expanded=\"false\""), "{html}");
+        // The open group carries the native open attribute — matched with a
+        // leading space so the data-open="" substring cannot satisfy it
+        // (W299 S3, the JsonTree precedent).
+        assert!(html.contains(" open=\"\""), "{html}");
         // No cursor is active, so the render carries no row ids at all — an
         // unprefixed item id ("app") must not become a page-level style
         // target in an embedding host.

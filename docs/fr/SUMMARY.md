@@ -271,6 +271,7 @@
 - [Anneau de jauge](./components/gauge-ring.md)
 - [Flux d'usage](./components/usage-flow.md)
 - [Ruban d'intervalle](./components/range-ribbon.md)
+- [Champ vectoriel](./components/vector-field.md)
 - [Carte proportionnelle](./components/treemap.md)
 - [Scène de carte proportionnelle](./components/treemap-stage.md)
 

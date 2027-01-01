@@ -174,6 +174,10 @@
    * rows that widened on the phone sheet (2026-12 round-3 review). */
   .hk-picker-group-heading {
     @include section-label-sheet-tokens;
+    /* Picker rows have no leading icon column; align the caption with
+     * their sheet pad-x (16px) and the sheet title's 32px inset rather
+     * than the generic caption's 8px hang. */
+    --hk-menu-section-label-pad-x: var(--space-16, 16px);
   }
 }
 
@@ -223,6 +227,7 @@
      * a subset of this one. */
     .hk-picker-group-heading {
       @include section-label-sheet-tokens;
+      --hk-menu-section-label-pad-x: var(--space-16, 16px);
     }
   }
 }

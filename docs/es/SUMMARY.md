@@ -271,6 +271,7 @@
 - [Anillo de medidor](./components/gauge-ring.md)
 - [Flujo de uso](./components/usage-flow.md)
 - [Cinta de rango](./components/range-ribbon.md)
+- [Campo vectorial](./components/vector-field.md)
 - [Mapa de árbol](./components/treemap.md)
 - [Escenario de mapa de árbol](./components/treemap-stage.md)
 

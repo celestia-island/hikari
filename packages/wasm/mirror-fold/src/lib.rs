@@ -53,7 +53,6 @@ pub fn render_json_tree(text: &str, max_depth: u32, expanded: &[u64]) -> Result<
                 .collect::<Vec<usize>>(),
         )
     };
-    eprintln!("W289DEBUG render expanded_ids = {:?}", expanded_ids);
     let vnode = JsonTree(JsonTreeProps {
         text: text.to_string(),
         value: Some(parsed),
@@ -91,6 +90,14 @@ pub fn toggle_json_tree(
     if !all_ids.contains(&node_id) {
         return Err(format!("node id {node_id} is not part of this tree"));
     }
+    // Symmetric with node_id (W377 S3-2): every carried state member must
+    // also belong to this tree, so a stale id cannot smuggle a fold state
+    // that the rendered tree cannot represent.
+    for id in state_expanded {
+        if !all_ids.contains(id) {
+            return Err(format!("state member {id} is not part of this tree"));
+        }
+    }
 
     let node_id_usize = node_id as usize;
     let mut next = state_expanded
@@ -105,16 +112,38 @@ pub fn toggle_json_tree(
     Ok(next.into_iter().map(|id| id as u64).collect())
 }
 
-// tairitsu_web's init path references this symbol (unsafe extern "C"), and
-// rust-lld refuses the wasip2 link while it is undefined. The fold bridge
-// never executes that init path — it only builds VNodes and serialises them
-// to HTML — so a deliberately empty definition satisfies the linker without
-// pretending to initialise a tairitsu environment. If a later slice drives
-// tairitsu DOM ops from the bridge, this must become a real import provided
-// by the embedding runtime instead of a stub (W354 slice 1, documented).
+// FACTS (restated after the W373 adv review disproved the earlier
+// "unreachable" argument — W377 S2-2):
+//
+// WHY THE SYMBOL EXISTS HERE: tairitsu_web's wit_platform declares
+// `unsafe extern "C" { fn tairitsu_component_bootstrap(); }` and rust-lld
+// refuses the wasip2 link while it is undefined. An empty definition
+// satisfies the linker for this static-render component.
+//
+// WHO CAN CALL IT: the component EXPORTS tairitsu's full browser world —
+// `jco wit` on the built artifact shows tairitsu-browser:full/lifecycle
+// @0.2.0 among the exports, because hikari_components' dependency chain
+// pulls the whole tairitsu web platform in (W377 S3-1: the export face is
+// wider than the declared WIT world; narrowing it needs a build-model
+// change in hikari_components and is tracked as a follow-up, not done
+// here). A host that follows the tairitsu convention and calls
+// lifecycle.start() therefore reaches this function.
+//
+// WHAT HAPPENS IF CALLED: this deliberately TRAPS (wasm unreachable). The
+// real bootstrap initialises the tairitsu environment that this
+// static-render bridge never sets up; silently skipping it would leave
+// half-initialised state for every later tairitsu call. Failing loudly is
+// the honest behaviour — drive the WIT exports (render-json-tree /
+// toggle-json-tree) instead. If a later slice needs the real lifecycle,
+// the stub must become a genuine import provided by the embedding
+// runtime, not a local definition.
 #[cfg(target_family = "wasm")]
 #[unsafe(no_mangle)]
-pub extern "C" fn tairitsu_component_bootstrap() {}
+pub extern "C" fn tairitsu_component_bootstrap() {
+    panic!(
+        "tairitsu lifecycle is not supported by the mirror-fold static-render bridge; drive the WIT exports (render-json-tree / toggle-json-tree) instead"
+    );
+}
 
 #[cfg(target_family = "wasm")]
 struct MirrorFold;

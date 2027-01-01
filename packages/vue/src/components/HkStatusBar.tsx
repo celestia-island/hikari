@@ -111,7 +111,7 @@ const DETAIL_LABEL_STYLE = {
 } as const;
 /** Title-row metadata column: the latency chip on top and the compact
  *  protocol · network sentence right under it. The auto margin parks the
- *  column on the row's right edge; the 400px family cap keeps it from
+ *  column on the row's right edge; the 200px family cap keeps it from
  *  competing with long status words, and the 45vw ceiling lets the column
  *  give room back on narrow phones instead of forcing a wrap. The region
  *  segment owns truncation (see TRANSPORT_REGION_STYLE), the protocol

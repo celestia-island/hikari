@@ -795,6 +795,9 @@ describe("HkStatusBar", () => {
     // The popover states the definite Ready state (the hikari i18n
     // fallback) with the version row, and offers no transport facts
     // the idle shell does not have.
+    // MUT:statusbar-idle-transport — dropping the `info &&` guard from
+    // showTransport renders the tier row here and reds the
+    // [data-status-transport] absence assertion below.
     tag.dispatchEvent(new MouseEvent("mouseenter"));
     await nextTick();
     const panel = document.body.querySelector<HTMLElement>(".hk-popover-panel")!;

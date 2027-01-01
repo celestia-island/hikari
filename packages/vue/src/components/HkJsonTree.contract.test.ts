@@ -193,6 +193,33 @@ describe("HkJsonTree selection + motion contract", () => {
     );
   });
 
+  it("pins the mirror's native-details fold rules into the shared sheet", () => {
+    // The Rust mirror folds groups with native <details>/<summary>, and
+    // this sheet carries the rules for it. The drift guard and sync
+    // --check only hold the vue-mirror copy EQUAL — this pin holds the
+    // rules EXISTING (mut m08: deleting the block on both sides used to
+    // stay green, so the native marker suppression, pointer affordance
+    // and open-group chevron rotation could silently rot).
+    const headAt = scss.indexOf("details.s-jt-group > summary.s-jt-row {");
+    expect(headAt).toBeGreaterThanOrEqual(0);
+    const headRule = scss.slice(headAt, scss.indexOf("}", headAt));
+    expect(headRule).toContain("list-style: none;");
+    expect(headRule).toContain("cursor: pointer;");
+    const markerAt = scss.indexOf(
+      "details.s-jt-group > summary.s-jt-row::-webkit-details-marker {",
+    );
+    expect(markerAt).toBeGreaterThanOrEqual(0);
+    expect(scss.slice(markerAt, scss.indexOf("}", markerAt))).toContain("display: none;");
+    // The rotation rule's BODY, not just its selector: the native details
+    // carry `open` (no `data-open`; W329 S2-1), so this rule is what
+    // actually turns their chevron — slicing to the first `}` pins the
+    // transform inside the details form's rule.
+    const openAt = scss.indexOf("details.s-jt-group[open] > summary.s-jt-row .s-jt-chevron {");
+    expect(openAt).toBeGreaterThanOrEqual(0);
+    const openRule = scss.slice(openAt, scss.indexOf("}", openAt));
+    expect(openRule).toContain("transform: rotate(90deg);");
+  });
+
   it("pins the selectable prop default to off", () => {
     const tsx = readFileSync(join(here, "HkJsonTree.tsx"), "utf-8");
     expect(tsx).toContain("selectable: { type: Boolean, default: false }");

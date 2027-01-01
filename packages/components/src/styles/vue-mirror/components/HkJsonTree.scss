@@ -143,6 +143,28 @@
   transform: rotate(90deg);
 }
 
+/* The Rust mirror folds its groups with NATIVE <details>/<summary>: the
+ * docs pages embed render_to_html() statically — no runtime dispatches the
+ * tairitsu event handlers there — so the fold tokens repeat on the native
+ * elements (marker suppression, pointer, and the open-group chevron
+ * rotation). Scoped to the group's OWN head row for the same R2 reason as
+ * the [data-open] rule above: a descendant selector would rotate collapsed
+ * grandchildren inside an expanded parent as if they were open. Vue's DOM
+ * never renders details/summary — these rules are inert on the Vue side;
+ * the mirror's sheet is a synced copy of this file. */
+details.s-jt-group > summary.s-jt-row {
+  list-style: none;
+  cursor: pointer;
+}
+
+details.s-jt-group > summary.s-jt-row::-webkit-details-marker {
+  display: none;
+}
+
+details.s-jt-group[open] > summary.s-jt-row .s-jt-chevron {
+  transform: rotate(90deg);
+}
+
 .s-jt-leaf {
   display: block;
   width: 4px;

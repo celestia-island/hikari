@@ -272,6 +272,7 @@
 - [仪表环](./components/gauge-ring.md)
 - [用量分布](./components/usage-flow.md)
 - [区段缎带](./components/range-ribbon.md)
+- [向量场](./components/vector-field.md)
 - [矩形树图](./components/treemap.md)
 - [矩形树图舞台](./components/treemap-stage.md)
 

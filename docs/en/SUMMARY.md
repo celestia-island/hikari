@@ -272,6 +272,7 @@
 - [GaugeRing](./components/gauge-ring.md)
 - [UsageFlow](./components/usage-flow.md)
 - [RangeRibbon](./components/range-ribbon.md)
+- [VectorField](./components/vector-field.md)
 - [Treemap](./components/treemap.md)
 - [TreemapStage](./components/treemap-stage.md)
 

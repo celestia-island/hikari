@@ -271,6 +271,7 @@
 - [Кольцевой индикатор](./components/gauge-ring.md)
 - [Поток использования](./components/usage-flow.md)
 - [Лента диапазона](./components/range-ribbon.md)
+- [Векторное поле](./components/vector-field.md)
 - [Древовидная карта](./components/treemap.md)
 - [Сцена древовидной карты](./components/treemap-stage.md)
 

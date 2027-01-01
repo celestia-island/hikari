@@ -119,9 +119,18 @@
 }
 
 .hk-picker-group-heading {
+  /* Inline inset = the option rows' own --hk-menu-item-pad-x (12px desktop;
+   * 16px in sheets via the registration in _menu-item.scss). HkHeaderPicker
+   * rows carry no leading icon column, so the menu-section caption's
+   * narrower 6/8px hang (which intentionally sits left of an icon column)
+   * read as a dropped indent beside the labels. The token hook still comes
+   * first so a host menu band can retune every caption. Option rows reserve
+   * a 1px transparent border for their hover face, so the caption's text
+   * sits one border-width left of the label glyphs — the same 1px tolerance
+   * the sheet title already keeps with its rows. */
   padding-block: var(--hk-menu-section-label-pad-top, var(--space-4, 4px))
     var(--space-2, 2px);
-  padding-inline: var(--hk-menu-section-label-pad-x, var(--space-6, 6px));
+  padding-inline: var(--hk-menu-section-label-pad-x, var(--space-12, 12px));
   font-size: var(--hk-menu-section-label-font, var(--text-2xs, 0.625rem));
   font-weight: var(--hk-menu-section-label-weight, 600);
   letter-spacing: var(--hk-menu-section-label-tracking, 0.02em);

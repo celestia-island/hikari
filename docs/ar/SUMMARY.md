@@ -271,6 +271,7 @@
 - [حلقة القياس](./components/gauge-ring.md)
 - [تدفّق الاستخدام](./components/usage-flow.md)
 - [شريط النطاق](./components/range-ribbon.md)
+- [حقل المتجهات](./components/vector-field.md)
 - [خريطة شجرية](./components/treemap.md)
 - [مسرح الخريطة الشجرية](./components/treemap-stage.md)
 

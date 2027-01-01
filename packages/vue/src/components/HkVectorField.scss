@@ -1,0 +1,48 @@
+.hk-vector-field {
+  --hk-vector-field-size: 64px;
+  --hk-vector-field-ink-positive: var(--color-primary, 122 162 247);
+  --hk-vector-field-ink-negative: var(--color-accent, 247 181 0);
+  --hk-vector-field-ink-zero: var(--color-muted, 108 108 108);
+  --hk-vector-field-ink-frame: var(--color-border, 100 100 100);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 4px);
+  width: 100%;
+  max-width: var(--hk-vector-field-size);
+  min-width: 0;
+  color: rgb(var(--color-text, 30 30 30));
+}
+
+.hk-vector-field-plot {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+}
+
+.hk-vector-field-canvas {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+
+.hk-vector-field-caption {
+  margin: 0;
+  font-size: var(--text-2xs, 0.625rem);
+  line-height: 1.4;
+  color: rgb(var(--color-muted, 108 108 108));
+  overflow-wrap: anywhere;
+}
+
+/* Empty / not-embedded state: an honest outline only — no fake sites. */
+.hk-vector-field[data-empty] .hk-vector-field-plot {
+  border: 1px dashed rgb(var(--color-border, 100 100 100) / 45%);
+  border-radius: 50%;
+}
+
+.hk-vector-field[data-empty][data-shape="cube"] .hk-vector-field-plot {
+  border-radius: var(--radius-sm, 6px);
+}

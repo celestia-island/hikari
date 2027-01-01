@@ -1260,6 +1260,22 @@ export {
   shiftIso,
 } from "./components/calendarHeatmap";
 export type { CalendarCell, HkCalendarHeatmapDay } from "./components/calendarHeatmap";
+
+export { default as HkVectorField } from "./components/HkVectorField";
+// The H- alias rides the HCard/HkCard family convention: consumers import
+// either name, one component underneath.
+export { default as HVectorField } from "./components/HkVectorField";
+export {
+  vectorFieldFrame,
+  vectorFieldPoints,
+  vectorFieldStats,
+} from "./components/vectorField";
+export type {
+  VectorFieldPoint,
+  VectorFieldFrame,
+  VectorFieldShape,
+  VectorFieldStats,
+} from "./components/vectorField";
 export { default as HkUsageFlow } from "./components/HkUsageFlow";
 // The H- alias rides the HCard/HkCard family convention: consumers import
 // either name, one component underneath.

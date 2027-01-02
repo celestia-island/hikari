@@ -274,7 +274,16 @@ export default defineComponent({
     const isNumberField = computed(() => resolvedType.value === "number");
 
     const filteredAttrs = computed(() => {
-      const { class: _, style: __, ...rest } = attrs as Record<string, unknown>;
+      const rest: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(attrs as Record<string, unknown>)) {
+        if (key === "class" || key === "style") continue;
+        // HTML attribute names are case-insensitive, so an undeclared
+        // `TYPE`/`Type` entry in attrs would overwrite the guarded `type`
+        // rendered above (and the password surface's own type="password").
+        // Drop every casing of the name, mirroring the Rust mirror.
+        if (key.toLowerCase() === "type") continue;
+        rest[key] = value;
+      }
       return rest;
     });
 

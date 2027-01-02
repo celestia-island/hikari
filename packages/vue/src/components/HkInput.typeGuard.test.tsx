@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, defineComponent, h, nextTick, ref } from "vue";
+import { compile, createApp, defineComponent, h, nextTick, ref } from "vue";
 
 import HkInput, { _resetInputTypeWarningsForTests } from "./HkInput";
 
@@ -30,6 +30,25 @@ async function mountField(
     },
   });
   const app = createApp(Wrapper);
+  mounts.push(app);
+  app.mount(container);
+  await nextTick();
+
+  return container.querySelector<HTMLInputElement>(selector)!;
+}
+
+async function mountTemplate(
+  template: string,
+  selector = ".hk-input-element",
+): Promise<HTMLInputElement> {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  containers.push(container);
+
+  const app = createApp({
+    components: { HkInput },
+    render: compile(template),
+  });
   mounts.push(app);
   app.mount(container);
   await nextTick();
@@ -143,5 +162,60 @@ describe("HkInput native date/time type guard", () => {
     await nextTick();
     expect(field.getAttribute("type")).toBe("text");
     expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  // MUT:hkinput-type-attr-filter — restoring the class/style-only destructure in
+  // filteredAttrs reds the case-variant type tests below.
+  it("ignores case-variant type attrs on the regular field", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    for (const key of ["TYPE", "Type", "tYpE"]) {
+      for (const value of ["date", "datetime-local", "DATE"]) {
+        const field = await mountField({ [key]: value, "data-keep": "1" });
+        expect(field.getAttribute("type"), `${key}=${value}`).toBe("text");
+        expect(field.getAttribute("data-keep"), `${key}=${value}`).toBe("1");
+      }
+    }
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("keeps the password surface's own input type when a case-variant type attr is passed", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    for (const key of ["TYPE", "Type"]) {
+      for (const value of ["date", "text"]) {
+        const field = await mountField(
+          { variant: "password", [key]: value },
+          ".hk-pwd-input",
+        );
+        expect(field.getAttribute("type"), `${key}=${value}`).toBe("password");
+      }
+    }
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("keeps variant=number despite a case-variant type attr", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    for (const [key, value] of [
+      ["TYPE", "text"],
+      ["Type", "date"],
+      ["tYpE", "search"],
+    ] as const) {
+      const field = await mountField({ variant: "number", [key]: value });
+      expect(field.getAttribute("type"), `${key}=${value}`).toBe("number");
+    }
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("drops case-variant type attrs from compiled templates too", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const field = await mountTemplate('<HkInput TYPE="date" model-value="" />');
+    expect(field.getAttribute("type")).toBe("text");
+    expect(warn).not.toHaveBeenCalled();
   });
 });

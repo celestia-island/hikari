@@ -41,6 +41,13 @@ describe("HkAvatar", () => {
     expect(c.querySelector("img")).toBeNull();
   });
 
+  it("renders the fallback instead of throwing when a JS consumer passes a non-string name", () => {
+    // W795 S3-1 class: Vue prop checks are DEV-only; junk must render like
+    // the absent case, never throw at render time.
+    const c = mount(h(HkAvatar, { name: 42 } as never));
+    expect(c.querySelector(".hk-avatar-fallback")).toBeTruthy();
+  });
+
   it("renders the image with the name as alt", () => {
     const c = mount(h(HkAvatar, { name: "yuzu", src: "/static/avatars/y.webp" }));
     const img = c.querySelector("img") as HTMLImageElement | null;

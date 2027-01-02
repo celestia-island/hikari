@@ -51,7 +51,7 @@ export const HkLocalePicker = defineComponent({
           aria-expanded={open.value}
           onClick={() => (open.value = !open.value)}
         >
-          {props.currentLocale.toUpperCase()}
+          {typeof props.currentLocale === "string" ? props.currentLocale.toUpperCase() : ""}
           <ChevronDown size={10} aria-hidden="true" />
         </button>
         <HkLocalePickerPopup

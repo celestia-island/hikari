@@ -34,7 +34,7 @@ export default defineComponent({
               onError={avatar.onError}
             />
           ) : (
-            <HkAvatarGlyph class="hk-menu-identity-item__fallback" text={(props.name || "?").charAt(0).toUpperCase()} />
+            <HkAvatarGlyph class="hk-menu-identity-item__fallback" text={((typeof props.name === "string" ? props.name : "") || "?").charAt(0).toUpperCase()} />
           )}
         </div>
         <div class="hk-menu-identity-item__text">

@@ -271,7 +271,7 @@ export const HkAboutBody = defineComponent({
                   draggable={false}
                 />
               ) : (
-                <div class="s-about-modal-logo">{props.appName.slice(0, 1).toUpperCase()}</div>
+                <div class="s-about-modal-logo">{typeof props.appName === "string" ? props.appName.slice(0, 1).toUpperCase() : ""}</div>
               )}
             </div>
             <div class="s-about-modal-identity">

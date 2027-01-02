@@ -280,3 +280,10 @@ describe("HkAdminHeader × HkAvatarButton / identity slot", () => {
     expect(document.body.querySelector(".s-user-header--pending")).toBeTruthy();
   });
 });
+
+describe("HkAvatarButton non-string username (JS consumers)", () => {
+  it("renders the ? fallback instead of throwing", () => {
+    const c = mount(h(HkAvatarButton, { username: 42, label: "Account menu" } as never));
+    expect(c.querySelector(".s-user-avatar")?.textContent).toBe("?");
+  });
+});

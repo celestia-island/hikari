@@ -86,3 +86,10 @@ describe("HkMenuIdentityItem", () => {
     expect(retry!.getAttribute("src")).toBe("/b.webp");
   });
 });
+
+describe("HkMenuIdentityItem non-string name (JS consumers)", () => {
+  it("renders the ? fallback instead of throwing", () => {
+    const c = mount(h(HkMenuIdentityItem, { name: 42, subtitle: "y@zu" } as never));
+    expect(c.querySelector(".hk-menu-identity-item__fallback")?.textContent).toBe("?");
+  });
+});

@@ -65,7 +65,7 @@ export const HkAvatarButton = defineComponent({
           // Letter fallback on the shared avatar primitive — the same
           // filled-circle grammar on every face (user report 2026-09-12:
           // 前后台头像不一致).
-          <HkAvatarGlyph class="s-user-avatar" text={props.username?.charAt(0).toUpperCase() || "?"} />
+          <HkAvatarGlyph class="s-user-avatar" text={(typeof props.username === "string" ? props.username.charAt(0).toUpperCase() : "") || "?"} />
         )}
       </button>
     );

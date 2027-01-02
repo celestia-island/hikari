@@ -296,3 +296,11 @@ describe("HkBrandMark", () => {
     expect(barrel).toContain('export { type BrandMarkSize, type BrandMarkSource }');
   });
 });
+
+describe("HkBrandMark non-string name (JS consumers)", () => {
+  it("ssr-renders the ? fallback instead of throwing", async () => {
+    const html = await renderToString(h(HkBrandMark, { name: 42 } as never));
+    expect(html).toContain("hk-brand-mark-fallback");
+    expect(html).toContain("?");
+  });
+});

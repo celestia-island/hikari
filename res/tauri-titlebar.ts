@@ -71,6 +71,14 @@
       Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(hourAngle)
     ) / rad;
   }
+  // The page reset keeps the window scaffolding WITHOUT !important (workspace
+  // iron rule 2027-01-01, full stack). This sheet is injected FIRST, so
+  // equal-specificity host CSS loaded later would out-rank it by order alone;
+  // ownership is kept structurally instead: `:root` out-ranks any bare `html`
+  // author rule, and `html>body` / `html>body #app` out-rank bare `body` /
+  // `#app` rules regardless of load order. More specific host rules still
+  // win — the intended escape hatch; no family host may use !important, so
+  // nothing needs beating by force.
   var style = document.createElement("style");
   style.id = "tauri-titlebar-style";
   style.textContent = `
@@ -119,8 +127,8 @@
 .tauri-caption-btn--close:hover{background:#e81123;color:#fff}
 .tauri-caption-btn--close:active{background:#f1707a;color:#fff}
 .tauri-caption-btn:focus-visible{outline:2px solid var(--tb-focus);outline-offset:-2px}
-html,body{margin:0!important;padding:0!important;overflow:hidden!important}
-#app{position:absolute!important;top:${BAR_HEIGHT}px!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;height:auto!important;overflow:hidden!important}
+:root,html>body{margin:0;padding:0;overflow:hidden}
+html>body #app{position:absolute;top:${BAR_HEIGHT}px;left:0;right:0;bottom:0;width:100%;height:auto;overflow:hidden}
 `;
   document.head.appendChild(style);
   var MIN_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 12h14"/></svg>';

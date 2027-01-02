@@ -191,6 +191,7 @@
 - [Champ localisé](./components/localized-input.md)
 - [Aperçu](./components/image-preview.md)
 - [Bande de pièces jointes](./components/attachment-strip.md)
+- [Champ date et heure](./components/date-time-field.md)
 
 ## Dialogues et tiroirs {icon=panel-top-open}
 - [Dialogue](./components/modal.md)

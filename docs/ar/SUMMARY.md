@@ -191,6 +191,7 @@
 - [حقل مُعرَّب](./components/localized-input.md)
 - [معاينة الصورة](./components/image-preview.md)
 - [شريط المرفقات](./components/attachment-strip.md)
+- [حقل التاريخ والوقت](./components/date-time-field.md)
 
 ## مربعات الحوار والأدراج {icon=panel-top-open}
 - [حوار](./components/modal.md)

@@ -330,7 +330,7 @@ export default defineComponent({
     });
     return () => {
       const pixel = props.size === "fill" ? null : (SIZE_PX[props.size] ?? SIZE_PX.sm);
-      const label = props.name.trim();
+      const label = typeof props.name === "string" ? props.name.trim() : "";
       const hidden = props.decorative || !label;
       // The inline-SVG path waits for mount so SSR and hydration emit the
       // same fallback markup; `src` is side-effect free and renders at once.

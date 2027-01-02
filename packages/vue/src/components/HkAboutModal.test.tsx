@@ -545,3 +545,11 @@ describe("HkAboutModal branding", () => {
     expect(event.defaultPrevented).toBe(true);
   });
 });
+
+describe("HkAboutModal non-string appName (JS consumers)", () => {
+  it("renders the letter tile without throwing", async () => {
+    mountAbout({ appName: 42 } as never);
+    await flushModal();
+    expect(query(".s-about-modal-logo")).toBeTruthy();
+  });
+});

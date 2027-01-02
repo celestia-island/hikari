@@ -28,7 +28,7 @@ export default defineComponent({
         {avatar.src.value ? (
           <img src={avatar.src.value} alt={props.name} onError={avatar.onError} />
         ) : (
-          <HkAvatarGlyph class="hk-avatar-fallback" text={props.name?.charAt(0)?.toUpperCase() ?? t("hikari::avatar.fallback", "?")} />
+          <HkAvatarGlyph class="hk-avatar-fallback" text={(typeof props.name === "string" ? props.name?.charAt(0)?.toUpperCase() : undefined) ?? t("hikari::avatar.fallback", "?")} />
         )}
       </div>
     );

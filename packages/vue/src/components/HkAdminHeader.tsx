@@ -629,7 +629,7 @@ export const HkAdminHeader = defineComponent({
                         onError={menuAvatar.onError}
                       />
                     ) : (
-                      <HkAvatarGlyph class="s-user-avatar" text={props.username?.charAt(0).toUpperCase() || "?"} />
+                      <HkAvatarGlyph class="s-user-avatar" text={(typeof props.username === "string" ? props.username.charAt(0).toUpperCase() : "") || "?"} />
                     )}
                   </span>
                   <div class="s-user-header-body">

@@ -64,7 +64,7 @@ export const HkAuthSsoButton = defineComponent({
           }}
         >
           <span class="hk-auth-sso-icon" aria-hidden="true">
-            {props.icon ?? props.label.trim().charAt(0).toUpperCase()}
+            {props.icon ?? (typeof props.label === "string" ? props.label.trim().charAt(0).toUpperCase() : "")}
           </span>
         </button>
         <span class="hk-auth-sso-label">{props.label}</span>

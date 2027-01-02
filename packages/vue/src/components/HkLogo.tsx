@@ -60,7 +60,7 @@ export default defineComponent({
           aria-label={props.alt || t("hikari::logo.fallbackAlt", "Logo")}
         >
           {props.alt ? (
-            <span class="hk-logo-initial">{props.alt.charAt(0).toUpperCase()}</span>
+            <span class="hk-logo-initial">{typeof props.alt === "string" ? props.alt.charAt(0).toUpperCase() : ""}</span>
           ) : (
             placeholderSvg
           )}

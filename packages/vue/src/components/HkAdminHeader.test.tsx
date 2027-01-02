@@ -814,3 +814,10 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
     expect(c.querySelector(".s-admin-header-hamburger-icon")).toBeNull();
   });
 });
+
+describe("HkAdminHeader non-string username (JS consumers)", () => {
+  it("renders the ? avatar fallback instead of throwing", () => {
+    const c = mount(headerNode({ username: 42, avatarAction: "menu" }));
+    expect(c.querySelector(".s-user-avatar")?.textContent).toBe("?");
+  });
+});

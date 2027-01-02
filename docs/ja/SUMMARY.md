@@ -191,6 +191,7 @@
 - [ローカライズ入力](./components/localized-input.md)
 - [イメージプレビュー](./components/image-preview.md)
 - [添付ストリップ](./components/attachment-strip.md)
+- [日時フィールド](./components/date-time-field.md)
 
 ## ダイアログとドロワー {icon=panel-top-open}
 - [モーダル](./components/modal.md)

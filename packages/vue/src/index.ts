@@ -1461,6 +1461,12 @@ export { default as HkKanban } from "./components/HkKanban";
 export { default as HkNodeCanvas } from "./components/HkNodeCanvas";
 export { default as HkDateTimePicker } from "./components/HkDateTimePicker";
 export { default as HkDatePicker } from "./components/HkDatePicker";
+export { default as HkDateTimeField } from "./components/HkDateTimeField";
+// The H- alias rides the HCard/HkCard family convention: consumers import
+// either name, one component underneath.
+export { default as HDateTimeField } from "./components/HkDateTimeField";
+export { formatLocalDateTime, parseLocalDateTime } from "./components/localDateTime";
+export type { LocalDateTimeParts } from "./components/localDateTime";
 export { default as HkTimePicker } from "./components/HkTimePicker";
 export { default as HkWeekdayPicker } from "./components/HkWeekdayPicker";
 export { default as HkTimeZonePicker } from "./components/HkTimeZonePicker";

@@ -191,6 +191,7 @@
 - [Campo localizado](./components/localized-input.md)
 - [Previsualización de imagen](./components/image-preview.md)
 - [Franja de adjuntos](./components/attachment-strip.md)
+- [Campo de fecha y hora](./components/date-time-field.md)
 
 ## Diálogos y cajones {icon=panel-top-open}
 - [Diálogo](./components/modal.md)

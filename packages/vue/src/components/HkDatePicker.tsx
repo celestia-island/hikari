@@ -66,6 +66,9 @@ export default defineComponent({
     /** Selected date as an ISO `YYYY-MM-DD` string (the native input wire format). */
     modelValue: { type: String as PropType<string | null>, default: null },
     placeholder: { type: String, default: undefined },
+    /** Explicit accessible name for the trigger; unset keeps the visible
+     *  content's name (and the localized label on the native fallback). */
+    ariaLabel: { type: String, default: undefined },
     disabled: { type: Boolean, default: false },
     clearable: { type: Boolean, default: true },
     size: { type: String as PropType<"sm" | "md">, default: "md" },
@@ -313,7 +316,7 @@ export default defineComponent({
           min={props.min}
           max={props.max}
           disabled={props.disabled || undefined}
-          aria-label={t("hikari::datePicker.pickDate", "Pick a date")}
+          aria-label={props.ariaLabel ?? t("hikari::datePicker.pickDate", "Pick a date")}
           onInput={onNativeInput}
         />
       );
@@ -512,6 +515,7 @@ export default defineComponent({
             role="combobox"
             aria-haspopup="dialog"
             aria-expanded={open.value}
+            aria-label={props.ariaLabel}
             aria-disabled={props.disabled || undefined}
             tabindex={props.disabled ? -1 : 0}
             onClick={toggle}

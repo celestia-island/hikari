@@ -192,6 +192,7 @@
 - [多语言输入框](./components/localized-input.md)
 - [图片预览](./components/image-preview.md)
 - [附件条](./components/attachment-strip.md)
+- [日期时间字段](./components/date-time-field.md)
 
 ## 对话框与抽屉 {icon=panel-top-open}
 - [对话框](./components/modal.md)

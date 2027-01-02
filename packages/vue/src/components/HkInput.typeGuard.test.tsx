@@ -96,6 +96,38 @@ describe("HkInput native date/time type guard", () => {
     expect(String(warn.mock.calls[0]?.[0])).toContain('type="DATE"');
   });
 
+  it("warns once when the same blocked type arrives in different spellings", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    // MUT:hkinput-warn-key-lowercase — dropping the toLowerCase() on the
+    // warnBlockedDateType dedup key stores "DATE" and "date" as separate
+    // entries, and this red-fingers with 2 calls instead of the pinned 1.
+    await mountField({ type: "DATE" });
+    expect(warn).toHaveBeenCalledTimes(1);
+
+    await mountField({ type: "date" });
+    expect(warn).toHaveBeenCalledTimes(1);
+
+    await mountField({ type: "Date" });
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not throw when a JS consumer passes a non-string type", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    // W795 S3-1: Vue's prop type checks are DEV-only, so a JS caller can
+    // hand a non-string `type`; the guard must not throw on toLowerCase.
+    // The value then rides the same binding path the base component always
+    // used — how the DOM coerces it afterwards is DOM trivia, not the
+    // guard's contract, so only the throw and the alarm are pinned here.
+    await expect(mountField({ type: 42 })).resolves.toBeTruthy();
+    await expect(mountField({ type: null })).resolves.toBeTruthy();
+
+    expect(
+      warn.mock.calls.filter((call) => String(call[0]).includes("[HkInput]")),
+    ).toHaveLength(0);
+  });
+
   it("leaves every other input type unchanged and does not warn", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
@@ -104,6 +136,14 @@ describe("HkInput native date/time type guard", () => {
       expect(field.getAttribute("type"), type).toBe(type);
     }
 
+    // "textarea" is not an input type: the component routes it to a real
+    // <textarea> element (no `type` attribute at all), so it cannot ride
+    // the unchanged-list loop above. Pin it here instead: it must stay OUT
+    // of the blocked set — a mistaken blockedNativeDateTypes entry for it
+    // (a common real-world confusion with <textarea>) would fire the drift
+    // alarm on this very mount and flip the fallback path.
+    const taField = await mountField({ type: "textarea" }, ".hk-input-textarea");
+    expect(taField.tagName).toBe("TEXTAREA");
     expect(warn).not.toHaveBeenCalled();
   });
 

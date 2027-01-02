@@ -258,7 +258,12 @@ export default defineComponent({
     // so the DOM value is never exposed as text).
     const resolvedType = computed(() => {
       if (props.variant === "number") return "number";
-      if (!blockedNativeDateTypes.has(props.type.toLowerCase())) return props.type;
+      // JS consumers can hand a non-string `type` past the TS prop type
+      // (Vue's prop checks are DEV-only), so never call toLowerCase on it
+      // blindly: a non-string type passes through untouched, exactly like
+      // the pre-guard behavior did (W795 S3-1).
+      const requested = typeof props.type === "string" ? props.type.toLowerCase() : "";
+      if (!blockedNativeDateTypes.has(requested)) return props.type;
       // The password surface renders its own password input, so the type
       // prop is unused there; only warn where an element type would have
       // rendered.

@@ -15,7 +15,7 @@ interface FuzzyMatch {
   score: number;
 }
 
-function fuzzyScore(query: string, haystack: string): FuzzyMatch {
+export function fuzzyScore(query: string, haystack: string): FuzzyMatch {
   if (!query) return { matched: true, score: 0 };
   const q = query.toLowerCase();
   const h = haystack.toLowerCase();
@@ -44,7 +44,7 @@ function fuzzyScore(query: string, haystack: string): FuzzyMatch {
   return { matched: qi === q.length, score: qi === q.length ? score : 0 };
 }
 
-function fuzzyScoreFields(
+export function fuzzyScoreFields(
   query: string,
   fields: { text: string; weight?: number }[],
 ): { matched: boolean; score: number; fieldIndex: number } {
@@ -61,7 +61,7 @@ function fuzzyScoreFields(
   return best;
 }
 
-function fuzzySearch<T>(
+export function fuzzySearch<T>(
   query: string,
   records: T[],
   fieldsOf: (rec: T) => { text: string; weight?: number }[],

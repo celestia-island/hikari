@@ -12,7 +12,7 @@ component:
 
 # StatusBar
 
-`HkStatusBar` is the footer band's status pill: a traffic-light dot, the served panel version and (optionally) the engine version, with a details card on demand that lists the link's state, protocol tier, latency, network region and AS number, plus retry progress and any extra rows a host adds. It is the bar that tells a console operator whether the thing they are looking at is still talking to the thing behind it.
+`HkStatusBar` is the footer band's status pill: a traffic-light dot, the served panel version and (optionally) the engine version, with a details card on demand that lists the link's state and latency, with a second line under the milliseconds naming the protocol tier, network region and AS number, plus retry progress and any extra rows a host adds. It is the bar that tells a console operator whether the thing they are looking at is still talking to the thing behind it.
 
 - Reach for it as the `footer` slot of [AdminShell](./admin-shell.md) / [FaceShell](./face-shell.md) — a fixed band reserved at the bottom of the frame — or as a bare pill inside a band the host already owns (`standalone={false}`).
 - `compact` collapses it to the dot alone for phones and narrow footers; the state then rides the accessible name and the detail rows move into the card.
@@ -98,11 +98,13 @@ rsx! { div { {degraded_pill()} } }
 
 The card above is the yellow shape: one pill, one 640ms round-trip, no retry anywhere.
 
-## The details card: state, protocol, network and retries
+## The details card: state, latency summary and retries
 
-The card only opens when the host asks: `popup_open` is controlled in the mirror and owned internally in Vue, and a press on the pill is the same "ask to open and, when the mode allows it, retry" semantic in both. Inside, the heading is always a definite state — never a "fetching" placeholder — the version rows show up front, and the probe-dependent rows (retry, protocol, network, extra details) join only once their facts exist.
+The card only opens when the host asks: `popup_open` is controlled in the mirror and owned internally in Vue, and a press on the pill is the same "ask to open and, when the mode allows it, retry" semantic in both. Inside, the heading is always a definite state — never a "fetching" placeholder — the version rows show up front, and the probe-dependent pieces (retry, the transport line under the latency, extra details) join only once their facts exist.
 
-`transport_tier` is the protocol row; the sentinel value `none` suppresses both the protocol and the network rows, which is what a desktop shell passes when "connected" only means the local face is up and there is no transport to describe. `region` and `asn` fill the network row, and `is_localhost` marks a local panel. `attempt_number` / `max_retries` / `countdown` fill the retry row. `extra_details` appends host rows (a gateway endpoint, a registry) after the network row.
+`transport_tier` is now the protocol label in the summary line under the latency chip, not a standalone row. The sentinel value `none` (and `unknown`) suppresses the whole transport line, which is what a desktop shell passes when "connected" only means the local face is up and there is no transport to describe. `region`, `asn` and `is_localhost` keep their facts in that second line as `region · AS<n> · Local`; the region is still the caller's ASN-derived analysis — this change only moves where it renders and changes neither the verdict nor its data source. `attempt_number` / `max_retries` / `countdown` fill the retry row. `extra_details` appends host rows (a gateway endpoint, a registry) after the version rows.
+
+The metadata column is capped at `min(200px, 45vw)` and right-aligned; the protocol label keeps its width while the network cell truncates with an ellipsis and the full sentence stays readable through its `title`. While connecting, the label reads `Probing...` and wears the warning tint. With the `none`/`unknown` sentinel the whole transport line is suppressed (as before); a latency chip, when present, still stands alone.
 
 The latency chip's ink rides the same ladder the degraded verdict uses: `<= 120ms` and `<= 350ms` read as healthy, `<= 900ms` wears the warning tint, and only a slower round-trip turns red — a 100ms panel over a slow uplink is not a fault.
 
@@ -146,7 +148,7 @@ fn card_rows() -> VNode {
 rsx! { div { {card_rows()} } }
 ```
 
-The card above is the "facts are arriving" shape: a protocol row, a latency, a retry budget with a countdown, and one host-supplied row. The connection row is always the heading; everything else appears as its facts exist.
+The card above is the "facts are arriving" shape: a latency with its protocol summary beneath it, a retry budget with a countdown, and one host-supplied row. The connection row is always the heading; everything else appears as its facts exist.
 
 ## Standalone band, compaction and the deltas
 
@@ -245,7 +247,7 @@ The Vue card is the compact-but-inline shape with a stale-data verdict — the y
 | `standalone` | `bool` | `true` | Render the shell's own `footer.s-status-bar` band (Vue default true); `false` renders the tag alone for a host that owns its footer. |
 | `compact` | `bool` | `false` | Collapse the pill to the bare dot (the version rows move into the details card via the sheet's `[data-compact]` rule). |
 | `inline_versions` | `bool` | `false` | Keep the version rows inline even when `compact` — the sheet's `[data-compact][data-inline-versions]` rule shows what `[data-compact]` alone hides, and folds them back below 1024px (the mirrored sheet carries the fold). |
-| `extra_details` | `Vec<StatusBarExtraDetail>` | `[]` | Extra rows appended after the network row. |
+| `extra_details` | `Vec<StatusBarExtraDetail>` | `[]` | Extra rows appended after the version rows. |
 | `popup_open` | `bool` | `false` | CONTROLLED details-card visibility (Vue: `popupOpen`). |
 | `popup_touch_opened` | `bool` | `false` | Whether the open card was opened by a TAP — Vue uses it to close on an outside tap instead of the mouseleave timer (touch has no hover model). |
 | `popup_anchor` | `Option<PopoverAnchorRect>` | `None` | The trigger rect to anchor the card against (`feedback::popover::anchor_rect_from_element_id` measures one by id). |

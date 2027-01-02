@@ -12,7 +12,7 @@ component:
 
 # StatusBar Barra de estado
 
-`HkStatusBar` es la píldora de estado de la banda de pie: un punto de semáforo, la versión del panel servido y (opcionalmente) la versión del motor, con una tarjeta de detalles bajo demanda que lista el estado del enlace, el nivel de protocolo, la latencia, la región de red y el número de AS, más el progreso de reintento y las filas extra que añada un host. Es la barra que dice a un operador de consola si lo que está mirando sigue hablando con lo que tiene detrás.
+`HkStatusBar` es la píldora de estado de la banda de pie: un punto de semáforo, la versión del panel servido y (opcionalmente) la versión del motor, con una tarjeta de detalles bajo demanda que lista el estado del enlace y su latencia, con una segunda línea bajo los milisegundos que nombra el nivel de protocolo, la región de red y el número de AS, más el progreso de reintento y las filas extra que añada un host. Es la barra que dice a un operador de consola si lo que está mirando sigue hablando con lo que tiene detrás.
 
 - Recurra a ella como slot `footer` de [AdminShell](./admin-shell.md) / [FaceShell](./face-shell.md) —una banda fija reservada al fondo del marco— o como píldora desnuda dentro de una banda que el host ya posee (`standalone={false}`).
 - `compact` la colapsa al punto solo para teléfonos y pies estrechos; el estado entonces viaja en el nombre accesible y las filas de detalle pasan a la tarjeta.
@@ -98,11 +98,13 @@ rsx! { div { {degraded_pill()} } }
 
 La tarjeta de arriba es la forma amarilla: una píldora, un viaje de ida y vuelta de 640ms y ningún reintento en ninguna parte.
 
-## La tarjeta de detalles: estado, protocolo, red y reintentos
+## La tarjeta de detalles: estado, resumen de latencia y reintentos
 
-La tarjeta solo se abre cuando el host lo pide: `popup_open` es controlada en el espejo y propia interna en Vue, y una pulsación en la píldora tiene la misma semántica de «pedir abrir y, cuando el modo lo permita, reintentar» en ambos. Dentro, el encabezado es siempre un estado definido —nunca un marcador de posición de «fetching»—, las filas de versión aparecen de entrada, y las filas que dependen de la sonda (reintento, protocolo, red, detalles extra) se unen solo cuando existen sus hechos.
+La tarjeta solo se abre cuando el host lo pide: `popup_open` es controlada en el espejo y propia interna en Vue, y una pulsación en la píldora tiene la misma semántica de «pedir abrir y, cuando el modo lo permita, reintentar» en ambos. Dentro, el encabezado es siempre un estado definido —nunca un marcador de posición de «fetching»—, las filas de versión aparecen de entrada, y las piezas que dependen de la sonda (reintento, la línea de transporte bajo la latencia, detalles extra) se unen solo cuando existen sus hechos.
 
-`transport_tier` es la fila de protocolo; el valor centinela `none` suprime tanto la fila de protocolo como la de red, que es lo que pasa un shell de escritorio cuando «connected» solo significa que la cara local está arriba y no hay transporte que describir. `region` y `asn` llenan la fila de red, y `is_localhost` marca un panel local. `attempt_number` / `max_retries` / `countdown` llenan la fila de reintento. `extra_details` añade filas del host (un endpoint de pasarela, un registro) después de la fila de red.
+`transport_tier` es ahora la etiqueta de protocolo en la línea de resumen bajo la cápsula de latencia, no una fila independiente. El valor centinela `none` (y `unknown`) suprime toda la línea de transporte, que es lo que pasa un shell de escritorio cuando «connected» solo significa que la cara local está arriba y no hay transporte que describir. `region`, `asn` e `is_localhost` conservan sus hechos en esa segunda línea como `region · AS<n> · Local`; la región sigue siendo el análisis derivado de ASN del llamador — este cambio solo mueve dónde se muestra y no altera ni el veredicto ni su fuente de datos. `attempt_number` / `max_retries` / `countdown` llenan la fila de reintento. `extra_details` añade filas del host (un endpoint de pasarela, un registro) después de las filas de versión.
+
+La columna de metadatos está limitada a `min(200px, 45vw)` y alineada a la derecha; la etiqueta de protocolo conserva su ancho mientras la celda de red se trunca con puntos suspensivos y la frase completa sigue siendo legible mediante su `title`. Mientras conecta, la etiqueta lee `Probing...` y lleva el tinte de advertencia. Con el centinela `none`/`unknown` se suprime toda la línea de transporte (como antes); una cápsula de latencia, si existe, queda sola.
 
 La tinta del chip de latencia cabalga la misma escala que usa el veredicto degradado: `<= 120ms` y `<= 350ms` se leen como sanas, `<= 900ms` lleva el tinte de advertencia, y solo un viaje de ida y vuelta más lento se vuelve rojo: un panel de 100ms sobre un enlace ascendente lento no es una avería.
 
@@ -146,7 +148,7 @@ fn card_rows() -> VNode {
 rsx! { div { {card_rows()} } }
 ```
 
-La tarjeta de arriba es la forma de «los hechos están llegando»: una fila de protocolo, una latencia, un presupuesto de reintento con cuenta atrás, y una fila aportada por el host. La fila de conexión es siempre el encabezado; todo lo demás aparece cuando existen sus hechos.
+La tarjeta de arriba es la forma de «los hechos están llegando»: una latencia con su resumen de protocolo debajo, un presupuesto de reintento con cuenta atrás, y una fila aportada por el host. La fila de conexión es siempre el encabezado; todo lo demás aparece cuando existen sus hechos.
 
 ## Banda autónoma, compactación y los deltas
 
@@ -245,7 +247,7 @@ La tarjeta de Vue es la forma compacta pero en línea con un veredicto de datos 
 | `standalone` | `bool` | `true` | Render the shell's own `footer.s-status-bar` band (Vue default true); `false` renders the tag alone for a host that owns its footer. |
 | `compact` | `bool` | `false` | Collapse the pill to the bare dot (the version rows move into the details card via the sheet's `[data-compact]` rule). |
 | `inline_versions` | `bool` | `false` | Keep the version rows inline even when `compact` — the sheet's `[data-compact][data-inline-versions]` rule shows what `[data-compact]` alone hides, and folds them back below 1024px (the mirrored sheet carries the fold). |
-| `extra_details` | `Vec<StatusBarExtraDetail>` | `[]` | Extra rows appended after the network row. |
+| `extra_details` | `Vec<StatusBarExtraDetail>` | `[]` | Extra rows appended after the version rows. |
 | `popup_open` | `bool` | `false` | CONTROLLED details-card visibility (Vue: `popupOpen`). |
 | `popup_touch_opened` | `bool` | `false` | Whether the open card was opened by a TAP — Vue uses it to close on an outside tap instead of the mouseleave timer (touch has no hover model). |
 | `popup_anchor` | `Option<PopoverAnchorRect>` | `None` | The trigger rect to anchor the card against (`feedback::popover::anchor_rect_from_element_id` measures one by id). |

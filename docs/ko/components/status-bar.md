@@ -12,7 +12,7 @@ component:
 
 # StatusBar 상태 바
 
-`HkStatusBar`는 바닥 밴드의 상태 필입니다. 신호등 점, 제공되는 패널 버전, 선택적으로 엔진 버전을 보여 주며, 요청 시 링크 상태, 프로토콜 tier, 지연 시간, 네트워크 리전, AS 번호와 재시도 진행 상황, 그리고 호스트가 추가한 여분 행을 나열하는 상세 카드를 엽니다. 콘솔 운영자가 보고 있는 대상이 뒤에 있는 대상과 아직 대화하고 있는지 알려 주는 바입니다.
+`HkStatusBar`는 바닥 밴드의 상태 필입니다. 신호등 점, 제공되는 패널 버전, 선택적으로 엔진 버전을 보여 주며, 요청 시 링크 상태와 지연 시간을 나열하는 상세 카드를 열며, 밀리초 바로 아래 줄에 프로토콜 tier·네트워크 리전·AS 번호를 적습니다. 재시도 진행 상황과 호스트가 추가한 여분 행도 함께 나열합니다. 콘솔 운영자가 보고 있는 대상이 뒤에 있는 대상과 아직 대화하고 있는지 알려 주는 바입니다.
 
 - [AdminShell](./admin-shell.md) / [FaceShell](./face-shell.md)의 `footer` 슬롯으로, 즉 프레임 아래쪽에 예약된 고정 밴드로 사용하거나, 호스트가 이미 소유한 밴드 안에 맨 필로(`standalone={false}`) 넣어 사용하십시오.
 - `compact`는 휴대폰과 좁은 바닥 영역을 위해 점만 남기고 접습니다. 그러면 상태는 접근 가능한 이름으로 옮겨지고 상세 행들은 카드 안으로 들어갑니다.
@@ -98,11 +98,13 @@ rsx! { div { {degraded_pill()} } }
 
 위 카드는 노란색의 형태입니다. 필 하나, 640ms 왕복 한 번, 어디에도 재시도는 없습니다.
 
-## 상세 카드: 상태, 프로토콜, 네트워크와 재시도
+## 상세 카드: 상태, 지연 요약과 재시도
 
-카드는 호스트가 요청할 때만 열립니다. `popup_open`은 미러에서 제어되고 Vue에서는 내부에서 소유되며, 필을 누르는 것은 양쪽에서 같은 "열기를 요청하고 모드가 허용하면 재시도까지" 의미입니다. 카드 안에서 제목은 언제나 확정된 상태이고("가져오는 중" 플레이스홀더가 아닙니다), 버전 행이 먼저 보이며, 프로브에 의존하는 행(재시도, 프로토콜, 네트워크, 여분 상세)은 그 사실이 생긴 뒤에야 함께 나타납니다.
+카드는 호스트가 요청할 때만 열립니다. `popup_open`은 미러에서 제어되고 Vue에서는 내부에서 소유되며, 필을 누르는 것은 양쪽에서 같은 "열기를 요청하고 모드가 허용하면 재시도까지" 의미입니다. 카드 안에서 제목은 언제나 확정된 상태이고("가져오는 중" 플레이스홀더가 아닙니다), 버전 행이 먼저 보이며, 프로브에 의존하는 요소(재시도, 지연 아래의 전송 행, 여분 상세)는 그 사실이 생긴 뒤에야 함께 나타납니다.
 
-`transport_tier`는 프로토콜 행입니다. 센티널 값 `none`은 프로토콜 행과 네트워크 행을 모두 숨기며, 데스크톱 셸이 "연결됨"이 로컬 면이 살아 있고 설명할 전송 계층이 없다는 뜻일 때 넘기는 값입니다. `region`과 `asn`이 네트워크 행을 채우고 `is_localhost`가 로컬 패널을 표시합니다. `attempt_number` / `max_retries` / `countdown`이 재시도 행을 채웁니다. `extra_details`는 네트워크 행 뒤에 호스트 행(게이트웨이 엔드포인트, 레지스트리)을 덧붙입니다.
+`transport_tier`는 이제 독립된 행이 아니라 지연 배지 아래 요약 행의 프로토콜 레이블입니다. 센티널 값 `none`(및 `unknown`)은 전송 행 전체를 숨기며, 데스크톱 셸이 "연결됨"이 로컬 면이 살아 있고 설명할 전송 계층이 없다는 뜻일 때 넘기는 값입니다. `region`, `asn`, `is_localhost`는 그 두 번째 행에 `region · AS<n> · Local` 형태로 사실을 유지합니다. 리전은 호출자의 ASN 기반 분석 그대로이며, 이번 변경은 표시 위치만 옮기고 판정이나 데이터 출처를 바꾸지 않습니다. `attempt_number` / `max_retries` / `countdown`이 재시도 행을 채웁니다. `extra_details`는 버전 행 뒤에 호스트 행(게이트웨이 엔드포인트, 레지스트리)을 덧붙입니다.
+
+메타데이터 열은 `min(200px, 45vw)`로 제한되어 오른쪽 정렬됩니다. 프로토콜 레이블은 폭을 유지하고 네트워크 셀이 말줄임표로 잘리며, 전체 문장은 `title`로 읽을 수 있습니다. 연결 중에는 레이블이 `Probing...`로 표시되고 경고 색을 띱니다. `none`/`unknown` 센티널에서는 전송 행 전체가 전과 같이 숨겨지고, 지연 배지가 있으면 혼자 남습니다.
 
 지연 칩의 잉크도 저하 판정이 쓰는 같은 사다리를 탑니다. `<= 120ms`와 `<= 350ms`는 건강으로 읽히고, `<= 900ms`는 경고 색조를 띠며, 그보다 느린 왕복만 빨강이 됩니다. 느린 업링크 위의 100ms 패널은 고장이 아닙니다.
 
@@ -146,7 +148,7 @@ fn card_rows() -> VNode {
 rsx! { div { {card_rows()} } }
 ```
 
-위의 카드는 "사실이 도착하는 중"인 형태입니다. 프로토콜 행, 지연 시간, 카운트다운이 붙은 재시도 예산, 그리고 호스트가 제공한 행 하나입니다. 연결 행이 항상 제목이고, 나머지는 모두 그 사실이 생기는 대로 나타납니다.
+위의 카드는 "사실이 도착하는 중"인 형태입니다. 지연 시간과 그 아래의 프로토콜 요약, 카운트다운이 붙은 재시도 예산, 그리고 호스트가 제공한 행 하나입니다. 연결 행은 항상 제목이고, 나머지는 모두 그 사실이 생기는 대로 나타납니다.
 
 ## 독립 밴드, 압축과 델타
 
@@ -245,7 +247,7 @@ Vue 카드는 오래된 데이터 판정이 붙은 compact-but-inline 형태입�
 | `standalone` | `bool` | `true` | Render the shell's own `footer.s-status-bar` band (Vue default true); `false` renders the tag alone for a host that owns its footer. |
 | `compact` | `bool` | `false` | Collapse the pill to the bare dot (the version rows move into the details card via the sheet's `[data-compact]` rule). |
 | `inline_versions` | `bool` | `false` | Keep the version rows inline even when `compact` — the sheet's `[data-compact][data-inline-versions]` rule shows what `[data-compact]` alone hides, and folds them back below 1024px (the mirrored sheet carries the fold). |
-| `extra_details` | `Vec<StatusBarExtraDetail>` | `[]` | Extra rows appended after the network row. |
+| `extra_details` | `Vec<StatusBarExtraDetail>` | `[]` | Extra rows appended after the version rows. |
 | `popup_open` | `bool` | `false` | CONTROLLED details-card visibility (Vue: `popupOpen`). |
 | `popup_touch_opened` | `bool` | `false` | Whether the open card was opened by a TAP — Vue uses it to close on an outside tap instead of the mouseleave timer (touch has no hover model). |
 | `popup_anchor` | `Option<PopoverAnchorRect>` | `None` | The trigger rect to anchor the card against (`feedback::popover::anchor_rect_from_element_id` measures one by id). |

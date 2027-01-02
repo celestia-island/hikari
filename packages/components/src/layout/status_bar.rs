@@ -32,13 +32,17 @@
 //          (style: min-width:min(300px, calc(100vw - 2 * var(--viewport-gutter, 16px)));
 //                  padding:10px 14px;font-size:0.75rem;line-height:1.6;
 //                  color:rgb(var(--color-text)))
-//       div (header row)  quality glyph · status text · latency chip? · actions?
+//       div (header row)  quality glyph · status text · metadata column? · actions?
+//         span[data-status-meta]  (when a latency reading or transport fact exists)
+//           span[data-status-latency]  "<n> ms"
+//           span[data-status-transport]  protocol label · network facts
+//             span[data-status-protocol]
+//             span[aria-hidden="true"]  " · "
+//             span[data-status-network]
 //       div (retry row)   "Retrying n / m" + countdown digit   (connecting && attempt > 0)
 //       div[role=button]  "Click to retry"                     (disconnected && no actions)
 //       div (panel row)   glyph · "Panel" · version cell
 //       div (engine row)  glyph · "Engine" · version cell      (engine_version)
-//       div (protocol row) glyph · "Protocol" · tier label     (tier shows)
-//       div (network row)  glyph · "Network" · region · AS n · Local
 //       div[data-extra-detail={key}] …                         (extra_details)
 //
 // The two version values (panel row, engine row) merge ONCE from the raw facts
@@ -86,8 +90,8 @@
 //     region.{code}`) and the raw code last; the `Intl.DisplayNames` middle
 //     fallback has no Rust analogue in this crate, so a region with no key
 //     renders its code (documented, not silent).
-//   * Glyphs: lucide `Wifi` / `WifiOff` / `Cable` / `Monitor` / `Cog` / `Plug` /
-//     `Globe` have no `MdiIcon` counterparts in the crate's minimal set, so the
+//   * Glyphs: lucide `Wifi` / `WifiOff` / `Cable` / `Monitor` / `Cog` have no
+//     `MdiIcon` counterparts in the crate's minimal set, so the
 //     mirror maps them onto the closest members — table in
 //     [`status_bar_quality_icon`] and the row-icon constants below. They ride
 //     the glyph primitive's EXACT channel (`GlyphSize::Exact(12)` / `Exact(14)`),
@@ -100,8 +104,9 @@
 //
 // Behaviour taken from the Vue component: the popover body never sits on a
 // "fetching" placeholder — the heading is ALWAYS a definite state and the
-// version rows show up front, with the probe-dependent rows (retry, protocol,
-// network, extra details) joining only once their facts exist.
+// version rows show up front, with the probe-dependent pieces (retry, the
+// title's transport summary, extra details) joining only once their facts
+// exist. The protocol and network rows retired into that summary (2026-12-31).
 
 use hikari_i18n::t;
 use hikari_icons::MdiIcon;
@@ -146,7 +151,7 @@ impl StatusBarConnection {
 
     /// Vue's `connecting = mode === "reconnecting" || mode === "connecting"`.
     /// `degraded` is a SETTLED state (the link works — it breathes no
-    /// in-flight pulse and keeps the protocol row's tier label).
+    /// in-flight pulse and keeps the transport summary's tier label).
     pub fn is_connecting(self) -> bool {
         matches!(
             self,
@@ -278,9 +283,9 @@ pub fn status_bar_status_text(mode: StatusBarConnection) -> String {
     }
 }
 
-/// The inline `style` for the probe value row. When connecting, the value
+/// The inline `style` for the protocol label. When connecting, the label
 /// still owns the warning tint — painted through the readable fg variant, not
-/// the raw fill. Returns `""` when settled (the row inherits the card ink).
+/// the raw fill. Returns `""` when settled (the label inherits the summary ink).
 fn status_bar_probe_style(connecting: bool) -> String {
     if connecting {
         "color:var(--hi-warning-fg, rgb(var(--color-warning)))".to_string()
@@ -449,7 +454,8 @@ pub fn status_bar_retry_text(attempt: u32, max_retries: Option<u32>) -> String {
 }
 
 /// Vue's protocol/network gate: a sentinel tier (`none`/`unknown`) suppresses
-/// BOTH rows — a local panel has no transport or region fact to show.
+/// the whole metadata line — a local panel has no transport or region fact to
+/// show.
 pub fn status_bar_shows_transport(tier: Option<&str>) -> bool {
     !matches!(tier, Some("none") | Some("unknown"))
 }
@@ -462,8 +468,8 @@ pub fn status_bar_transport_tier(tier: Option<&str>) -> String {
     }
 }
 
-/// The protocol row's value: while connecting the probe is still running, so
-/// the row reads "Probing..." instead of a stale tier label.
+/// The protocol label: while connecting the probe is still running, so it
+/// reads "Probing..." instead of a stale tier label.
 pub fn status_bar_protocol_text(mode: StatusBarConnection, tier: &str) -> String {
     if mode.is_connecting() {
         t("components.hk.statusBar.probing", "Probing...")
@@ -473,7 +479,7 @@ pub fn status_bar_protocol_text(mode: StatusBarConnection, tier: &str) -> String
     }
 }
 
-/// The network row's value: `region[ · AS<asn>][ · Local]`.
+/// The network facts of the metadata line: `region[ · AS<asn>][ · Local]`.
 pub fn status_bar_network_text(region: &str, asn: Option<u32>, is_localhost: bool) -> String {
     let mut text = status_bar_region_name(region);
     if let Some(asn) = asn {
@@ -496,14 +502,22 @@ pub const STATUS_BAR_TAG_STYLE: &str = "position:relative;z-index:51";
 const STATUS_BAR_PANEL_ICON: MdiIcon = MdiIcon::Panel;
 /// The engine row's glyph (lucide `Cog`).
 const STATUS_BAR_ENGINE_ICON: MdiIcon = MdiIcon::Cog;
-/// The protocol row's glyph (lucide `Plug` → the crate's transport glyph).
-const STATUS_BAR_PROTOCOL_ICON: MdiIcon = MdiIcon::SwapHorizontal;
-/// The network row's glyph (lucide `Globe` → the crate's location glyph).
-const STATUS_BAR_NETWORK_ICON: MdiIcon = MdiIcon::Marker;
+/// The title row's metadata column: the latency chip over the protocol · network
+/// sentence (Vue's `STATUS_META_STYLE`). Width pressure goes to the inner
+/// sentence, never the status word or the actions cluster.
+pub const STATUS_BAR_META_STYLE: &str = "margin-left:auto;display:inline-flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:1px;min-width:0;max-width:min(200px, 45vw);text-align:right;font-weight:400;line-height:1.25";
+/// The protocol · network sentence under the latency chip (Vue's
+/// `TRANSPORT_LINE_STYLE`). No gap between its spans: the separator owns its
+/// own spaces, so textContent reads as one sentence.
+pub const STATUS_BAR_TRANSPORT_LINE_STYLE: &str = "display:inline-flex;align-items:baseline;justify-content:flex-end;min-width:0;max-width:100%;font-size:0.6875rem;font-weight:400;line-height:1.35;white-space:nowrap";
+/// The network cell owns the sentence's truncation; the protocol label never
+/// shrinks (Vue's `TRANSPORT_REGION_STYLE`).
+pub const STATUS_BAR_TRANSPORT_REGION_STYLE: &str =
+    "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
 
 /// ONE detail-row geometry for every label/value row of the details card —
-/// version (panel/engine), protocol, network and extraDetails rows all
-/// render through these styles, mirroring HkStatusBar.tsx's DETAIL_*
+/// version (panel/engine) and extraDetails rows all render through these
+/// styles, mirroring HkStatusBar.tsx's DETAIL_*
 /// constants. Vertical: `align-items: baseline`, so label and value share
 /// one true text baseline on every font stack — plain `center` centers each
 /// side's line box, and the two sides hit different fonts (CJK label runs
@@ -622,7 +636,7 @@ pub struct StatusBarProps {
     #[default]
     pub inline_versions: bool,
 
-    /// Extra rows appended after the network row.
+    /// Extra rows appended after the version rows.
     #[default]
     pub extra_details: Vec<StatusBarExtraDetail>,
 
@@ -757,11 +771,36 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
 
     // ── the details card ─────────────────────────────────────────────────
     let actions_gate = has_actions;
+    // The title's metadata sentence: protocol tier · region · AS n · Local.
+    // `none`/`unknown` sentinels suppress it along with the old rows; the
+    // region/ASN/localhost facts themselves are unchanged.
+    let protocol_text = if shows_transport {
+        status_bar_protocol_text(mode, &tier)
+    } else {
+        String::new()
+    };
+    let network_text = if shows_transport {
+        status_bar_network_text(
+            props.region.as_deref().unwrap_or_default(),
+            props.asn,
+            props.is_localhost,
+        )
+    } else {
+        String::new()
+    };
+    let transport_text = match (protocol_text.is_empty(), network_text.is_empty()) {
+        (false, false) => format!("{protocol_text} · {network_text}"),
+        (false, true) => protocol_text.clone(),
+        (true, false) => network_text.clone(),
+        (true, true) => String::new(),
+    };
+    let has_meta = latency.is_some() || !transport_text.is_empty();
     let latency_chip = latency.map(|ms| {
         rsx! {
             span {
+                "data-status-latency": "",
                 style: format!(
-                    "margin-left:auto;color:{};font-family:var(--font-mono);font-weight:600;font-size:0.6875rem",
+                    "color:{};font-family:var(--font-mono);font-weight:600;font-size:0.6875rem;white-space:nowrap",
                     status_bar_latency_color(Some(ms))
                 ),
                 {format!("{ms} ms")}
@@ -836,41 +875,56 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
         }
     });
 
-    let transport_rows = if shows_transport {
-        let protocol_text = status_bar_protocol_text(mode, &tier);
-        // The probing row owns the warning tint; the settled row inherits the
-        // card's ink (Vue writes no colour at all in that arm).
+    let transport_line = if transport_text.is_empty() {
+        None
+    } else {
+        // The probing label owns the warning tint; the settled label inherits
+        // the sentence's muted ink (Vue writes no colour at all in that arm).
         let probe_style = status_bar_probe_style(connecting);
-        let network_text = status_bar_network_text(
-            props.region.as_deref().unwrap_or_default(),
-            props.asn,
-            props.is_localhost,
-        );
         Some(rsx! {
-            div { style: STATUS_BAR_DETAIL_ROW_STYLE,
-                span {
-                    style: STATUS_BAR_DETAIL_GLYPH_STYLE,
-                    HkIcon { icon: STATUS_BAR_PROTOCOL_ICON, size: GlyphSize::Exact(12) }
+            span {
+                "data-status-transport": "",
+                title: transport_text.clone(),
+                style: format!(
+                    "{};color:{}",
+                    STATUS_BAR_TRANSPORT_LINE_STYLE,
+                    status_bar_latency_color(None)
+                ),
+                if !protocol_text.is_empty() {
+                    span {
+                        "data-status-protocol": "",
+                        style: probe_style,
+                        {protocol_text.clone()}
+                    }
                 }
-                span {
-                    style: STATUS_BAR_DETAIL_LABEL_STYLE,
-                    {t("components.hk.statusBar.protocol", "Protocol")}
+                if !protocol_text.is_empty() && !network_text.is_empty() {
+                    span {
+                        "aria-hidden": "true",
+                        style: "flex-shrink:0;white-space:pre",
+                        " · "
+                    }
                 }
-                span {
-                    style: probe_style,
-                    {protocol_text}
+                if !network_text.is_empty() {
+                    span {
+                        "data-status-network": "",
+                        style: STATUS_BAR_TRANSPORT_REGION_STYLE,
+                        {network_text.clone()}
+                    }
                 }
             }
-            div { style: STATUS_BAR_DETAIL_ROW_STYLE,
-                span {
-                    style: STATUS_BAR_DETAIL_GLYPH_STYLE,
-                    HkIcon { icon: STATUS_BAR_NETWORK_ICON, size: GlyphSize::Exact(12) }
+        })
+    };
+    let meta = if has_meta {
+        Some(rsx! {
+            span {
+                "data-status-meta": "",
+                style: STATUS_BAR_META_STYLE,
+                if let Some(chip) = &latency_chip {
+                    {chip.clone()}
                 }
-                span {
-                    style: STATUS_BAR_DETAIL_LABEL_STYLE,
-                    {t("components.hk.statusBar.network", "Network")}
+                if let Some(line) = &transport_line {
+                    {line.clone()}
                 }
-                span { {network_text} }
             }
         })
     } else {
@@ -906,9 +960,9 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
         })
         .collect();
 
-    // No latency chip to push against: the cluster still lands on the row's
-    // right edge.
-    let actions_style = if latency.is_some() {
+    // No metadata column to push against: the cluster still lands on the
+    // row's right edge.
+    let actions_style = if has_meta {
         "display:inline-flex;align-items:center;gap:8px".to_string()
     } else {
         "display:inline-flex;align-items:center;gap:8px;margin-left:auto".to_string()
@@ -930,17 +984,16 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
                     "data-status-bar-card": "",
                     style: STATUS_BAR_CARD_STYLE,
                     div {
-                        // 9px icon-to-word gap (2026-12-29 user direction):
-                        // the Vue mirror widened the title band's gap off
-                        // the detail-row 6px rhythm — mirrored here.
-                        style: "display:flex;align-items:center;gap:9px;margin-bottom:6px;font-weight:600;font-size:0.8125rem",
+                        // 8px title-band gap, mirroring Vue's 2026-12-31
+                        // optical alignment; the metadata column joins here.
+                        style: "display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:600;font-size:0.8125rem",
                         HkIcon { icon: quality_icon, size: GlyphSize::Exact(14) }
                         span {
                             style: format!("color:{}", mode.dot_color()),
                             {status_text}
                         }
-                        if let Some(chip) = &latency_chip {
-                            {chip.clone()}
+                        if let Some(meta) = &meta {
+                            {meta.clone()}
                         }
                         if actions_gate {
                             span {
@@ -973,9 +1026,6 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
                     }
                     if let Some(row) = &engine_row {
                         {row.clone()}
-                    }
-                    if let Some(rows) = &transport_rows {
-                        {rows.clone()}
                     }
                     {VNode::Fragment(extra_rows.clone())}
                 }
@@ -1307,22 +1357,29 @@ mod tests {
     }
 
     #[test]
-    fn status_bar_transport_rows_follow_the_sentinel_tiers() {
-        // `none` / `unknown` suppress both rows; everything else shows them.
+    fn status_bar_transport_summary_follows_the_sentinel_tiers() {
+        // `none` / `unknown` suppress the metadata sentence; everything else
+        // shows it.
         assert!(!status_bar_shows_transport(Some("none")));
         assert!(!status_bar_shows_transport(Some("unknown")));
         assert!(status_bar_shows_transport(Some("ws")));
         assert!(status_bar_shows_transport(None));
         // Vue also requires `connectionInfo` to exist: a flattened mirror with no
-        // info at all must render NEITHER the protocol nor the network row.
+        // info at all must render NEITHER the protocol label nor the network
+        // facts, and never the old detail rows.
         let html = StatusBar(StatusBarProps {
             popup_open: true,
             ..Default::default()
         })
         .render_to_html();
         assert!(
-            !html.contains("Protocol") && !html.contains("Network"),
-            "no connection info means no transport rows: {html}"
+            !html.contains("data-status-meta")
+                && !html.contains("data-status-transport")
+                && !html.contains("data-status-protocol")
+                && !html.contains("data-status-network")
+                && !html.contains("Protocol")
+                && !html.contains("Network"),
+            "no connection info means no transport summary: {html}"
         );
         let html = StatusBar(StatusBarProps {
             has_connection_info: Some(true),
@@ -1331,9 +1388,33 @@ mod tests {
             ..Default::default()
         })
         .render_to_html();
+        for needle in [
+            "data-status-meta",
+            "data-status-transport",
+            "data-status-protocol",
+            ">ws</span>",
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        assert!(!html.contains("data-status-network"), "{html}");
         assert!(
-            html.contains("Protocol") && html.contains("Network"),
-            "{html}"
+            !html.contains("data-status-latency"),
+            "no latency measurement must not invent an ms chip: {html}"
+        );
+        assert!(
+            !html.contains("Protocol") && !html.contains("Network"),
+            "the old standalone rows stay retired: {html}"
+        );
+        let html = StatusBar(StatusBarProps {
+            has_connection_info: Some(true),
+            transport_tier: Some("none".to_string()),
+            popup_open: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            !html.contains("data-status-meta"),
+            "a sentinel tier suppresses the metadata column: {html}"
         );
 
         assert_eq!(status_bar_transport_tier(None), "ws");
@@ -1516,14 +1597,26 @@ mod tests {
             "42 ms",
             "Retrying 2 / 5",
             "hk-countdown-digit",
-            "Protocol",
-            "Network",
-            "TW · AS3462",
+            "data-status-meta",
+            "data-status-latency",
+            "data-status-transport",
+            "data-status-protocol",
+            "data-status-network",
+            "title=\"Probing... · TW · AS3462\"",
+            ">TW · AS3462</span>",
             "data-extra-detail=\"gateway\"",
             "gw.example.test",
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
+        assert!(
+            !html.contains("Protocol") && !html.contains("Network"),
+            "the protocol/network rows retired into the title summary: {html}"
+        );
+        assert!(
+            html.contains("white-space:pre\"> · </span>"),
+            "the separator must keep its spaces in the text content: {html}"
+        );
         // `data-status-actions` only renders when the host passed actions.
         assert!(!html.contains("data-status-actions"), "{html}");
         // The sentinel `none` tier is not in play here, so both rows show.
@@ -1557,8 +1650,8 @@ mod tests {
         let row_needle = format!("style=\"{}\"", STATUS_BAR_DETAIL_ROW_STYLE);
         assert_eq!(
             html.matches(&row_needle).count(),
-            5,
-            "panel + engine + protocol + network + one extra row: {html}"
+            3,
+            "panel + engine + one extra row: {html}"
         );
         // The needle counts above are DERIVED from the constants under
         // test, so they pin UNIFORMITY (all five rows share one style),
@@ -1594,20 +1687,100 @@ mod tests {
             "the labels must carry the shared label style literally: {html}"
         );
         let label_needle = format!("style=\"{}\"", STATUS_BAR_DETAIL_LABEL_STYLE);
-        assert_eq!(html.matches(&label_needle).count(), 5, "{html}");
+        assert_eq!(html.matches(&label_needle).count(), 3, "{html}");
         let glyph_needle = format!("style=\"{}\"", STATUS_BAR_DETAIL_GLYPH_STYLE);
-        assert_eq!(html.matches(&glyph_needle).count(), 4, "{html}");
+        assert_eq!(html.matches(&glyph_needle).count(), 2, "{html}");
         assert!(!html.contains("justify-content:space-between"), "{html}");
         assert!(!html.contains("min-width:72px"), "{html}");
         assert!(!html.contains("align-items:center;gap:6px\""), "{html}");
         assert!(
-            html.contains("display:flex;align-items:center;gap:9px;margin-bottom:6px"),
-            "the heading keeps its title-band centering at the 2026-12-29 9px rung: {html}"
+            html.contains("display:flex;align-items:center;gap:8px;margin-bottom:6px"),
+            "the heading keeps its title-band centering at the 2026-12-31 8px rung: {html}"
         );
     }
 
     #[test]
-    fn status_bar_hides_the_transport_rows_for_a_local_panel() {
+    fn status_bar_title_metadata_matches_the_vue_geometry() {
+        assert_eq!(
+            STATUS_BAR_META_STYLE,
+            "margin-left:auto;display:inline-flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:1px;min-width:0;max-width:min(200px, 45vw);text-align:right;font-weight:400;line-height:1.25",
+        );
+        assert_eq!(
+            STATUS_BAR_TRANSPORT_LINE_STYLE,
+            "display:inline-flex;align-items:baseline;justify-content:flex-end;min-width:0;max-width:100%;font-size:0.6875rem;font-weight:400;line-height:1.35;white-space:nowrap",
+        );
+        assert_eq!(
+            STATUS_BAR_TRANSPORT_REGION_STYLE,
+            "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",
+        );
+        let html = StatusBar(StatusBarProps {
+            connection_status: StatusBarConnection::Reconnecting,
+            latency_ms: Some(42.0),
+            transport_tier: Some("ws".to_string()),
+            region: Some("TW".to_string()),
+            asn: Some(3462),
+            is_localhost: true,
+            popup_open: true,
+            actions: Some(rsx! { button { "Refresh" } }),
+            ..Default::default()
+        })
+        .render_to_html();
+        for needle in [
+            "data-status-meta",
+            "data-status-latency",
+            "data-status-transport",
+            "data-status-protocol",
+            "data-status-network",
+            "data-status-actions",
+            "title=\"Probing... · TW · AS3462 · Local\"",
+            ">Probing...</span>",
+            ">TW · AS3462 · Local</span>",
+            "white-space:pre\"> · </span>",
+            "42 ms",
+            "Refresh",
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        let meta_needle = format!("style=\"{}\"", STATUS_BAR_META_STYLE);
+        assert!(html.contains(&meta_needle), "{html}");
+        let transport_needle = format!(
+            "style=\"{};color:{}\"",
+            STATUS_BAR_TRANSPORT_LINE_STYLE,
+            status_bar_latency_color(None)
+        );
+        assert!(html.contains(&transport_needle), "{html}");
+        let region_needle = format!("style=\"{}\"", STATUS_BAR_TRANSPORT_REGION_STYLE);
+        assert!(html.contains(&region_needle), "{html}");
+        assert!(
+            html.contains("color:var(--hi-warning-fg, rgb(var(--color-warning)))"),
+            "the probing protocol label owns the warning ink: {html}"
+        );
+        assert!(
+            !html.contains("display:inline-flex;align-items:center;gap:8px;margin-left:auto"),
+            "with metadata present the actions cluster must not claim auto margin: {html}"
+        );
+        assert!(
+            !html.contains("Protocol") && !html.contains("Network"),
+            "the old rows stay retired: {html}"
+        );
+
+        // No metadata column: the actions cluster still lands on the right edge.
+        let html = StatusBar(StatusBarProps {
+            popup_open: true,
+            actions: Some(rsx! { button { "Refresh" } }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains("data-status-actions"), "{html}");
+        assert!(
+            html.contains("display:inline-flex;align-items:center;gap:8px;margin-left:auto"),
+            "without metadata the actions cluster owns the row's right edge: {html}"
+        );
+        assert!(!html.contains("data-status-meta"), "{html}");
+    }
+
+    #[test]
+    fn status_bar_hides_the_transport_summary_for_a_local_panel() {
         let html = StatusBar(StatusBarProps {
             connection_status: StatusBarConnection::Connected,
             transport_tier: Some("none".to_string()),
@@ -1618,6 +1791,8 @@ mod tests {
         .render_to_html();
         assert!(!html.contains("Protocol"), "{html}");
         assert!(!html.contains("Network"), "{html}");
+        assert!(!html.contains("data-status-meta"), "{html}");
+        assert!(!html.contains("data-status-transport"), "{html}");
         // The version rows and the definite heading survive.
         assert!(html.contains("Connected"), "{html}");
         assert!(html.contains("Panel"), "{html}");

@@ -12,7 +12,7 @@ component:
 
 # StatusBar 状态栏
 
-`HkStatusBar` 是页脚带上的状态药丸：一个红黄绿灯点、所服务面板的版本以及（可选）引擎版本，按需展开一张详情卡，列出链路状态、协议层级、延迟、网络区域与 AS 号，外加重试进度与宿主添加的任何额外行。它就是那条告诉控制台操作员：眼前这个东西是否还在和后端说话。
+`HkStatusBar` 是页脚带上的状态药丸：一个红黄绿灯点、所服务面板的版本以及（可选）引擎版本，按需展开一张详情卡，列出链路状态与延迟，并在毫秒数下面一行注明协议层级、网络区域与 AS 号，外加重试进度与宿主添加的任何额外行。它就是那条告诉控制台操作员：眼前这个东西是否还在和后端说话。
 
 - 把它当作 [AdminShell](./admin-shell.md) / [FaceShell](./face-shell.md) 的 `footer` 插槽——一条预留在外框底部的固定带——或者当作宿主自己拥有的一条带里的裸药丸（`standalone={false}`）。
 - `compact` 把它塌成只有那个点，用于手机与窄页脚；状态这时乘在无障碍名称上，而详情行移进卡片。
@@ -98,11 +98,13 @@ rsx! { div { {degraded_pill()} } }
 
 上面这张卡片就是黄色的形状：一颗药丸、一次 640ms 的往返、任何地方都没有重试。
 
-## 详情卡：状态、协议、网络与重试
+## 详情卡：状态、延迟备注与重试
 
-卡片只在宿主要求时打开：`popup_open` 在镜像是受控的、在 Vue 里由内部拥有，而按药丸在两侧都是同一个"请求打开，并在模式允许时重试"的语义。里面，标题永远是一个确定的状态——绝不是"抓取中"占位——版本行先出现，而依赖探测的行（重试、协议、网络、额外详情）只在它们的事实存在之后才加入。
+卡片只在宿主要求时打开：`popup_open` 在镜像是受控的、在 Vue 是由内部拥有的，而按药丸在两侧都是同一个"请求打开，并在模式允许时重试"的语义。里面，标题永远是一个确定的状态——绝不是"抓取中"占位——版本行先出现，而依赖探测的部分（重试、延迟下方的传输行、额外详情）只在它们的事实存在之后才加入。
 
-`transport_tier` 是协议行；哨兵值 `none` 会同时压掉协议行与网络行，这正是桌面外壳在"已连接"只意味着本地面活着、没有可描述的传输时所传的值。`region` 与 `asn` 填网络行，`is_localhost` 标记本地面板。`attempt_number` / `max_retries` / `countdown` 填重试行。`extra_details` 在网络行之后追加宿主行（一个网关端点、一个注册表）。
+`transport_tier` 现在是延迟小胶囊下方摘要行里的协议标签，不再是独立一行。哨兵值 `none`（以及 `unknown`）会压掉整条传输行，这正是桌面外壳在"已连接"只意味着本地面活着、没有可描述的传输时所传的值。`region`、`asn` 与 `is_localhost` 的事实在第二行按 `region · AS<n> · Local` 保留；网络区域仍由调用方依据自治域（ASN）数据源分析后传入——本次只移动显示位置，不改区域判定，也不改数据来源。`attempt_number` / `max_retries` / `countdown` 填重试行。`extra_details` 在版本行之后追加宿主行（一个网关端点、一个注册表）。
+
+元数据列上限为 `min(200px, 45vw)` 并右对齐；协议标签保持自身宽度，网络区域单元格用省略号截断，完整句子仍可通过 `title` 读取。连接中时协议标签读作 `Probing...`，并佩戴警告色。来到 `none`/`unknown` 哨兵时整条传输行照旧被压掉；若有延迟小胶囊，它仍会单独显示。
 
 延迟小胶囊的着色乘的是劣化裁定所用的同一把梯子：`<= 120ms` 与 `<= 350ms` 读作健康，`<= 900ms` 戴警告色，只有更慢的往返才转红——一条 100ms 的面板跑在慢上行链路上并不是故障。
 
@@ -146,7 +148,7 @@ fn card_rows() -> VNode {
 rsx! { div { {card_rows()} } }
 ```
 
-上面那张卡片是"事实正在抵达"的形状：一行协议、一个延迟、带倒计时的重试预算，以及一行宿主提供的行。连接行永远是标题；别的一切都随它的事实出现。
+上面那张卡片是"事实正在抵达"的形状：一个延迟及其下方的协议摘要、带倒计时的重试预算，以及一行宿主提供的行。连接行永远是标题；别的一切都随它的事实出现。
 
 ## 独立带、紧凑与差异
 
@@ -245,7 +247,7 @@ Vue 卡片是紧凑但内联的形状，带一个数据陈旧裁定——黄灯�
 | `standalone` | `bool` | `true` | Render the shell's own `footer.s-status-bar` band (Vue default true); `false` renders the tag alone for a host that owns its footer. |
 | `compact` | `bool` | `false` | Collapse the pill to the bare dot (the version rows move into the details card via the sheet's `[data-compact]` rule). |
 | `inline_versions` | `bool` | `false` | Keep the version rows inline even when `compact` — the sheet's `[data-compact][data-inline-versions]` rule shows what `[data-compact]` alone hides, and folds them back below 1024px (the mirrored sheet carries the fold). |
-| `extra_details` | `Vec<StatusBarExtraDetail>` | `[]` | Extra rows appended after the network row. |
+| `extra_details` | `Vec<StatusBarExtraDetail>` | `[]` | Extra rows appended after the version rows. |
 | `popup_open` | `bool` | `false` | CONTROLLED details-card visibility (Vue: `popupOpen`). |
 | `popup_touch_opened` | `bool` | `false` | Whether the open card was opened by a TAP — Vue uses it to close on an outside tap instead of the mouseleave timer (touch has no hover model). |
 | `popup_anchor` | `Option<PopoverAnchorRect>` | `None` | The trigger rect to anchor the card against (`feedback::popover::anchor_rect_from_element_id` measures one by id). |

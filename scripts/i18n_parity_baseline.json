@@ -178,7 +178,6 @@
       "statusBar.clickReconnect": "クリックして再試行",
       "statusBar.connecting": "接続中…",
       "statusBar.disconnected": "切断済み",
-      "statusBar.network": "ネットワーク",
       "statusBar.probing": "接続確認中…",
       "statusBar.retrying": "再試行 {retryCount} / {maxRetries}",
       "statusPill.ms": " ms",
@@ -214,7 +213,6 @@
       "passwordInput.placeholderPassword": "비밀번호를 입력하세요",
       "statusBar.clickReconnect": "클릭하여 재시도",
       "statusBar.connecting": "연결 중…",
-      "statusBar.network": "네트워크",
       "statusBar.probing": "연결 확인 중…",
       "statusBar.retrying": "재시도 {retryCount} / {maxRetries}",
       "statusPill.ms": " ms",
@@ -300,7 +298,6 @@
       "statusBar.clickReconnect": "点击重试",
       "statusBar.connecting": "连接中…",
       "statusBar.disconnected": "已断开",
-      "statusBar.network": "网络",
       "statusBar.probing": "探测中…",
       "statusBar.retrying": "正在重试 {retryCount} / {maxRetries}",
       "statusPill.ms": " ms",
@@ -342,7 +339,6 @@
       "statusBar.clickReconnect": "點擊重試",
       "statusBar.connecting": "連線中…",
       "statusBar.disconnected": "已中斷連線",
-      "statusBar.network": "網路",
       "statusBar.probing": "探測中…",
       "statusBar.retrying": "正在重試 {retryCount} / {maxRetries}",
       "statusPill.ms": " ms",
@@ -503,10 +499,8 @@
     "statusBar.engine",
     "statusBar.idle",
     "statusBar.local",
-    "statusBar.network",
     "statusBar.panel",
     "statusBar.probing",
-    "statusBar.protocol",
     "statusBar.retrying",
     "statusPill.ms",
     "table.dragHandle",
@@ -675,7 +669,9 @@
     "faceShell.contentMargin",
     "minimap.reset",
     "minimap3d.resetView",
-    "statusBar.degradedHint"
+    "statusBar.degradedHint",
+    "statusBar.network",
+    "statusBar.protocol"
   ],
   "retired_pairs": [
     "minimap3d.resetView"

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { HkStatusBar, hkMergeVersionDisplay, hkParseIdentity } from "./HkStatusBar";
+import { setLocale } from "../i18n/context";
 import type { HkConnectionInfo } from "./HkConnectionInfo";
 
 const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];
@@ -164,7 +165,7 @@ describe("HkStatusBar", () => {
     });
     await nextTick();
     // Popover content teleports to <body> and only renders once the tag
-    // is hovered open (same grammar as the protocol/network rows).
+    // is hovered open (same detail-row grammar as the version rows).
     const tag = container.querySelector<HTMLElement>(".s-status-bar-tag")!;
     tag.dispatchEvent(new MouseEvent("mouseenter"));
     await nextTick();
@@ -222,9 +223,9 @@ describe("HkStatusBar", () => {
       ...Array.from(panel!.querySelectorAll<HTMLDivElement>("[data-stale-lane]")),
       ...Array.from(panel!.querySelectorAll<HTMLDivElement>("[data-extra-detail]")),
     ];
-    // The fact rows (panel/engine/protocol/network) carry the same shared
-    // style object; assert at least the stale-lane and extra rows joined
-    // them, then pin the geometry on every row in the card.
+    // The version rows carry the same shared style object; assert at least
+    // the stale-lane and extra rows joined them, then pin the geometry on
+    // every row in the card.
     expect(rows.length).toBe(2);
     const card = panel!.querySelector<HTMLElement>("[data-status-bar-card]")!;
     // The heading row is a title band (font-weight 600, center-aligned)
@@ -242,7 +243,7 @@ describe("HkStatusBar", () => {
           !el.style.fontWeight &&
           el.dataset.statusMessage === undefined,
       );
-    expect(detailRows.length).toBeGreaterThanOrEqual(6);
+    expect(detailRows.length).toBeGreaterThanOrEqual(4);
     for (const row of detailRows) {
       expect(row.style.alignItems, "every detail row baseline-aligns").toBe("baseline");
       expect(row.style.justifyContent, "no row space-between-aligns anymore").toBe("");
@@ -298,7 +299,7 @@ describe("HkStatusBar", () => {
     expect(panel?.querySelector("[data-extra-detail]")).toBeNull();
   });
 
-  it("mounts with the traffic light and version rows inline, protocol row on hover-open", async () => {
+  it("mounts with the traffic light and version rows inline, transport summary on hover-open", async () => {
     const container = mountBar({
       version: "1.2.3",
       engineVersion: "9.8.7",
@@ -317,16 +318,20 @@ describe("HkStatusBar", () => {
     expect(tag.textContent).toContain("9.8.7");
     expect(tag.hasAttribute("data-compact")).toBe(false);
 
-    // Hover the tag open: the protocol row lives in the popover content,
-    // teleported to <body> inside the HPopover panel.
+    // Hover the tag open: the merged protocol · network summary lives in
+    // the title row inside the popover content, teleported to <body>.
     tag.dispatchEvent(new MouseEvent("mouseenter"));
     await nextTick();
     const panel = document.body.querySelector<HTMLElement>(".hk-popover-panel");
     expect(panel, "popover opens on hover").toBeTruthy();
-    expect(panel!.textContent).toContain("Protocol");
-    expect(panel!.textContent).toContain("HTTP poll");
+    const summary = panel!.querySelector<HTMLElement>("[data-status-transport]");
+    expect(summary, "the merged protocol · network summary renders").toBeTruthy();
+    expect(summary!.textContent).toMatch(/^HTTP poll · .+$/);
+    expect(summary!.querySelector("[data-status-protocol]")?.textContent).toBe("HTTP poll");
+    expect(panel!.textContent).not.toContain("Protocol");
+    expect(panel!.textContent).not.toContain("Network");
     // The card's DEFAULT width is a deliberate 300px (2026-10-11 user
-    // direction: the version/protocol rows read cramped at the old 220px
+    // direction: the version rows read cramped at the old 220px
     // floor), clamped to the popover viewport budget on narrow phones.
     // Hooked via data-status-bar-card — firstElementChild would couple
     // the test to HkPopover's internal panel structure.
@@ -445,7 +450,7 @@ describe("HkStatusBar", () => {
     // seemingly dead dot; touch-opened popovers dismiss outside.
     const panel = document.body.querySelector<HTMLElement>(".hk-popover-panel");
     expect(panel, "popover opens for feedback").toBeTruthy();
-    expect(panel!.textContent).toContain("Protocol");
+    expect(panel!.querySelector("[data-status-transport]")?.textContent).toContain("HTTP poll");
 
     // A late synthetic click slipping through the suppression must not
     // double-fire within the dedup window.
@@ -738,8 +743,9 @@ describe("HkStatusBar", () => {
     // Versions are known facts — up front, info or not.
     expect(panel.querySelectorAll(".s-status-bar-popover-value").length).toBeGreaterThanOrEqual(1);
     expect(panel.textContent).toContain("1.2.3");
-    // Without probe facts the protocol/network rows stay honest (absent).
+    // Without probe facts the transport summary stays honest (absent).
     expect(panel.textContent).not.toContain("Protocol");
+    expect(panel.querySelector("[data-status-transport]")).toBeNull();
     const button = cluster!.querySelector<HTMLButtonElement>("button")!;
     button.click();
     expect(onRefresh).toHaveBeenCalledTimes(1);
@@ -787,14 +793,18 @@ describe("HkStatusBar", () => {
     const source = readFileSync(resolve(__dirname, "./HkStatusBar.tsx"), "utf8");
     expect(source).toMatch(/idle:\s*"rgb\(var\(--color-text-tertiary/);
     // The popover states the definite Ready state (the hikari i18n
-    // fallback) with the version row, and offers no protocol/network
-    // facts the idle shell does not have.
+    // fallback) with the version row, and offers no transport facts
+    // the idle shell does not have.
+    // MUT:statusbar-idle-transport — dropping the `info &&` guard from
+    // showTransport renders the tier row here and reds the
+    // [data-status-transport] absence assertion below.
     tag.dispatchEvent(new MouseEvent("mouseenter"));
     await nextTick();
     const panel = document.body.querySelector<HTMLElement>(".hk-popover-panel")!;
     expect(panel.textContent).toContain("Ready");
     expect(panel.textContent).toContain("1.2.3");
     expect(panel.textContent).not.toContain("Protocol");
+    expect(panel.querySelector("[data-status-transport]")).toBeNull();
     // Idle is a SETTLED state — it must not offer the disconnected-only
     // "Click to retry" hint (R1 mutation catch: the gate survived, the
     // pin was missing).
@@ -980,9 +990,118 @@ describe("HkStatusBar", () => {
   });
 });
 
-// ── tier "none": a local panel has no transport facts to show ────────────
-describe("HkStatusBar tier none", () => {
-  it("hides the protocol and network rows for the local sentinel", async () => {
+// ── The title row's two-line metadata column ─────────────────────────────
+describe("the status metadata column (2027-01-02 user direction)", () => {
+  async function openCard(
+    connectionInfo: Partial<HkConnectionInfo> | null,
+    extra: Record<string, unknown> = {},
+  ) {
+    const container = mountBar({
+      version: "1.2.3",
+      connectionStatus: "connected",
+      connectionInfo: connectionInfo === null ? null : { ...INFO, ...connectionInfo },
+      ...extra,
+    });
+    await nextTick();
+    tagOf(container).dispatchEvent(new MouseEvent("mouseenter"));
+    await nextTick();
+    const panel = document.body.querySelector<HTMLElement>(".hk-popover-panel");
+    expect(panel, "popover opens on hover").toBeTruthy();
+    return panel!;
+  }
+
+  it("stacks the latency above one merged protocol · region line and retires the two detail rows", async () => {
+    const panel = await openCard({ latencyMs: 37 }, { latencyMs: 37 });
+    const meta = panel.querySelector<HTMLElement>("[data-status-meta]");
+    expect(meta, "the metadata column renders").toBeTruthy();
+    expect(meta!.style.flexDirection, "latency over metadata, not side by side").toBe("column");
+    expect(meta!.style.alignItems, "the column hugs the title row's right edge").toBe("flex-end");
+    expect(meta!.style.marginLeft, "the column parks on the right edge without actions").toBe("auto");
+    expect(meta!.children.length, "two lines only: latency then transport").toBe(2);
+    expect(meta!.children[0].hasAttribute("data-status-latency")).toBe(true);
+    expect(meta!.children[1].hasAttribute("data-status-transport")).toBe(true);
+    const latency = meta!.querySelector<HTMLElement>("[data-status-latency]")!;
+    const transport = meta!.querySelector<HTMLElement>("[data-status-transport]")!;
+    expect(latency.textContent?.trim()).toBe("37 ms");
+    expect(transport.textContent).toBe("HTTP poll · United States");
+    expect(transport.title).toBe("HTTP poll · United States");
+    expect(transport.querySelector("[data-status-protocol]")?.textContent).toBe("HTTP poll");
+    expect(transport.querySelector("[data-status-network]")?.textContent).toBe("United States");
+    // The retired standalone rows must not have left label-less ghosts.
+    const text = panel.textContent ?? "";
+    expect(text).not.toContain("Protocol");
+    expect(text).not.toContain("Network");
+    const rows = Array.from(panel.querySelectorAll<HTMLElement>("[data-status-bar-card] > div"))
+      .filter((el) => el.style.alignItems === "baseline" && el.style.gap === "8px");
+    expect(rows.length, "only the version detail row remains below the title").toBe(1);
+    expect(rows[0].textContent).not.toContain("Protocol");
+    expect(rows[0].textContent).not.toContain("Network");
+  });
+
+  it("keeps ASN and localhost facts appended to the merged network segment", async () => {
+    const panel = await openCard({ tier: "ws", asn: 3462, isLocalhost: true }, { latencyMs: 12 });
+    const transport = panel.querySelector<HTMLElement>("[data-status-transport]")!;
+    expect(transport.textContent).toBe("WebSocket · United States · AS3462 · Local");
+    const network = transport.querySelector<HTMLElement>("[data-status-network]")!;
+    expect(network.textContent).toBe("United States · AS3462 · Local");
+    expect(network.style.minWidth).toBe("0");
+    expect(network.style.overflow).toBe("hidden");
+    expect(network.style.textOverflow).toBe("ellipsis");
+    expect(network.style.whiteSpace).toBe("nowrap");
+  });
+
+  it("bounds the column and lets only the region segment ellipsize a long value", async () => {
+    const panel = await openCard({ asn: 1234567890, isLocalhost: true }, { latencyMs: 12 });
+    const meta = panel.querySelector<HTMLElement>("[data-status-meta]")!;
+    expect(meta.style.maxWidth).toBe("min(200px, 45vw)");
+    expect(meta.style.minWidth).toBe("0");
+    const transport = meta.querySelector<HTMLElement>("[data-status-transport]")!;
+    expect(transport.style.whiteSpace).toBe("nowrap");
+    expect(transport.title).toBe(transport.textContent);
+    expect(transport.title).toContain("AS1234567890");
+    const protocol = transport.querySelector<HTMLElement>("[data-status-protocol]")!;
+    expect(protocol.style.flexShrink).toBe("0");
+    expect(transport.querySelector<HTMLElement>("[data-status-network]")!.style.textOverflow)
+      .toBe("ellipsis");
+  });
+
+  it("renders no latency line without a sample and invents no placeholder", async () => {
+    const panel = await openCard({ latencyMs: null }, { latencyMs: null });
+    const meta = panel.querySelector<HTMLElement>("[data-status-meta]")!;
+    expect(meta.querySelector("[data-status-latency]")).toBeNull();
+    expect(meta.children.length, "the transport line alone keeps the column").toBe(1);
+    expect(meta.querySelector("[data-status-transport]")?.textContent).toBe("HTTP poll · United States");
+    expect(panel.textContent).not.toContain(" ms");
+  });
+
+  it("keeps the warning-ink probing label in the protocol slot while connecting", async () => {
+    const panel = await openCard(
+      { tier: "poll" },
+      { connectionStatus: "connecting", latencyMs: 37 },
+    );
+    const protocol = panel.querySelector<HTMLElement>("[data-status-protocol]")!;
+    expect(protocol.textContent).toBe("Probing...");
+    expect(protocol.style.color).toContain("warning");
+    expect(panel.querySelector("[data-status-network]")?.textContent).toBe("United States");
+    expect(panel.querySelector("[data-status-transport]")?.textContent).toBe("Probing... · United States");
+  });
+
+  it("composes the line from the existing localized tier and region labels", async () => {
+    await setLocale("zh-Hans");
+    try {
+      const panel = await openCard({ tier: "poll", region: "CN" }, { latencyMs: 37 });
+      const transport = panel.querySelector<HTMLElement>("[data-status-transport]")!;
+      expect(transport.textContent).toBe("HTTP 轮询 · 中国大陆");
+      expect(transport.title).toBe("HTTP 轮询 · 中国大陆");
+    } finally {
+      await setLocale("en");
+    }
+  });
+});
+
+// ── sentinel tiers: a local panel has no transport facts to show ──────────
+describe("HkStatusBar sentinel tiers", () => {
+  it("hides the protocol and network summary for the local sentinel", async () => {
     const container = mountBar({
       connectionStatus: "connected",
       connectionInfo: { ...INFO, tier: "none", region: "CN", latencyMs: 3 },
@@ -999,10 +1118,35 @@ describe("HkStatusBar tier none", () => {
     // Vacuity guard first: the connected status text renders in the panel.
     expect(text).toContain("Connected");
     // A local panel has no transport protocol nor a network region —
-    // those rows must not render at all for the sentinel tier.
+    // the summary line must not render at all for the sentinel tier.
     expect(text).not.toContain("Protocol");
     expect(text).not.toContain("Network");
     expect(text).not.toContain("HTTP");
+    expect(panel?.querySelector("[data-status-transport]")).toBeNull();
+    expect(panel?.querySelector("[data-status-protocol]")).toBeNull();
+    expect(panel?.querySelector("[data-status-network]")).toBeNull();
+    // The latency sample is still a fact and keeps its own line.
+    expect(panel?.querySelector("[data-status-latency]")?.textContent?.trim()).toBe("3 ms");
+  });
+
+  it("hides the summary for the unknown sentinel tier too", async () => {
+    const container = mountBar({
+      connectionStatus: "connected",
+      connectionInfo: { ...INFO, tier: "unknown", region: "CN", latencyMs: 5 },
+      latencyMs: 5,
+      version: "1.2.3",
+    });
+    await nextTick();
+    const tag = tagOf(container);
+    tag.dispatchEvent(new MouseEvent("mouseenter"));
+    await nextTick();
+    const panel = document.body.querySelector<HTMLElement>(".hk-popover-panel");
+    expect(panel, "popover opens on hover").toBeTruthy();
+    expect(panel?.textContent).toContain("Connected");
+    expect(panel?.querySelector("[data-status-transport]")).toBeNull();
+    expect(panel?.querySelector("[data-status-protocol]")).toBeNull();
+    expect(panel?.querySelector("[data-status-network]")).toBeNull();
+    expect(panel?.querySelector("[data-status-latency]")?.textContent?.trim()).toBe("5 ms");
   });
 });
 
@@ -1039,8 +1183,8 @@ describe("the popover's icon column and its optical anchor (2026-12-31 user repo
     );
     expect(
       iconCells.length,
-      "heading wifi + panel + engine + protocol + network (+ stale lanes)",
-    ).toBeGreaterThanOrEqual(5);
+      "heading wifi + panel + engine (+ stale lanes)",
+    ).toBeGreaterThanOrEqual(4);
     for (const cell of iconCells) {
       expect(cell.style.justifyContent, "glyph centred in the column").toBe("center");
     }
@@ -1049,7 +1193,7 @@ describe("the popover's icon column and its optical anchor (2026-12-31 user repo
     const detailRows = Array.from(card.querySelectorAll<HTMLDivElement>(":scope > div")).filter(
       (el) => el.style.gap === "8px" && el.style.alignItems === "baseline",
     );
-    expect(detailRows.length, "panel/engine/protocol/network (+ stale lanes)").toBeGreaterThanOrEqual(4);
+    expect(detailRows.length, "panel/engine (+ stale lanes)").toBeGreaterThanOrEqual(3);
   });
 
   it("anchors the detail icons on the baseline's ideographic centre, not the font-metric row box", async () => {
@@ -1058,7 +1202,7 @@ describe("the popover's icon column and its optical anchor (2026-12-31 user repo
     const anchored = Array.from(card.querySelectorAll<HTMLElement>("span")).filter(
       (el) => el.style.alignSelf === "baseline" && el.style.width === "16px",
     );
-    expect(anchored.length, "panel/engine/protocol/network icons (+ stale lanes)").toBeGreaterThanOrEqual(4);
+    expect(anchored.length, "panel/engine icons (+ stale lanes)").toBeGreaterThanOrEqual(2);
     for (const cell of anchored) {
       expect(cell.style.alignItems, "glyph hangs off the cell's baseline edge").toBe("flex-end");
       const svg = cell.querySelector("svg")!;
@@ -1076,7 +1220,7 @@ describe("the popover's icon column and its optical anchor (2026-12-31 user repo
     const detailRows = Array.from(card.querySelectorAll<HTMLDivElement>(":scope > div")).filter(
       (el) => el.style.gap === "8px" && el.style.alignItems === "baseline",
     );
-    expect(detailRows.length).toBeGreaterThanOrEqual(4);
+    expect(detailRows.length).toBeGreaterThanOrEqual(2);
     for (const row of detailRows) {
       expect(row.style.alignItems, "labels and values still share one baseline").toBe("baseline");
     }

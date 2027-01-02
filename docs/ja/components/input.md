@@ -162,6 +162,10 @@ rsx! {
 }
 ```
 
+## 日付・時刻のネイティブ型
+
+`HkInput` はブラウザのネイティブな日付・時刻コントロールを描画しません。`date`、`time`、`datetime-local`、`week`、`month` の 5 つの入力タイプは Vue と Rust の両方で `type="text"` にフォールバックし、Vue はブロックしたタイプごとに開発環境で 1 回だけ警告を記録します。日付・時刻のフィールドには `HkDatePicker`、`HkDateTimePicker`、`HkTimePicker` を使い、`week` と `month` にはまだ専用のピッカーがないことに注意してください。`textarea` タイプとその他の入力タイプは変更されません。
+
 ## バリアントと状態
 
 `variant="number"` は要素を `type="number"` に割り当て、ネイティブのスピンボタンを隠します。Rust のミラーではこのバリアントはクラスだけで、そのマーカーの振る舞いは保ちますが ± ステッパーの列を同梱しません。ステップ付きの数値フィールドは [HkNumberInput](./number-input.md) の仕事です。`type="textarea"` は同じボックスの内側で要素を `<textarea>` に差し替え、高さは `rows` と `autoGrow` で決まります。`disabled` と `readonly` はネイティブの状態です。無効なフィールドは暗く表示され Tab 順から外れ、読み取り専用のフィールドはフォーカスを受け取れるのでテキストを選択してコピーできます。

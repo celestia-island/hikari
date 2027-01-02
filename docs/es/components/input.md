@@ -162,6 +162,10 @@ rsx! {
 }
 ```
 
+## Tipos nativos de fecha y hora
+
+`HkInput` nunca renderiza los controles nativos de fecha y hora del navegador. Los tipos de entrada `date`, `time`, `datetime-local`, `week` y `month` recaen en `type="text"` tanto en Vue como en Rust; además, Vue registra un aviso solo de desarrollo una vez por cada tipo bloqueado. Para los campos de fecha y hora usa `HkDatePicker`, `HkDateTimePicker` o `HkTimePicker`, teniendo en cuenta que `week` y `month` aún no tienen un selector dedicado. El tipo `textarea` y todos los demás tipos de entrada no cambian.
+
 ## Variantes y estados
 
 `variant="number"` asigna al elemento `type="number"` y oculta los botones de incremento nativos. En el espejo de Rust la variante es solo clase: conserva ese comportamiento de marcador pero no incluye columna de pasos ±; un campo numérico con pasos es tarea de [HkNumberInput](./number-input.md); `type="textarea"` cambia el elemento por un `<textarea>` dentro de la misma caja, con `rows` y `autoGrow` decidiendo su altura. `disabled` y `readonly` son los estados nativos: un campo deshabilitado se atenúa y el orden de tabulación lo salta, uno de solo lectura sigue tomando el foco para que su texto pueda seleccionarse y copiarse.

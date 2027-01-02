@@ -8,11 +8,50 @@ import HkNumberSteppers from "./HkNumberSteppers";
 import { isAffixLineCramped } from "./inputAffixGeometry";
 import "./HkInput.scss";
 
+/** The HTML date/time input types that summon a browser-native control.
+ *  HkInput must not render one: the design system's own pickers own those
+ *  fields. Matching is case-insensitive, as HTML's enumerated `type`
+ *  keyword matching is. */
+const blockedNativeDateTypes = new Set([
+  "date",
+  "time",
+  "datetime-local",
+  "week",
+  "month",
+]);
+
+/** DEV-only drift alarm, one line per blocked type per session: a render
+ *  function runs per tick, so each distinct type must warn only once. */
+const warnedBlockedDateTypes = new Set<string>();
+function warnBlockedDateType(type: string): void {
+  const key = type.toLowerCase();
+  if (!import.meta.env.DEV || warnedBlockedDateTypes.has(key)) return;
+  warnedBlockedDateTypes.add(key);
+  // eslint-disable-next-line no-console -- dev-only drift alarm
+  console.warn(
+    `[HkInput] Native date/time input types are disabled; type="${type}" falls back to type="text". Use HkDatePicker, HkDateTimePicker, or HkTimePicker instead.`,
+  );
+}
+
+/** Test hook: the once-only cache is module state, so a suite that mounts
+ *  the same blocked type twice would see the second alarm suppressed. */
+export function _resetInputTypeWarningsForTests(): void {
+  warnedBlockedDateTypes.clear();
+}
+
 export default defineComponent({
   name: "HkInput",
   inheritAttrs: false,
   props: {
     modelValue: { type: String, default: "" },
+    /**
+     * Native input type. The native date/time types (`date`, `time`,
+     * `datetime-local`, `week`, `month`, matched case-insensitively) are
+     * blocked and fall back to `"text"` with a one-time DEV warning, so
+     * HkInput never renders a browser-native date/time control. Use
+     * HkDatePicker / HkDateTimePicker / HkTimePicker for those fields.
+     * `variant="number"` still takes precedence.
+     */
     type: { type: String, default: "text" },
     placeholder: { type: String, default: "" },
     label: { type: String, default: undefined },
@@ -219,7 +258,12 @@ export default defineComponent({
     // so the DOM value is never exposed as text).
     const resolvedType = computed(() => {
       if (props.variant === "number") return "number";
-      return props.type;
+      if (!blockedNativeDateTypes.has(props.type.toLowerCase())) return props.type;
+      // The password surface renders its own password input, so the type
+      // prop is unused there; only warn where an element type would have
+      // rendered.
+      if (props.variant !== "password") warnBlockedDateType(props.type);
+      return "text";
     });
 
     /* A number field (type="number" or variant="number") carries the shared
@@ -230,7 +274,16 @@ export default defineComponent({
     const isNumberField = computed(() => resolvedType.value === "number");
 
     const filteredAttrs = computed(() => {
-      const { class: _, style: __, ...rest } = attrs as Record<string, unknown>;
+      const rest: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(attrs as Record<string, unknown>)) {
+        if (key === "class" || key === "style") continue;
+        // HTML attribute names are case-insensitive, so an undeclared
+        // `TYPE`/`Type` entry in attrs would overwrite the guarded `type`
+        // rendered above (and the password surface's own type="password").
+        // Drop every casing of the name, mirroring the Rust mirror.
+        if (key.toLowerCase() === "type") continue;
+        rest[key] = value;
+      }
       return rest;
     });
 

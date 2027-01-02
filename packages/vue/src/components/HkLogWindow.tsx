@@ -18,7 +18,7 @@ interface ScrollContainerPublic {
   getScrollElement: () => HTMLElement | undefined;
 }
 
-function levelOf(line: string): "error" | "warn" | "debug" | "info" {
+export function levelOf(line: string): "error" | "warn" | "debug" | "info" {
   const upper = line.toUpperCase();
   if (upper.includes("ERROR")) return "error";
   if (upper.includes("WARN")) return "warn";

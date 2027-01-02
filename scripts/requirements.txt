@@ -1,0 +1,4 @@
+# Python dependency for scripts/utils/logger.py and the other dev scripts.
+# celestia-devtools has no PyPI package; pin the fleet devtools commit
+# (celestia-devtools 0.14.2) so every repository resolves the same version.
+celestia-devtools @ git+https://github.com/celestia-island/celestia-devtools.git@8bb62f496295a55cf629681641db1e00fafe897b
